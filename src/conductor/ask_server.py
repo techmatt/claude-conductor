@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import sys
 import threading
@@ -48,6 +49,8 @@ OUTLINE_ROWS = 12               # the preamble asks for ~8; a few more are taken
 WAIT_MINUTES = 10               # `wait`'s default; at most WAIT_MAX_MINUTES, inside Claude Code's MCP idle timeout
 WAIT_MAX_MINUTES = 20
 WAIT_FOR_EVERY = 50             # seconds between `wait_for`'s checks of its target; mail is looked at each POLL_SECONDS
+HARD_GRACE = 60                 # seconds past a wait's minutes before the supervisor answers for it (155)
+STUCK_SECONDS = 10              # a message waiting this long, the wait not handing back: answered for it
 START_NAME = "start"
 SCRATCH = "out"                 # executor.SCRATCH: `start`'s default log folder
 
@@ -303,13 +306,59 @@ class Server:
 
     def _call(self, mid, args: dict, cancel: threading.Event, token=None, fn=None) -> None:
         fn = fn or self.ask
-        try:
-            text, is_error = fn(args, cancel, token)
-        except Exception as exc:          # never leave a call hanging on a bug
-            text, is_error = f"{fn.__name__} failed: {exc}", True
+        if fn in (self.wait, self.wait_for):
+            text, is_error = self._supervised(fn, args, cancel, token)
+        else:
+            text, is_error = self._run(fn, args, cancel, token)
         self._cancel.pop(mid, None)
         if text is not None:
             self.reply(mid, {"content": [{"type": "text", "text": text}], "isError": is_error})
+
+    @staticmethod
+    def _run(fn, args: dict, cancel: threading.Event, token) -> tuple[str | None, bool]:
+        try:
+            return fn(args, cancel, token)
+        except Exception as exc:          # never leave a call hanging on a bug
+            return f"{fn.__name__} failed: {exc}", True
+
+    def _supervised(self, fn, args: dict, cancel: threading.Event, token) -> tuple[str | None, bool]:
+        """155: a wait always hands back, by its minutes plus `HARD_GRACE` or `STUCK_SECONDS`
+        after a message arrives, even when its body is stuck in a check or a child process
+        (fractals 124 and 125 sat in `wait_for` for two hours, every tell undelivered)."""
+        minutes = args.get("minutes")
+        if isinstance(minutes, bool) or not isinstance(minutes, (int, float)) or minutes <= 0:
+            minutes = WAIT_MAX_MINUTES
+        limit = min(minutes, WAIT_MAX_MINUTES) * 60 + HARD_GRACE
+        out: list = []
+        inner, done = threading.Event(), threading.Event()
+
+        def body():
+            out.append(self._run(fn, args, inner, token))
+            done.set()
+        threading.Thread(target=body, daemon=True).start()
+        started, mail_since = time.time(), None
+        while True:
+            if done.wait(POLL_SECONDS):
+                return out[0]
+            if cancel.is_set():
+                inner.set()
+                return None, False
+            at = time.time()
+            try:
+                fresh = [p.name for p in talk.pending(self.control, self.item) if p.name not in self._announced]
+            except OSError:
+                fresh = []
+            mail_since = (mail_since or at) if fresh else None
+            if mail_since is not None and at - mail_since >= STUCK_SECONDS:
+                inner.set()
+                self._announced.update(fresh)
+                return ("A message from conductor is waiting: it reaches you as this call returns. Do what it says. "
+                        "This wait was stuck and did not hand back on its own; poll what you were waiting on with "
+                        f"a short check before you wait again.{self._clock()}"), False
+            if at - started >= limit:
+                inner.set()
+                return (f"This wait gave no answer in {duration(at - started)} and conductor ended it. Check what you "
+                        f"were waiting on with a short, bounded command before you wait again.{self._clock()}"), False
 
     # ------------------------------------------------------------- the tools
     def progress(self, args: dict) -> tuple[str, bool]:
@@ -638,12 +687,29 @@ def main(argv: list[str] | None = None) -> int:
     return serve_stdio(server)
 
 
+def private_stdin():
+    """Stdin moved to a private, uninheritable handle, with fd 0 (and the process's standard
+    input handle) pointed at the null device. 155: a child started from a call's thread
+    (`git`, `_landed`) inherited the pipe while the main thread sat in a read on it; on
+    Windows the child then blocks at startup until that read completes, and Claude Code
+    sends nothing more while it waits for the reply, so `wait_for` hung for hours."""
+    try:
+        fd = os.dup(sys.stdin.fileno())
+        null = os.open(os.devnull, os.O_RDONLY)
+        os.dup2(null, 0)
+        os.close(null)
+    except (OSError, ValueError):       # no real stdin (a test's StringIO): read it as it is
+        sys.stdin.reconfigure(encoding="utf-8")
+        return sys.stdin
+    return open(fd, encoding="utf-8", newline=None)
+
+
 def serve_stdio(server) -> int:
     """Feed newline-delimited JSON-RPC from stdin to `server.handle` until stdin closes
     (also `planner_mcp`'s loop)."""
-    sys.stdin.reconfigure(encoding="utf-8")
+    stdin = private_stdin()
     sys.stdout.reconfigure(encoding="utf-8", newline="\n")
-    for line in sys.stdin:
+    for line in stdin:
         line = line.strip()
         if not line:
             continue

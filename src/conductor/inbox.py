@@ -450,6 +450,8 @@ def describe(ev: Event) -> str:
             text = f"watch flag ({d.get('flag')}): {d.get('text')}" + (f" — watch {d['watch']}" if d.get("watch") else "")
         case "watch":
             text = f"watch {who} launched: {d.get('reason')}"
+        case "hung_wait":
+            text = f"{who} hung wait, {d.get('action')}: {d.get('note')}"
         case "retro":
             text = f"workflow retro {who} queued: post-audit of {d.get('of')} ({', '.join(d.get('why') or [])})"
         case "retro_skip":

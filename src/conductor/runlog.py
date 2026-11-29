@@ -219,6 +219,47 @@ def last_result_time(log: Path):
     return None
 
 
+WAIT_TOOLS = ("mcp__conductor__wait_for", "mcp__conductor__wait")
+WAIT_TAIL_BYTES = 1 << 20       # a hung wait's log grows by a ~300-byte heartbeat per 30s
+
+
+def open_wait(log: Path) -> dict | None:
+    """The lead's `wait` or `wait_for` call still open at the end of the run log: {id, tool,
+    seconds}, `seconds` from Claude Code's last heartbeat for it (0 when it has none yet).
+    None when the last such call has its result, or there is no log (155)."""
+    try:
+        with open(log, "rb") as fh:
+            size = fh.seek(0, os.SEEK_END)
+            start = max(0, size - WAIT_TAIL_BYTES)
+            fh.seek(start)
+            lines = fh.read(size - start).split(b"\n")
+    except OSError:
+        return None
+    calls: dict[str, dict] = {}
+    for raw in lines[1:] if start else lines:
+        if b"tool_" not in raw:
+            continue
+        try:
+            obj = json.loads(raw)
+        except ValueError:
+            continue
+        if obj.get("type") == "tool_progress":
+            if obj.get("tool_name") in WAIT_TOOLS and (parent := obj.get("parent_tool_use_id")):
+                calls[parent] = {"id": parent, "tool": obj["tool_name"],
+                                 "seconds": float(obj.get("elapsed_time_seconds") or 0)}
+            continue
+        content = (obj.get("message") or {}).get("content")
+        for part in content if isinstance(content, list) else []:
+            if not isinstance(part, dict):
+                continue
+            if (part.get("type") == "tool_use" and part.get("name") in WAIT_TOOLS
+                    and not obj.get("parent_tool_use_id")):
+                calls.setdefault(part.get("id"), {"id": part.get("id"), "tool": part["name"], "seconds": 0.0})
+            elif part.get("type") == "tool_result":
+                calls.pop(part.get("tool_use_id"), None)
+    return list(calls.values())[-1] if calls else None
+
+
 GZIP_MIN_BYTES = 256 << 10     # a finished log smaller than this stays plain text
 
 

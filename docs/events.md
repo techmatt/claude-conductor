@@ -33,7 +33,8 @@ Any event of a write the planner's MCP server made (a signal file and all its li
 | `adopt` | restart found the executor (or stage: `stage: true`) alive | pid, session_id |
 | `recover` | restart found it finished while the daemon was down, a merge to resume, or a cut-off run resumed (`restart.md`) | note; continued, pid, cut, why, deadline |
 | `requeue` | restart found it never launched, or mid-setup | reason |
-| `kill` | max_hours reached (red) | pid, reason |
+| `kill` | max_hours reached, or a hung wait the interrupt didn't end (red) | pid, reason |
+| `hung_wait` | a lead's `wait`/`wait_for` open 30+ min (`executors.md`, *A hung wait*) | action (`interrupt`: its MCP server stopped; `kill`), tool, minutes, servers, note |
 | `finish` | item done (after its merge, when it had one) | status, report_status, reasons, blocks, carry, slow, friction, warnings and partial (as written, or null), matt_on (132: what each `partial:` part names, question or choice, or null; null with no `matt:` part), pick (`<repo>/<path>` or null; picks: all, when several), parked_done, parked_back (its parked edits), session_id, exit_code, cost_usd (a resume item's: its fork's own), api_tries and retried (`api-retry.md`), model (models: each in order, after a `retry: … model:`), turns, branch, merged, needs_planner, after_red; conductor (its own red, landed anyway); audit (it kept notes), template, resume_of (a resume item) |
 | `audit_used` | a cleanup (or general cleanup) concluded, not red: the audit notes it acted on; or an `audit_used:` signal (no item, `by`) | notes (item ids); paths (their files) |
 | `red` | the item's status is red | reasons, after_red; external_data (its kept branch) |

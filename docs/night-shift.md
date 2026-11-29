@@ -24,6 +24,11 @@ Each flag is a `watch_flag` event (flag, key, text; item where there is one). Th
 remembered from the log, so a restart flags nothing twice. Watch items are never flagged,
 nor a paused repo's items or questions.
 
+A flag only informs; a watch's tell reaches an executor after its next tool call, so it can't
+reach one stuck inside a call. An executor stuck in a `wait`/`wait_for` for 30 min is the
+daemon's to end, every minute and at any autopilot setting: interrupted, then killed red
+(`hung_wait`, `executors.md`, *A hung wait*; fractals 124 and 125).
+
 ## The watch item
 
 A short readonly run of `template: watch`. Conductor writes it into a repo's queue under a

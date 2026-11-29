@@ -44,7 +44,10 @@ def test_the_file_write_rule_comes_first(env):
 
 @pytest.mark.slow
 def test_a_design_question_from_a_running_item_toasts(env):
-    env.queue("001_ask", ask_line(question="Which rate?", default="0.5", design=True))
+    # Held: an item finishing in the tick that sees its ask folds the toast into "1 question, 1 done".
+    env.queue("001_ask", ask_line(question="Which rate?", default="0.5", design=True) + "\n" + env.hold())
     env.tick_until(lambda: env.events("ask"))
     env.d.flush_toasts(force=True)
     assert any(t[0] == "test: design question from 001_ask (on its default)" for t in env.toasts)
+    env.release()
+    env.tick_until(lambda: env.finished("code/001_ask"))

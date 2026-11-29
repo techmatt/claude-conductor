@@ -11,6 +11,9 @@ from pathlib import Path
 # git is a console program: started from a process with no console (the app, or a
 # daemon the app started under pythonw), each call would open a console window.
 NO_WINDOW: dict = {"creationflags": subprocess.CREATE_NO_WINDOW} if sys.platform == "win32" else {}
+# 155: never the caller's stdin. An MCP server's is its JSON-RPC pipe, and a git started from a
+# call's thread while the main thread reads it blocks on Windows until a line arrives.
+QUIET: dict = {"stdin": subprocess.DEVNULL, **NO_WINDOW}
 
 
 class GitError(RuntimeError):
@@ -21,7 +24,8 @@ def run(repo: Path, *args: str, check: bool = True, input: bytes | None = None) 
     # GIT_EDITOR: a rebase or merge must never wait on an editor nobody sees.
     proc = subprocess.run(
         ["git", "-C", str(repo), *args], input=input, capture_output=True,
-        env={**os.environ, "GIT_EDITOR": "true", "GIT_TERMINAL_PROMPT": "0"}, **NO_WINDOW,
+        env={**os.environ, "GIT_EDITOR": "true", "GIT_TERMINAL_PROMPT": "0"},
+        **(NO_WINDOW if input is not None else QUIET),
     )
     if check and proc.returncode != 0:
         raise GitError(f"git {' '.join(args)}: {proc.stderr.decode('utf-8', 'replace').strip()}")
@@ -30,7 +34,7 @@ def run(repo: Path, *args: str, check: bool = True, input: bytes | None = None) 
 
 def is_repo(path: Path) -> bool:
     return path.is_dir() and subprocess.run(
-        ["git", "-C", str(path), "rev-parse", "--git-dir"], capture_output=True, **NO_WINDOW,
+        ["git", "-C", str(path), "rev-parse", "--git-dir"], capture_output=True, **QUIET,
     ).returncode == 0
 
 
@@ -52,7 +56,7 @@ def toplevel(path: Path) -> Path | None:
 
 def has_remote(repo: Path) -> bool | None:
     """Whether the repo has any git remote; None when it can't be asked (not a repo)."""
-    proc = subprocess.run(["git", "-C", str(repo), "remote"], capture_output=True, **NO_WINDOW) \
+    proc = subprocess.run(["git", "-C", str(repo), "remote"], capture_output=True, **QUIET) \
         if repo.is_dir() else None
     return None if proc is None or proc.returncode != 0 else bool(proc.stdout.strip())
 
@@ -104,7 +108,7 @@ def rev(repo: Path, ref: str) -> str | None:
 
 def is_ancestor(repo: Path, a: str, b: str) -> bool:
     return subprocess.run(["git", "-C", str(repo), "merge-base", "--is-ancestor", a, b],
-                          capture_output=True, **NO_WINDOW).returncode == 0
+                          capture_output=True, **QUIET).returncode == 0
 
 
 def changed_files(repo: Path, before: str, after: str) -> list[str]:
@@ -116,14 +120,14 @@ def changed_files(repo: Path, before: str, after: str) -> list[str]:
 def ignores(repo: Path, rel: str) -> bool:
     """Does git ignore `rel` in `repo` (its `.gitignore`s or `info/exclude`)?"""
     return subprocess.run(["git", "-C", str(repo), "check-ignore", "-q", rel],
-                          capture_output=True, **NO_WINDOW).returncode == 0
+                          capture_output=True, **QUIET).returncode == 0
 
 
 def ignore_locally(repo: Path, folder: str) -> bool:
     """Make sure git ignores `folder/` in `repo`: unless a rule already does, add it to the
     clone's `info/exclude` (never committed, shared by every worktree). True when added."""
     probe = subprocess.run(["git", "-C", str(repo), "check-ignore", "-q", f"{folder}/x"],
-                           capture_output=True, **NO_WINDOW)
+                           capture_output=True, **QUIET)
     if probe.returncode == 0:
         return False
     common = repo / run(repo, "rev-parse", "--git-common-dir").strip()   # relative in a main checkout

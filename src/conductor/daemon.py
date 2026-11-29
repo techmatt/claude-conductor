@@ -51,6 +51,7 @@ from .daemon_signals import SignalsMixin
 from .daemon_templates import TemplatesMixin
 from .daemon_toasts import ToastsMixin
 from .daemon_watch import WatchMixin
+from .daemon_hung import HungMixin
 from .events import QUESTION_KINDS, Event, EventLog
 from .util import clock, duration, file_hash, now, parse_stamp, retry_io, stamp, write_text
 
@@ -111,7 +112,7 @@ def _pick_ref(repo: str, value: str | None) -> str | None:
 
 class Daemon(SignalsMixin, ReorderMixin, MessagesMixin, ReapMixin, MergeMixin, SetupMixin, RestartMixin, ReceiptsMixin,
              TemplatesMixin, WatchMixin, PushMixin, MemoryMixin, MachineMixin, RetrosMixin, ApiMixin,
-             ToastsMixin, QueueMixin):
+             ToastsMixin, QueueMixin, HungMixin):
     def __init__(self, cfg: Config, echo=print, notifier=None):
         """`notifier(title, body, tag)` raises desktop toasts; default: Windows toasts."""
         self.cfg = cfg
@@ -167,6 +168,7 @@ class Daemon(SignalsMixin, ReorderMixin, MessagesMixin, ReapMixin, MergeMixin, S
         self.load_told: dict[str, float] = {}       # running item → when it was last told (monotonic)
         self._init_restart()
         self._init_watch()
+        self._init_hung()
         self._init_push()
 
     def _live_enqueued(self) -> set[str]:
@@ -368,6 +370,7 @@ class Daemon(SignalsMixin, ReorderMixin, MessagesMixin, ReapMixin, MergeMixin, S
             self.retire_pickers()       # daemon_signals
         self.check_stages()
         self.check_runs()
+        self.check_hung_waits()         # daemon_hung
         self.process_merges()
         self.process_pushes()
         self.sample_memory()
@@ -942,7 +945,7 @@ class Daemon(SignalsMixin, ReorderMixin, MessagesMixin, ReapMixin, MergeMixin, S
         if launch_error:
             reasons.append(f"launch failed: {launch_error}")
         elif killed:
-            reasons.append(f"killed at max_hours {rec['max_hours']:g}")
+            reasons.append(rec.get("killed_why") or f"killed at max_hours {rec['max_hours']:g}")
         elif interrupted:
             reasons.append(f"interrupted: {rec.get('interrupted') or 'executor gone after a daemon restart'}"
                            + (" (after its resume)" if rec.get("continued") else "") + "; it left no result")
