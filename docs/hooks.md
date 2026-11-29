@@ -51,7 +51,7 @@ and not enforced.
 | `ask` only when a wrong guess wastes work or is hard to undo, with a default; a call holds the session; block only when every default is worse | 74 | both |
 | A skip binds; a default never un-skips or overrides the prompt without `default overrides prompt:` | 61 (aicomplete 009, 030) | both |
 | **Design asks** (`design: true`): design principle, reversed direction, ~30% split, a reading that removes what it names, departing from Matt's staging answer, a fix changing play | 79, 111 | full word for word; light the split and play-fix only |
-| A `design: true` default changing the shipped build is confirmed afresh before regen and docs | 144 (aicomplete 299 regenerated twice on a default it reverted) | full word for word |
+| A `design: true` default changing the shipped build is confirmed afresh before regen and docs; in a picker round the default leaves the shipped build alone, the change drawn as a candidate | 144 (aicomplete 299 regenerated twice on a default it reverted); 153 (fractals 106 changed the build before Matt's answer, 108 unwound it) | full word for word |
 | An undoable step last | 74 | full |
 | Latitude: rulings, goal, bars, method; say what gave way, never ask | 102 (aicomplete 167) | both |
 | Method is a route; required lines and CLAUDE.md *Working rules* bind | 102, 111 (aicomplete 206) | full |

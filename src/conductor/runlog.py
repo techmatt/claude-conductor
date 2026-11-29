@@ -182,7 +182,44 @@ def index_log(log: Path) -> Path | None:
     return out
 
 
-GZIP_MIN_BYTES = 256 << 10      # a finished log smaller than this stays plain text
+TAIL_BYTES = 4 << 20            # the end of a log read first for its last tool result
+
+
+def _result_time(raw: bytes):
+    """A stream-json line's timestamp when it carries a tool result, else None."""
+    from datetime import datetime
+    if b'"tool_result"' not in raw:
+        return None
+    try:
+        obj = json.loads(raw)
+        msg = obj.get("message") if isinstance(obj, dict) else None
+        if not isinstance(msg, dict) or not any(isinstance(b, dict) and b.get("type") == "tool_result"
+                                                for b in msg.get("content") or []):
+            return None
+        return datetime.fromisoformat(str(obj.get("timestamp")).replace("Z", "+00:00")).astimezone()
+    except (ValueError, TypeError, AttributeError):
+        return None
+
+
+def last_result_time(log: Path):
+    """When the run log's last tool result came, the executor's last sign of life (153: the
+    log's mtime on Windows can stay at its open, so a restart said 116 was cut at its 8:54am
+    start when tool results ran to ~9:05am). None when there is none or no log."""
+    try:
+        with open(log, "rb") as fh:
+            size = fh.seek(0, os.SEEK_END)
+            for start in ([max(0, size - TAIL_BYTES)] + ([0] if size > TAIL_BYTES else [])):
+                fh.seek(start)
+                lines = fh.read(size - start).split(b"\n")
+                for raw in reversed(lines[1:] if start else lines):     # a cut first line is skipped
+                    if (dt := _result_time(raw.strip())) is not None:
+                        return dt
+    except OSError:
+        return None
+    return None
+
+
+GZIP_MIN_BYTES = 256 << 10     # a finished log smaller than this stays plain text
 
 
 def gzip_log(log: Path) -> tuple[int, int] | None:

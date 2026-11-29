@@ -143,11 +143,12 @@ TOOLS = [
          "required": ["project", "repo"]}},
     {"name": "memory_note", "description": (
         "Change a repo's executor memory note (Claude Code's memory under ~/.claude, which no item may write): "
-        "op write (body: the whole note; description: its MEMORY.md line, needed for a new one) | edit (edits: "
-        "old/new, each old a unique piece of the note) | delete. The daemon makes it. Returns the receipt."),
+        "op read (the note and its MEMORY.md line, at once) | write (body: the whole note; description: its "
+        "MEMORY.md line, needed for a new one) | edit (edits: old/new, each old a unique piece of the note; a miss "
+        "quotes the note) | delete. The daemon makes a change. Returns the receipt."),
      "inputSchema": {"type": "object", "properties": {
          "project": P, "repo": {"type": "string"}, "note": {"type": "string", "description": "file name, no .md"},
-         "op": {"type": "string", "enum": ["write", "edit", "delete"]}, "body": {"type": "string"},
+         "op": {"type": "string", "enum": ["read", "write", "edit", "delete"]}, "body": {"type": "string"},
          "description": {"type": "string"},
          "edits": {"type": "array", "items": {"type": "object", "properties": {
              "old": {"type": "string"}, "new": {"type": "string"}}, "required": ["old", "new"]}}},
@@ -427,6 +428,14 @@ class PlannerServer:
         if other.is_file():
             raise Refused(f"{name} is {'queued' if held else 'proposed'} already: rewrite it there "
                           f"(held={str(not held).lower()}), or signal `approve:` / `cancel:`")
+        deps = meta.get("depends_on")
+        if not held and deps and (late := state.later_in_queue(
+                self.view(cfg), repo, name, deps if isinstance(deps, list) else [deps])):
+            names = ", ".join(dep.split("/", 1)[1] for _, dep in late)
+            raise Refused(f"depends_on {', '.join(f'`{r}`' for r, _ in late)} names {names}, later in {repo}'s queue "
+                          f"than {name}: it would hold forever. Nothing was written. Queue it after {names} instead "
+                          f"(a slug `name` is numbered last; same-repo order already serializes, so drop depends_on), "
+                          f"or put {names} first with a signal `reorder: {repo} <the items in their new order>`")
         self.mark(cfg, path)
         ms = write_file(path, item_text(meta, a.get("body") or ""))
         return self.wait(cfg, cfg.rel(path), ms) + warn(a.get("body") or "", meta)
@@ -492,6 +501,11 @@ class PlannerServer:
         repo = self.repo(cfg, a.get("repo") or "")
         meta = {"repo": repo, "note": (a.get("note") or "").strip().removesuffix(".md"),
                 "op": (a.get("op") or "").strip().lower()}
+        if meta["op"] == "read":                # 153: read here, no request (the note is a local file)
+            try:
+                return memory_notes.read(cfg.repos[repo], meta["note"])
+            except memory_notes.NoteRefused as exc:
+                raise Refused(str(exc)) from None
         if a.get("description"):
             meta["description"] = " ".join(str(a["description"]).split())
         if a.get("edits"):

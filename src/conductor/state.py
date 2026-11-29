@@ -483,6 +483,23 @@ def _hold(cfg: Config, view: View, repo: str, head: Item, known: list[str]) -> D
     return None
 
 
+def later_in_queue(view: View, repo: str, name: str, refs: list[str]) -> list[tuple[str, str]]:
+    """Each (ref, id) of `refs` naming an item queued in `repo` after `name` would stand there:
+    a dependency that holds `name` forever (153: fractals 118 named 119, accepted with a
+    warning, and had to be cancelled and requeued as 120)."""
+    me = f"{repo}/{name}"
+    m = items.NAME_RE.match(name)
+    key = (int(m.group(1)) if m and m.group(1).isdigit() else 0, name)
+    queue = [i for i in view.queued.get(repo, []) if i.id != me]
+    known = [*view.known(), me]
+    out = []
+    for ref in refs:
+        dep = items.resolve_ref(str(ref), repo, known)
+        if dep and dep != me and any(i.id == dep and (i.num, i.name) > key for i in queue):
+            out.append((str(ref), dep))
+    return out
+
+
 def dependency_warning(view: View, item: Item) -> str | None:
     """Why `item`'s `depends_on` can never be met in order, said at write time so the planner
     fixes it at once instead of finding a hold later: a later item in its own queue, or one

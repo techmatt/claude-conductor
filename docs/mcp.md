@@ -48,7 +48,7 @@ counts both per session (`stats.md`).
 | `edit_state(project, file, edits? \| sections? \| content?, message?)` | `requests/<YYYYMMDD-HHMM>-mcp<SS><n>/` | the receipt (`committed <sha>`) |
 | `answer(project, question, text)` | `questions/<id>.answer.md` | the receipt |
 | `park(project, repo, line?, op?, match?)` | add: a line appended to `parked/<repo>.md`; remove / replace: a `park:` signal (144) | the receipt, with what waits |
-| `memory_note(project, repo, note, op, body?, description?, edits?)` | `memory-edits/<stamp>-<n>.md`, applied by the daemon (`memory-notes.md`) | the receipt |
+| `memory_note(project, repo, note, op, body?, description?, edits?)` | `memory-edits/<stamp>-<n>.md`, applied by the daemon (`memory-notes.md`); op `read` writes nothing | the receipt; `read`: the note |
 | `note(kind, …)` | below | the receipt, or what was written |
 
 **`queue_item`**: `name` is a slug (`fix_menu`: numbered as the repo's next item,

@@ -76,7 +76,9 @@ rewritten, not only as a hold once it is the head: the receipt stays `accepted` 
 a `warning` naming each such dependency and why (later in the same queue; already ended
 `partial`, `red` or the like; cancelled, which holds only this item: `scheduling.md`), and
 the `enqueue` event carries it too (`state.dependency_warning`). A dependency not written
-yet is not flagged.
+yet is not flagged. Through the MCP `queue_item` (153), a `depends_on` naming an item later
+in the same repo's queue is refused before anything is written (`state.later_in_queue`):
+the refusal says to queue it after that item (and drop `depends_on`) or `reorder:` first.
 
 **Scheduling** (order, holds, readonly, `alongside` and exclusive items): `scheduling.md`.
 

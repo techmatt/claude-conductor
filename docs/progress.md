@@ -9,7 +9,9 @@ progress(note, eta?, done?, remaining?, outline?, answered?)   # eta: free text 
 ```
 
 It returns at once (`Logged; carry on.`, then the clock, `Now 11:03pm, 3h17m left to the cap.`,
-plus *Running beside you now* when that changed; every `wait_for` return carries the same tail,
+plus *Running beside you now* when that changed, and `Landed beside you: <repo> <sha> (<subject>)`
+once a commit lands on another of the project's repos, its HEAD compared with the one at launch
+(153: fractals 028 found 108's commit 17 min late); every `wait_for` return carries the same tail,
 and either tool says a change once; since 86 `wait` and `ask` returns end with the clock too,
 an answer's on its own line). The clock reads the run record's `deadline` (blocked and
 paused time already added), `past the cap` after it, `(paused: the cap moves on)` while

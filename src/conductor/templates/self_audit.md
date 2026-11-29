@@ -4,7 +4,10 @@ log, stage log, audit notes, amendments and events). If the item was staged, its
 prompt is `<name>.stage.prompt.md`: `<name>.prompt.md` then holds only the resume preamble.
 `<name>.amend.md` holds every amendment; `<name>.steps.md` indexes the run log by step (time,
 line, tool), so read it first and open only the log lines it points at. This is a look back,
-not rework of the run's goal.
+not rework of the run's goal. A check the run owed (a parity or full run it skipped) that
+would outlast your own time limit is not yours to run: size it from the run's record first,
+say so in the report with that length, and do a restricted read in its place (the last
+output it left, a short sample), never a start that finds out by running.
 
 Fix what is obvious in place, before you finish, even at some extra time: a stale doc or
 CLAUDE.md line, a small bug, dead code, a finding of yours or of the run's own notes with

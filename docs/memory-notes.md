@@ -22,12 +22,14 @@ request. `memory-edits/` is runtime and ignores itself.
 
 | `op` | takes | does |
 |---|---|---|
+| `read` | — | returns the note's path, its `MEMORY.md` line and its text, at once: the server reads it, no request or event (153) |
 | `write` | `body`: the whole note; `description`: its index line (needed for a new note) | writes the note; sets its `MEMORY.md` line when `description` is given |
 | `edit` | `edits`: `[{old, new}]`, each `old` a piece of the note found exactly once | applies them in order, all or none |
 | `delete` | — | removes the note and its `MEMORY.md` line |
 
 A refusal (no such repo or note, `old` missing or found several times, a new note with no
-`description`) writes nothing; the receipt says why. Events: `memory_note` (`note`, `op`,
+`description`) writes nothing; the receipt says why, and an `edit` miss quotes the note as it
+is (up to 6,000 characters), so the retry needs no read. Events: `memory_note` (`note`, `op`,
 `path`, `result`, `via`) or `memory_refused` (`reason`). `status` lists a `memory_note`
 among the session's planner writes; `stats` counts it under `other`.
 

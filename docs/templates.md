@@ -136,7 +136,9 @@ Every template but `bug_hunt`, `self_audit` and `watch` is
   misled you* (quoted, with the wording that would have worked, then concrete workflow
   changes, each with what it would have saved: 59) and *Where the time went*, writing only
   what the original's own notes miss or got wrong (75: aicomplete 089 and 095 repeated
-  theirs, and the cleanup verified them twice). It runs as the
+  theirs, and the cleanup verified them twice). An owed check that would outlast its own cap it
+  names, sized, and replaces with a restricted read (153: fractals 117 spent ~20 min on an ~85 min parity
+  run). It runs as the
   **workflow retro**, which conductor queues itself when one is due (`retros.md`). They count as unused notes for the repo's next cleanup, whose inlined heading
   names the original (`… : a self-audit of <orig>, written by its own session`). The
   report has **Summary** and **About conductor** (findings about the template,

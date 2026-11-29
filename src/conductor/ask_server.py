@@ -32,7 +32,7 @@ import time
 from datetime import datetime
 from pathlib import Path
 
-from . import memory, procs, questions, talk, waitfor
+from . import git, memory, procs, questions, talk, waitfor
 from .util import clock, duration, now, parse_stamp
 
 POLL_SECONDS = 1.0
@@ -251,6 +251,7 @@ class Server:
         self._load_said: str | None = None      # the load stretch it was last cautioned about
         self._amend_checked: set[tuple] = set() # (question, default) already refused once (`_amendment_check`)
         self._log_read: dict[Path, int] = {}    # log → bytes its last `wait_for` read (`fresh`)
+        self._siblings = self._sibling_heads()  # companion repos' HEADs at launch (`_landed`)
 
     def send(self, obj: dict) -> None:
         with self._lock:
@@ -379,7 +380,33 @@ class Server:
         """The wall clock and the time left to the cap (84: executors that told time by
         counting turns ran ~1.5h ahead), the preamble's *Running beside you now* line when
         what runs beside it changed, and the load caution once per sustained stretch (80)."""
-        return self._clock() + self._beside() + self._load_note()
+        return self._clock() + self._beside() + self._landed() + self._load_note()
+
+    def _sibling_heads(self) -> dict[str, tuple[Path, str | None]]:
+        """The project's other repos and their HEADs now: what `_landed` compares against."""
+        from . import config as config_mod
+        own = self.item.split("/", 1)[0]
+        try:
+            repos = config_mod.load(self.control, claim=False).repos
+        except Exception:                # no config (a test's control): nothing to announce
+            return {}
+        return {name: (path, git.head(path)) for name, path in repos.items() if name != own}
+
+    def _landed(self) -> str:
+        """153: a commit landing in a companion repo while this item runs, said once on the next
+        return (fractals 028 found 108's commit 17 minutes late and re-pinned mid-run)."""
+        if self._siblings is None:
+            self._siblings = self._sibling_heads()
+        out = []
+        for name, (path, seen) in self._siblings.items():
+            if not (head := git.head(path)) or head == seen:
+                continue
+            self._siblings[name] = (path, head)
+            commits = git.commits_between(path, seen, head) if seen else []
+            what = f" ({commits[0][1]})" if commits and commits[0][1] else ""
+            more = f", {len(commits)} commits" if len(commits) > 1 else ""
+            out.append(f"{name} {head[:9]}{what}{more}")
+        return f" Landed beside you: {'; '.join(out)}." if out else ""
 
     def _clock(self) -> str:
         at = now()

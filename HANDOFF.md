@@ -55,8 +55,8 @@ Live, by area (the doc named holds the detail):
 - **Scoreboard, dead daemons** (139, 149): `conductor stats` / `read(what="stats")` (`docs/stats.md`); the app toasts a dead or hung daemon once, and since 149 restarts a dead one, naming Windows' reason; `autostart` (`memory.md`).
 - **143–146**: `memory_note`; API-red stub reports; `locks: [quiet]`; one thread budget; `retry: X model:`, usage-limit waits; design asks toast; readonly: `out/keep/` papers, no checks.
 - **147–150**: an hourly disk sweep (`retention.md`); farm jobs oldest first, `--native-only`, `--shard-seeds N` (`farm-seeds.md`); scripts by Write, never a heredoc; retros queued unasked when they fit; *Open questions* only what Matt answers now; picker `label`s; farm-seeds' Ctrl-Break stops at once; `needs_pick: [a, b]`; readonly kept files at kept paths.
-- **151**: per-repo `results`; `wait_for` `agent`; *Doc budget* section; `.steps.md` log index; bypass's shell-edit note overridden; leftover ask; "accumulate" = `park`.
-- **152**: fresh seeds after the diff review for any seeded bar; an `&` job anywhere refused; `slow:` says `use …` or `needs …`; leftover rule at 30 min; **trim habits** over 15.
+- **151–152**: per-repo `results`; `wait_for` `agent`; *Doc budget*; `.steps.md`; "accumulate" = `park`; fresh seeds after review; `&` jobs refused; `slow:` `use`/`needs`; leftover at 30 min; **trim habits** over 15.
+- **153**: `memory_note` `read`; `depends_on` on a later item refused; a cut's time from the log; "Landed beside you"; self_audit owed checks; picker-round defaults.
 
 Planner docs: `planner.md` (`start_session` returns it whole), `planner-bridge.md`, `planner-vocab.md` (rare ops, 125), `claude-ai-new-project.md` (new / park / resume, setup); README is an overview and an index into `docs/`.
 
@@ -83,6 +83,7 @@ Chores:
 - An item-file edit that only appends answers to the stage's own questions should keep the stage and deliver once (177 restaged, got two copies). (aicomplete 193, due from #8636, as are the next two)
 - A browser result refused (HTTP 4xx) is dropped by the page; its shard waits out its lease (10 min at aicomplete). 126's `MAX_BODY` (256 MB) makes it rare. If it bites: post `ok: false` after a 4xx.
 - `farm-seeds`: no worker → one native run at the item's threads (30 vs ~10 min). Shards below a seed (a shard is `shard_seeds` seeds × every cell on one thread; 260: 2 h → ~20 min) need `native`/`run` to take `--part p/P` (contiguous cells): agree it with aicomplete's planner. Due from #32.
+- A daemon stopped unannounced (helium-hustle 11-28): the planner learned from a refused write. Name a stop and its cause in status, inbox, a toast. #4131.
 - **A `bars:` header line** (Matt agreed 11-11, #8636; 114 built the status half, 131 `partial:` for a partial's misses): unmet soft bars of a `done` (`bars: 2 of 6 unmet — d0 88.5 vs ≥90`) for the digests. Not built.
 - farm-seeds' help: name `.conductor\remote\jobs\<id>\shards` (they survive a stopped job; since 147 its `job.json` says what they are, and they're pruned after `keep_jobs_days`). (aicomplete 202, #8974, as is the next)
 - A calibration item `partial` with a named next lever gets a hint to queue it as a follow-up (192's d0 pick waited for 196).
@@ -95,13 +96,12 @@ Chores:
 - fractals s7 (#2150), own prompts: 1-5 scores in pickers; idle repos' old parked edits draw an item; `read` image contact sheets.
 - Merge `cleanup` and `general_cleanup` into one template, a scope knob (notes | notes + whole-repo audit): both due → the broad one; two only for ~20+ notes (fractals s8: 069 + 070, 069 cancelled). Matt agreed 11-22; #2582.
 - ETAs run ~2–3× long (helium-hustle 049, 052); Matt: fix only if trivial (from `stats`' durations, or a preamble line).
-- fractals website 016 (#2582): kill an item's stray processes by tree or by command lines naming its `out/` (015's headless Chrome held a port 1.5 h); an event when a sibling repo's commit moves an item's pinned target.
+- fractals website 016 (#2582): kill an item's stray processes by tree or by command lines naming its `out/` (015's headless Chrome held a port 1.5 h).
 - fractals 076 (#2582): a cut's resume preamble names the background subagents running at the cut (SendMessage resumes them). (`wait_for` `agent`: 151.)
 - `Path.write_text` CRLF broke tests in helium-hustle 062, 063: the hook normalizes files executors write, or refuses with the fix named (due from helium-hustle closeout s8).
 - Executor self-kill (fractals 094): `Stop-Process` by CommandLine match on its item name killed its own Claude Code. Fix: a stop tool for a `start`ed pid tree; preamble: stop jobs only by that pid; maybe a hook refusing a match on its own tree.
 - A `pick:` after picks are saved reopens the picker (helium-hustle 118, #3421): no-op it, or vocab says no signal needed.
 - No resume for a red item in a `worktrees = false` repo (fractals 094, #3669): `retry:` needs a main-checkout form, or a writable resume.
-- fractals 109/030 (#4328): returns name "landed beside you: <repo> <sha>"; in a picker round a design default leaves the shipped build alone.
 - Matt (11-24, #2582): `locks: [quiet]` only when his request allows it ("quiet okay"); planner.md *Front-matter* says so, and 143's timing-step text defers to him (suggest, never require).
 - Fractals s8 (#2582): picker keeps strand with no serial item to ride (079, 084): offer (or by setting queue) a carrier item when parked edits wait on an empty queue.
 
@@ -115,7 +115,7 @@ Still not live:
 - **124**: run the worker test on aicomplete with the laptop joined; does the farm reminder catch only real direct runs?
 - **123**: anything lost from *Dropped in 123*? diff reviews' real bugs, at what cost?
 - **119–122**, unseen live: Helium's **Run game** (119); a Workflow at the hook (120); `UNCHANGED_RE` over-catching (121); legit calls denied (122).
-- Unseen live: a two-picker `needs_pick`, `kept/` carry paths (150); SubagentStop's `agent_id` = the Agent call's id? (151); `( … ) &` refusals, fresh seeds after review, `use`/`needs` slow lines (152).
+- Unseen live: a two-picker `needs_pick`, `kept/` carry paths (150); SubagentStop's `agent_id` = the Agent call's id? (151); `( … ) &` refusals, fresh seeds after review, `use`/`needs` slow lines (152); a cut's time, landed lines (153).
 - **149**: the app's daemon restart is sandbox-proven (toast 12 s after a kill); autostart off till Matt turns it on. `stats`' corrections rule right (139)?
 - **143**, unseen live: a `[rules]` edit carried; a `memory_note`; a stub report; `quiet` holding another project. **148**: do executors stop writing heredoc scripts?
 - **147**, unseen live: the hourly sweep in a daemon; job order on a multi-row farm; `--native-only`; aicomplete's `[remote] header` is its planner's; 2 days / 5 GB of jobs right?

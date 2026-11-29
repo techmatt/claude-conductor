@@ -18,7 +18,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from . import executor, git, items, procs, talk, winupdate
+from . import executor, git, items, procs, runlog, talk, winupdate
 from . import resume as resume_items
 from .util import clock, now, parse_stamp, stamp, write_text
 
@@ -47,6 +47,18 @@ Amendments sent while you were cut off: each amends the prompt and wins where th
 """
 OUTSIDE = (" This item changes data outside git: check that data against the step you were in "
            "before you redo anything, and commit before you change it again.")
+
+
+def cut_time(rec: dict) -> datetime:
+    """When a cut-off run stopped: its log's last tool result (153), else the log's mtime,
+    never before it started. Sizes the deadline extension and the `recover` note."""
+    started = parse_stamp(rec["started"])
+    if (cut := runlog.last_result_time(Path(rec["log"]))) is None:
+        try:
+            cut = datetime.fromtimestamp(Path(rec["log"]).stat().st_mtime).astimezone()
+        except OSError:
+            cut = started
+    return max(cut, started)
 
 
 class MachineMixin:
@@ -98,10 +110,7 @@ class MachineMixin:
             return False
         item = items.parse(run.md_path, rec["repo"])
         paths = executor.RunPaths.for_item(cfg, item)
-        try:
-            cut = datetime.fromtimestamp(Path(rec["log"]).stat().st_mtime).astimezone()
-        except OSError:
-            cut = parse_stamp(rec["started"])
+        cut = cut_time(rec)
         deadline = parse_stamp(rec["deadline"]) + max(now() - cut, timedelta(0))
         prompt = paths.prompt.with_name(paths.prompt.name.replace(".prompt.md", f".continue{n}.md"))
         text = CONTINUE.format(cut=clock(cut), now=clock(now()), why=why, deadline=clock(deadline),

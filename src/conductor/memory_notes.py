@@ -9,7 +9,7 @@ hand, so before 143 a note an audit ruled wrong had no route (fractal-wallpapers
     ---
     repo: <repo>
     note: <slug>              the note's file name, without `.md`
-    op: write | edit | delete
+    op: write | edit | delete    (`read` is the server's own: `read`, no request)
     description: <one line>   write: the index line's hook (MEMORY.md), and the note's own
     edits: [{old, new}, ...]  edit: each `old` a unique substring of the note now
     ---
@@ -30,6 +30,7 @@ from .util import FrontMatterError, read_text, retry_io, split_front_matter, wri
 ROOT = "memory-edits"
 INDEX = "MEMORY.md"
 OPS = ("write", "edit", "delete")
+QUOTE_CAP = 6000                # a note quoted in a read or a refusal
 NOTE_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]*$")
 
 
@@ -140,8 +141,11 @@ def apply(repos: dict[str, Path], meta: dict, body: str) -> dict:
         if not isinstance(edits, list) or not edits:
             raise NoteRefused("an edit needs `edits`: [{old, new}, ...]")
         text = current
-        for n, e in enumerate(edits, 1):
-            text = substitute(text, str((e or {}).get("old") or ""), str((e or {}).get("new") or ""), f"edit {n}")
+        try:
+            for n, e in enumerate(edits, 1):
+                text = substitute(text, str((e or {}).get("old") or ""), str((e or {}).get("new") or ""), f"edit {n}")
+        except NoteRefused as exc:      # 153: the planner can't see the note: show it
+            raise NoteRefused(f"{exc}. Nothing was changed. The note now:\n{quote(current)}") from None
         retry_io(write_text, path, text)
         said = f"{len(edits)} edit(s)" + _index(mem, slug, desc, drop=False)
     else:
@@ -153,6 +157,30 @@ def apply(repos: dict[str, Path], meta: dict, body: str) -> dict:
         retry_io(write_text, path, body.rstrip("\n") + "\n")
         said = ("rewritten" if current is not None else "written") + _index(mem, slug, desc, drop=False)
     return {"repo": repo, "note": slug, "op": op, "path": str(path), "result": said}
+
+
+def quote(text: str, cap: int = QUOTE_CAP) -> str:
+    return text if len(text) <= cap else text[:cap] + f"\n… ({len(text) - cap} more characters)"
+
+
+def read(repo_path: Path | str, slug: str) -> str:
+    """The note's text and its MEMORY.md line (op `read`, 153: before it the planner edited
+    blind, and a miss said only "occurs 2 times"); refused, listing the notes, when none."""
+    mem = memory_dir(repo_path)
+    slug = slug.removesuffix(".md")
+    if not NOTE_RE.match(slug):
+        raise NoteRefused(f"`note: {slug}`: a file name without `.md`; notes: {', '.join(names(mem)) or 'none'}")
+    try:
+        text = read_text(mem / f"{slug}.md")
+    except FileNotFoundError:
+        raise NoteRefused(f"no note {slug}; notes: {', '.join(names(mem)) or 'none'}") from None
+    except (OSError, UnicodeDecodeError) as exc:
+        raise NoteRefused(f"{mem / f'{slug}.md'} doesn't read: {exc}") from None
+    try:
+        line = next((ln for ln in read_text(mem / INDEX).splitlines() if f"({slug}.md)" in ln), None)
+    except (OSError, UnicodeDecodeError):
+        line = None
+    return f"{mem / f'{slug}.md'}\n{INDEX}: {line or '(no line: no session loads it)'}\n\n{quote(text)}"
 
 
 def names(mem: Path) -> list[str]:

@@ -68,8 +68,9 @@ A planned Windows Update restart killed workbench 009 at 2:35am (~2 h lost until
   `active`) per boot and day: outside active hours Windows may restart by itself. Restart
   at a quiet moment or widen active hours. Off on other platforms.
 - **A cut-off run resumes.** Rule 5 resumes the same session (`claude -p --resume <id>`)
-  in its kept worktree with `.continueN.md` as its message: cut at (the log's last
-  write), why (the machine restarted, with Windows' logged reason from System event 1074,
+  in its kept worktree with `.continueN.md` as its message: cut at (the run log's last tool
+  result's timestamp, `daemon_machine.cut_time`; else the log's mtime, which on Windows can
+  stay at the session's start: 153, fractals 116 said 8:54am for ~9:05am), why (the machine restarted, with Windows' logged reason from System event 1074,
   back at the boot time; or the executor exited while conductor was down), everything
   it started is gone, check state, redo the cut step, carry on; and any amendments sent
   meanwhile. It stays in `running/` (scheduling never sees it), keeps its lock, and its

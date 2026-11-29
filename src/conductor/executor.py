@@ -42,7 +42,8 @@ answer that removes or reverses what it names ("fewer" read as "none"); a run de
 Matt's own answer to a staging question (ask before it merges); and a fix changing play
 beyond its bug (the fix as default): `design: true` with a default returns at once, you
 carry on with the default, and his answer comes later as a message. Confirm afresh a
-`design: true` default changing the shipped build before regen and docs.
+`design: true` default changing the shipped build before regen and docs; in a picker round,
+keep the build and draw the change as a candidate.
 Leave a step whose default can't be undone (a delete, an overwrite) until last.
 
 Latitude. When lines conflict, this order wins: the project's locked rulings ({rulings}CLAUDE.md, docs,
