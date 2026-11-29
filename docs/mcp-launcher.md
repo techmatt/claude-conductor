@@ -56,7 +56,8 @@ another chat had split state.md and queued two items). One launcher serves every
 (pid 11284 served aicomplete and fractals all afternoon), so the server can't say whose a
 write was. Instead `status` names the planner writes since the newest `session:` checkpoint
 (`planner_read.session_writes`: requests, queued and rewritten items, the planner's
-amendments, answers and reviews, `planner_write`s, memory notes; the newest 4, each with
-its route; not conductor's own queue writes or an `approve:`'s move, 143), and
-every write's receipt ends with their count. A chat that sees one it didn't make, or a
-session number past its own digest's, has another chat writing beside it.
+amendments, answers and reviews, `planner_write`s, memory notes; not conductor's own queue
+writes or an `approve:`'s move, 143), and every write's receipt ends with their count.
+Since 154 `status` lists only the bridge's (the newest 4): the server's echoed the chat's
+own receipts on every call. A count past a chat's own writes, a bridge line, or a session
+number past its digest's means another chat is writing beside it.

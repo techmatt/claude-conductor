@@ -59,11 +59,11 @@ the planner reads one file instead of round-tripping a checkpoint, a re-stage an
      its indented lines) saying `due`, any case. Sections match
      by `## ` heading, ignoring a `(…)` after it; a missing one says so, as does a
      missing `state.md`;
-   - **Planner habits**: the control `habits.md` whole (its `# ` title dropped), else
-     for an unsplit project `state.md`'s *Planner habits* section (137; rules for the
-     planner, which it follows and never lists to Matt), under its own heading
-     and a one-line note naming the file; left out when absent or empty. Habit
-     lines filed under *Pending fixes* were relayed as fixes every start;
+   - **Planner habits**: one line, `*Planner habits*: N in `habits.md`, returned with
+     planner.md` (else `state.md`'s section, 137); left out when there are none. Since 154
+     the habits themselves (`session.planner_habits`: under their own heading with a note
+     naming the file) come in `start_session`'s return after planner.md, not in the digest
+     (3.7 KB of helium's, which pushed it past a part); a bridge start stages `habits.md`;
    - **Maintenance facts**: first `**due** trim state` when the control `state.md` is
      past `state_budget_kb` (15 KB since 137; `[defaults]`), with its growth and `fold:` lines (`receipts.md`);
      `**due** split state` instead while `state.md` still holds *Planner habits*, *Paged*
@@ -124,7 +124,9 @@ mark, a `design` one marked held for Matt; one whose item finished last, marked 
 records a ruling" (83). **Staging questions: open rulings**, standing the same way,
 each with its default: a staged item's until an amendment answers them, then one that launched on
 its defaults until an amendment after launch answers them or its report is reviewed (one
-line, unquoted, once it finished: 145), each marked when main moved under it (`questions.md`;
+line, unquoted, once it finished: 145; and while it runs once a read mark since the
+checkpoint reached its `start`, `inbox.read_since`, 154: helium's were re-quoted in 3-4
+reads; a new session's digest quotes them again), each marked when main moved under it (`questions.md`;
 also in `review.md`, which quotes a finished item's in its report's section). **Warnings**: each unreviewed report's
 `warnings:` line by kind, then per-kind repeats in its repo's last five reports
 (`warnings.md`). Then **Unreviewed reports**: every finished item without a `reviewed` event,
@@ -160,7 +162,8 @@ unreviewed again: `report_changed` (`reports.md`, *Reviewing*) puts it back in
 (the files changed since the review; the opened part when a `session_opened` came
 after the item finished), until a new `reviewed:`. A file that can't be read (held,
 mid-save) is looked at again next scan, never taken as a change. Then **Picks**, also
-standing (see `picks.md`, *Pending*): each pending picker, then any picker saved since the
+standing (see `picks.md`, *Pending*): each pending picker (a saved one only until its
+item's report is reviewed, which processed the save: 154), then any picker saved since the
 checkpoint (any time without one) that no pending item names, as the saved line
 without the item, then each picker retired in the last day (`` `art_r1` retired 4:52pm:
 round `art_r2` saved; 2 files deleted ``).
@@ -171,7 +174,9 @@ reports (which never wait in *Unreviewed reports*); their events leave *Other*. 
 watches (a launch and a `done` report) are one count line; any other watch report is listed.
 
 Then every event after the read mark that is not *settled* (`inbox.settled_why`), so
-the digest shows what is live. Settled: every `push`; a checkpoint's still-unreviewed `warning` (*Unreviewed
+the digest shows what is live. Settled: every `push`; conductor's routine (154,
+`inbox.routine`: `reaped`, `delivered`, `queue_empty`, `load_high`, `resolve`, `pick_open`,
+`run_open`, a `memory` short of critical, conductor's own tells); a checkpoint's still-unreviewed `warning` (*Unreviewed
 reports* lists the item); an event of an item whose report is reviewed (a red
 kind aside); anything before the newest request among them that rewrote `state.md` (a
 `closeout:` one whatever its targets), reds included, since the planner wrote down what
@@ -185,12 +190,14 @@ folder's name), so the next inbox and digest start after the ended session. The 
 grouped **Red** (tamper first,
 then the rest in event order: `red`, `conflict`, `paths_violation`, `kill`, `request_failed`, `invalid`, `run_failed`,
 `pick_failed`, `amend_refused`, `memory_critical`, `daemon_died`, `checkout_dirty`),
-**Holds**, **Finished** (status, blocks, carry, pick, report path), **Questions resolved**
+**Holds**, **Finished** (status, blocks, carry, pick, report path; for one *Unreviewed
+reports* lists, no carry, slow or pick, which that line already prints: 154), **Questions resolved**
 (answers, defaults taken, late answers, closes), **Requests and commits** (merges
 included), **Other**; then **Now**: a load line after the memory line while the sample is fresh (`memory.md`, *Load*), the model line (135: the machine's model for new sessions, `executors.md`, *Model*; a running item on another says `(on <Model>)`), fresh `.conductor/now/*.line`s, an ETA warning on a running item's line (`progress.md`, *ETA drift*); first the memory line (`memory.line`: commit of
 limit, percent, free GiB, the biggest item from the daemon's latest sample, and the
 level, bold with *launches and stages paused* when not ok), then per repo, what is running (or merging), staged
-(`staging`/`staged`), queued, waiting or held, and *audit pending* if notes are unused,
+(`staging`/`staged`), queued, waiting or held, and *audit pending* if notes are unused
+(their items named up to three, else the count and the oldest, 154),
 ending ` · next item NNN` (`nightshift.queue_name`: one past every number queued,
 running, done or proposed there),
 plus proposed items. A hold stays in

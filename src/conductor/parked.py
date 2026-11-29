@@ -193,6 +193,14 @@ def _done_lines(control: Path, repo: str) -> list[str]:
         return []
 
 
+GIST = 60      # a parked line in a receipt or the inbox: its start names it (154)
+
+
+def gist(text, width: int = GIST) -> str:
+    text = str(text or "")
+    return text if len(text) <= width else text[:width - 1] + "…"
+
+
 def listing(edits: list[Edit], width: int = 160) -> str:
     """What waits, for a receipt: `P1. … | P2. …`, each cut at `width`."""
     return " | ".join(f"P{n}. {e.text if len(e.text) <= width else e.text[:width - 1] + '…'}"

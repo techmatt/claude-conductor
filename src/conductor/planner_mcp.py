@@ -30,7 +30,7 @@ import yaml
 
 from . import config as config_mod
 from . import daemon_receipts as receipts
-from . import git, items, memory_notes, questions, request, state
+from . import git, items, memory_notes, questions, request, session, state
 from . import planner_read as rd
 from .app import actions
 from .daemon_receipts import rel_for
@@ -48,6 +48,7 @@ RECEIPT_POLL = 0.2
 CALL_BUDGET = 65.0
 CALL_MIN_LEFT = 8.0
 RECEIPT_LINES = 4           # event lines a write returns
+EVENT_CHARS = 120           # each cut to this once accepted (154); a refusal or a wait keeps them whole
 NEAR = 4                    # lines either side of a missed edit's best match
 EDITABLE = ("state.md", "paged.md", "habits.md")    # creatable even before they are tracked
 SLUG_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]*$")
@@ -226,7 +227,10 @@ def say_receipt(meta: dict, body: str) -> str:
         out = f"accepted: {meta.get('result')}"
     if meta.get("warning"):
         out += f"\nWARNING: {meta['warning']}"
-    lines = [ln for ln in body.splitlines() if ln.startswith("- ")]
+    # An event's line, not a bullet of the body it quotes (130's amendment had nine).
+    lines = [ln for ln in body.splitlines() if re.match(r"- #\d+ ", ln)]
+    if outcome not in ("refused", "pending"):   # 154: the planner wrote that text; ids and a gist do
+        lines = [ln if len(ln) <= EVENT_CHARS else ln[:EVENT_CHARS - 1] + "…" for ln in lines]
     return out + "".join(f"\n{ln}" for ln in lines[:RECEIPT_LINES]) + (
         f"\n- … {len(lines) - RECEIPT_LINES} more" if len(lines) > RECEIPT_LINES else "")
 
@@ -409,7 +413,8 @@ class PlannerServer:
             time.sleep(RECEIPT_POLL)
         rules = rd._text(rd.ROOT / rd.PLANNER_FILES["planner"]) or "planner.md doesn't read: read(what=\"planner\")"
         text, _ = rd.read(cfg, "session")       # the rules come whole; the digest pages at the cap
-        return f"{rules}\n\n=====\n\n{text}"
+        habits = "\n".join(session.planner_habits(cfg.control))     # 154: with the rules, not the digest
+        return f"{rules}\n\n{habits}\n\n=====\n\n{text}" if habits else f"{rules}\n\n=====\n\n{text}"
 
     def queue_item(self, cfg: config_mod.Config, a: dict) -> str:
         repo = self.repo(cfg, a.get("repo") or "")

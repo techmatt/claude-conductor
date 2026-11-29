@@ -14,7 +14,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 from conftest import git  # noqa: E402
 from mcp_client import Client, call_planner, call_status, planner_command  # noqa: E402
 
-from conductor import planner_read  # noqa: E402
+from conductor import planner_mcp, planner_read  # noqa: E402
 from conductor.util import read_text, stamp  # noqa: E402
 
 
@@ -125,7 +125,8 @@ def test_an_edit_state_miss_returns_the_current_lines_and_the_retry_applies(env)
     assert "- 004 done\n- 005 waiting\n" in read_text(env.control / "state.md")
     text, is_error = call(env, "edit_state", {"file": "habits.md", "content": "# test — planner habits\n\n- be brief\n"})
     assert text.startswith("accepted: committed "), text
-    assert "- be brief" in read_text(env.control / "session.md") if (env.control / "session.md").exists() else True
+    from conductor import session          # 154: start_session returns them; the digest names them
+    assert "- be brief" in "\n".join(session.planner_habits(env.control))
 
 
 def test_a_report_reads_header_first_then_one_section(env):
@@ -134,7 +135,8 @@ def test_a_report_reads_header_first_then_one_section(env):
         "status: done\nblocks: none\ncarry: none\n\n# 007: menus\n\n## Fixed\n\n- the back button\n\n"
         "## Deferred\n\n- the font (Matt's call)\n", encoding="utf-8")
     text, is_error = call(env, "read", {"what": "report", "name": "7"})
-    assert not is_error and text.startswith("status: done\nblocks: none\ncarry: none\n# 007: menus\n\nSections:\n- Fixed (")
+    # 154: header lines saying `none` go; sections that ask Matt or block come whole (none here)
+    assert not is_error and text.startswith("status: done\n# 007: menus\n\nOther sections:\n- Fixed (")
     assert "- Deferred (" in text and "the back button" not in text
     text, _ = call(env, "read", {"what": "report", "name": "code/007_menus", "section": "deferred"})
     assert text == "## Deferred\n\n- the font (Matt's call)"
@@ -157,7 +159,8 @@ def test_amend_answer_and_park_return_their_receipts(env):
     env.tick_until(lambda: env.events("ask"))
     alive(env)
     text, is_error = call(env, "amend", {"item": "1", "text": "Also: say hello."})
-    assert not is_error and text.startswith("accepted: amendment #") and "(by planner)" in text, text
+    assert not is_error and text.startswith("accepted: amendment #") and "\n- #" in text, text
+    assert all(len(ln) <= planner_mcp.EVENT_CHARS for ln in text.splitlines()[1:])     # 154: cut once accepted
     text, is_error = call(env, "answer", {"question": "001_ask__1", "text": "sqlite"})
     assert not is_error and text.startswith("accepted: answered: the executor has it"), text
     text, is_error = call(env, "park", {"repo": "code", "line": "README: say hello"})

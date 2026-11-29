@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 from datetime import timedelta
 from pathlib import Path
 
@@ -473,8 +474,9 @@ def describe(ev: Event) -> str:
         case "memory_note":
             text = f"{who} executor memory note `{d.get('note')}`: {d.get('result')} ({d.get('via', 'the bridge')})"
         case "parked_edit":
-            did = {"add": f"parked `{d.get('line')}`", "remove": f"removed parked `{d.get('was')}`",
-                   "replace": f"replaced parked `{d.get('was')}` with `{d.get('line')}`"}.get(d.get("op"), d.get("op"))
+            did = {"add": f"parked `{parked.gist(d.get('line'))}`",
+                   "remove": f"removed parked `{parked.gist(d.get('was'))}`",
+                   "replace": f"replaced parked `{parked.gist(d.get('was'))}`"}.get(d.get("op"), d.get("op"))
             text = f"{who} {did} ({len(d.get('waiting') or [])} now wait)"
         case "memory_refused":
             text = f"memory note refused: {d.get('reason')}"
@@ -510,10 +512,19 @@ def launch_defaults(log: EventLog, item_id: str) -> tuple[Event, list[str]] | No
     return None
 
 
+def read_since(log: EventLog, view: View, since_id: int) -> Event | None:
+    """The first `read` mark since the current checkpoint (the session digest's counts) that
+    reached event `since_id`: the planner has read what that event put in the inbox."""
+    after = view.checkpoint.id if view.checkpoint else 0
+    return next((e for e in log.query(since_id=max(after, since_id), kinds=["read"])
+                 if int(e.detail.get("through") or 0) >= since_id), None)
+
+
 def staged_questions(log: EventLog, view: View, inlined: set[str] = frozenset()) -> list[str]:
     """Staging questions as open rulings, each with its default (`questions.plan_questions`):
     an item staged and not launched yet, then one that launched on its defaults (its `start`
-    carries `stage_defaults`), quoted while it runs, then one line once it has finished
+    carries `stage_defaults`), quoted while it runs until a read mark this session passes its
+    start (then one line, 154), and one line once it has finished
     until its report is reviewed (120: helium 011's and aicomplete 234's shipped on defaults
     unseen; 145: aicomplete 305's six re-quoted beside its report). A finished one in
     `inlined` (a review bundle carrying its report) is left to its report's section. A
@@ -549,6 +560,11 @@ def staged_questions(log: EventLog, view: View, inlined: set[str] = frozenset())
                 continue
             landed = st.detail.get("landed") or 0
             moved = f"; {landed} commit(s) landed between staging and launch: {STALE}" if landed else ""
+            if seen := read_since(log, view, st.id):    # 154: helium 154/155/158's re-quoted in 3-4 reads
+                out.append(f"- `{item_id}` launched {clock(st.ts)} on its defaults, {state}: its "
+                           f"{_count(len(qs), 'question')} quoted before read #{seen.id} (a ruling now: "
+                           f"an amendment while it runs, else a follow-up){moved}")
+                continue
             out.append(f"- `{item_id}` launched {clock(st.ts)} on its defaults, {state} "
                        f"(a ruling now: an amendment while it runs, else a follow-up){moved}:")
             out += questions.default_lines(qs)
@@ -556,12 +572,15 @@ def staged_questions(log: EventLog, view: View, inlined: set[str] = frozenset())
 
 
 def pick_lines(cfg: Config, log: EventLog, view: View) -> list[str]:
-    """The Picks section: each pending picker (saved, opened or waiting for Matt), then
+    """The Picks section: each pending picker (opened, waiting for Matt, or saved while its
+    item's report is unreviewed: once reviewed the save was processed with it), then
     pickers saved since the checkpoint (any time without one) that no pending item names,
     then pickers retired in the last day."""
     out, shown, gone = [], set(), picks.retired(log)
     for p in picks.pending(cfg, view, log):
         shown.add(p.ref)
+        if p.state == "saved" and view.reviewed(p.item):
+            continue                        # 154: processed with its report (helium 156's, re-listed)
         if p.state == "saved":
             out.append(f"- {saved_line({'name': p.name, 'saved_at': p.saved_at, 'changed': p.changed, 'notes': p.notes})}"
                        f" ({p.item})")
@@ -646,6 +665,19 @@ def passed_over_id(events: list[Event]) -> int:
         "state.md" in (e.detail.get("targets") or []) or is_closeout(e.detail.get("message") or ""))), default=0)
 
 
+# 154: helium session 16's *Other* carried these on every read; none needs the planner. A
+# critical memory event is `memory_critical` (Red), an undelivered tell is no `delivered`.
+ROUTINE_KINDS = ("reaped", "delivered", "queue_empty", "load_high", "resolve", "pick_open", "run_open")
+
+
+def routine(ev: Event) -> bool:
+    """Conductor's own housekeeping: a leftover process killed, a message delivered, a load or
+    memory notice (`memory` short of critical), a queue emptied, a merge conflict being
+    resolved (its merge line follows), a picker or page opened, conductor's own tells."""
+    return (ev.kind in ROUTINE_KINDS or (ev.kind == "memory" and ev.detail.get("level") != "critical")
+            or (ev.kind == "tell" and ev.detail.get("by") == "conductor"))
+
+
 def settled_why(ev: Event, view: View, passed: int, live_bad: set[int]) -> str | None:
     """Why `ev` is hidden behind a count as already dealt with, or None to show it. A
     rejected signal shows until acknowledged or a checkpoint passes; every push is noise;
@@ -656,6 +688,8 @@ def settled_why(ev: Event, view: View, passed: int, live_bad: set[int]) -> str |
         return None if ev.id in live_bad else "rejected signals acknowledged or before the checkpoint"
     if ev.kind == "push":
         return "pushes"
+    if routine(ev):
+        return "routine (process kills, deliveries, load and memory notices, empty queues, opens)"
     if ev.kind == "warning" and ev.detail.get("checkpoint") and ev.detail.get("finish"):
         return "still-unreviewed warnings (see *Unreviewed reports*)"
     if ev.item and ev.kind not in RED_KINDS and view.reviewed(ev.item) and not view.is_watch(ev.item):
@@ -679,6 +713,7 @@ def fold_commits(evs: list[Event]) -> tuple[list[Event], dict[int, Event]]:
     return out, folded
 
 
+UNREVIEWED_SAYS = ("carry", "slow", "pick", "picks")    # a finish's parts *Unreviewed reports* prints
 NOW_FILE_SECONDS = 30.0
 
 
@@ -727,6 +762,10 @@ def render(cfg: Config, log: EventLog, view: View, heading: str | None = None, r
                 moved[f"{e.repo}/{name}"] = e.id
     holds = [e for e in events if e.kind == "hold" and moved.get(e.item, 0) < e.id]
     finished = [e for e in events if e.kind == "finish" and not view.is_watch(e.item)]     # Night shift lists those
+    # 154: *Unreviewed reports* already prints an unreviewed one's carry, slow and pick (twice, before)
+    listed = {f.id for f in view.unreviewed()}
+    finished = [dataclasses.replace(e, detail={k: v for k, v in e.detail.items() if k not in UNREVIEWED_SAYS})
+                if e.id in listed else e for e in finished]
     changes, commits = fold_commits([e for e in events if e.kind in ("request", "commit")])
     open_qs = [q for q in questions.scan(cfg.control) if q.is_open]
     open_ids = {q.id for q in open_qs}
@@ -838,7 +877,9 @@ def render(cfg: Config, log: EventLog, view: View, heading: str | None = None, r
         elif ev := view.red_hold.get(repo):
             parts.append(f"held after red {ev.item} (#{ev.id}); signal `clear: {repo}` to release")
         if notes := view.unused_notes(cfg, repo):
-            parts.append(audits.pending(len(notes), [n.item for n in notes]))
+            # 154: twelve names on every read; past three, the count and the oldest
+            parts.append(audits.pending(len(notes), [n.item for n in notes]) if len(notes) <= 3 else
+                         f"{audits.pending(len(notes))} (oldest {notes[0].item.split('/', 1)[-1]})")
         if (waiting := parked.counts(cfg.control, repo))[0]:
             parts.append(f"{waiting[0]} parked edit(s) waiting" + (f" ({waiting[1]} `[rules]`)" if waiting[1] else ""))
         nxt = nightshift.queue_name(cfg, view, repo, "x").split("_", 1)[0]

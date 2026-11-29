@@ -62,7 +62,7 @@ A new project is offered checks for its domain at setup (`claude-ai-new-project.
 - **Standing warnings fold** (115): a part (kind and text, case and spacing aside) that
   its repo's last reviewed report also raised is left off its item's line and shown once
   per repo, `- standing in `<repo>`, unchanged since <num> (reviewed), again on <nums>:
-  **<kind>**: <text>; …`, so new warnings stand out. An item with only standing parts has
+  <kind>, …` (kinds only since 154; the text is the reviewed report's), so new warnings stand out. An item with only standing parts has
   no line of its own; a changed number is a new warning. aicomplete raised the same three
   on all seven reports of 11-13.
 - **Unchanged from main** (121): the full preamble (light has no room) asks for `<kind>: unchanged

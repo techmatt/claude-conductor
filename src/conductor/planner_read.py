@@ -162,8 +162,8 @@ def project_status(cfg: config_mod.Config) -> str:
     log = EventLog(cfg.events_db)
     try:
         out = [f"{cfg.project} — {daemon_line(cfg, log)}"]
-        if head := session_writes(log):
-            out += [head[0], *(f"  {ln}" for ln in head[1][-STATUS_WRITES:])]
+        if head := session_writes(log):     # 154: the count; lines only for writes not the server's
+            out += [head[0], *(f"  {ln}" for ln in [ln for ln in head[1] if ln.endswith("(bridge)")][-STATUS_WRITES:])]
         view = state.scan(cfg, log)
         decisions = state.decide(cfg, view)
         for repo in cfg.repos:
@@ -219,8 +219,9 @@ def session_writes(log: EventLog) -> tuple[str, list[str]] | None:
     """(head, lines) for the planner writes since the newest session start, oldest first,
     or None with no session yet (142: aicomplete session 36 learned only from a `status` that
     another chat had split state.md and queued two items). One launcher serves every linked
-    chat, so the server can't tell whose a write was: a chat reads the list for writes it
-    didn't make, and a session number newer than its own digest's means another chat began."""
+    chat, so the server can't tell whose a write was: a count past a chat's own writes, a
+    bridge write, or a session number newer than its digest's means another chat (`status`
+    lists only the bridge's lines since 154: the rest echoed the chat's own receipts)."""
     cp = log.last("checkpoint", has="session")
     if cp is None:
         return None
@@ -248,8 +249,9 @@ def session_writes(log: EventLog) -> tuple[str, list[str]] | None:
         else:
             continue
         lines.append(f"{clock(ev.ts)} {_cut(what, WRITE_CHARS)} ({via})")
+    bridge = sum(1 for ln in lines if ln.endswith("(bridge)"))
     head = (f"planner writes since session #{cp.detail.get('number') or '?'} began {clock(cp.ts)}: {len(lines)}"
-            + (" (the newest below; one you didn't make is another chat's)" if lines else ""))
+            + (f", {bridge} over the bridge (below)" if bridge else ""))
     return head, lines
 
 
@@ -315,6 +317,50 @@ def outline(text: str) -> str:
     title = next((ln for ln in body.splitlines() if ln.startswith("# ")), "")
     return ("\n".join(s for s in (head.strip("\n"), title) if s) + "\n\nSections:\n" + ("\n".join(heads) or "- (none)")
             + f"\n\nWhole: {len(text.encode('utf-8'))} bytes. Read one with `section`, or `section: \"all\"`.")
+
+
+# 154: a report's sections a first read returns whole: what Matt decides and what blocks.
+DECIDES = re.compile(r"for matt|decision|default|staging question|block|partial", re.I)
+REVIEW_LIST = re.compile(r"^\s*(- )?\**diff review\b", re.I)
+
+
+def compact(text: str) -> str:
+    """A report as `section="all"` gives it (154): header lines saying `none` and `model:` go,
+    a diff review keeps its count line (its found / fixed / rejected lists go), and the
+    `Report written to` line goes. `section="full"` is the file as written."""
+    out, skipping = [], False
+    for ln in text.splitlines():
+        if skipping and (ln.startswith(("  ", "\t")) and ln.strip()):
+            continue
+        skipping = False
+        if re.match(r"^[a-z_]+: none\s*$|^model: ", ln) or ln.startswith("Report written to "):
+            continue
+        out.append(ln)
+        skipping = bool(REVIEW_LIST.match(ln))
+    return "\n".join(out).rstrip() + "\n"
+
+
+def brief(text: str) -> str:
+    """A report's first read (154): its header, the sections that ask Matt or say what blocks,
+    whole, and the rest by name and size."""
+    body = compact(text)
+    lines = body.splitlines()
+    n = next((i for i, ln in enumerate(lines) if not re.match(r"^[a-z_]+:", ln)), len(lines))
+    rest = "\n".join(lines[n:])
+    title = next((ln for ln in rest.splitlines() if ln.startswith("# ")), "")
+    whole, listed, rows = [], [], rest.splitlines()
+    for h, a, b in sections(rest):
+        chunk = "\n".join(rows[a:b]).rstrip()
+        if DECIDES.search(h):
+            whole.append(chunk)
+        else:
+            listed.append(f"- {h} ({len(chunk.encode('utf-8'))} bytes)")
+    out = "\n".join(s for s in ("\n".join(lines[:n]), title) if s)
+    if whole:
+        out += "\n\n" + "\n\n".join(whole)
+    return (out + "\n\nOther sections:\n" + ("\n".join(listed) or "- (none)")
+            + f"\n\nRead one with `section`; `\"all\"`: the report bar diff-review lists ({len(body.encode('utf-8'))}"
+            f" bytes); `\"full\"`: as written ({len(text.encode('utf-8'))} bytes).")
 
 
 def _missing(cfg: config_mod.Config, ref: str, repos: list[str]) -> str | None:
@@ -403,8 +449,10 @@ def read(cfg: config_mod.Config | None, what: str, name: str = "", section: str 
         if text is None:
             return f"{found.name} doesn't read", True
         if what == "report" and not section:
-            return outline(text), False
-        return _file(found, "" if section == "all" else section, part, again)
+            return brief(text), False
+        if what == "report" and section.strip().lower() == "all":
+            return paged(compact(text), part, again), False
+        return _file(found, "" if section.strip().lower() in ("all", "full") else section, part, again)
     if what == "repo":
         return repo_file(cfg, name, section, part, again)
     if what == "question":

@@ -21,7 +21,8 @@ or `park: <repo> replace <piece> => <new line>` (`park: <repo> <line>` adds one)
 `park` with `op: remove | replace` and `match`, which writes that signal. The daemon makes
 the change (`parked.apply`), logs `parked_edit` (`op`, `was`, `line`, `waiting`), and the
 receipt names what changed and lists every line that waits after (`P1. … | P2. …`) and who
-carries them. A piece in no line or several is refused, naming them; one already handed
+carries them, each line by its first 60 characters (`parked.gist`, 154: a replace echoed
+the old and new lines whole, in the result and again in its event line). A piece in no line or several is refused, naming them; one already handed
 out names its item from the done file (only a `tell:` reaches it now, or a parked undo).
 Found live: aicomplete held a `[rules]` line moving the round band to 7-10 after Matt's
 Nov 20 ruling (6-8, 10-11 exceptional) superseded it; riding, it would have reverted it.

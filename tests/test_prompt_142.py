@@ -79,10 +79,13 @@ def test_status_and_receipts_count_the_planner_writes_since_the_session_start(en
     log.append("enqueue", item="code/W1_watch", template="watch")          # conductor's own, not the planner's
     am = log.append("amended", item="code/004_more", by="planner", text="t")
     head, lines = planner_read.session_writes(log)
-    assert head.startswith("planner writes since session #37 began ") and ": 3 (" in head
+    assert head.startswith("planner writes since session #37 began ") and head.endswith(": 3, 2 over the bridge (below)")
     assert [ln.split(" ", 1)[1] for ln in lines] == [
         "request: state: split (mcp)", "queued code/004_more (bridge)", f"amended code/004_more #{am.id} (bridge)"]
-    assert "planner writes since session #37" in planner_read.project_status(env.cfg)
+    status = planner_read.project_status(env.cfg)
+    # 154: the count, and lines only for the bridge's writes: the server's echo its own receipts
+    assert "planner writes since session #37" in status and "queued code/004_more (bridge)" in status
+    assert "request: state: split" not in status
 
 
 def test_a_call_answers_inside_the_bridges_80_seconds(env):

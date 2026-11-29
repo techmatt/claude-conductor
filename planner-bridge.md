@@ -12,7 +12,7 @@ Six calls. Steps 1–5 are the same in Matt's saved preference.
    `s=$(TZ=America/Los_Angeles date +%Y%m%d-%H%M%S); mkdir -p /mnt/user-data/outputs; printf 'by: planner\nsession: start\n' > /mnt/user-data/outputs/planner-$s.signal; echo $s`
    (`printf`: LF endings; the commit takes only `/mnt/user-data/outputs/` paths). Never read it back.
 4. **Commit** it to `signals\planner-<stamp>.signal` in the control folder.
-5. **Stage** `session.md` and `planner.md` in one call, and read both. `session.md`'s header names the signal it was written for; an older one: stage it again, once.
+5. **Stage** `session.md`, `planner.md` and `habits.md` (the planner habits, no longer in the digest: 154) in one call, and read them. `session.md`'s header names the signal it was written for; an older one: stage it again, once.
 
 Steps 4 and 5 go out in the same turn. A refused guess or an ungranted repo: request `session.md`'s `Repos:` paths, copied. Stage `state.md` only before a request that changes it.
 

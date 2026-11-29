@@ -92,7 +92,8 @@ def test_mcp_park_removes_and_replaces_through_the_daemon(env):
     assert not err and text.startswith("accepted: removed `[rules] Rounds aim"), text
     assert "now wait for code: P1. [rules] Botnet" in text, text
     text, err = call(env, "park", {"repo": "code", "op": "replace", "match": "Botnet", "line": "[rules] Botnet v2"})
-    assert not err and "with `[rules] Botnet v2`" in text, text
+    # 154: the line it replaced by its start; the new one, the planner's own text, isn't echoed
+    assert not err and text.startswith("accepted: replaced `[rules] Botnet") and "v2`" not in text, text
     text, err = call(env, "park", {"repo": "code", "op": "remove", "match": "nothing like it"})
     assert text.startswith("REFUSED: park: no waiting line holds"), text
     text, err = call(env, "park", {"repo": "code", "line": "rename a thing"})

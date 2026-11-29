@@ -98,7 +98,7 @@ def test_status_leaves_conductors_own_queue_writes_out(env):
     env.d.log.append("enqueue", item="code/002_post_audit_001", template="self_audit")
     env.d.log.append("enqueue", item="code/003_mine")
     head, lines = planner_read.session_writes(env.d.log)
-    assert head.startswith("planner writes since session") and ": 1 (" in head
+    assert head.startswith("planner writes since session") and head.endswith(": 1, 1 over the bridge (below)")
     assert [ln.split(" ", 1)[1] for ln in lines] == ["queued code/003_mine (bridge)"]
 
 

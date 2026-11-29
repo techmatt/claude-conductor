@@ -606,9 +606,20 @@ def planner_habits(control: Path) -> list[str]:
     if (found := control_section(control, "planner habits")) is None:
         return []
     body, source = found
-    lines = "\n".join(body).strip("\n").splitlines()
+    lines = [ln for ln in "\n".join(body).strip("\n").splitlines() if ln.strip().lower() != "## planner habits"]
+    lines = "\n".join(lines).strip("\n").splitlines()
     return (["## Planner habits", "", HABITS_NOTE.format(source=source), "", *lines]
             if any(ln.strip() for ln in lines) else [])
+
+
+def habits_count(control: Path) -> int:
+    """How many top-level habits the planner keeps (`habits.md`, else `state.md`'s section)."""
+    found = control_section(control, "planner habits")
+    return sum(1 for ln in found[0] if ln.startswith(("- ", "* "))) if found else 0
+
+
+def habits_source(control: Path) -> str | None:
+    return found[1] if (found := control_section(control, "planner habits")) else None
 
 
 HABITS_CAP = 15     # planner.md: `habits.md` stays at this many or fewer; a workflow retro prunes it
@@ -619,8 +630,7 @@ def habits_line(control: Path) -> str | None:
     (`habits.md`, else `state.md`'s section) hold more top-level bullets than `HABITS_CAP` (152)."""
     if (found := control_section(control, "planner habits")) is None:
         return None
-    body, source = found
-    count = sum(1 for ln in body if ln.startswith(("- ", "* ")))
+    source, count = found[1], habits_count(control)
     if count <= HABITS_CAP:
         return None
     return (f"- **due** trim habits: `{source}` {count} habits, cap {HABITS_CAP}: "
@@ -657,7 +667,10 @@ def render(cfg: Config, log: EventLog, view: View, cp: Event, rel: str, top: int
             + (f"\n\n**{git.CONTROL_NO_REMOTE.format(name=cfg.control.name)}**"
                if git.has_remote(cfg.control) is False else ""))
     body = inbox.render(cfg, log, view, heading=head, root=root)     # conductor's reports sit in its *Unreviewed reports*
-    habits = planner_habits(cfg.control)
+    # 154: the habits come with planner.md (`start_session`), not here: 3.7 KB of helium's
+    # digest, re-read with it and pushing it past a part; a line says where they are.
+    habits = [f"*Planner habits*: {n} in `{src}`, returned with planner.md: follow them, never list them."
+              ] if (n := habits_count(cfg.control)) and (src := habits_source(cfg.control)) else []
     out = [body.rstrip(), "", *from_state(cfg.control), *([""] + habits if habits else []), "", "## Maintenance facts"]
     try:
         state_text = read_text(cfg.control / "state.md")

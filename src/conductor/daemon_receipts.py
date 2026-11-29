@@ -314,15 +314,16 @@ class ReceiptsMixin:
             tagged = f" ({rules} `[rules]`)" if rules else ""
             self._write_receipt(rel, evs, result=f"{n} parked edit(s) waiting for {p.stem}{tagged}: "
                                                  f"{self._parked_carrier(p.stem)}; waiting: "
-                                                 f"{parked.listing(parked.waiting(self.cfg.control, p.stem))}")
+                                                 f"{parked.listing(parked.waiting(self.cfg.control, p.stem), parked.GIST)}")
 
     def _parked_result(self, ev: Event) -> str:
-        """A `park:` line's receipt (144): what changed, then every line that waits after."""
+        """A `park:` line's receipt (144): what changed, then every line that waits after, each
+        by its start (154: a replace echoed the old and new lines whole, twice)."""
         d = ev.detail
-        did = {"add": f"parked `{d.get('line')}`", "remove": f"removed `{d.get('was')}`",
-               "replace": f"replaced `{d.get('was')}` with `{d.get('line')}`"}.get(d.get("op"), d.get("op"))
+        did = {"add": f"parked `{parked.gist(d.get('line'))}`", "remove": f"removed `{parked.gist(d.get('was'))}`",
+               "replace": f"replaced `{parked.gist(d.get('was'))}`"}.get(d.get("op"), d.get("op"))
         waits = [parked.Edit(t, t.lower().startswith(parked.TAG)) for t in d.get("waiting") or []]
-        return (f"{did}; {len(waits)} parked edit(s) now wait for {ev.repo}: {parked.listing(waits)}; "
+        return (f"{did}; {len(waits)} parked edit(s) now wait for {ev.repo}: {parked.listing(waits, parked.GIST)}; "
                 f"{self._parked_carrier(ev.repo)}")
 
     def process_memory_edits(self) -> None:

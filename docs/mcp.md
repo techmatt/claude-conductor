@@ -13,7 +13,8 @@ signal, request, queue or proposed item, amendment, answer file, parked line, ba
 `by: planner`, as `.tmp` then renamed, LF endings, local-time stamps; then waits up to 30s
 (`RECEIPT_SECONDS`) for its receipt (`receipts.md`) and returns it, lean: `accepted: <result>`
 (and `WARNING: …`), `pending (<write>): <what holds it>` or `REFUSED: <reason>` (ending with
-the accepted form), then up to four event lines. A rewritable file (queue, proposed, parked,
+the accepted form), then up to four event lines (once accepted, each cut at 120 characters:
+the planner wrote that text, 154). A rewritable file (queue, proposed, parked,
 backlog) waits for a receipt whose `written_ms` is at least the write's. No receipt in time:
 it says so and names `read(what="receipt")` for later. The daemon tells its writes apart
 (*Attribution*).
@@ -39,8 +40,8 @@ counts both per session (`stats.md`).
 
 | tool | writes / reads | returns |
 |---|---|---|
-| `status(project?)` | `state.scan`, `daemon.json`, `events.db` | the planner writes since the newest session start (count, the newest 4: *Two chats*); per repo the running item (elapsed, kill time, the newest progress line *with a note*, the outline), staged, queue (six names, why the head waits), red hold; proposed; open questions; `unreviewed reports: N (ids)` (146); ≤1.5 KB. No project: a line each |
-| `start_session(project, label?)` | signal `session: <label>` | `planner.md` whole, `=====`, then `session.md` (paged) once its header names the signal |
+| `status(project?)` | `state.scan`, `daemon.json`, `events.db` | the planner writes since the newest session start (count; lines only for the bridge's, the newest 4: *Two chats*); per repo the running item (elapsed, kill time, the newest progress line *with a note*, the outline), staged, queue (six names, why the head waits), red hold; proposed; open questions; `unreviewed reports: N (ids)` (146); ≤1.5 KB. No project: a line each |
+| `start_session(project, label?)` | signal `session: <label>` | `planner.md` whole, the project's *Planner habits* (154), `=====`, then `session.md` (paged) once its header names the signal |
 | `read(project?, what, name?, section?, part?, weeks?)` | see below | the text, ≤8 KB a part (`CAP`), cut at a line, `[part 1 of 3; next: read(…, part=2)]` |
 | `queue_item(project, repo, name, body, meta?, held?)` | `queue/<repo>/NNN_name.md` or `proposed/` | the receipt: `queued as <id>; <start>`, or a rewrite's `rewritten: … (what changed)` |
 | `amend(project, item, text)` | `queue/<repo>/NNN_name.amend[.N].md` (`actions.amend`) | the receipt |
@@ -83,8 +84,12 @@ several, refuses with the file's section list, nothing written.
 - control files: `state`, `paged`, `habits` (an unsplit project's `state.md` section when the
   file doesn't exist), `inbox`, `review`, `session`, `remote-diag`; `section` picks a `## `
   (else `### `) heading by its start, case-free;
-- `report` (`name`: `NNN`, `NNN_name`, `repo/NNN_name`): first its header lines, title and
-  section list with sizes; `section` reads one, `"all"` the whole; `audit`: its notes. A
+- `report` (`name`: `NNN`, `NNN_name`, `repo/NNN_name`): first its header lines (bar
+  `model:` and those saying `none`), title, the sections asking Matt or saying what blocks
+  whole (*For Matt*, decisions, defaults, staging questions, blocks, partial: `planner_read.brief`, 154) and the
+  rest by name and size; `section` reads one, `"all"` the whole bar a diff review's found /
+  fixed / rejected lists and the `Report written to` line (`compact`), `"full"` the file
+  as written; `audit`: its notes. A
   resume's prompt (`.api2.md`) never makes a name ambiguous; a missing report says why
   (`missing; red: <reasons>`, 143);
 - `question` (an id or suffix), `picks` (a picker's saved choices, pretty-printed),

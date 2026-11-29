@@ -695,7 +695,8 @@ def test_digest_hides_reviewed_items_and_a_closed_session_and_closeout_moves_the
     assert "state: fresh" in text and "old news" not in text
     assert "closeout: s1 ends · committed" in text          # the request that passed over the rest, one line
     assert "hidden as settled: " in text and " of reviewed items" in text
-    assert "2 passed over by `state.md` request #" in text     # old news and its commit
+    assert " passed over by `state.md` request #" in text      # old news and its commit, among them
+    assert " routine (" in text                                # 154: the emptied queue, counted apart
     req = env.control / "requests" / "20261021-1000"
     req.mkdir(parents=True)
     (req / "state.md").write_text("# state\n\nclosed\n", encoding="utf-8")

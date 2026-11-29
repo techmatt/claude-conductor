@@ -108,8 +108,8 @@ def test_a_warning_unchanged_since_the_last_reviewed_report_folds_to_one_standin
     assert not any(ln.startswith("- code/002_b") for ln in lines)          # nothing new on it
     assert any(ln.startswith("- code/003_c (done") and ln.endswith("**perf**: 40s turns") for ln in lines)
     [stand] = [ln for ln in lines if "standing" in ln]
-    assert stand == ("- standing in `code`, unchanged since 001 (reviewed), again on 002, 003: "
-                     "**design**: Remove agents over anchor; **design**: same-effect")
+    # 154: by kind only; the text is the reviewed report's
+    assert stand == "- standing in `code`, unchanged since 001 (reviewed), again on 002, 003: design"
     send(env, "by: planner\nsession: start", "planner.signal")
     text = (env.control / "session.md").read_text(encoding="utf-8")
     assert "- standing in `code`, unchanged since 001" in text

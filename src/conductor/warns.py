@@ -121,9 +121,9 @@ def warning_lines(view: View, finishes: list[Event]) -> list[str]:
             out.append(f"- {ev.item} ({ev.detail.get('status')}, finished {clock(ev.ts)}, #{ev.id}): "
                        + "; ".join(f"**{k}**: {t}" for k, t in new))
             kinds.setdefault(ev.repo, set()).update(k for k, _ in new)
-    for repo, s in standing.items():
+    for repo, s in standing.items():        # 154: by kind only; the text is the reviewed report's
         out.append(f"- standing in `{repo}`, unchanged since {_num(s['base'].item)} (reviewed), again on "
-                   f"{', '.join(s['on'])}: " + "; ".join(f"**{k}**: {t}" for k, t in s["parts"].values()))
+                   f"{', '.join(s['on'])}: " + ", ".join(dict.fromkeys(k for k, _ in s["parts"].values())))
     for repo in dict.fromkeys([*kinds, *same]):
         reps, shown, unch = warning_repeats(view, repo, SLOW_WINDOW), kinds.get(repo, set()), same.get(repo, {})
         segs = [f"{k} ×{len(ids)} ({', '.join(ids)})" for k, ids in reps.items() if k in shown]

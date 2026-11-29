@@ -3,7 +3,7 @@
 from conftest import git
 from test_prompt_123 import LONG, SHORT, flat, render
 
-from conductor import executor
+from conductor import executor, session
 from conductor.util import read_text
 
 
@@ -24,15 +24,21 @@ def test_a_split_project_takes_its_habits_from_habits_md(env):
     commit_control(env, {"state.md": "# state\n\n## Next\n\n- the wavefront\n",
                          "habits.md": "# test — planner habits\n\n- stage receipts before quoting them\n"})
     text = session_md(env)
-    assert "## Planner habits\n\nThe planner's own rules, from `habits.md`" in text
-    assert "- stage receipts before quoting them" in text
+    # 154: the digest names them; start_session returns them with planner.md
+    assert "*Planner habits*: 1 in `habits.md`, returned with planner.md" in text
+    assert "- stage receipts before quoting them" not in text
+    habits = "\n".join(session.planner_habits(env.control))
+    assert "## Planner habits\n\nThe planner's own rules, from `habits.md`" in habits
+    assert "- stage receipts before quoting them" in habits
     assert "split state" not in text and "trim state" not in text
 
 
 def test_an_unsplit_project_reads_as_before(env):
     commit_control(env, {"state.md": "# state\n\n## Planner habits\n\n- keep it short\n"})
     text = session_md(env)
-    assert "The planner's own rules, from `state.md`" in text and "- keep it short" in text
+    assert "*Planner habits*: 1 in `state.md`" in text
+    habits = "\n".join(session.planner_habits(env.control))
+    assert "The planner's own rules, from `state.md`" in habits and "- keep it short" in habits
     assert "split state" not in text        # under budget: no due line (the receipt test covers past it)
 
 
