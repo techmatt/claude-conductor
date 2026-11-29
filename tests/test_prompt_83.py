@@ -22,7 +22,8 @@ def test_a_question_whose_item_finished_is_marked_and_sorted_last(env):
     text = inbox.render(env.d.cfg, env.d.log, state.scan(env.d.cfg, env.d.log))
     qs = text.split("## Questions", 1)[1]
     assert qs.index(live.id) < qs.index(done.id)
-    assert f"`{done.id}` from code/001_x — item finished: an answer records a ruling; design, held for Matt" in qs
+    assert (f"`{done.id}` from code/001_x — item finished: into paged.md with its default; an answer "
+            "takes effect only through a parked edit or a new item; design, held for Matt") in qs
 
 
 def test_a_finish_before_the_question_does_not_count(tmp_path):
@@ -41,7 +42,7 @@ def test_the_questions_tab_marks_it_and_puts_it_below(qapp, env, tmp_path):
     panel = win.views[env.control.resolve()].questions_panel
     assert list(panel.cards) == [live.id, done.id]
     card = panel.cards[done.id]
-    assert card.status.text().startswith("Item finished: an answer records a ruling")
+    assert card.status.text().startswith("Item finished: into paged.md with its default")
     assert card.status.property("pill") == "finished" and card.send.isEnabled()
     win._quitting = True
     win.close()

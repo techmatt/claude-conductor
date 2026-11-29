@@ -68,10 +68,12 @@ Options:
   the answer as a message (a `tell` with `answers: <id>`), an answer rather than an amendment;
   a finished item's stands in the log and inbox for the planner. Once its item has finished
   (a `finish` at or after the ask), the Questions tab and the inbox mark it "item finished:
-  an answer records a ruling" and sort it below live questions (83, `questions.item_done`),
-  and the item's *Unreviewed reports* line, `done` or `partial`, says `commit rests on open
-  design default: <id>` so the planner raises it at once (84, `inbox.md`);
-  answering it works as before. Before 83, aicomplete 128's two read as blocking with 128 done.
+  into paged.md with its default; an answer takes effect only through a parked edit or a new
+  item" and sort it below live questions (83, 156, `questions.item_done`), and the item's
+  *Unreviewed reports* line, `done` or `partial`, says `commit rests on open design default:
+  <id>` (84, `inbox.md`), which the planner records in `paged.md` and tells Matt only if the
+  default left work undone or blocks the next step (156: a question ends with its item's
+  report, `planner.md`); answering it works as before. Before 83, aicomplete 128's two read as blocking with 128 done.
   Matt's ruling given in chat still goes to `<id>.answer.md` (planner.md, *Questions*): it
   records the ruling and clears the question (aicomplete 271's lingered ~2 h on "no action needed").
 - **Revisit** (133). The lead's first Write or Edit of its report with over an hour of its time

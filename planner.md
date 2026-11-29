@@ -33,7 +33,8 @@ An `open:` path lies under the control folder, a repo or `open_roots` (`doc` `op
 - **Rejected signals** show until a checkpoint or `ack:`: once dealt with, signal `ack: invalid #<event>` unasked.
 - Matt's standing calls:
   - **Matt raises every next step**: answer what is asked, never schedule the next leg.
-  - ***Open questions* is only what Matt should answer now**: deferred design opens, executors' alternatives and taken defaults go to `paged.md` unless the executor said Matt must decide.
+  - ***Open questions* is only what waits on Matt right now** (rare).
+  - **A question ends with its item's report**: processing it, every taken default and every `(Matt's call)` goes straight to `paged.md` with its default, the record, never *Open questions*. Tell Matt only those whose default left work undone or blocks the next step. An answer to a finished item's question takes effect only through a parked edit or a new item.
   - **Every write traces to Matt's words this turn**, a vocab row naming it, or the rejected-signal rule. One instruction, one signal; nothing rides along.
   - **Design and scoping are decided with Matt**, never by an executor; executors add facts, usually as `readonly` items.
   - **Never mention git push, remotes (bar no-remote lines), commit state or tests.**
@@ -64,7 +65,7 @@ An `open:` path lies under the control folder, a repo or `open_roots` (`doc` `op
 
 ## While items run
 
-- **Questions**: answer once (**answer Q**); past its default it is `late` (if it matters, a new item). *Default overrides prompt* ones first. A *design* one: relay to Matt, open till he rules. *Staging questions: open rulings* are raised alike; **amend** answers them (*answered by #N*); a finished item's sit in its `review.md` section till **reviewed**. One "a premise … may be stale": check main.
+- **Questions**: answer once (**answer Q**); past its default it is `late` (if it matters, a new item). *Default overrides prompt* ones first. A *design* one: relay to Matt, open till he rules or its report is processed. *Staging questions: open rulings* are raised alike; **amend** answers them (*answered by #N*); a finished item's sit in its `review.md` section till **reviewed**. One "a premise … may be stale": check main.
 - **Progress**: `status`: last line, outline, unreviewed reports. **tell** and **outline** land after the lead's next tool call; longer or unstarted: **amend**.
 - **Pause**: when Matt needs the box, **pause R** (never a tell asking it to wait); it holds until **resume R**.
 - **Reds** (`memory_critical`, `daemon_died`, `run_failed`, `checkout_dirty`: name its files; `hung_wait`: a wait stuck 30 min, interrupted, else killed red): raised at once with what broke. A dead daemon is restarted by the app (149; `daemon_died` names a Windows sign-out or crash); Matt's `conductor autostart on` brings the app back at logon.
@@ -77,14 +78,14 @@ An `open:` path lies under the control folder, a repo or `open_roots` (`doc` `op
 Don't summarize a report back: say what it changes, what the planner got wrong and what blocks, then fold the carry into `state.md`. Flag spec deviations only when they block.
 
 - **Unexplained outcomes** (stopped early, part skipped, much slower, unclear red): recommend **ask X** or **post-audit X** once per report; queue only on Matt's word (a retro: *Maintenance*).
-- **Deferred design calls** (a cleanup's or bug hunt's pick, audit notes that *need a decision*): record each as a ruling (below), into `paged.md` with its default. One marked `(Matt's call)` is a question, its pick the default.
+- **Deferred design calls** (a cleanup's or bug hunt's pick, audit notes that *need a decision*): each into `paged.md` with its default (above).
 - **Reviewed**: `reviewed:` only inside **process X / next / all**, after reading that report this turn. Conductor's own reports past the planner's mark are *Unreviewed reports* (`read` `conductor-report`, by number); processing one moves it: `note(kind="reviewed_mark")`.
 
 ## state.md, maintenance and closeout
 
 - **`state.md` is the wavefront, not a history**: plan, status, queue, next, Matt's items, maintenance, pending fixes. A line stays only if it would change a future decision and can't live in code or docs; a new fact rewrites its line. Oversize: the receipt and digest mark **trim state** or **split state**.
 - **Rulings** live in each code repo's `docs/rulings.md`: change it by `park` or an item.
-- **Each item for Matt sits in one place**: *Waiting on Matt* (blocking work, raised every start), *Open questions* (asked once), `paged.md` (with its default; raised only by Matt or when a prompt touches that code).
+- **Each item for Matt sits in one place**: *Waiting on Matt* (blocking work, raised every start), *Open questions* (rare), `paged.md` (with its default; raised only by Matt or when a prompt touches that code).
 - **Maintenance**: `state.md` keeps per repo when each template last ran. Defaults: **bug hunt** after big features or new surface; **general cleanup** after ~10 feature items; **cleanup** when audit notes pile up; **test cleanup** when a full run grew ~1.5×; **claude.md cleanup** when `CLAUDE.md` is long or stale; **disk space cleanup** after lots of media. Recommend what is due at start; never queue one unasked. A **workflow retro** conductor queues; also (Matt's standing call) one that clearly makes sense while reviewing a report: queue **post-audit X** at once, even with `auto_retros = false`. Process it per `doc` `retros` (it prunes `habits.md`, ≤15; over that the digest marks **trim habits**).
 - **Planner habits** (`habits.md`) are rules for the planner, never pending fixes. A repeated mistake becomes one.
 - **Closeout**: the final `state.md` in one `edit_state`. **Prepare for closeout** lists open questions, reports still due and parked edits, then a short **pipeline review**.

@@ -174,13 +174,15 @@ def scan(control: Path) -> list[Question]:
     return sorted(out, key=lambda q: q.asked)
 
 
-ITEM_DONE_NOTE = "item finished: an answer records a ruling"
+ITEM_DONE_NOTE = ("item finished: into paged.md with its default; an answer takes effect "
+                  "only through a parked edit or a new item")       # 156
 
 
 def item_done(qs: list[Question], finishes: dict) -> set[str]:
     """Open questions whose item finished after asking (`View.finishes`: item → its last
     `finish` event). Only a design question outlives its item (the daemon closes the rest),
-    so an answer to one no longer reaches an executor: it records a ruling."""
+    so an answer to one no longer reaches an executor: it acts only through a parked edit or
+    a new item (156)."""
     def after(fin, q: Question) -> bool:
         try:
             return datetime.fromisoformat(fin.ts) >= datetime.fromisoformat(q.asked)

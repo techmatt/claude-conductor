@@ -641,7 +641,7 @@ def unreviewed_lines(view: View, finishes: list[Event], saved: dict[str, str] | 
         d = ev.detail
         rests = ""
         if (ids := design_open.get(ev.item)) and d.get("status") in ("done", "partial"):
-            rests = f" · **{DESIGN_DEFAULT_NOTE}: {', '.join(f'`{i}`' for i in ids)}** (raise it with Matt now)"
+            rests = f" · **{DESIGN_DEFAULT_NOTE}: {', '.join(f'`{i}`' for i in ids)}** (into `paged.md` with its default; tell Matt only if it left work undone or blocks)"
         if cfg and ev.repo in cfg.repos and audits.writes_notes(d) and (
                 calls := audits.decisions(audits.note_path(cfg, ev.repo, ev.item.split("/", 1)[1]))):
             rests += f" · **{len(calls)} audit note(s) need a decision**: " + "; ".join(c[:160] for c in calls)

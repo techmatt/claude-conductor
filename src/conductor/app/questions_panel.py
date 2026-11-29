@@ -18,7 +18,7 @@ class QuestionCard(QGroupBox):
         self.setProperty("card", True)
         self._severity = None
         self.q = q
-        self.done = done                # its item finished: an answer records a ruling (83)
+        self.done = done                # its item finished: an answer acts only via a parked edit or new item (83, 156)
         self.panel = panel
         lay = QVBoxLayout(self)
         lay.setSpacing(8)

@@ -54,9 +54,10 @@ Live, by area (the doc named holds the detail):
 - **Planner MCP tools** (136, 138, 140; `docs/mcp.md`): `conductor mcp`, in the Claude desktop app, is the planner's surface: `start_session`, `status`, `read` (repo files, conductor's reports: 140), and writes that write the bridge's files `by: planner`, marked `via: mcp` (140), returning the receipt; `edit_state` moves sections (140). A launcher runs the server fresh per code change; `--selftest`. 141: calls sent together each answer, a project's writes in order; traffic log; markdown `repo` reads header-first. 142: calls answer in 65 s; staging questions close on a later amendment. The bridge is the exception (images).
 - **Scoreboard, dead daemons** (139, 149): `conductor stats` / `read(what="stats")` (`docs/stats.md`); the app toasts a dead or hung daemon once, and since 149 restarts a dead one, naming Windows' reason; `autostart` (`memory.md`).
 - **143–146**: `memory_note`; API-red stub reports; `locks: [quiet]`; one thread budget; `retry: X model:`, usage-limit waits; design asks toast; readonly: `out/keep/` papers, no checks.
-- **147–150**: an hourly disk sweep (`retention.md`); farm jobs oldest first, `--native-only`, `--shard-seeds N` (`farm-seeds.md`); scripts by Write, never a heredoc; retros queued unasked when they fit; *Open questions* only what Matt answers now; picker `label`s; Ctrl-Break stops farm-seeds; `needs_pick: [a, b]`; readonly kept files at kept paths.
+- **147–150**: an hourly disk sweep (`retention.md`); farm jobs oldest first, `--native-only`, `--shard-seeds N` (`farm-seeds.md`); scripts by Write, never a heredoc; retros queued unasked when they fit; picker `label`s; Ctrl-Break stops farm-seeds; `needs_pick: [a, b]`; readonly kept files at kept paths.
 - **151–153**: per-repo `results`; `wait_for` `agent`; *Doc budget*; `.steps.md`; "accumulate" = `park`; fresh seeds; `&` jobs refused; `slow:` `use`/`needs`; **trim habits** over 15; `memory_note` `read`; "Landed beside you"; picker-round defaults.
 - **154**: inbox folds read staging questions, hides routine events and dupes; lean receipts, `status`, report reads; habits with planner.md.
+- **155–156**: MCP servers' private stdin, `hung_wait`; a question ends with its item's report (to `paged.md`).
 
 Planner docs: `planner.md` (`start_session` returns it whole), `planner-bridge.md`, `planner-vocab.md` (rare ops, 125), `claude-ai-new-project.md` (new / park / resume, setup); README is an overview and an index into `docs/`.
 
@@ -73,10 +74,10 @@ Chores:
 
 - Corelight's `.gitignore` lacks `picks/`, `session.md` and `review.md` (a startup `warning`), and its control folder has no remote (auto-push needs only `origin`): its planner's and Matt's.
 - `ask` holds the whole session for its window (147 idle 10 min); fix: a non-blocking `ask` answered by message. (aicomplete 153, #6654)
-- Check a first outline against its done-when list (147: two watch tells re-sent rows). (aicomplete 153)
+- Check a first outline against its done-when list (aicomplete 153).
 - **Needs a human**: a toast click doesn't open the app (try a `conductor-app:` URI plus `launch_action`); an app-started daemon's windows may open behind.
 - Staging `Questions:` deciding a rule's shape could block launch (156's Q1 cost a rework); since 120, open rulings. (aicomplete 164, #7341, as are the next three)
-- Remind an executor whose outline ETA trails its `eta` by a third (156: two watch tells).
+- Remind an executor whose outline ETA trails its `eta` by ⅓ (156: two tells).
 - Aicomplete's scripts put headless Edge's `--user-data-dir` in `%TEMP%` (Defender scans it, not `out/`; 170): its planner's.
 - 116's OOM fix (`index.html`'s recycle, reload) is unrun in a browser: check aicomplete's laptop tab (`coresReplaced`, no `load failed` gate).
 - `wait_for`'s default `fail` pattern matches "error" in ordinary prose (subagent output under ultracode: aicomplete 173 lost ~10 min). Fix: a default that can't match ordinary text. Due from #7766.
@@ -90,14 +91,14 @@ Chores:
 - Check a queued prompt's absolute write paths against `write_roots` (receipt warning) and show them in staging: 186's path outside surfaced only at run time (a 10-min `ask`). (wordwarriors 193, #5587, as is the next)
 - Warn when a test lane starts with `CONDUCTOR_PORT` taken (an item's own dev server made `@smoke` fail to bind).
 - Preamble: a conductor tool's `Connection closed` (daemon restart) means keep working and retry, never end the turn (009 red at 2:35am); "detached" is conductor's `start` only; a long item writes its report per milestone with real numbers. (workbench 013, #265)
-- aicomplete 290 (post-audit of 278, #13203): a `recover` event lists the cut session's background commands, so the resume knows what to redo (278 lost ~3 turns); the `remote` hook advises farming only on `aic-sim experiment`/`farm` with seeds, not `run --games 1 --trace`; a self-audit preamble names the audited merge commit.
+- aicomplete 290 (#13203): a `recover` event lists the cut session's background commands (278 lost ~3 turns); the `remote` hook advises farming only on `aic-sim experiment`/`farm` with seeds; a self-audit preamble names the audited merge.
 
+- Close a finished item's open questions when its report is reviewed (156's rule); `status` still lists them (164-1, 165-1 needed hand answers, s17).
 - Promote **process all** / **review all** from planner-vocab.md into planner.md when a cleanup frees room.
 - fractals s7 (#2150), own prompts: 1-5 scores in pickers; idle repos' old parked edits draw an item; `read` image contact sheets.
 - Merge `cleanup` and `general_cleanup` into one template, a scope knob (notes | notes + whole-repo audit): both due → the broad one; two only for ~20+ notes (fractals s8: 069 + 070, 069 cancelled). Matt agreed 11-22; #2582.
 - ETAs run ~2–3× long (helium-hustle 049, 052); Matt: fix only if trivial (from `stats`' durations, or a preamble line).
-- fractals website 016 (#2582): kill an item's stray processes by tree or by command lines naming its `out/` (015's headless Chrome held a port 1.5 h).
-- fractals 076 (#2582): a cut's resume preamble names the background subagents running at the cut (SendMessage resumes them).
+- fractals (#2582): kill an item's stray processes by tree or by command lines naming its `out/` (website 015's Chrome held a port 1.5 h); a cut's resume preamble names the subagents running at the cut (076).
 - `Path.write_text` CRLF broke tests in helium-hustle 062, 063: the hook normalizes files executors write, or refuses with the fix named (due from helium-hustle closeout s8).
 - Executor self-kill (fractals 094): `Stop-Process` by CommandLine match on its item name killed its own Claude Code. Fix: a stop tool for a `start`ed pid tree; preamble: stop jobs only by that pid; maybe a hook refusing a match on its own tree.
 - A `pick:` after picks are saved reopens the picker (helium-hustle 118, #3421): no-op it, or vocab says no signal needed.
