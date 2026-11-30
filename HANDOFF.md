@@ -56,7 +56,7 @@ Live, by area (the doc named holds the detail):
 - **143–146**: `memory_note`; API-red stub reports; `locks: [quiet]`; one thread budget; `retry: X model:`, usage-limit waits; design asks toast; readonly: `out/keep/` papers, no checks.
 - **147–150**: an hourly disk sweep (`retention.md`); farm jobs oldest first, `--native-only`, `--shard-seeds N` (`farm-seeds.md`); scripts by Write, never a heredoc; retros queued unasked when they fit; picker `label`s; Ctrl-Break stops farm-seeds; `needs_pick: [a, b]`; readonly kept files at kept paths.
 - **151–153**: per-repo `results`; `wait_for` `agent`; *Doc budget*; `.steps.md`; "accumulate" = `park`; fresh seeds; `&` jobs refused; `slow:` `use`/`needs`; **trim habits** over 15; `memory_note` `read`; "Landed beside you"; picker-round defaults.
-- **154–158**: inbox folds read staging questions, hides routine events; lean receipts, `status`, report reads; MCP servers' private stdin, `hung_wait`; a question ends with its item's report, and `reviewed:` closes it on its default (158, `questions.md` *Settled by review*); a reorder is one write; `read` `repo` `fields`; `early_partial`.
+- **154–159**: inbox folds read staging questions, one line a resolved question, hides routine events; lean receipts, `status`, report reads; MCP servers' private stdin, `hung_wait`; a question ends with its item's report, and `reviewed:` closes it on its default (158, `questions.md` *Settled by review*); a reorder is one write; `read` `repo` `fields`; `early_partial`; watch tells off design (159).
 
 Planner docs: `planner.md` (`start_session` returns it whole), `planner-bridge.md`, `planner-vocab.md` (rare ops, 125), `claude-ai-new-project.md` (new / park / resume, setup); README is an overview and an index into `docs/`.
 
@@ -115,7 +115,7 @@ Still not live:
 - **124**: run the worker test on aicomplete with the laptop joined; does the farm reminder catch only real direct runs?
 - **123**: anything lost from *Dropped in 123*? diff reviews' real bugs, at what cost?
 - **119–122**, unseen live: Helium's **Run game** (119); a Workflow at the hook (120); `UNCHANGED_RE` over-catching (121); legit calls denied (122).
-- Unseen live: a two-picker `needs_pick`, `kept/` carry paths (150); SubagentStop's `agent_id` = the Agent call's id? (151); `( … ) &` refusals, fresh seeds after review, `use`/`needs` slow lines (152); a cut's time, landed lines (153); a `hung_wait` interrupt or kill (155).
+- Unseen live: a two-picker `needs_pick`, `kept/` carry paths (150); SubagentStop's `agent_id` = the Agent call's id? (151); `( … ) &` refusals, fresh seeds after review, `use`/`needs` slow lines (152); a cut's time, landed lines (153); a `hung_wait` interrupt or kill (155); a watch's design conflict as a `notify:` (159).
 - **149**: the app's daemon restart is sandbox-proven (toast 12 s after a kill); autostart off till Matt turns it on. `stats`' corrections rule right (139)?
 - **143**, unseen live: a `[rules]` edit carried; a `memory_note`; a stub report; `quiet` holding another project. **148**: do executors stop writing heredoc scripts?
 - **147**, unseen live: the hourly sweep in a daemon; job order on a multi-row farm; `--native-only`; aicomplete's `[remote] header` is its planner's; 2 days / 5 GB of jobs right?

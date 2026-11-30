@@ -8,6 +8,8 @@ from pathlib import Path
 
 from . import audits, load, memory, models, nightshift, parked, picks, questions, talk
 from .config import Config
+from .inbox_questions import (GIST, STALE, gist, launch_defaults, read_since,  # noqa: F401  (callers' `inbox.*`)
+                              resolved_lines, staged_questions)
 from .events import QUESTION_KINDS, RED_KINDS, Event, EventLog, live_invalids, signal_invalid
 from .request import is_closeout
 from .resume import label as resume_label
@@ -508,77 +510,6 @@ def saved_line(c: dict) -> str:
             f"{_count(c.get('notes'), 'note')}; `picks/{c.get('name')}.choices.json`")
 
 
-STALE = "a premise (a file it calls missing) may be stale, check main"     # 142
-
-
-def launch_defaults(log: EventLog, item_id: str) -> tuple[Event, list[str]] | None:
-    """`item_id`'s last `start` and the staging questions it launched on the defaults of, when
-    no amendment has answered them since (142); None otherwise."""
-    if (st := log.last("start", item=item_id)) and (qs := st.detail.get("stage_defaults")):
-        if not ((amend := log.last("amended", item=item_id)) and amend.id > st.id):
-            return st, list(qs)
-    return None
-
-
-def read_since(log: EventLog, view: View, since_id: int) -> Event | None:
-    """The first `read` mark since the current checkpoint (the session digest's counts) that
-    reached event `since_id`: the planner has read what that event put in the inbox."""
-    after = view.checkpoint.id if view.checkpoint else 0
-    return next((e for e in log.query(since_id=max(after, since_id), kinds=["read"])
-                 if int(e.detail.get("through") or 0) >= since_id), None)
-
-
-def staged_questions(log: EventLog, view: View, inlined: set[str] = frozenset()) -> list[str]:
-    """Staging questions as open rulings, each with its default (`questions.plan_questions`):
-    an item staged and not launched yet, then one that launched on its defaults (its `start`
-    carries `stage_defaults`), quoted while it runs until a read mark this session passes its
-    start (then one line, 154), and one line once it has finished
-    until its report is reviewed (120: helium 011's and aicomplete 234's shipped on defaults
-    unseen; 145: aicomplete 305's six re-quoted beside its report). A finished one in
-    `inlined` (a review bundle carrying its report) is left to its report's section. A
-    staged one with an amendment on file since it staged shows as answered, unquoted (118)."""
-    out = []
-    for item_id, rec in view.staged.items():
-        ev = log.last("staged", item=item_id) if rec.get("phase") == "staged" else None
-        if ev and ev.detail.get("questions"):
-            if (amend := log.last("amended", item=item_id)) and amend.id > ev.id:
-                n = len(ev.detail["questions"])
-                out.append(f"- `{item_id}`, staged {clock(ev.ts)}: its {n} question{'s' * (n != 1)} "
-                           f"answered by amendment #{amend.id} ({clock(amend.ts)})")
-                continue
-            merges = len(log.query(since_id=ev.id, repo=item_id.split("/", 1)[0], kinds=["merge"]))
-            moved = f"; {_count(merges, 'merge')} since it staged: {STALE}" if merges else ""
-            out.append(f"- `{item_id}`, staged {clock(ev.ts)}, asks before it launches (answer: an amendment){moved}:")
-            out += questions.default_lines(ev.detail["questions"])
-    for item_id in dict.fromkeys([*view.running, *(f.item for f in view.unreviewed())]):
-        if (st := log.last("start", item=item_id)) and (qs := st.detail.get("stage_defaults")):
-            running = item_id in view.running
-            state = "running" if running else "finished, report unreviewed"
-            if (amend := log.last("amended", item=item_id)) and amend.id > st.id:    # 142: 292's six
-                ids = [e.id for e in log.query(since_id=st.id, item=item_id, kinds=["amended"])]
-                out.append(f"- `{item_id}` launched {clock(st.ts)} on its defaults, {state}: its "
-                           f"{_count(len(qs), 'question')} answered by amendment "
-                           f"{', '.join(f'#{i}' for i in ids)} ({clock(amend.ts)})")
-                continue
-            if not running:                     # 145: its report says what it took; review settles them
-                if item_id not in inlined:
-                    out.append(f"- `{item_id}` launched {clock(st.ts)} on its defaults, {state}: its "
-                               f"{_count(len(qs), 'question')} settle when its report is reviewed "
-                               f"(`review: {item_id}` quotes them; a ruling against one is a follow-up)")
-                continue
-            landed = st.detail.get("landed") or 0
-            moved = f"; {landed} commit(s) landed between staging and launch: {STALE}" if landed else ""
-            if seen := read_since(log, view, st.id):    # 154: helium 154/155/158's re-quoted in 3-4 reads
-                out.append(f"- `{item_id}` launched {clock(st.ts)} on its defaults, {state}: its "
-                           f"{_count(len(qs), 'question')} quoted before read #{seen.id} (a ruling now: "
-                           f"an amendment while it runs, else a follow-up){moved}")
-                continue
-            out.append(f"- `{item_id}` launched {clock(st.ts)} on its defaults, {state} "
-                       f"(a ruling now: an amendment while it runs, else a follow-up){moved}:")
-            out += questions.default_lines(qs)
-    return out
-
-
 def pick_lines(cfg: Config, log: EventLog, view: View) -> list[str]:
     """The Picks section: each pending picker (opened, waiting for Matt, or saved while its
     item's report is unreviewed: once reviewed the save was processed with it), then
@@ -621,6 +552,8 @@ def retired_why(d: dict) -> str:
 
 
 def _line(ev: Event, commit: Event | None = None) -> str:
+    if ev.kind == "tell" and ev.detail.get("answers") and ev.detail.get("text"):     # 159: the answer again, cut
+        ev = dataclasses.replace(ev, detail={**ev.detail, "text": gist(ev.detail["text"])})
     shown = ev.paths[:1] if ev.kind == "finish" else ev.paths     # the report; log and done/ are derivable
     paths = f" — {', '.join(shown)}" if shown and ev.kind in ("finish", "tamper", "request") else ""
     folded = f" · committed {commit.detail.get('sha', '')[:10]} (#{commit.id})" if commit else ""
@@ -837,7 +770,9 @@ def render(cfg: Config, log: EventLog, view: View, heading: str | None = None, r
     sections = [("Red", red), ("Holds", holds), ("Finished", finished), ("Questions resolved", asked),
                 ("Requests and commits", changes), ("Other", other)]
     for title, evs in sections:
-        if evs:
+        if evs and title == "Questions resolved":
+            out += ["", f"## {title}", *resolved_lines(evs)]
+        elif evs:
             out += ["", f"## {title}", *(_line(e, commits.get(e.id)) for e in evs)]
     if not events:
         out += ["", "Nothing new."]

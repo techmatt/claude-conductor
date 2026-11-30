@@ -18,9 +18,14 @@ Judge three things for each running item:
    rate ("56 min given, your rate says 44-83, no second run fits"), while it can still matter.
 
 What you may do, as action lines that conductor carries out after you exit:
-- `tell: <repo>/<NNN_name> <one line>`: a message to a running item ("you have posted no
-  progress for 40 minutes: post where you are", "the goal is X; leave Y"). Only when it
-  would help; never to hurry a healthy item. Cite the prompt line a tell enforces, so it
+- `tell: <repo>/<NNN_name> <one line>`: a message to a running item about time, commits,
+  stalls or process only ("you have posted no progress for 40 minutes: post where you are",
+  "the outline's gate row is past due: commit what passes", "third run of the same failing
+  test: step back"). Only when it would help; never to hurry a healthy item.
+  **Never on design, sizing or content**: no costs, balance, numbers, scope or wording, even
+  where an answer Matt gave seems to point that way. When an answer and the item's results
+  look at odds (an answer read one way, numbers that ship another), raise it with `notify:`
+  and under **Recommend** for the planner to judge; the item hears nothing from you on it. Cite the prompt line a tell enforces, so it
   needs no decoding. A tell never answers a question an item is waiting on; `answer:` does.
   Read the tells it already got (listed under it): never send one matching a tell it got,
   however worded. After two tells to one item about the same issue, use `notify:` to Matt

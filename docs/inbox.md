@@ -193,8 +193,12 @@ then the rest in event order: `red`, `conflict`, `paths_violation`, `kill`, `req
 `pick_failed`, `amend_refused`, `memory_critical`, `daemon_died`, `checkout_dirty`),
 **Holds**, **Finished** (status, blocks, carry, pick, report path; for one *Unreviewed
 reports* lists, no carry, slow or pick, which that line already prints: 154), **Questions resolved**
-(answers, defaults taken, late answers, closes), **Requests and commits** (merges
-included), **Other**; then **Now**: a load line after the memory line while the sample is fresh (`memory.md`, *Load*), the model line (135: the machine's model for new sessions, `executors.md`, *Model*; a running item on another says `(on <Model>)`), fresh `.conductor/now/*.line`s, an ETA warning on a running item's line (`progress.md`, *ETA drift*); first the memory line (`memory.line`: commit of
+(answers, defaults taken, late answers, closes; 159: one line per question, its time, event,
+id, item, outcome and the answer's first 80 characters, a late answer as a tail, the full text
+by `read(what="question", name=…)`; a reviewed item's are hidden as settled like its other
+events), **Requests and commits** (merges
+included), **Other** (a message sent as a question's answer, `(as the answer to …)`, cut to
+its first 80 characters, 159); then **Now**: a load line after the memory line while the sample is fresh (`memory.md`, *Load*), the model line (135: the machine's model for new sessions, `executors.md`, *Model*; a running item on another says `(on <Model>)`), fresh `.conductor/now/*.line`s, an ETA warning on a running item's line (`progress.md`, *ETA drift*); first the memory line (`memory.line`: commit of
 limit, percent, free GiB, the biggest item from the daemon's latest sample, and the
 level, bold with *launches and stages paused* when not ok), then per repo, what is running (or merging), staged
 (`staging`/`staged`), queued, waiting or held, and *audit pending* if notes are unused

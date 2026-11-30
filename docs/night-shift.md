@@ -66,7 +66,13 @@ drifting. Its report (short: **Items**, **Recommend**, **Actions**) never waits 
 (not when red), at most six, attributed `by: watch` (`none` and the closing `Report written
 to …` line, which sits under `## Actions` as the last heading, are not actions):
 - `tell: <repo>/<NNN_name> <line>`: a `tell` (`progress.md`, *Messages*; it never answers a
-  question: `questions.md`). **Round cap** (122): the watch's view lists every tell each item
+  question: `questions.md`). **Scope** (159): time, commits, stalls and process only, never
+  design, sizing or content (helium-hustle 177, #5275: a watch read Matt's design answer and
+  told the item to "shrink the binding costs until a typical seed finishes", an unchecked
+  design call that shipped a capstone cheaper than a minor project). A possible conflict
+  between an answer and a result goes to the planner as a `notify:` and the report's
+  **Recommend**, never to the item. Conductor can't judge a tell's subject; the template
+  forbids it. **Round cap** (122): the watch's view lists every tell each item
   got; the template forbids repeating one, however worded, and after two on one issue asks
   for `notify:` instead. Conductor can't judge "the same issue", so its backstop counts: an
   item that already had `WATCH_TELLS` (2) watch tells gets none more, and the line becomes a
