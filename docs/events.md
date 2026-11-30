@@ -45,7 +45,7 @@ Any event of a write the planner's MCP server made (a signal file and all its li
 | `request_stale` | a request folder with no `request.md`, untouched an hour, moved to `requests/stale/`; paths: from, to | request, files |
 | `commit` | conductor committed the control folder, or an item committed in its repo; an item's is logged as it ends, dated by the commit's own time, so ids, not times, give log order | scope, sha, subject; happened (the commit's own time), branch (in a worktree) |
 | `read` / `clear` | signals, or a `closeout:` request | through; session (a `session:` signal's checkpoint id); closeout (the request's name) / repo; note (a `land:`) |
-| `reviewed` | a `reviewed:` signal marked a finished item's report as acted on | finish (its event id), status, by; hashes (`report`, `audit`: sha256 or null) |
+| `reviewed` | a `reviewed:` signal marked a finished item's report as acted on | finish (its event id), status, by; hashes (`report`, `audit`: sha256 or null); questions_closed (ids it settled, 158) |
 | `report_changed` | a reviewed report or its `.audit.md` changed since its `reviewed` (or last `report_changed`): unreviewed again (`inbox.md`) | files (`report`, `audit`: what differs from the review), reviewed (its id), hashes; opened, opened_by (the latest `session_opened` since it finished) |
 | `session_opened` | a `session_opened:` signal: a finished item's session opened by the app's Terminal or `conductor open` | session_id, by |
 | `review` | a `review:` signal wrote `review.md`; paths: the signal, `review.md`; item: the ref's (none for `all`) | which (`all` or the item id), items (inlined, oldest first), conductor (conductor reports inlined), by |
@@ -76,7 +76,7 @@ Any event of a write the planner's MCP server made (a signal file and all its li
 | `answer` | answered before it resolved | question, text, outcome, reason, waited_seconds, deadline (moved, when blocking); by (the answer file's `by:`) |
 | `default` | the default deadline passed unanswered | question, text (the default), outcome, reason, waited_seconds |
 | `late` | an answer file after a default or close | question, text, outcome, note; by |
-| `question_closed` | resolved with no answer: item finished, the tool call cancelled, or a message answered it (`by_message`) | question, text, outcome, reason, waited_seconds |
+| `question_closed` | resolved with no answer: item finished, the tool call cancelled, a message answered it (`by_message`), or its finished item's report was reviewed (`reviewed`, its default as text, 158) | question, text, outcome, reason, waited_seconds |
 | `queue_empty` | an item finished and its repo has nothing queued or running (no toast since 115: the finish's says it) | last |
 | `watch_flag` | the night shift's check flagged something (`night-shift.md`) | flag (`quiet`, `eta`, `question`, `blocked`, `backlog`, `memory`, `run_failed`), key, text; watch (`skipped: <why>` for a stall no watch looked at) |
 | `watch_answer` | a watch's `answer:` action answered a question | question, text, source, watch |

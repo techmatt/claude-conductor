@@ -590,6 +590,7 @@ class Daemon(SignalsMixin, ReorderMixin, MessagesMixin, ReapMixin, MergeMixin, S
         if self.renumber_taken(view):           # daemon_retros: a new file never shares a number
             view = state.scan(self.cfg, self.log)
         self.check_reviewed_reports(view)
+        self.close_reviewed_questions(view)
         for d in view.stray:
             key = f"queue/{d.name}"
             if self.invalid_seen.get(key) != "stray":

@@ -63,7 +63,8 @@ Options:
   blocked. Since 146 its `ask` raises a toast (`design question from <item> (on its default)`,
   `toasts.md`), so Matt can answer while the item still runs (helium-hustle 031 and 037
   each needed a follow-up item). The question has no deadline: it stays open, marked `design`, in the app and the
-  inbox (never counted as `asking`, needing Matt or a watch flag), and outlives its item. When
+  inbox (never counted as `asking`, needing Matt or a watch flag), and outlives its item until
+  its report is reviewed (below). When
   an answer file comes the daemon resolves it (`answer`, not `late`) and a running item gets
   the answer as a message (a `tell` with `answers: <id>`), an answer rather than an amendment;
   a finished item's stands in the log and inbox for the planner. Once its item has finished
@@ -76,6 +77,17 @@ Options:
   report, `planner.md`); answering it works as before. Before 83, aicomplete 128's two read as blocking with 128 done.
   Matt's ruling given in chat still goes to `<id>.answer.md` (planner.md, *Questions*): it
   records the ruling and clears the question (aicomplete 271's lingered ~2 h on "no action needed").
+- **Settled by review** (158: helium-hustle 170's sat in the inbox after 170 was processed
+  until answered by hand). A `reviewed:` of a finished item closes each of its questions still
+  open (`questions.settled_by_review`): outcome `reviewed`, its default as the `text`, reason
+  "settled by review: its default stands", logged `question_closed`. So it leaves the inbox
+  and `session.md` *Questions*, `status` and the app's Questions tab. The `reviewed` event
+  carries `questions_closed` (`[]`: none), and its receipt says `questions closed: <ids>` or
+  `none open`, then a `question_closed` line each. A question already answered keeps its
+  answer, as does one with an answer file on disk not yet settled; one asked after the item's
+  last finish, or of an item running again, is untouched. Each tick closes any open question
+  of an already-reviewed item the same way (`close_reviewed_questions`), which swept those left
+  open before 158. An answer written afterwards is `late`.
 - **Revisit** (133). The lead's first Write or Edit of its report with over an hour of its time
   limit left, while a design question it asked holds a taken default, gets one hook message
   (`talk.revisit_note`, marker `.conductor/touch/<item>.revisit`): take the next in-scope step

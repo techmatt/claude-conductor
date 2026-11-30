@@ -5,7 +5,8 @@ Three files per question, each with one writer:
 - `<id>.md`           the ask server (front-matter + question and options)
 - `<id>.answer.md`    the planner, or `conductor answer`
 - `<id>.result.json`  whoever resolves it first: the ask server (answered, default,
-                      cancelled) or the daemon (closed, when the item finishes first).
+                      cancelled) or the daemon (closed, when the item finishes first;
+                      reviewed, when `reviewed:` settles a finished item's design question).
                       Created exclusively, so a question resolves exactly once.
 - `<id>.away`         the ask server, while a message has handed its call back early
                       (the question still open, the executor working until `resume`).
@@ -182,13 +183,34 @@ def item_done(qs: list[Question], finishes: dict) -> set[str]:
     """Open questions whose item finished after asking (`View.finishes`: item → its last
     `finish` event). Only a design question outlives its item (the daemon closes the rest),
     so an answer to one no longer reaches an executor: it acts only through a parked edit or
-    a new item (156)."""
+    a new item (156). Once the report is reviewed, `reviewed:` closes it (158)."""
     def after(fin, q: Question) -> bool:
         try:
             return datetime.fromisoformat(fin.ts) >= datetime.fromisoformat(q.asked)
         except (TypeError, ValueError):
             return True
     return {q.id for q in qs if q.is_open and (fin := finishes.get(q.item)) is not None and after(fin, q)}
+
+
+REVIEWED = "reviewed"             # the outcome `reviewed:` records: settled by review, its default taken (158)
+REVIEWED_REASON = "settled by review: its default stands"
+
+
+def settled_by_review(control: Path, view) -> list[Question]:
+    """Open questions whose item finished after asking and whose report is reviewed
+    (`state.View`): `reviewed:` closes these (158). A question asked after the item's last
+    finish, or any of an item running again (`resume:`), is its live item's, untouched."""
+    qs = scan(control)
+    done = item_done(qs, view.finishes)
+    return [q for q in qs if q.id in done and q.item not in view.running and view.reviewed(q.item)]
+
+
+def close_by_review(q: Question) -> bool:
+    """Resolve `q` as settled by review, with its default (or none) as the text taken. An
+    answer file on disk wins, settled or not: the daemon resolves it `answered` next."""
+    if q.answer_path.exists():
+        return False
+    return resolve(q, REVIEWED, q.default, "daemon", reason=REVIEWED_REASON)
 
 
 def find(control: Path, ref: str) -> Question | None:

@@ -101,7 +101,9 @@ an item's detail in `trail.py`.
   on screen, enabled by the tree's rules (Tell and Outline? while it executes; Amend
   queued, staged or executing). The thread is `item_model.conversation`.
 - *Questions* — open asks, blocking ones first, then by soonest default, then those whose item
-  finished (a grey *Item finished: into paged.md with its default; …* banner, 83, 156); each shows
+  finished (a grey *Item finished: into paged.md with its default; …* banner, 83, 156) until its
+  report is reviewed, which closes it (158; the conversation shows *closed: settled by review,
+  its default stands*); each shows
   *BLOCKING* or the default and a live countdown to it, its options as buttons that
   fill the answer box (the default's marked *(default)*), and **Answer**, which writes
   `questions/<id>.answer.md` through the same function as `conductor answer` (never

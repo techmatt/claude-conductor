@@ -56,7 +56,7 @@ Live, by area (the doc named holds the detail):
 - **143–146**: `memory_note`; API-red stub reports; `locks: [quiet]`; one thread budget; `retry: X model:`, usage-limit waits; design asks toast; readonly: `out/keep/` papers, no checks.
 - **147–150**: an hourly disk sweep (`retention.md`); farm jobs oldest first, `--native-only`, `--shard-seeds N` (`farm-seeds.md`); scripts by Write, never a heredoc; retros queued unasked when they fit; picker `label`s; Ctrl-Break stops farm-seeds; `needs_pick: [a, b]`; readonly kept files at kept paths.
 - **151–153**: per-repo `results`; `wait_for` `agent`; *Doc budget*; `.steps.md`; "accumulate" = `park`; fresh seeds; `&` jobs refused; `slow:` `use`/`needs`; **trim habits** over 15; `memory_note` `read`; "Landed beside you"; picker-round defaults.
-- **154–157**: inbox folds read staging questions, hides routine events; lean receipts, `status`, report reads; MCP servers' private stdin, `hung_wait`; a question ends with its item's report; a reorder is one write; `read` `repo` `fields`; `early_partial`.
+- **154–158**: inbox folds read staging questions, hides routine events; lean receipts, `status`, report reads; MCP servers' private stdin, `hung_wait`; a question ends with its item's report, and `reviewed:` closes it on its default (158, `questions.md` *Settled by review*); a reorder is one write; `read` `repo` `fields`; `early_partial`.
 
 Planner docs: `planner.md` (`start_session` returns it whole), `planner-bridge.md`, `planner-vocab.md` (rare ops, 125), `claude-ai-new-project.md` (new / park / resume, setup); README is an overview and an index into `docs/`.
 
@@ -93,7 +93,6 @@ Chores:
 - aicomplete 290 (#13203): a `recover` event lists the cut session's background commands (278 lost ~3 turns); the `remote` hook advises farming only on `aic-sim experiment`/`farm` with seeds; a self-audit preamble names the audited merge.
 
 - `review: all` bundles whole reports (s17: 6 reports, 7 parts, ~25k tokens): give each its header, blocks, For Matt and Deferred inline, the rest by name. #5038.
-- Close a finished item's open questions when its report is reviewed (156's rule); `status` still lists them (164-1, 165-1 needed hand answers, s17).
 - Promote **process all** / **review all** from planner-vocab.md into planner.md when a cleanup frees room.
 - fractals s7 (#2150), own prompts: 1-5 scores in pickers; idle repos' old parked edits draw an item; `read` image contact sheets.
 - Merge `cleanup` and `general_cleanup` into one template, a scope knob (notes | notes + whole-repo audit): both due → the broad one; two only for ~20+ notes (fractals s8: 069 + 070, 069 cancelled). Matt agreed 11-22; #2582.

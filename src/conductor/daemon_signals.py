@@ -13,7 +13,7 @@ from pathlib import Path
 
 from typing import TYPE_CHECKING
 
-from . import audits, daemon_api, desktop, executor, items, models, nightshift, parked, picks, procs, state, talk
+from . import audits, daemon_api, desktop, executor, items, models, nightshift, parked, picks, procs, questions, state, talk
 from .daemon_push import CONTROL
 from . import review as review_mod
 from . import session as session_mod
@@ -506,9 +506,14 @@ class SignalsMixin:
         ref is resolved first, so one that names no finished item refuses the line and marks
         none. Reviewed state is the event log's: an item is reviewed once a `reviewed` event
         names it, until its report changes (`report_changed`); the event keeps the hashes
-        the change is checked against."""
+        the change is checked against. Each item's still-open questions close with it, settled
+        by review on their defaults (158): one `question_closed` line each in the receipt, and
+        the `reviewed` event's `questions_closed` ([] says none)."""
         found = [self._finished_item("reviewed", ref.strip()) for ref in value.split(",") if ref.strip()]
         view = found[-1][1]
+        qs = questions.scan(self.cfg.control)
+        done = questions.item_done(qs, view.finishes)
+        closing = []
         for item_id in dict.fromkeys(i for i, _ in found):
             if view.reviewed(item_id):
                 prior = view.reviews.get(item_id)
@@ -516,9 +521,21 @@ class SignalsMixin:
                 self._noop(f"{item_id} was already reviewed ({when}); nothing changed")     # 129: no warning
                 continue
             fin = view.finishes[item_id]
+            mine = [q for q in qs if q.item == item_id and q.id in done and not q.answer_path.exists()
+                    and item_id not in view.running]
+            closing += mine
             self.log.append("reviewed", item=item_id, paths=[rel, *fin.paths[:1]], finish=fin.id,
                             status=fin.detail.get("status"), by=self._by or "unknown",
-                            hashes=retry_io(report_hashes, self.cfg, item_id))
+                            hashes=retry_io(report_hashes, self.cfg, item_id),
+                            questions_closed=[q.id for q in mine])
+        if [q for q in closing if questions.close_by_review(q)]:
+            self.process_questions()            # their `question_closed` events, inside this receipt
+
+    def close_reviewed_questions(self, view: state.View) -> None:
+        """Every tick: an open question of a finished item already reviewed closes as settled
+        by review (158's sweep of those left open before it, and any `reviewed:` missed)."""
+        if [q for q in questions.settled_by_review(self.cfg.control, view) if questions.close_by_review(q)]:
+            self.process_questions()
 
     def check_reviewed_reports(self, view: state.View) -> None:
         """Log `report_changed` when a reviewed report or its audit notes no longer match the

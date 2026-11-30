@@ -226,7 +226,8 @@ def describe(ev: Event) -> str:
         case "notify":
             text = f"toast: {d.get('text')}"
         case "reviewed":
-            text = f"{who} report reviewed (finished {d.get('status')}, #{d.get('finish')})"
+            text = f"{who} report reviewed (finished {d.get('status')}, #{d.get('finish')})" + ("" if (
+                qs := d.get("questions_closed")) is None else f"; questions closed: {', '.join(f'`{q}`' for q in qs) or 'none open'}")
         case "report_changed":
             text = f"{who} {changed_text(ev)}: unreviewed again until the next `reviewed:`"
         case "session_opened":
@@ -438,9 +439,10 @@ def describe(ev: Event) -> str:
             text = f"{who} took the default for `{d.get('question')}` (nobody answered{overrides_note(d)}): {d.get('text')}"
         case "late":
             text = f"late answer to `{d.get('question')}` ignored ({d.get('outcome')} already): {d.get('text')}"
-        case "question_closed":
-            how = "closed" if d.get("outcome") == "by_message" else "closed unanswered"
-            text = f"`{d.get('question')}` {how}: {d.get('reason') or d.get('outcome')}"
+        case "question_closed":         # 158: settled by review names the default it took
+            how = "closed" if d.get("outcome") in ("by_message", "reviewed") else "closed unanswered"
+            why = f"{d.get('reason')} ({d.get('text') or 'no default'})" if d.get("outcome") == "reviewed" else None
+            text = f"`{d.get('question')}` {how}: {why or d.get('reason') or d.get('outcome')}"
         case "audit_used":
             text = (f"{who} used {len(d.get('notes', []))} audit note(s): " if ev.item else
                     f"{d.get('by')} marked {len(d.get('notes', []))} audit note(s) used: ") + ", ".join(d.get("notes", []))

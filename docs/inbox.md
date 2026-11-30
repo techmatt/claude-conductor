@@ -121,7 +121,8 @@ sees one render or the next, never a splice; each heading and event line appears
 Its header names the current checkpoint (see *Checkpoints*).
 First **Questions**: every open ask, regardless of the read
 mark, a `design` one marked held for Matt; one whose item finished last, marked "item finished: into
-paged.md with its default; an answer takes effect only through a parked edit or a new item" (83, 156). **Staging questions: open rulings**, standing the same way,
+paged.md with its default; an answer takes effect only through a parked edit or a new item" (83, 156), until
+`reviewed:` of its item closes it on its default (158, `questions.md`, *Settled by review*). **Staging questions: open rulings**, standing the same way,
 each with its default: a staged item's until an amendment answers them, then one that launched on
 its defaults until an amendment after launch answers them or its report is reviewed (one
 line, unquoted, once it finished: 145; and while it runs once a read mark since the

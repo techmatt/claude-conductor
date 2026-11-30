@@ -411,6 +411,8 @@ def activity_text(ev: Event) -> str:
             return f"default taken (nobody answered): {d.get('text')}"
         case "late":
             return f"late answer, ignored: {d.get('text')}"
+        case "question_closed" if d.get("outcome") == "reviewed":     # 158
+            return f"question closed: {d.get('reason')} ({d.get('text') or 'no default'})"
         case "question_closed":
             how = "closed" if d.get("outcome") == "by_message" else "closed unanswered"
             return f"question {how}: {d.get('reason') or d.get('outcome')}"

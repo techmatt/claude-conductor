@@ -119,8 +119,11 @@ def conversation(events: list[Event]) -> list[Turn]:
                     text += "\noptions: " + " / ".join(map(str, d["options"]))
                 t = Turn(e.id, e.ts, "executor", f"Question ({how})", text)
                 if end := ends.get(d.get("question")):
-                    what = end.detail.get("text") if end.kind != "question_closed" else end.detail.get("reason")
-                    label = "closed: a message answered it" if end.detail.get("outcome") == "by_message" else QUESTION_ENDS[end.kind]
+                    what = (end.detail.get("text") if end.kind != "question_closed" or end.detail.get("outcome") == "reviewed"
+                            else end.detail.get("reason"))
+                    label = ("closed: a message answered it" if end.detail.get("outcome") == "by_message" else
+                             "closed: settled by review, its default stands" if end.detail.get("outcome") == "reviewed" else
+                             QUESTION_ENDS[end.kind])
                     t.under.append((label, end.ts, str(what or "")))
                 else:
                     t.note, t.tone = "waiting for an answer", "wait"

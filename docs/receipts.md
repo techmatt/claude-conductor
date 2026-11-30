@@ -47,7 +47,9 @@ events: [812, 813]
   one step. A signal line whose wish already holds (`ack:` of a clear id, `reviewed:`
   again, `pause:` when paused; `signals.md`, *Tidy-ups*) is `accepted`, logs no event, and
   its note is the `result` (`nothing to acknowledge for #2712: …`, after `applied; ` when
-  other lines logged events).
+  other lines logged events). A `reviewed:` receipt's event lines say `questions closed:
+  <ids>` (or `none open`) on each item's `reviewed` line, then one `question_closed` line per
+  question it settled (158, `questions.md`).
   A queue item's `accepted` receipt (enqueued or rewritten) may also carry `warning`: a
   `depends_on` that can never be met in order, so it will hold (`items.md`); fix it now.
   A request that leaves `state.md` past `state_budget_kb` (15 KB since 137; `[defaults]`) says so in `warning`, naming up to three
