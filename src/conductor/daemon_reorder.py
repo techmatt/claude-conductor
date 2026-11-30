@@ -153,8 +153,16 @@ class ReorderMixin:
             extra = {"by": j["by"]} if j.get("by") else {}
             if recovered:
                 extra["note"] = note
-            self.log.append("reorder", repo=j["where"], paths=[j["rel"]], before=j["before"], after=j["after"],
-                            **extra)
+            last = self.log.append("reorder", repo=j["where"], paths=[j["rel"]], before=j["before"],
+                                   after=j["after"], **extra)
+        if j["where"] != "proposed" and last is not None:
+            # 157: a renamed item's `enqueue` is the reorder's own write, by its route, not a new
+            # planner write (fractals session 12 read "2 over the bridge" as another chat).
+            if self._renumbered is None:
+                self._renumbered = {}
+            via = {"via": last.detail["via"]} if last.detail.get("via") else {}
+            for o, n in j["pairs"]:
+                self._renumbered[f"{j['where']}/{n}"] = {"reordered_from": o, "reorder": last.id, **via}
         if stuck:
             self.log.append("warning", repo=j["where"],
                             note=f"reorder left {stuck} in {self.cfg.rel(folder)}: the target name is taken; "

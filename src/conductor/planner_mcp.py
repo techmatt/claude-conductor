@@ -89,13 +89,15 @@ TOOLS = [
         "header and section list first, then `section`, or \"all\") | audit | question (id) | picks (picker name) | "
         "receipt (a write's path; no name: the server's writes of the last 2 h, for a call that never answered) | stats (`weeks`, default 4: items per week and model, spend by kind, "
         "corrections, planner writes per session by route) | repo (name = <repo>/<path>: a tracked text file of "
-        "a code repo, read-only; a folder lists its names; images stay on the file bridge) | planner | vocab | "
+        "a code repo, read-only; a folder lists its names; images stay on the file bridge; `fields` = \"a, b\" "
+        "reads a JSON file's records as one row each, `records` the dotted path to them) | planner | vocab | "
         "bridge | new-project | planner-notes | planner-ideas | ledger (conductor prompts run and waiting) | doc "
         "(name = a conductor docs/ topic) | conductor-report (name = NNN or a name: header first, as report; "
         "none: what is past the planner's mark)."),
      "inputSchema": {"type": "object", "properties": {
          "project": P, "what": {"type": "string"}, "name": {"type": "string"},
-         "section": {"type": "string"}, "part": {"type": "integer"}, "weeks": {"type": "integer"}},
+         "section": {"type": "string"}, "part": {"type": "integer"}, "weeks": {"type": "integer"},
+         "fields": {"type": "string"}, "records": {"type": "string"}},
         "required": ["what"]}},
     {"name": "queue_item", "description": (
         "Write a queue item (or, `held`, a proposed one). `name`: a slug (numbered next) or NNN_slug (an existing "
@@ -388,7 +390,8 @@ class PlannerServer:
             what = (a.get("what") or "").lower()
             cfg = None if what in rd.CONDUCTOR_KINDS else self.project(a, live=False)
             text, err = rd.read(cfg, what, a.get("name") or "", a.get("section") or "", int(a.get("part") or 1),
-                                int(a["weeks"]) if a.get("weeks") else None)
+                                int(a["weeks"]) if a.get("weeks") else None, a.get("fields") or "",
+                                a.get("records") or "")
             if err:
                 raise Refused(text)
             return text

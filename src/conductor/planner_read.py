@@ -235,6 +235,12 @@ def session_writes(log: EventLog) -> tuple[str, list[str]] | None:
         d = ev.detail
         if ev.kind == "request":
             what = f"request: {d.get('message') or ', '.join(d.get('targets') or [])}"
+        elif ev.kind == "reorder" and d.get("by") != "app":       # the app's is Matt's
+            # 157: its renames' enqueues are this one write, by its route (below they're skipped)
+            moved = sum(1 for o, n in zip(d.get("before") or [], d.get("after") or []) if o != n)
+            what = f"reorder {ev.repo}: {moved} renamed"
+        elif ev.kind == "enqueue" and d.get("reordered_from"):
+            continue
         elif ev.kind == "enqueue" and d.get("template") != "watch" and ev.item and ev.item not in conductor_queued:
             what = f"queued {ev.item}"
         elif ev.kind == "memory_note":
@@ -401,11 +407,12 @@ def _report(cfg: config_mod.Config, ref: str, suffix: str) -> Path | str:
 
 
 def read(cfg: config_mod.Config | None, what: str, name: str = "", section: str = "", part: int = 1,
-         weeks: int | None = None) -> tuple[str, bool]:
+         weeks: int | None = None, fields: str = "", records: str = "") -> tuple[str, bool]:
     """(text, is_error) for `read`. `cfg` is None only for conductor's own files."""
     what = (what or "").strip().lower()
     again = f'read(what="{what}"' + (f', name="{name}"' if name else "") + (
-        f', section="{section}"' if section else "") + ", part={part})"
+        f', section="{section}"' if section else "") + (f', fields="{fields}"' if fields else "") + (
+        f', records="{records}"' if records else "") + ", part={part})"
     if what == "ledger":                    # read before writing a conductor prompt: what ran, what waits
         tail = (_text(ROOT / "prompts" / "ledger.md") or "").splitlines()[-LEDGER_LINES:]
         waiting = sorted(p.name for p in (ROOT / "prompts" / "inbox").glob("*.md"))
@@ -454,7 +461,7 @@ def read(cfg: config_mod.Config | None, what: str, name: str = "", section: str 
             return paged(compact(text), part, again), False
         return _file(found, "" if section.strip().lower() in ("all", "full") else section, part, again)
     if what == "repo":
-        return repo_file(cfg, name, section, part, again)
+        return repo_file(cfg, name, section, part, again, fields, records)
     if what == "question":
         q = questions.find(cfg.control, name) if name else None
         if q is None:
@@ -562,10 +569,12 @@ def conductor_report(name: str, section: str, part: int, again: str) -> tuple[st
     return (got if err else got + tail), err
 
 
-def repo_file(cfg: config_mod.Config, name: str, section: str, part: int, again: str) -> tuple[str, bool]:
+def repo_file(cfg: config_mod.Config, name: str, section: str, part: int, again: str,
+              fields: str = "", records: str = "") -> tuple[str, bool]:
     """A tracked text file of one of the project's code repos, read-only, by `<repo>/<path>`
-    (`section` a `## ` heading); a folder (`<repo>/<dir>/`, or `<repo>`) lists its tracked
-    names. Refused: a path outside the repo, untracked or git-ignored, an image or binary."""
+    (`section` a `## ` heading; `fields` a JSON file's records, `json_fields`); a folder
+    (`<repo>/<dir>/`, or `<repo>`) lists its tracked names. Refused: a path outside the repo,
+    untracked or git-ignored, an image or binary."""
     from . import git
     ref = name.replace("\\", "/").strip()
     repo, _, rel = ref.partition("/")
@@ -605,6 +614,9 @@ def repo_file(cfg: config_mod.Config, name: str, section: str, part: int, again:
         text = data.decode("utf-8-sig").replace("\r\n", "\n")
     except UnicodeDecodeError:
         return f"{repo}/{rel} is not UTF-8 text", True
+    if fields.strip():
+        got, err = json_fields(text, f"{repo}/{rel}", fields, records)
+        return (got, True) if err else (paged(got, part, again), False)
     if section and section != "all":
         found = section_text(text, section)
         if found is None:
@@ -614,6 +626,63 @@ def repo_file(cfg: config_mod.Config, name: str, section: str, part: int, again:
     elif not section and part == 1 and rel.lower().endswith(MARKDOWN) and sections(text):
         return outline(text), False         # header-first, as a report (141)
     return paged(text, part, again), False
+
+
+def _dig(value, path: str):
+    """`value` at a dotted `path` (`modes`, `a.b`, `show.0.keep`); KeyError when it isn't there."""
+    for key in [k for k in path.split(".") if k]:
+        if isinstance(value, list) and key.lstrip("-").isdigit():
+            value = value[int(key)]
+        elif isinstance(value, dict) and key in value:
+            value = value[key]
+        else:
+            raise KeyError(key)
+    return value
+
+
+def json_fields(text: str, label: str, fields: str, records: str = "") -> tuple[str, bool]:
+    """157: chosen fields of a JSON file's records, one row each (fractals session 12 read
+    catalog.json in 31 parts for five fields a mode). `records` is the dotted path to the list
+    (or object of objects, keyed rows) of records; empty, the file itself if it is one, else
+    its only top-level list of objects. A field may be dotted too; one a record lacks is `-`."""
+    try:
+        data = json.loads(text)
+    except ValueError as exc:
+        return f"{label} is not JSON ({exc}): `fields` reads a JSON file's records", True
+    want = [f.strip() for f in fields.split(",") if f.strip()]
+    if not want:
+        return "name the fields: `fields: \"style, score\"`", True
+    if records.strip():
+        try:
+            rows = _dig(data, records.strip())
+        except (KeyError, IndexError, TypeError):
+            return f"no {records!r} in {label}", True
+    elif isinstance(data, list) or not isinstance(data, dict):
+        rows = data
+    else:
+        lists = [k for k, v in data.items() if isinstance(v, list) and v and all(isinstance(x, dict) for x in v)]
+        if len(lists) != 1:
+            return (f"name the records in {label} with `records` (a dotted path); its top-level keys: "
+                    f"{', '.join(f'{k} ({type(v).__name__})' for k, v in data.items())}"), True
+        records, rows = lists[0], data[lists[0]]
+    keyed = isinstance(rows, dict)
+    pairs = list(rows.items()) if keyed else list(enumerate(rows)) if isinstance(rows, list) else None
+    if pairs is None:
+        return f"{records or label} is a {type(rows).__name__}, not a list of records", True
+
+    def cell(rec, f: str) -> str:
+        try:
+            v = _dig(rec, f)
+        except (KeyError, IndexError, TypeError):
+            return "-"
+        return v if isinstance(v, str) else json.dumps(v, ensure_ascii=False)
+
+    head = (["key"] if keyed else []) + want
+    lines = [" | ".join(head)]
+    for k, rec in pairs:
+        lines.append(" | ".join(([str(k)] if keyed else []) + [cell(rec, f) for f in want]))
+    where = f"{label}" + (f" → {records}" if records else "")
+    return f"{where}: {len(pairs)} records, fields {', '.join(want)}\n" + "\n".join(lines), False
 
 
 def _text(path: Path) -> str | None:

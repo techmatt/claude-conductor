@@ -58,6 +58,9 @@ write was. Instead `status` names the planner writes since the newest `session:`
 (`planner_read.session_writes`: requests, queued and rewritten items, the planner's
 amendments, answers and reviews, `planner_write`s, memory notes; not conductor's own queue
 writes or an `approve:`'s move, 143), and every write's receipt ends with their count.
+A `reorder:` (not the app's) is one write, `reorder <repo>: N renamed`, by its own route;
+the renamed items' `enqueue`s (`reordered_from`) are not counted (157: fractals session 12
+read a reorder's two renames as "2 over the bridge").
 Since 154 `status` lists only the bridge's (the newest 4): the server's echoed the chat's
 own receipts on every call. A count past a chat's own writes, a bridge line, or a session
 number past its digest's means another chat is writing beside it.

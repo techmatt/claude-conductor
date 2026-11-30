@@ -113,7 +113,7 @@ def corrections(events: list[Event], since: datetime) -> dict[datetime, list[tup
             continue
         if ev.kind == "land" and ev.detail.get("state") == "started":
             out[week_of(ev.ts)].append((ev.item or ev.detail.get("branch", "?"), "land"))
-        if ev.kind != "enqueue" or not ev.item or ev.detail.get("template"):
+        if ev.kind != "enqueue" or not ev.item or ev.detail.get("template") or ev.detail.get("reordered_from"):
             continue
         repo, _, name = ev.item.partition("/")
         num, _, slug = name.partition("_")
@@ -164,7 +164,7 @@ def sessions(events: list[Event], since: datetime, conductor_items: set[str]) ->
             c["requests"] += 1
             c["refused"] += ev.kind == "request_failed"
             c[route] += 1
-        elif ev.kind in ("enqueue", "edited") and ev.item not in conductor_items:
+        elif ev.kind in ("enqueue", "edited") and ev.item not in conductor_items and not ev.detail.get("reordered_from"):
             c["queued" if ev.kind == "enqueue" else "rewrites"] += 1
             if not (ev.kind == "enqueue" and ev.item in approved):
                 c[route] += 1
@@ -254,7 +254,8 @@ def report(log: EventLog, project: str, weeks: int = WEEKS, today: datetime | No
     lines.append("")
     fixes = corrections(events, since)
     queued = Counter(week_of(e.ts) for e in events if e.kind == "enqueue" and e.item
-                     and not e.detail.get("template") and parse_stamp(e.ts) >= since)
+                     and not e.detail.get("template") and not e.detail.get("reordered_from")
+                     and parse_stamp(e.ts) >= since)
     lines.append("Corrections (items queued to fix a finished one; the rule: docs/stats.md):")
     for w in week_keys:
         got = fixes.get(w, [])

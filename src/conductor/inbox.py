@@ -155,6 +155,9 @@ def describe(ev: Event) -> str:
                 text += f" · slow: {slow}"
             if d.get("status") == "partial" and (why := (d.get("partial") or "").strip()):
                 text += f" · partial: {why}"
+                if left := d.get("early_partial"):     # 157: out of time, yet well before its cap
+                    text += (f" · **it stopped for time with {left} min left before its cap**: would the unmet "
+                             "part have fit in that?")
             if (friction := (d.get("friction") or "").strip()) and friction.lower().rstrip(".") != "none":
                 text += f" · friction: {friction}"
             if warned := warnings_text(d):     # unchanged from main throughout: not bold (121)
@@ -344,7 +347,8 @@ def describe(ev: Event) -> str:
             extras += [f"template: {d['template']}"] if d.get("template") else []
             extras += [f"alongside: {d['alongside']}"] if d.get("alongside") else []
             extras += [resume_label(d)] if d.get("resume_of") else []
-            text = f"{who} queued" + (f" ({', '.join(extras)})" if extras else "")
+            text = (f"{who} renamed from {d['reordered_from']} by a reorder" if d.get("reordered_from")
+                    else f"{who} queued") + (f" ({', '.join(extras)})" if extras else "")
             text += f"; warning: {d['warning']}" if d.get("warning") else ""
         case "edited" if d.get("identical"):
             text = f"{who} rewritten in the queue with identical bytes: nothing changed"

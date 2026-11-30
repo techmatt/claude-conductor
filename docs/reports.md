@@ -55,7 +55,7 @@ of Matt's (asked or defaulted), and names it: its question (`questions/<id>`) or
 report lists as a top-level bullet under a `## For Matt` heading (132; conductor checks, and a
 bare label counts as plain). Anything else (missed on the work, skipped, out of time) is
 plain. Every part `matt:` and no stall queues no workflow retro (`retros.md`). The `finish`
-event carries it, with `matt_on` (what each part names, or null), and the inbox's finish line adds ` · partial: …`. Only the full preamble
+event carries it, with `matt_on` (what each part names, or null), and the inbox's finish line adds ` · partial: …`. A `partial:` for time ("out of time", "ran out", "timebox", …: `daemon_merge.OUT_OF_TIME`) whose executor exited 30 min or more before its cap (`early_partial`) adds ` · **it stopped for time with N min left before its cap**: would the unmet part have fit in that?` (157: fractal-website 036 stopped a sample with 42 min to go). Only the full preamble
 asks for it (the light one is at its word cap), and a report without it is treated as
 before: its `partial` queues a retro.
 

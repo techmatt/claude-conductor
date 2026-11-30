@@ -180,6 +180,8 @@ class ReceiptsMixin:
             return
         rel, d = (ev.paths[0] if ev.paths else ""), ev.detail
         match ev.kind:
+            case "enqueue" if d.get("reordered_from"):
+                pass                                    # 157: the reorder's signal receipt covers it
             case "enqueue":
                 shared = d.get("shares_number")
                 starts = f"; {d['starts']}" if d.get("starts") else ""

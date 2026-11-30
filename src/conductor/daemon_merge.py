@@ -41,6 +41,20 @@ def stamp_report(report: Path, text: str) -> bool:
 
 
 MODEL_KEY = "model:"
+EARLY_PARTIAL_MINUTES = 30      # a `partial` for time that exits this long before its cap is checked
+OUT_OF_TIME = re.compile(r"out of time|ran out|time ?box|time budget|time cap|no time (left|for)", re.I)
+
+
+def early_partial(rec: dict, out: dict) -> int | None:
+    """Minutes still left before its cap when a `partial: … out of time` executor exited, if
+    EARLY_PARTIAL_MINUTES or more (157: fractal-website 036 stopped a sample with 42 min to go)."""
+    if out.get("status") != "partial" or not OUT_OF_TIME.search(str(out.get("partial") or "")):
+        return None
+    try:
+        left = (parse_stamp(rec["deadline"]) - parse_stamp(rec.get("exited") or stamp())).total_seconds() / 60
+    except (KeyError, TypeError, ValueError):
+        return None
+    return int(left) if left >= EARLY_PARTIAL_MINUTES else None
 _HEADER_LINE = re.compile(r"^\**(status|blocks|carry|slow|pick|friction|warnings|partial|conductor|model)\**\s*:",
                           re.IGNORECASE)
 
@@ -356,6 +370,8 @@ class MergeMixin:
             extra |= self._settle_parked(run)
         if len(out.get("picks") or []) > 1:
             extra["picks"] = out["picks"]               # one per `pick:` line; `pick` is the first
+        if left := early_partial(rec, out):
+            extra["early_partial"] = left               # 157: the inbox asks whether the rest would have fit
         self.log.append(
             "finish", item=item_id, paths=report_paths,
             status=out["status"], report_status=out["report_status"], reasons=out["reasons"],

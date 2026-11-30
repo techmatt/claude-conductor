@@ -42,7 +42,7 @@ counts both per session (`stats.md`).
 |---|---|---|
 | `status(project?)` | `state.scan`, `daemon.json`, `events.db` | the planner writes since the newest session start (count; lines only for the bridge's, the newest 4: *Two chats*); per repo the running item (elapsed, kill time, the newest progress line *with a note*, the outline), staged, queue (six names, why the head waits), red hold; proposed; open questions; `unreviewed reports: N (ids)` (146); ≤1.5 KB. No project: a line each |
 | `start_session(project, label?)` | signal `session: <label>` | `planner.md` whole, the project's *Planner habits* (154), `=====`, then `session.md` (paged) once its header names the signal |
-| `read(project?, what, name?, section?, part?, weeks?)` | see below | the text, ≤8 KB a part (`CAP`), cut at a line, `[part 1 of 3; next: read(…, part=2)]` |
+| `read(project?, what, name?, section?, part?, weeks?, fields?, records?)` | see below | the text, ≤8 KB a part (`CAP`), cut at a line, `[part 1 of 3; next: read(…, part=2)]` |
 | `queue_item(project, repo, name, body, meta?, held?)` | `queue/<repo>/NNN_name.md` or `proposed/` | the receipt: `queued as <id>; <start>`, or a rewrite's `rewritten: … (what changed)` |
 | `amend(project, item, text)` | `queue/<repo>/NNN_name.amend[.N].md` (`actions.amend`) | the receipt |
 | `signal(project, lines)` | `signals/planner-<stamp>-<n>.signal` (`actions.write_signal`) | the receipt |
@@ -96,7 +96,13 @@ several, refuses with the file's section list, nothing written.
   `receipt` (a write's path; none: the server's writes of the last 2 h, 142), `stats` (`weeks`, default 4: `conductor stats`' text, `stats.md`);
 - `repo` (`name`: `<repo>/<path>`): a tracked text file of a project's code repo, read-only,
   paged and `section`ed like the rest; a markdown file with `## ` sections comes header-first
-  as a report does (141; `section`, or `"all"`, for the text); `<repo>` or a folder lists its tracked names. Refused
+  as a report does (141; `section`, or `"all"`, for the text); `<repo>` or a folder lists its tracked names.
+  `fields` (157: `"style, score, status, level, rank"`) reads a JSON file's records instead,
+  a header row then one ` | `-joined row each, a missing field `-`; `records` is the dotted
+  path to them (`modes`), else the file itself if it is a list, else its one top-level list
+  of objects (several: refused, naming the keys). An object of objects reads as keyed rows; a
+  field may be dotted (`show.0.keep`). fractal-wallpapers' catalog: 31 parts whole, 2.6 KB
+  for those five fields. Refused
   with the reason: a repo not the project's, a path outside it (`..`, `.git`), untracked,
   git-ignored, binary, not UTF-8, or an image (`.png`, `.jpg`, … `.svg`, `.pdf`: the
   planner looks at those itself, over the bridge);

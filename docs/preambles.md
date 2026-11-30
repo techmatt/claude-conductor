@@ -75,7 +75,10 @@ Chosen by conductor, never by front-matter:
   It reports bugs and unmet or broken done-when rows, each with a file and line, no style
   comments; the item fixes what is real, at most one more pass on the new diff, and the
   report body carries `Diff review: N found, M fixed, K rejected (why)`. An `ultracode`
-  item gets `REVIEW_ULTRA`: its adversarial review counts as this one. Light, template and
+  item gets `REVIEW_ULTRA`: its adversarial review counts as this one, and a diff that only
+  renames or changes a term is reviewed by a grep for the old term, not a multi-agent
+  workflow (157: fractal-website 037 spent 7 agents and 378k subagent tokens on one stale
+  comment). Light, template and
   readonly items skip it. Both say a rules change gets it before fresh seeds, and that a
   self-check of the config diff is not it (144, aicomplete 300).
 - **Standing rulings** (137): when the item's worktree (else the repo's main checkout) has

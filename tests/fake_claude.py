@@ -4,6 +4,7 @@
     FAKE wait-for <path> <seconds>           # touch <path>.waiting, then wait until <path> exists
                                              # (at most <seconds>); not a tool call
     FAKE report <done|partial|red|none>      (default done)
+    FAKE partial <text>                      the report's `partial:` line
     FAKE write <path> <text>                 write a file (absolute, or relative to cwd); its hooks
                                              see a `Write` call with `file_path` and `content`
     FAKE pre <tool> <json input>             run the PreToolUse hooks matching <tool> as Claude Code
@@ -222,7 +223,7 @@ def progress(arguments: dict) -> str:
     return text
 
 
-status, is_error, pick, slow, friction, warnings = "done", False, None, None, None, None
+status, is_error, pick, slow, friction, warnings, partial = "done", False, None, None, None, None, None
 answers = []
 hogs = []
 for ln in lines:
@@ -352,6 +353,8 @@ for ln in lines:
             slow = ln.split(" ", 2)[2]
         case "friction":
             friction = ln.split(" ", 2)[2]
+        case "partial":
+            partial = ln.split(" ", 2)[2]
         case "warnings":
             warnings = ln.split(" ", 2)[2]
         case "subagent":
@@ -372,6 +375,7 @@ if status != "none":
     report.write_text(f"status: {status}\nblocks: none\ncarry: none\n"
                       + (f"slow: {slow}\n" if slow else "") + (f"friction: {friction}\n" if friction else "")
                       + (f"warnings: {warnings}\n" if warnings else "")
+                      + (f"partial: {partial}\n" if partial else "")
                       + (f"pick: {pick}\n" if pick else "") + "\nFake report.\n" + memory
                       + "".join(f"\nASK RESULT: {a}\n" for a in answers)
                       + "".join(f"\nCONTEXT: {c}\n" for c in contexts), encoding="utf-8")

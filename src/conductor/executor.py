@@ -152,7 +152,9 @@ REVIEW_ULTRA = """
 Diff review. Your Ultracode adversarial review of the diff (`git diff {base}`) is this item's
 diff review{rulings}: fix what is real, then one line in the report body: `Diff review: N found, M
 fixed, K rejected (why)`. Any item with a bar read on seeds (rules, tuning, sim players,
-balance) gets it before its fresh seeds; a self-check of the config diff is not it.
+balance) gets it before its fresh seeds; a self-check of the config diff is not it. A diff
+that only renames or changes a term is reviewed by a grep for the old term, not a
+multi-agent workflow.
 """
 
 # The preamble for a small item (`is_light`): the rules a short job can trip on, and none
