@@ -94,8 +94,10 @@ class QueueMixin:
                     choices = ({"choices": item.needs_pick} if item.needs_pick and not item.errors
                                and any(c.startswith("needs_pick") for c in what)
                                and not picks.waiting(self.cfg, view, item.needs_pick) else {})
+                    srec = view.staged.get(item.id)
+                    kept = {"stage_kept": True} if srec and items.stage_kept(item.path, srec) else {}   # 161
                     self.log.append("edited", item=item.id, paths=[self.cfg.rel(item.path)],
-                                    staged=item.id in view.staged, changes=what, **choices, **moved,
+                                    staged=bool(srec) and not kept, changes=what, **kept, **choices, **moved,
                                     **dep_warning(item), **self._kept_amends(item.id))
                 elif mtime is not None and seen_mtime is not None and mtime != seen_mtime:
                     # Written again with the same bytes: the planner meant a change that never came.

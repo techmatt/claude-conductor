@@ -165,13 +165,18 @@ class Views:
                 fresh = w.kind == "main" or self._fresh(w, now)
                 n = out_by.get(w.id, 0)
                 rows.append({"id": w.id, "kind": w.kind, "engine": w.engine, "label": w.label or w.id,
-                             "cores": w.cores, "out": n, "gate": gate, "fresh": fresh,
+                             "cores": w.cores, "out": n, "gate": gate, "fresh": fresh, "same_box": bool(w.box),
                              # the main box is the broker's own machine: never "seen", always local
                              "last_seen": None if w.kind == "main" else w.last_seen or None,
                              "today": self.today(w.id, now),
                              **self._plan_row(w),
                              **self._state(w, now, jobs, n)})
-            return {"now": now, "job": job, "workers": rows, "items": list(self.items),
+            # 161: what the main box runs, its slots and every same-box tab's running cores
+            # (helium-hustle 185 read `cores: 4` while its tab ran 12 beside 6 slots)
+            tabs = sum(w.cores for w in self.workers.values() if w.box and self._fresh(w, now))
+            box = {"threads": self.threads, "main_slots": self.main_slots or 1, "tab_cores": tabs,
+                   "used": (self.main_slots or 1) + tabs}
+            return {"now": now, "job": job, "workers": rows, "items": list(self.items), "main_box": box,
                     "gate_fails": [dict(g) for g in self.gate_fails], "reruns": list(self.reruns)}
 
     def _plan_row(self, w: Worker) -> dict:

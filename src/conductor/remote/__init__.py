@@ -12,7 +12,10 @@ says `remote: true`), and none able to raise:
   loadable `[remote]` (160);
 - `item_launch`, from `_start_exec` for an item `wants` says farms (`remote: true`, or no
   `remote:` under `[remote] default = true`): the `farm-seeds` command on its PATH, and one
-  paragraph naming it at the end of its prompt.
+  paragraph naming it at the end of its prompt; there too `launch_alone` (161), the toast
+  when no worker is joined;
+- `farms_cases`, from the executor's preamble: a `range = "cases"` project gets no
+  seed-ledger line (161).
 
 The app imports `app.py` (its chip and Workers tab) if it is there, and shows nothing for a
 project without `[remote]`. Deleting this folder, those hooks, that import (and
@@ -29,6 +32,7 @@ import time
 from pathlib import Path
 
 KEEP_SECONDS = 10.0
+STATUS_STALE_SECONDS = 10.0      # status.json older than this: no broker serving (as `app.STALE_SECONDS`)
 _watch: dict[str, tuple[float, bool]] = {}     # control -> (next check, the broker was up at the last)
 
 PARAGRAPH = """
@@ -50,6 +54,9 @@ Workers are Matt's to join: with none joined, farm anyway (the main box runs it)
 (`design: true`, default: run locally) to open the worker page. Never set workers up through
 conductor (no daemon or broker start, no token pin, no request); a headless browser worker on this
 box is fine only if starting it writes nothing in the control folder.
+"""
+CASES = """In this project `<first seed> <count>` index cases, not seeds (`[remote] range = "cases"`):
+farming them spends no seeds, and no seed ledger takes them.
 """
 
 
@@ -159,6 +166,40 @@ def launch_hold(control: Path, item) -> str | None:
     return None
 
 
+def launch_alone(control: Path, item: str) -> str | None:
+    """At a farm item's launch (161): the line telling Matt no worker has joined, so its
+    farms run on the main box alone, or None while one is joined (or without `[remote]`).
+    helium-hustle 185 searched 27 minutes on the main box; the laptop joined after. Never raises."""
+    try:
+        from . import settings
+        r = settings.load(control)
+        if r is None:
+            return None
+        try:
+            status = json.loads((r.state / "status.json").read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            status = {}
+        fresh = time.time() - float(status.get("at") or 0) <= STATUS_STALE_SECONDS
+        if fresh and any(w.get("kind") != "main" and w.get("fresh") for w in status.get("workers") or []):
+            return None
+        where = f"open {status.get('url')} on another machine" if fresh and status.get("url") else "open the worker page"
+        return (f"{item} launched to farm with no remote worker joined: its farms run on the main box alone; "
+                f"{where} to share them")
+    except Exception:                            # noqa: BLE001 - a note, never in the way of a launch
+        return None
+
+
+def farms_cases(control: Path) -> bool:
+    """`[remote] range = "cases"`: farmed ranges are case indices, not seeds, so no seed
+    ledger takes them (161, helium-hustle's `hh-sim farm`). Never raises."""
+    try:
+        from . import settings
+        r = settings.load(control)
+        return bool(r and r.range == "cases")
+    except Exception:                            # noqa: BLE001
+        return False
+
+
 def wants(control: Path, item) -> bool:
     """Whether an item gets `farm-seeds`: its `remote:` when it says, else `[remote] default`
     for an item that is neither readonly nor a template. Never raises."""
@@ -225,5 +266,6 @@ def _item_launch(control: Path, prompt: Path, item: str) -> dict[str, str]:
     extra = {path_key: os.pathsep.join([str(bin_dir), env.get(path_key, "")]), settings.CONTROL_VAR: str(r.control),
              settings.ITEM_VAR: item}
     with open(prompt, "a", encoding="utf-8", newline="\n") as f:
-        f.write(PARAGRAPH.format(native=f"`{' '.join(r.native)}`", folder=r.dir or "."))
+        f.write(PARAGRAPH.format(native=f"`{' '.join(r.native)}`", folder=r.dir or ".")
+                + (CASES if r.range == "cases" else ""))
     return extra

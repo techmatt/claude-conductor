@@ -125,10 +125,21 @@ def seeds(cfg: Config, repo: str) -> dict[str, list[str]] | None:
             if item_repo == repo and name:
                 a, k = int(d["first"]), int(d["count"])
                 args = " ".join(d.get("args") or [])
-                out.setdefault(name, []).append(f"{a}-{a + k - 1}" + (f" ({args})" if args else ""))
+                cases = "cases " if d.get("range") == "cases" else ""   # 161: hh-sim farm's are case indices
+                out.setdefault(name, []).append(f"{cases}{a}-{a + k - 1}" + (f" ({args})" if args else ""))
         except (ValueError, KeyError, TypeError):
             continue
     return out
+
+
+def farms_cases(cfg: Config) -> bool:
+    """`[remote] range = "cases"`: farmed ranges are case indices, so the preamble's
+    calibration line names no seed ledger (161)."""
+    try:
+        from . import remote             # optional (docs/remote-workers.md)
+        return remote.farms_cases(cfg.control)
+    except ImportError:
+        return False
 
 
 def section(cfg: Config, repo: str) -> str:
@@ -139,7 +150,9 @@ def section(cfg: Config, repo: str) -> str:
         shown = ", ".join(files[:6]) + (f" and {len(files) - 6} more" if len(files) > 6 else "")
         when = clock(datetime.fromtimestamp(p.stat().st_mtime).astimezone())
         ranges = (spent or {}).get(p.name, [])
-        used = (f"; seeds spent: {', '.join(ranges[-4:])}" + (f" and {len(ranges) - 4} more" if len(ranges) > 4 else "")
+        what = "cases farmed" if ranges and all(x.startswith("cases ") for x in ranges) else "seeds spent"
+        shown_ranges = [x.removeprefix("cases ") if what == "cases farmed" else x for x in ranges[-4:]]
+        used = (f"; {what}: {', '.join(shown_ranges)}" + (f" and {len(ranges) - 4} more" if len(ranges) > 4 else "")
                 if ranges else "; no seeds farmed" if spent is not None else "")
         rows.append(f"- `{p.resolve()}` ({p.name}, kept {when}): {shown}{used}")
     return SECTION.format(rows="\n".join(rows)) if rows else ""

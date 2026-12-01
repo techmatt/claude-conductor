@@ -44,9 +44,9 @@ An `open:` path lies under the control folder, a repo or `open_roots` (`doc` `op
 
 **Approval** (Matt's standing call): write a prompt only when Matt asks ("queue it", "write the prompt"); a discussion or his answer to a design question is not one. It is queued straight away (he cancels what he doesn't want); `held` only for what he says to hold.
 
-**Timing intent is a requirement** (Matt's standing call): when he says parallel, alongside or now, scope the item to qualify (`alongside:`, nothing shared), check `status`, and say when it starts before queuing (or why it can't). The receipt says when it starts.
+**Timing intent is a requirement** (Matt's standing call): when he says parallel, alongside or now, scope the item to qualify (`alongside:`, nothing shared), check `status`, and say when it starts before queuing (or why it can't): its receipt says.
 
-**Rewrite, amend or new item**: `status` first. Rewrite a queued or staged item for a changed plan, never a running one; **amend** adds to a plan that still stands, until it merges; fixing finished work is a new item. A rewrite's receipt lists what changed: check it.
+**Rewrite, amend or new item**: `status` first. Rewrite a queued or staged item for a changed plan, never a running one (flag edits like `audit` keep a stage); **amend** a plan that still stands, until it merges; fix finished work by a new item. Check its receipt's changes.
 
 **Front-matter** (`meta`; `doc` `items`): `locks`, `depends_on`, `after_red`, `needs_planner`, `readonly`, `alongside`, `max_hours`, `stage`, `ultracode`, `audit`, `template`, `resume`, `rules`, `needs_pick`, `remote`, `external_data`, `model` (resume items).
 - **Holds**: `needs_planner` holds the repo's next item only until this report is read; to await a planner action, queue it `held`, then **approve**. `remote: true` holds until `[remote]` lands.

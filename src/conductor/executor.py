@@ -44,7 +44,8 @@ beyond its bug (the fix as default): `design: true` with a default returns at on
 carry on with the default, and his answer comes later as a message. Confirm afresh a
 `design: true` default changing the shipped build before regen and docs; in a picker round,
 keep the build and draw the change as a candidate.
-Leave a step whose default can't be undone (a delete, an overwrite) until last.
+Leave a step whose default can't be undone (a delete, an overwrite) until last. Reach
+Matt with `progress` or `ask`, never PushNotification (dead headless).
 
 Latitude. When lines conflict, this order wins: the project's locked rulings ({rulings}CLAUDE.md, docs,
 the prompt), the goal, the done-when bars, the method; say in the report which gave way and
@@ -248,8 +249,10 @@ it before you finish. A fresh worktree has no `node_modules`: `npm ci` before a 
 # The calibration line, for an item that names a gate, band, target or seed count, or bumps the rules.
 CALIBRATE = (" A calibration or tuning item posts a freeze line as progress before its gate:\n"
              "each done-when line, met or unmet, its frozen number against the prompt's, and for a\n"
-             "missed band the gap in SE and the rule applied before any change. Seeds you farm are\n"
-             "spent: take them in the repo's seed ledger (`seeds.py --take` or its like) before the report.")
+             "missed band the gap in SE and the rule applied before any change.")
+# Only where farmed ranges are seeds: a `[remote] range = "cases"` project farms case indices (161).
+CALIBRATE_LEDGER = (" Seeds you farm are\nspent: take them in the repo's seed ledger (`seeds.py --take` "
+                    "or its like) before the report.")
 CALIBRATE_RE = re.compile(r"\b(gates?|gated|bands?|targets?|seeds?|seed count)\b", re.IGNORECASE)
 
 PICK_LINE = "and, only if you wrote a picker manifest, one more:\npick: <manifest path relative to the repo root>\n"
@@ -419,7 +422,9 @@ While staging, read the prompt below and whatever it points at, with read-only c
 (nothing that writes, commits, installs or deletes) and nothing heavy (no builds, test
 suites, servers or GPU work), {stage_minutes:g} minutes at most. There is no ask tool yet: list
 questions in your plan under a line `Questions:`, one `- ` bullet each, ending
-`(default: <what you will do unanswered>)`; they reach the planner before you launch.
+`(default: <what you will do unanswered>)`; they reach the planner before you launch. A
+default needing Matt to act (join a worker, open a page) says you will tell him once launched
+with `progress` or `ask`, never PushNotification: headless, it reaches no one.
 
 Once launched, the item has {max_hours:g}h (killed that long after launch, later by any time
 blocked or paused): size the plan to it, never past it. Then write your plan as your final
@@ -645,7 +650,7 @@ def build_prompt(cfg: Config, item: Item, paths: RunPaths, max_hours: float, dea
         if item.paths else "",
         writes=writes,
         port=PORT_LIGHT.format(port=run["port"]) if light and serves else "",
-        calibrate=CALIBRATE if wants_calibrate(item) else "",
+        calibrate=CALIBRATE + ("" if kept.farms_cases(cfg) else CALIBRATE_LEDGER) if wants_calibrate(item) else "",
         now=RUNNING_NOW.format(items=", ".join(running) or "nothing") if running is not None else "",
         leftover="" if item.readonly or item.template == HUNT_TEMPLATE else LEFTOVER_LIGHT if light else LEFTOVER_FULL,
         beside=BESIDE.format(items="\n".join(f"- {i}: {g}" for i, g in beside)) if beside else "",

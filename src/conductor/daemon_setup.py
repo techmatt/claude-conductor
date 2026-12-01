@@ -21,7 +21,7 @@ from typing import TYPE_CHECKING
 
 from . import executor, git, items, parked, picks, procs, questions, talk, worktrees
 from . import resume as resume_items           # `resume` here is a staged item's move record
-from .util import file_hash, now, parse_stamp, retry_io, stamp, write_text
+from .util import now, parse_stamp, retry_io, stamp, write_text
 
 if TYPE_CHECKING:
     import psutil
@@ -146,7 +146,7 @@ class SetupMixin:
             self._discard_stage(run, f"could not stage: {error}")
         elif not run.md_path.is_file():
             self._discard_stage(run, "the item left the queue during setup")
-        elif file_hash(run.md_path) != rec.get("item_hash"):
+        elif not items.stage_kept(run.md_path, rec):
             self._discard_stage(run, "the item file changed during setup", then="it starts again from the new text")
             self.no_stage.discard(rec["item"])
         else:
@@ -239,6 +239,8 @@ class SetupMixin:
         if remote.wants(cfg.control, item) and (farm := remote.item_launch(cfg.control, paths.prompt, item.id)):
             env |= farm
             rec["remote"] = True                 # what it ran with, `remote:` or the default (its start event)
+            if alone := remote.launch_alone(cfg.control, item.id):
+                self.log.append("notify", item=item.id, text=alone, by="conductor")   # a toast and an inbox line (161)
         try:
             run.popen = procs.spawn(executor.command(cfg, rec["session_id"], paths.mcp, resume=bool(stage),
                                                      settings=paths.settings, fork_of=rec.get("resume_session"),

@@ -30,7 +30,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-from . import diag, failures, record, settings, tree
+from . import coldbundle, diag, failures, record, settings, tree
 from .board import write_who
 from .record import MAIN_DONE, kept_by, say, shard_path  # noqa: F401 - callers' names
 
@@ -301,12 +301,12 @@ def wasm_reference(r: settings.Remote, key: str, retrying=None) -> tuple[str, st
 
 
 def ensure_bundle(r: settings.Remote, key: str, cwd: Path, broker: Broker, ended: threading.Event,
-                  notes: dict | None = None, pinned: Path | None = None) -> None:
+                  notes: dict | None = None, pinned: Path | None = None, settled=None) -> None:
     """Tell the broker when this commit's bundle is ready, with its wasm reference. A bundle
     not yet built is built only once a browser is connected, so a job no browser joins never
     shares the main box with a build. Returns when ready, failed, or the job ends. Without a
     wasm reference, browsers gate against the native one: `notes["fallback"]` says why (the
-    job's record)."""
+    job's record). `settled` is set on its return (`coldbundle.py`)."""
     notes = {} if notes is None else notes
     from .. import procs
     bundles = r.state / "bundles"
@@ -347,6 +347,9 @@ def ensure_bundle(r: settings.Remote, key: str, cwd: Path, broker: Broker, ended
             ended.wait(0.5)
     except (BrokerDown, OSError):
         pass
+    finally:
+        if settled:
+            settled.set()
 
 
 def split(first: int, count: int, size: int) -> list[tuple[int, int]]:
@@ -410,8 +413,11 @@ def _farm(r: settings.Remote, cwd: Path, key: str, broker: Broker, first: int, c
     notes: dict = {}
     link = {"broker": broker}                    # a reconnect swaps it
     sid_of = {a: i for i, (a, _) in enumerate(ranges)}
+    settled = threading.Event()                  # the bundle is ready or failed, or ensure_bundle gave up
+    cold = r.build and build and not (r.state / "bundles" / key / ".ok").exists()
     if r.build and build:
-        threading.Thread(target=ensure_bundle, args=(r, key, cwd, broker, ended, notes, pinned), daemon=True).start()
+        threading.Thread(target=ensure_bundle, args=(r, key, cwd, broker, ended, notes, pinned, settled),
+                         daemon=True).start()
     log = open(folder / "main.log", "ab")
 
     def note(text: str) -> None:
@@ -489,6 +495,8 @@ def _farm(r: settings.Remote, cwd: Path, key: str, broker: Broker, first: int, c
             note(f"a slot stopped: {exc!r}")
 
     threading.Thread(target=beat, daemon=True).start()
+    if cold:                                     # after the heartbeat: the job stays the broker's while it waits
+        note(f"waited {coldbundle.hold(broker, key, settled, ranges, CANCEL, patience=PATIENCE):.0f} s for the cold bundle")
     for tries in range(RECONNECTS + 1):
         threads = [threading.Thread(target=guarded, args=(i,), daemon=True) for i in range(max(1, r.main_slots))]
         for t in threads:
@@ -761,7 +769,8 @@ def note_seeds(r: settings.Remote, first: int, count: int, args: list[str]) -> N
         r.state.mkdir(parents=True, exist_ok=True)
         with open(r.state / SEEDS, "a", encoding="utf-8", newline="\n") as fh:
             fh.write(json.dumps({"item": os.environ.get(settings.ITEM_VAR, ""), "first": first, "count": count,
-                                 "args": args, "at": time.strftime("%Y-%m-%dT%H:%M:%S")}) + "\n")
+                                 "args": args, "range": r.range,      # seeds or cases (161)
+                                 "at": time.strftime("%Y-%m-%dT%H:%M:%S")}) + "\n")
     except OSError:
         pass
 

@@ -23,7 +23,7 @@ NOW_LINE = (".conductor", "now", "remote.line")   # the inbox's *Now* line while
 
 KEYS = {"dir","native", "native_build", "build", "bundle_js", "fingerprint", "merge", "port", "bind",
         "token", "shard_seeds", "seed_seconds", "local_below_seconds", "lease_seconds", "fresh_seconds",
-        "main_slots", "start_cores", "accent", "host", "default", "pin", "header",
+        "main_slots", "start_cores", "accent", "host", "default", "pin", "header", "range",
         "keep_jobs_days", "keep_jobs_gb", "keep_bundles", "keep_bundles_days", "keep_trees"}
 # Retention of `.conductor/remote/` (`retention.py`, 147): farm-seeds' and the daemon's, never the broker's.
 KEEP_KEYS = ("keep_jobs_days", "keep_jobs_gb", "keep_bundles", "keep_bundles_days", "keep_trees")
@@ -60,6 +60,7 @@ class Remote:
     default: bool = False                  # an item without `remote:` gets farm-seeds (unless readonly or a template)
     pin: bool = True                       # a farm runs from a farm tree pinned at its start (`tree.py`)
     header: list[str] = field(default_factory=list)   # argv printing the job's spec header (`{args}` `{first}` `{count}`): jobs/<id>/header
+    range: str = "seeds"                   # what `{first}` `{count}` index: "seeds", or "cases" (161: hh-sim farm)
     keep_jobs_days: float = 2.0            # job folders past this age are pruned (`retention.py`) ...
     keep_jobs_gb: float = 5.0              # ... and the oldest past this much in all
     keep_bundles: int = 20                 # wasm bundles: the newest this many ...
@@ -76,7 +77,7 @@ class Remote:
         d = asdict(self)
         d["control"], d["token"] = str(self.control), self.secret()
         d.pop("default")                   # items' business, not the broker's
-        for key in ("pin", "header", *KEEP_KEYS):   # farm-seeds' own, and the daemon's retention
+        for key in ("pin", "header", "range", *KEEP_KEYS):   # farm-seeds' own, and the daemon's retention
             d.pop(key)
         return hashlib.sha256(json.dumps(d, sort_keys=True).encode()).hexdigest()[:16]
 
@@ -129,7 +130,7 @@ def load(control: Path) -> Remote | None:
                header=_argv("header", table.get("header"), False))
     project = data.get("project")
     r.project = project if isinstance(project, str) and project else control.name.removesuffix("-control")
-    for key in ("dir", "merge", "bind", "token", "bundle_js", "accent", "host"):
+    for key in ("dir", "merge", "bind", "token", "bundle_js", "accent", "host", "range"):
         if key in table:
             if not isinstance(table[key], str):
                 raise RemoteError(f"{CONFIG_NAME}: remote.{key} must be a string")
@@ -143,6 +144,8 @@ def load(control: Path) -> Remote | None:
         raise RemoteError(f"{CONFIG_NAME}: remote.dir must be a folder inside the repo")
     if not ACCENT_RE.match(r.accent):
         raise RemoteError(f"{CONFIG_NAME}: remote.accent must be a colour like \"#7c9cff\"")
+    if r.range not in ("seeds", "cases"):
+        raise RemoteError(f"{CONFIG_NAME}: remote.range must be \"seeds\" or \"cases\"")
     if r.merge != "concat":
         raise RemoteError(f"{CONFIG_NAME}: remote.merge: only \"concat\" (by seed) is supported")
     for key in ("port", "shard_seeds", "main_slots", "start_cores", "keep_bundles", "keep_trees"):

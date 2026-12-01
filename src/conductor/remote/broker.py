@@ -151,6 +151,10 @@ class Handler(BaseHTTPRequestHandler):
     def _local(self) -> bool:
         return self.client_address[0] in ("127.0.0.1", "::1", "::ffff:127.0.0.1")
 
+    def _same_box(self) -> bool:
+        """The caller runs on the main box: loopback, or this box's own LAN address (161)."""
+        return self._local() or self.client_address[0].removeprefix("::ffff:") == lan_ip()
+
     def do_GET(self):
         rest = self._route()
         if rest is None:
@@ -212,7 +216,8 @@ class Handler(BaseHTTPRequestHandler):
             reply = board.hello(str(b["worker"]), str(b["kind"]), int(b.get("cores", 1)), str(b.get("label", "")),
                                 fresh=b.get("fresh") is True, report=b.get("report"),
                                 hw=b.get("hw") if isinstance(b.get("hw"), int) else None,
-                                cap=b.get("cap") if isinstance(b.get("cap"), int) else None)
+                                cap=b.get("cap") if isinstance(b.get("cap"), int) else None,
+                                same_box=self._same_box())
             board.renew(str(b["worker"]), b.get("running"))
             if b.get("log"):                     # the page's own log since its last hello (diag.py)
                 reply["log_taken"] = diag.page_lines(board.root, str(b["worker"]), str(b.get("label") or b["worker"]),

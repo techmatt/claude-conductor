@@ -627,7 +627,7 @@ class Daemon(SignalsMixin, ReorderMixin, MessagesMixin, ReapMixin, MergeMixin, S
                 self._discard_stage(self.stages.get(item_id) or self._stage_run(srec),
                                     "the item left the queue after staging")
                 view.staged.pop(item_id)
-            elif file_hash(item.path) != srec.get("item_hash"):
+            elif not items.stage_kept(item.path, srec):
                 if item_id not in edited:         # rewritten while the daemon was down
                     self.log.append("edited", item=item_id, paths=[self.cfg.rel(item.path)], staged=True,
                                     **self._kept_amends(item_id))
@@ -828,7 +828,7 @@ class Daemon(SignalsMixin, ReorderMixin, MessagesMixin, ReapMixin, MergeMixin, S
             "item": item.id, "repo": item.repo, "name": item.name, "phase": "staging",
             "session_id": str(uuid.uuid4()), "started": stamp(started),
             "deadline": stamp(started + timedelta(minutes=cfg.stage_minutes)),
-            "item_hash": file_hash(item.path),
+            "item_hash": file_hash(item.path), "stage_hash": items.stage_hash(item.path),
             "log": str(paths.stage_log), "stderr": str(paths.stage_stderr), "prompt": str(paths.stage_prompt),
             "worktree": None, "branch": None, "base": None, "shared": [], "pid": None, "create_time": None,
             "model": models.current_id(),       # its launch resumes on it (`launch`)

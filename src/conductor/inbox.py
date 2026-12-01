@@ -360,7 +360,8 @@ def describe(ev: Event) -> str:
         case "edited":
             text = f"{who} rewritten in the queue; it runs the new text" + (
                 f" ({'; '.join(d['changes'])})" if d.get("changes") else "") + (
-                " (its stage is discarded; it stages again from the new text)" if d.get("staged") else "")
+                " (its stage is discarded; it stages again from the new text)" if d.get("staged") else
+                " (its stage is kept: only front-matter the stage doesn't read changed)" if d.get("stage_kept") else "")
             text += f"; {talk.amends_line(d['amendments'])}" if d.get("staged") and d.get("amendments") else ""
         case "adopt":
             text = f"{who} {'stage ' if d.get('stage') else ''}adopted after restart (pid {d.get('pid')})"

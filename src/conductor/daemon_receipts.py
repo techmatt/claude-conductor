@@ -200,7 +200,9 @@ class ReceiptsMixin:
                     "path, or amend instead)"))
             case "edited":
                 how = "the launch it raced was undone; " if d.get("launching") else ""
-                how += "its stage is redone" if d.get("staged") else "it runs the new text"
+                how += ("its stage is redone" if d.get("staged") else
+                        "its stage is kept (only front-matter the stage doesn't read changed); it runs the new text"
+                        if d.get("stage_kept") else "it runs the new text")
                 how += f" ({'; '.join(d['changes'])})" if d.get("changes") else ""     # 128: what conductor now holds
                 if names := d.get("choices"):          # one name before 150, a list since
                     names = [names] if isinstance(names, str) else names

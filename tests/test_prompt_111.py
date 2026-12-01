@@ -122,7 +122,8 @@ def test_farm_seeds_notes_the_seeds_a_finished_run_spent(tmp_path, monkeypatch):
     monkeypatch.setenv(settings.ITEM_VAR, "code/007_read")
     client.note_seeds(r, 100, 50, ["--x"])
     [line] = (tmp_path / "remote" / client.SEEDS).read_text(encoding="utf-8").splitlines()
-    assert json.loads(line) | {"at": 0} == {"item": "code/007_read", "first": 100, "count": 50, "args": ["--x"], "at": 0}
+    assert json.loads(line) | {"at": 0} == {"item": "code/007_read", "first": 100, "count": 50, "args": ["--x"], "range": "seeds",
+                                                 "at": 0}
 
 
 def test_the_preamble_binds_working_rules_and_asks_before_departing_from_an_answer(env):

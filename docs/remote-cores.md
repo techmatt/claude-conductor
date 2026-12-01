@@ -47,6 +47,19 @@ backstop for any other way a plan goes quiet. Sandbox walk: a tab cut 7 → 2 re
 at its next hello, sampled at 2 while its ceiling held, and climbed 2 → 7 within the job
 once it lifted (`ceiling 3 lifted 7:57:23am`).
 
+## A tab on the main box (161)
+
+A browser tab whose hello comes from the main box itself (loopback, or the box's own LAN
+address) runs at most the box's threads less `main_slots` (`Board.box_left`; the box's
+threads from `os.cpu_count()`): its limit is `min(hw, cap, that)`, and a plan above it is
+brought down at once, `12 → 6: on the main box: 12 threads less main_slots 6`. Why:
+helium-hustle 185's headless Chrome on the main box grew to 12 Web Workers beside 6 main
+slots, 18 threads on 12, and Matt got two load messages. A tab elsewhere under the same
+name keeps the full limit. `status.json` gives each worker row `same_box`, and a
+`main_box` object `{threads, main_slots, tab_cores, used}`: `tab_cores` is the cores the
+same-box tabs report running (`cores` in their rows), `used` that plus `main_slots`; 185
+read the row's `cores: 4` while its tab ran 12.
+
 ## Under the worker's name
 
 The plan (count, last change and its reason, the ceiling) is kept on the broker under the

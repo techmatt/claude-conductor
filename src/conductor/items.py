@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import hashlib
+import json
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -10,7 +12,7 @@ from . import globs
 from .audits import TEMPLATES, canonical
 from .models import MODELS
 from .picks import NAME_RE as PICK_NAME_RE
-from .util import FrontMatterError, read_text, split_front_matter
+from .util import FrontMatterError, file_hash, read_text, split_front_matter
 
 NAME_RE = re.compile(r"^(\d{3,}|W\d+)_([A-Za-z0-9][A-Za-z0-9_.-]*)$")
 WATCH_RE = re.compile(r"^W(\d+)_")     # a watch's own series (`W12_watch`): never a queue number
@@ -66,6 +68,34 @@ class Item:
         text = self.alongside or title or (f"the {self.template} template" if self.template else
                                            f"questions for {self.resume_of}" if self.resume_of else self.name)
         return text if len(text) <= GIST_CHARS else text[:GIST_CHARS - 1] + "…"
+
+
+# Front-matter a stage never reads: a change to only these keeps a finished stage (161:
+# helium-hustle 185's `audit: true`, added after staging, discarded one for ~2 min and $0.48).
+STAGE_FREE = ("audit", "after_red", "depends_on", "locks", "needs_planner", "alongside")
+
+
+def stage_hash(path: Path) -> str | None:
+    """The item file's hash as its stage reads it: front-matter less `STAGE_FREE`, and the
+    body. None when unreadable; the whole file's hash when the front-matter won't parse."""
+    try:
+        text = read_text(path)
+    except (OSError, UnicodeDecodeError):
+        return None
+    try:
+        meta, body = split_front_matter(text)
+    except FrontMatterError:
+        return hashlib.sha256(text.encode("utf-8")).hexdigest()
+    kept = {k: v for k, v in (meta or {}).items() if k not in STAGE_FREE}
+    return hashlib.sha256((json.dumps(kept, sort_keys=True, default=str) + "\n" + body).encode("utf-8")).hexdigest()
+
+
+def stage_kept(path: Path, srec: dict) -> bool:
+    """Whether a stage (its record `srec`) still fits the item file: byte for byte, or every
+    change in `STAGE_FREE` (a record from before 161 has no `stage_hash`: bytes only)."""
+    if file_hash(path) == srec.get("item_hash"):
+        return True
+    return bool(srec.get("stage_hash")) and stage_hash(path) == srec["stage_hash"]
 
 
 def _list(value, what: str, errors: list[str]) -> list[str]:

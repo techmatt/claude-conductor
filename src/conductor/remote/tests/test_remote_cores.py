@@ -191,3 +191,21 @@ def test_start_cores_is_only_a_new_names_count_a_known_one_keeps_its_plan(tmp_pa
     text = diag.render("p", b2.panel(), tmp_path, now=clock.t)
     assert "cores: 2 of 8 chosen by the broker" in text and "reset" not in text
     assert _tab(b2, "bz", "someone new", hw=8)["cores"] == 4
+
+
+def test_a_tab_on_the_main_box_stays_within_the_threads_main_slots_leave(tmp_path):
+    """161 (helium-hustle 185): a tab on the main box grew to 12 beside 6 slots on 12 threads.
+    It is held to threads - main_slots, and status.json counts what the box runs."""
+    clock = Clock()
+    b = Board(tmp_path, lease_seconds=600, fresh_seconds=30, native_argv=["sim"], clock=clock,
+              start_cores=4, main_slots=6, threads=12)
+    b.plans["Chrome on Win32"] = Plan(cores=12, why="", at=clock.t)
+    reply = b.hello("bh", "browser", 0, "Chrome on Win32", hw=12, same_box=True)
+    assert reply["cores"] == 6 and "on the main box: 12 threads less main_slots 6" in reply["why"]
+    assert b.workers["bh"].limit == 6
+    b.hello("bh", "browser", 6, "Chrome on Win32", hw=12, same_box=True)
+    panel = b.panel()
+    assert panel["main_box"] == {"threads": 12, "main_slots": 6, "tab_cores": 6, "used": 12}
+    assert {r["id"]: r for r in panel["workers"]}["bh"]["same_box"] is True
+    # the same name on another machine is not held to it
+    assert b.hello("bl", "browser", 0, "laptop", hw=12)["cores"] == 4 and b.workers["bl"].limit == 12

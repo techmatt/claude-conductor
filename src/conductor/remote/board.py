@@ -52,6 +52,7 @@ class Worker:
     why: dict[str, str] = field(default_factory=dict)     # key -> why its gate failed (`gate_why`)
     hw: int = 0                 # a browser's hardware cores (its hello); 0: an old page, no plan (`cores.py`)
     cap: int = 0                # its slider's cap; 0: none
+    box: int = 0                # a browser on the main box: the threads left it beside `main_slots` (161); 0: elsewhere
     polled: float = 0.0         # its last poll (a free core asking for work)
 
     @property
@@ -60,7 +61,7 @@ class Worker:
 
     @property
     def limit(self) -> int:
-        return min(self.hw, self.cap or self.hw)
+        return min(self.hw, self.cap or self.hw, self.box or self.hw)
 
     @property
     def engine(self) -> str:
@@ -175,10 +176,13 @@ def write_who(out: Path, done: dict) -> None:
 class Board(Views):
     def __init__(self, root: Path, lease_seconds: float | None = None, fresh_seconds: float = 10.0,
                  bundle_js: str = "bundle.js", native_argv: list[str] | None = None, clock=time.time,
-                 seed_seconds: float = 0.05, main_slots: int | None = None, start_cores: int = policy.START):
+                 seed_seconds: float = 0.05, main_slots: int | None = None, start_cores: int = policy.START,
+                 threads: int | None = None):
         """`lease_seconds` None: each lease is sized to its shard (`lease_for`). `main_slots`:
         the main box's shards at once over every job (None: no cap, one slot to place by).
-        `start_cores`: a new browser name's count; a known name keeps its learned plan (103)."""
+        `start_cores`: a new browser name's count; a known name keeps its learned plan (103).
+        `threads`: the main box's hardware threads, which cap a browser tab on the same box (161)."""
+        self.threads = max(1, threads or os.cpu_count() or 1)
         self.root = Path(root)
         self.main_slots = main_slots if main_slots and main_slots > 0 else None
         self.ratios: dict[str, float] = {}   # worker id -> its ms a seed over the main box's, last measured together
@@ -205,12 +209,14 @@ class Board(Views):
 
     # ------------------------------------------------------------ workers
     def hello(self, wid: str, kind: str, cores: int = 1, label: str = "", fresh: bool = False,
-              report=None, hw=None, cap=None) -> dict:
+              report=None, hw=None, cap=None, same_box: bool = False) -> dict:
         """`fresh`: the first hello of a page load or a worker start, which re-gates every key
         this worker failed (a fix needs no new tab or worker id). `report`: what the worker
         says it is doing that the broker can't see (`_report`), for `state_of`. `hw` (a
         browser's hardware cores) and `cap` (its slider, None for none): the reply's `cores`
-        is the count the broker chose for it under its name (`cores.py`)."""
+        is the count the broker chose for it under its name (`cores.py`). `same_box`: the
+        page runs on the main box, so its count stays within the threads `main_slots` leaves
+        (helium-hustle 185: a tab grown to 12 beside 6 slots ran 18 threads on 12)."""
         if not ID_RE.match(wid) or kind not in KINDS or kind == "main":
             raise ValueError("bad worker id or kind")
         with self.lock:
@@ -231,16 +237,24 @@ class Board(Views):
             if kind == "browser" and hw is not None:
                 w.hw = max(1, min(int(hw), 1024))
                 w.cap = max(0, min(int(cap or 0), w.hw))
+                w.box = self.box_left() if same_box else 0
                 p = self.plans.get(w.plan_name)
                 if p is None:
                     p = self.plans[w.plan_name] = self._new_plan(now)
                     policy.prune(self.plans)
                 if p.cores > w.hw:
                     policy.change(p, w.hw, f"this machine has {w.hw} cores", now)
+                if w.box and p.cores > w.box:
+                    self._note_cores(w, policy.change(
+                        p, w.box, f"on the main box: {self.threads} threads less main_slots {self.main_slots or 1}", now), now)
                 for why in (policy.connected(p, gap, now), policy.lift(p, now)):
                     self._note_cores(w, why, now)
                 reply |= {"cores": p.cores, "why": p.why}
             return reply
+
+    def box_left(self) -> int:
+        """Threads a browser tab on the main box may run: the box's, less `main_slots` (161)."""
+        return max(1, self.threads - (self.main_slots or 1))
 
     def _remember(self, w: Worker) -> None:
         """A worker forgotten after an hour's silence keeps its counts under its id, so a

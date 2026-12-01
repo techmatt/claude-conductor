@@ -68,6 +68,7 @@ that farmed has `remote: true` on its `start` event, however it got it.
 | `accent` (`#7c9cff`) | The worker page's accent colour (`#rgb` or `#rrggbb`), so projects' tabs differ; its title is `project`. |
 | `lease_seconds` (sized to the shard), `fresh_seconds` (10), `main_slots` (1) | How long a worker may hold a shard without renewing it (*Leases*); a worker not heard from in this long is gone; shards the main box runs at once, over every open job (`remote-placement.md`): a single-threaded native command's usual thread budget, else 1. |
 | `pin` (true) | Farm from a pinned tree of the item's commit (`farm-seeds.md`). |
+| `range` (`"seeds"`) | What `{first}` `{count}` index: `"seeds"`, or `"cases"` (161: helium-hustle's `hh-sim farm` farms case indices). With `"cases"`, `seeds.jsonl` records `range: cases`, *Kept reads* says `cases farmed: 0-359`, not `seeds spent`, the farm paragraph says no seed ledger takes them, and the preamble's calibration line drops its seed-ledger sentence. Not in the broker's digest. |
 | `header`; `keep_*` | A command printing a job's header (`farm-seeds.md`); retention (`retention.md`). |
 
 ## The executor interface
@@ -87,10 +88,19 @@ the fingerprint command fails. The shims run Python with `-P`, so a file in the 
 folder never shadows a module; the `.cmd` one mangles `%`, `^` and `&` in arguments.
 The paragraph (111) also says to commit before farming a change (a project's build may take
 only committed code: aicomplete 204 ran every read natively and starved the box) and that
-a lost broker means the main box finishes, said (126; `remote-placement.md`). Each run that exits 0 appends `{item, first, count, args, at}` to
+a lost broker means the main box finishes, said (126; `remote-placement.md`). Each run that exits 0 appends `{item, first, count, args, range, at}` to
 `.conductor/remote/seeds.jsonl`, which the *Kept reads* rows read (`worktrees.md`).
 
-Its farm tree (`pin`, 130), commit, `--at`, `--native-only`, `--shard-seeds`, its job record, failed shards, `--cancel`: `farm-seeds.md`.
+Its farm tree (`pin`, 130), commit, `--at`, `--native-only`, `--shard-seeds`, its job record, failed shards, `--cancel`, a cold bundle's wait: `farm-seeds.md`.
+
+**Launched alone (161).** When an item that farms launches (its first launch, not a
+continue or retry) and `status.json` shows no fresh worker besides the main box (or no
+broker serving), the daemon logs one `notify` (`by: conductor`): a toast `from the
+conductor` and the inbox line `toast: <item> launched to farm with no remote worker joined:
+its farms run on the main box alone; open <join URL> on another machine to share them`
+(`remote.launch_alone`). helium-hustle 185 searched 27 minutes on the main box; the laptop
+joined after. The preamble and the staging template say a default needing Matt to act goes
+through `progress` or `ask`, never PushNotification, which reaches no one headless.
 
 A `remote` item that runs the native sim itself (the `native` executable's name, or any
 executable under `out/`, with a seed range or game count: the flags `native` puts before

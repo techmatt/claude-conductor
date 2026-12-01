@@ -20,6 +20,18 @@ Before the first seed, `farm-seeds [--at <commit>] [--native-only] [--shard-seed
 - **`--shard-seeds N`**: shards of N seeds instead of `[remote] shard_seeds`, for a job whose
   seeds cost minutes each (or seconds: larger shards, fewer handovers).
 
+## A cold bundle (161)
+
+When the job's wasm bundle isn't built yet and a browser is joined, the main box's slots
+hold off until the bundle is ready or failed, for at most 90 s (`remote/coldbundle.py`):
+`farm-seeds: a browser is joined and the wasm bundle for <key> is building: the main box
+waits for it (at most 90 s) before its N shard(s)`, then `the bundle is settled after 74 s:
+the main box starts` (also in the job's `main.log`). The job's heartbeat runs meanwhile, so
+the broker keeps it. With no browser joined, or a bundle already built, nothing waits.
+helium-hustle 185's first proof job ran ~3 minutes on the main box alone beside a 75 s cold
+build. Priming the bundle at the item's launch was the other route; it was not taken,
+because the bundle's key is the farm-time tree, which the executor's edits usually move.
+
 ## Its job record (147)
 
 `jobs/<id>/job.json` is written when the job starts, `state: running` with `key`, `args`,

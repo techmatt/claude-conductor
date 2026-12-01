@@ -48,7 +48,13 @@ of identical bytes (a newer mtime, nothing else) logs `edited` with `identical: 
 receipt saying nothing changed, with a warning to resend or amend. A stage belongs to the text it
 read, so a rewrite of a staging or staged item discards the stage (a staging executor is
 killed) and stages it again from the new text when it still waits (`warning` *stage
-discarded … it starts again from the new text*; `worktrees.md`, *Staging*). Amendments
+discarded … it starts again from the new text*; `worktrees.md`, *Staging*). Except (161):
+a rewrite changing only front-matter the stage never reads (`audit`, `after_red`,
+`depends_on`, `locks`, `needs_planner`, `alongside`: `items.STAGE_FREE`) keeps the stage,
+and the launch reads the new flags; `edited` carries `stage_kept: true` (`staged: false`),
+the receipt says `its stage is kept (only front-matter the stage doesn't read changed)`.
+The stage record's `stage_hash` is the file's hash less those keys (helium-hustle 185:
+`audit: true` added after staging cost a finished stage, ~2 min and $0.48). Amendments
 already sent stand (105): the new stage's prompt shows them, its resume message carries
 them, and the receipt, warning and `edited` (`amendments`) name each. A rewrite
 that lands mid-launch, between the tick's scan and the move into `running/`, undoes that
