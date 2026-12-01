@@ -11,7 +11,7 @@ repo: sandbox            # required; must match the queue folder
 locks: [shared]          # named locks beyond the repo's own implicit lock; `quiet` holds the whole box (scheduling.md, *Quiet*)
 depends_on: [001_hello]  # 001_hello, 001, other-repo/001_x; each must have finished `done`
 after_red: stop          # stop (default) | continue
-needs_planner: false     # true: the repo's next item waits until the read mark passes this finish
+needs_planner: false     # true: the repo's next item waits until the read mark passes this finish (nothing else)
 readonly: false          # true: conductor checks the repo is unchanged afterwards
 max_hours: 1             # hard-kill deadline; default from conductor.toml
 alongside: the recorder's save path only   # one line: may start beside running items (below)
@@ -24,7 +24,7 @@ resume: sandbox/001_x    # ask a finished item's own session, forked; readonly u
 model: opus              # a resume item only: its fork runs on this model, not its source's (144; resume.md)
 rules: true              # it bumps the rules revision (the preamble's calibration line; `[rules]` parked edits ride any serial item since 143)
 needs_pick: card_fonts   # a picker's name, or a list [a, b]: waits for every one's saved choices, then carries them in order (picks.md, *Items that need a pick*)
-remote: true             # `farm-seeds` on its PATH, in a project with `[remote]` (remote-workers.md); ignored without; unset: `[remote] default`
+remote: true             # `farm-seeds` on its PATH, in a project with `[remote]` (remote-workers.md); holds without (160); unset: `[remote] default`
 external_data: true      # changes data outside git: told to commit before each step; a red one offers `land:` (restart.md)
 ---
 Prompt body.

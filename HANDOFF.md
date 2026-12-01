@@ -56,7 +56,7 @@ Live, by area (the doc named holds the detail):
 - **143–146**: `memory_note`; API-red stub reports; `locks: [quiet]`; one thread budget; `retry: X model:`, usage-limit waits; design asks toast; readonly: `out/keep/` papers, no checks.
 - **147–150**: an hourly disk sweep (`retention.md`); farm jobs oldest first, `--native-only`, `--shard-seeds N` (`farm-seeds.md`); scripts by Write, never a heredoc; retros queued unasked when they fit; picker `label`s; Ctrl-Break stops farm-seeds; `needs_pick: [a, b]`; readonly kept files at kept paths.
 - **151–153**: per-repo `results`; `wait_for` `agent`; *Doc budget*; `.steps.md`; "accumulate" = `park`; fresh seeds; `&` jobs refused; `slow:` `use`/`needs`; **trim habits** over 15; `memory_note` `read`; "Landed beside you"; picker-round defaults.
-- **154–159**: inbox folds read staging questions, one line a resolved question, hides routine events; lean receipts, `status`, report reads; MCP servers' private stdin, `hung_wait`; a question ends with its item's report, and `reviewed:` closes it on its default (158, `questions.md` *Settled by review*); a reorder is one write; `read` `repo` `fields`; `early_partial`; watch tells off design (159).
+- **154–160**: inbox folds read staging questions, one line a resolved question, hides routine events; lean receipts, `status`, report reads; MCP servers' private stdin, `hung_wait`; a question ends with its item's report, `reviewed:` closing it on its default (158); a reorder is one write; `read` `repo` `fields`; `early_partial`; watch tells off design (159). 160: no control-folder writes by executors (hooked); `remote: true` holds until `[remote]`; tamper reds name the command.
 
 Planner docs: `planner.md` (`start_session` returns it whole), `planner-bridge.md`, `planner-vocab.md` (rare ops, 125), `claude-ai-new-project.md` (new / park / resume, setup); README is an overview and an index into `docs/`.
 
@@ -71,7 +71,7 @@ Accepted gaps nobody plans to fix unless they bite live in `docs/known-limits.md
 
 Chores:
 
-- Corelight's `.gitignore` lacks `picks/`, `session.md` and `review.md` (a startup `warning`), and its control folder has no remote (auto-push needs only `origin`): its planner's and Matt's.
+- Corelight's `.gitignore` lacks `picks/`, `session.md` and `review.md` (a startup `warning`), and its control folder has no remote: its planner's and Matt's.
 - `ask` holds the whole session for its window (147 idle 10 min); fix: a non-blocking `ask` answered by message. (aicomplete 153, #6654)
 - Check a first outline against its done-when list (aicomplete 153).
 - **Needs a human**: a toast click doesn't open the app (try a `conductor-app:` URI plus `launch_action`); an app-started daemon's windows may open behind.
@@ -93,7 +93,7 @@ Chores:
 - aicomplete 290 (#13203): a `recover` event lists the cut session's background commands (278 lost ~3 turns); the `remote` hook advises farming only on `aic-sim experiment`/`farm` with seeds; a self-audit preamble names the audited merge.
 
 - `review: all` bundles whole reports (s17: 6 reports, 7 parts, ~25k tokens): give each its header, blocks, For Matt and Deferred inline, the rest by name. #5038.
-- Promote **process all** / **review all** from planner-vocab.md into planner.md when a cleanup frees room.
+- Promote **process all** / **review all** from planner-vocab.md into planner.md once a cleanup frees room.
 - fractals s7 (#2150), own prompts: 1-5 scores in pickers; idle repos' old parked edits draw an item; `read` image contact sheets.
 - Merge `cleanup` and `general_cleanup` into one template, a scope knob (notes | notes + whole-repo audit): both due → the broad one; two only for ~20+ notes (fractals s8: 069 + 070, 069 cancelled). Matt agreed 11-22; #2582.
 - ETAs run ~2–3× long (helium-hustle 049, 052); Matt: fix only if trivial (from `stats`' durations, or a preamble line).
@@ -125,13 +125,12 @@ Still not live:
 - **142**: the launcher's 75 s limit takes at the next app restart; two chats on one project are only counted (if it bites: a session token).
 - **MCP step 2 of 3** (11-19): sessions MCP-first, a non-image bridge write noted. Step 3 (retire the bridge to an emergency doc; the daemon flags planner writes without `via: mcp`) once `stats` shows five sessions in a row, two projects, `bridge` 0, no lost write. Later: a Fable preamble trim trial, reports writing `friction: none`.
 - **137**: fractals is split (19.6 KB, still over 15); wordwarriors, workbench, helium next: is 15 KB right? Does a diff review cite `docs/rulings.md`; do hunts stop on yield (two thin rounds) without dropping real bugs?
-- **117**: `told_to_stop` matching "don't stop"?
 - **114–115**, unseen live: `--cancel` freeing `aic-sim.exe`, a killed `native_build` finishing; toast settle times, a renumbered item's `depends_on`.
 - **135**: unseen live: does a `--resume` with `--model` keep the stage's cache; do Fable items obey preamble and hooks?
-- Unseen live: items fixing in place, not noting (113); claude.ai titling a chat by the bold first line (112).
 - **111**: unseen live: a `--resume` after a 403 carrying on mid-step, its cost. **110**: kept reads' 3 items / 2 GB right?
 - **109's `warnings:`**: unseen live. aicomplete's design checker (205) is the first user: its `CLAUDE.md` *Warning checks* or `warning_checks` is its planner's to add; do executors run the checks and copy the parts verbatim?
 - **Farm load** (aicomplete 168, #7341): no broker → `run_local` at full `--threads`: cap at `main_slots`, which a `remote` item's load warning names; a worker offline mid-item should raise a flag (watch or *Now*).
 - A spec newer than a worker's bundle fails every shard (167): rebuild the bundle when a job names a spec it lacks. #7341.
 - **Remote workers** (87–89): the laptop joined over *Public* only via an old Allow rule for uv's `python.exe`; *Keep screen awake* hides on the LAN URL.
 - **`push = false` with a remote** (workbench, 92, fixed by hand): init should set `push = true` for a reachable one; the digest flag it.
+- Inbox *Finished* repeats friction and carry (*Unreviewed reports* has them): one line an item. #5344.

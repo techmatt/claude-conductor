@@ -14,7 +14,14 @@ main box keeps working and runs whatever no worker takes. All of it lives in
 
 Without the section: no broker, no port, no build, and an item's prompt, environment,
 inbox and digest are the same text as before (`test_remote_hooks.py` checks this).
-`remote: true` in a project without `[remote]` is ignored silently, for the same reason.
+`remote: true` in a project without `[remote]` (or with one that fails to load) **holds**
+at the head of its queue (160: helium-hustle 184 launched before the planner's section
+landed and ran locally): a `hold` event whose reason, in the inbox, digest and `status`,
+reads `remote: true, but conductor.toml has no [remote] section; …`. It launches on the
+first tick after a request adds the section (`remote.launch_hold`, from `state._hold`).
+`remote: false` releases it. Only an explicit `remote: true` holds; `default` never does.
+A remote item's paragraph says workers are Matt's: with none joined it farms anyway or
+`ask`s him (`design: true`) to open the page, never sets up workers through conductor.
 `[remote]` without the flag (or `default`) starts the broker but changes no item. An item
 that farmed has `remote: true` on its `start` event, however it got it.
 

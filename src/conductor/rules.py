@@ -21,7 +21,8 @@ call through: a pattern that can't be matched without real false positives stays
   left to die with its shell (`nohup`, an `&` anywhere: `( … ) &`, 152); waiting by `sleep` (5 s or more, or a
   poll loop); a background call with no `timeout`; a `CLAUDE.md` or memory file under
   `~/.claude`; a file tool writing the control folder (outside `reports/`); a commit in a
-  readonly item.
+  readonly item; conductor's own writing commands (`CONDUCTOR_RE`) and git naming the
+  control folder (160).
 """
 
 from __future__ import annotations
@@ -65,6 +66,11 @@ GIT = r"\bgit(?:\.exe)?(?:\s+-[cC]\s+(?:\"[^\"]*\"|'[^']*'|\S+)|\s+--[\w-]+(?:=\
 DISCARD_RE = re.compile(GIT + r"(?:checkout|restore|switch|clean\b[^;|&\n]*\s-\w*f|reset\b[^;|&\n]*--hard"
                         r"|stash(?!\s+(?:list|show)\b))\b")
 COMMIT_RE = re.compile(GIT + r"commit\b")
+# Conductor's own commands that start, restart or change things (160: helium-hustle 185 restarted
+# its daemon and asked for a token pin mid-run). Reads (`status`, `events`, `inbox`) stay allowed.
+CONDUCTOR_RE = re.compile(
+    r"(?:^|[\s;&|(`\"'/\\])conductor(?:\.exe)?\s+(?:run|app|init|rename-repo|autostart|answer|tell|amend|checkpoint"
+    r"|session|pick|open|run-target|prune|mcp)\b|\brestart_all\.py\b|\bconductor\.remote\.broker\b", re.IGNORECASE)
 ELEVATE_RE = re.compile(r"(?:^|[\s;&|(])(?:sudo|gsudo|runas)(?:\.exe)?\s|-verb\s+['\"]?runas\b", re.IGNORECASE)
 NOHUP_RE = re.compile(r"(?:^|[\s;&|(])(?:nohup|disown|setsid)\b")
 # A job-control `&` anywhere (152: helium-hustle 131's `( … ) &` then `sleep 1` on the next line
@@ -172,6 +178,11 @@ def check(event: dict, control: Path | None = None, readonly: bool = False) -> s
         return None
     helper = isinstance(event.get("agent_id"), str) and bool(event["agent_id"].strip())
     if tool in SHELL_TOOLS and isinstance(cmd := ti.get("command"), str):
+        if control is not None and re.search(GIT, strip_heredocs(cmd)[0]):
+            from .talk import touch_paths
+            if touch_paths(control, event):
+                return ("conductor: refused: no git in the control folder; it is conductor's alone, and a change "
+                        "there is reverted and marks the item red. Say in the report what it needs.")
         return _shell(cmd, tool, ti, helper, readonly)
     if tool in FILE_TOOLS:
         path = str(ti.get("file_path") or ti.get("notebook_path") or "")
@@ -250,6 +261,10 @@ def _shell(cmd: str, tool: str, ti: dict, helper: bool, readonly: bool) -> str |
     if COMMIT_RE.search(outer):             # its message may name %TEMP% or sleep: nothing more to check
         return ("conductor: refused: this item is readonly: commit nothing. Put what should land in `carry:`."
                 if readonly else None)
+    if CONDUCTOR_RE.search(outer):
+        return ("conductor: refused: conductor's own commands (a daemon, broker or app start or restart, "
+                "requests, answers, sessions) are Matt's and the planner's, never an executor's: they write the "
+                "control folder. `ask`, or say in the report what it needs.")
     if temp_named(outer):
         return ("conductor: refused: this names %TEMP% (or /tmp, mktemp, a temp-file API). Scratch and "
                 "output go in `out/<item>/` in your working directory; use that path.")

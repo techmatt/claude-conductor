@@ -96,7 +96,9 @@ that answers an open question closes it: `progress` with `answered: "<id>"`.
 {audit}{review}
 Write your report to exactly this path:
     {report}
-{only} Conductor reverts anything else in that folder and marks this item red.
+{only} Conductor reverts anything else in that folder and marks this item red. Nor run
+anything that writes it: conductor commands or requests, a daemon or broker start or restart,
+a token pin, git there. What needs one is Matt's: `ask`, or say so in the report.
 
 The report starts with these six lines:
 status: done | partial | red
@@ -166,7 +168,7 @@ if blocked. Plan by the last tool return's clock.
 
 Write/Edit files, never bypass mode's shell edits; hooks refuse `sed -i`,
 heredoc-fed Python, `-c`/`-e` writes, heredocs outside `out/` (scripts: Write to
-`out/{item_name}/`, run alone; heredocs mangle backslashes), %TEMP%, `&` jobs.
+`out/{item_name}/`, run alone; heredocs mangle backslashes), %TEMP%, `&` jobs, conductor commands.
 
 Asking. If a wrong guess wastes work, `ask` (mcp__conductor__ask) Matt with a
 default (unanswered after {ask_minutes:g} min; it holds the session: background work
@@ -221,7 +223,8 @@ Time limit: {max_hours:g}h; killed at {deadline}.
 
 When done, write your report to exactly this path:
     {report}
-{only} Conductor reverts any other change in that folder and marks this item red.
+{only} Conductor reverts any other change in that folder and marks this item red; run
+nothing that writes it (conductor commands, git there).
 Start it with:
 status: done | partial | red
 blocks: <what this blocks, or none>

@@ -41,7 +41,7 @@ def test_preambles_claim_only_what_the_hooks_refuse(env):
     full = flat(render(env, LONG))
     assert "a heredoc into a file outside `out/`" in full
     assert "`&` jobs and sleeps" in full
-    assert "%TEMP%, `&` jobs." in flat(render(env, SHORT))
+    assert "%TEMP%, `&` jobs, conductor commands." in flat(render(env, SHORT))
     # and each claim holds: a heredoc outside out/ is refused, one into out/ passes
     assert denied(bash("cat > src/x.py <<'PY'\nx\nPY"))
     assert denied(bash("cat > out/131_a/edit.py <<'PY'\nx\nPY")) is None

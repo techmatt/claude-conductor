@@ -1,12 +1,15 @@
 """Remote workers (opt-in, removable; docs/remote-workers.md).
 
-The rest of conductor reaches this package through three hooks only, each a no-op unless
-the project's `conductor.toml` has a `[remote]` section, and none able to raise:
+The rest of conductor reaches this package through four hooks only, each a no-op unless
+the project's `conductor.toml` has a `[remote]` section (or, for `launch_hold`, an item
+says `remote: true`), and none able to raise:
 
 - `start_broker`, from `Daemon.startup`: the broker process (`broker.py`), and a request
   pinning a generated token into `[remote]` (`pin_token`);
 - `keep_broker`, from `Daemon.tick`: a broker that died is started again (checked every
-  `KEEP_SECONDS`);
+  `KEEP_SECONDS`), and a section added or changed since gets its token pinned;
+- `launch_hold`, from `state._hold`: a `remote: true` item holds while its project has no
+  loadable `[remote]` (160);
 - `item_launch`, from `_start_exec` for an item `wants` says farms (`remote: true`, or no
   `remote:` under `[remote] default = true`): the `farm-seeds` command on its PATH, and one
   paragraph naming it at the end of its prompt.
@@ -43,6 +46,10 @@ To stop a run, `farm-seeds --cancel`
 (this item's runs): it closes the broker job and kills the native shards, which killing the shell
 may not. If the broker drops out mid-job, it finishes the remaining shards on the main box and
 says so (`farm-seeds: the broker dropped out mid-job ...`): a slower run, not a failure.
+Workers are Matt's to join: with none joined, farm anyway (the main box runs it), or `ask` him
+(`design: true`, default: run locally) to open the worker page. Never set workers up through
+conductor (no daemon or broker start, no token pin, no request); a headless browser worker on this
+box is fine only if starting it writes nothing in the control folder.
 """
 
 
@@ -65,8 +72,10 @@ def keep_broker(control: Path, warn) -> None:
         due, was_up = _watch.get(str(control), (0.0, True))
         if time.monotonic() < due:
             return
-        did = _start_broker(control, lambda note: None)[0]
+        did, r = _start_broker(control, lambda note: None)
         _watch[str(control)] = (time.monotonic() + KEEP_SECONDS, did != "started")
+        if r is not None:
+            pin_token(r)                         # a `[remote]` added or changed since the daemon started (160)
         if did == "started" and was_up:
             warn("remote workers: the broker was not running (killed or crashed); started it again")
     except Exception:                            # noqa: BLE001 - never in the daemon's way
@@ -132,6 +141,22 @@ def pin_token(r) -> None:
         f"---\ntargets: [{settings.CONFIG_NAME}]\nmessage: \"remote: pin the worker page's token, so its URL never "
         f"changes\"\n---\n<<<<<<< {settings.CONFIG_NAME}\n{header[0]}\n=======\n{header[0]}\n"
         f"token = \"{r.secret()}\"\n>>>>>>>\n", encoding="utf-8", newline="\n")
+
+
+def launch_hold(control: Path, item) -> str | None:
+    """Why an explicit `remote: true` item may not launch yet (160): its project has no
+    `[remote]` section, or one that fails to load. Helium Hustle 184 launched before the
+    planner added the section and ran locally. None otherwise; never raises."""
+    if item.remote is not True:
+        return None
+    try:
+        from . import settings
+        if settings.load(control) is None:
+            return (f"remote: true, but {settings.CONFIG_NAME} has no [remote] section; it launches once a "
+                    "request adds one (or set `remote: false`)")
+    except Exception as exc:                     # noqa: BLE001 - a bad section holds too, saying why
+        return f"remote: true, but the [remote] section does not load ({exc}); fix it by request"
+    return None
 
 
 def wants(control: Path, item) -> bool:

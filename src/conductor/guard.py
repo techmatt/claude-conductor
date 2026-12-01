@@ -144,6 +144,32 @@ def named(touched: list[str], changes: list[str]) -> bool:
     return False
 
 
+def suspects(control: Path, roots: dict[str, object]) -> list[str]:
+    """For a tamper red's `by` (160: helium-hustle 185's red never said what changed the
+    index): the processes still alive under each item's executor (`roots`: item -> psutil
+    process) whose command line names the control folder or whose working directory is in
+    it, as `<item>: <name> (pid N): <command line>`. Never raises."""
+    import psutil
+    root = str(Path(control).resolve()).replace("\\", "/").lower().rstrip("/")
+    forms = (root, "/" + root[0] + root[2:]) if root[1:2] == ":" else (root,)
+    out = []
+    for item, proc in roots.items():
+        try:
+            kids = proc.children(recursive=True)
+        except (psutil.Error, AttributeError):
+            continue
+        for p in kids:
+            try:
+                cmd, name = " ".join(p.cmdline()), p.name()
+                cwd = p.cwd().replace("\\", "/").lower()
+            except psutil.Error:
+                continue
+            low = cmd.replace("\\", "/").lower()
+            if any(f in low for f in forms) or cwd == root or cwd.startswith(root + "/"):
+                out.append(f"{item}: {name} (pid {p.pid}): {' '.join(cmd.split())[:160]}")
+    return out
+
+
 def restore(control: Path, state_dir: Path, snap: Snapshot) -> None:
     """Put refs, HEAD, index and every tracked file back exactly as snapshotted."""
     now_refs, was = _guarded(git.refs(control)), _guarded(snap.refs)

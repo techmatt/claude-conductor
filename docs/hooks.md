@@ -39,6 +39,7 @@ and not enforced.
 | Every `run_in_background` sets a `timeout` | 82 (fractals 026, website 003) | hook; in *Short calls* |
 | `~/.claude`: config only, never memory or a `CLAUDE.md`; lessons in `carry:` | 74 (aicomplete 087) | hook; "lessons go in `carry:`" in full |
 | Only the report (and `write_roots`) in the control folder | —, 114 (`write_roots`) | hook (file tools) and the tamper guard; one line in each |
+| Run nothing that writes the control folder: conductor's writing commands, daemon, broker or app starts and restarts, token pins, git there | 160 (helium-hustle 185 restarted its daemon and asked for a token pin mid-run: tamper, red) | hook: `rules.CONDUCTOR_RE` (`conductor run/app/init/tell/answer/…`, `restart_all.py`, `conductor.remote.broker`; reads like `status` pass) and git in a command naming the folder; a sentence in full, a clause in light and watch; a remote item's paragraph says workers are Matt's (`remote-workers.md`) |
 | Readonly items commit nothing | 79 | hook; the readonly line |
 | A `remote` item farms seeded runs, not the native sim directly | 124 (aicomplete 249) | the message hook: one reminder, never a denial (a native run is the fallback; `remote-workers.md`); since 133 it names `farm-seeds --at <commit>` for an older revision (aicomplete 270) |
 | Revisit a taken design default with time left | 133 (aicomplete 271) | the message hook: one nudge at the first report write with over an hour left (`questions.md`, *Revisit*) |

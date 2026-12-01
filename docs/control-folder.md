@@ -214,6 +214,10 @@ tamper or reverted.
   change (a change from outside, a script or relative path that never names the folder,
   a stage or merge executor, which runs no hook, a call still running at the check),
   each running item ends red, as conductor cannot tell which did it.
+- The event's `by` and the red reason name what did it (160): the covering calls (a shell
+  command as run, cut to 160 chars; a file tool as `Write state.md`), else the live
+  processes under the blamed executors naming the folder or working in it (`guard.suspects`).
+  The reason reads `tamper: changed the control folder (reverted): <files>; by <what>`.
 - Untracked files are not guarded (the report itself is one).
 - Tamper is the first entry of the inbox's Red section.
 

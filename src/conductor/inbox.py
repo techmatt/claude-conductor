@@ -254,6 +254,8 @@ def describe(ev: Event) -> str:
                         f"reverted: {'; '.join(d.get('changes', []))} (running then: {', '.join(d['concurrent'])})")
             elif d.get("concurrent"):
                 text += f" (also running: {', '.join(d['concurrent'])})"
+            if d.get("by"):
+                text += f"; by {'; '.join(d['by'])}"
         case "hold":
             text = f"{who} held{' (only this item; its repo runs on)' if d.get('alone') else ''}: {d.get('reason')}"
         case "start":

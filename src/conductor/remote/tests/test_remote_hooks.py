@@ -65,7 +65,8 @@ def test_without_both_opt_ins_nothing_changes(project, launches, no_broker):
     plain, flagged = project("plain"), project("flagged")
     base = run_one(plain, launches)
     assert base["env"] == {"CONDUCTOR_PORT": "<PORT>"}
-    assert run_one(flagged, launches, remote="true") == base             # the item opts in, the project not
+    flagged.queue("001_job", "FAKE note hi", remote="true")             # the item opts in, the project not:
+    flagged.tick_until(lambda: flagged.d.log.last("hold", item="code/001_job"))   # it holds (160)
     assert not no_broker
     configured = project("configured", remote_section())                # the project opts in, the item not
     assert len(no_broker) == 1                                           # (its broker, stood in)
@@ -101,7 +102,8 @@ def test_a_remote_item_gets_farm_seeds_on_its_path(project, launches, no_broker)
     assert env[settings.ITEM_VAR] == "code/001_job"           # the worker page names the item
     assert "Its last stderr line says where\nthe shards ran; its first, the commit the native exe is built from. Commit before you farm" in prompt
     assert "To stop a run, `farm-seeds --cancel`" in prompt                     # 114
-    assert prompt.rstrip().endswith("a slower run, not a failure.")                # 126: no exit 3 any more
+    assert "a slower run, not a failure." in prompt                              # 126: no exit 3 any more
+    assert prompt.rstrip().endswith("writes nothing in the control folder.")     # 160: workers are Matt's
     assert "`farm-seeds <first seed> <count> <out file> [args…]`" in prompt
     # The command on that PATH works: no broker answers, so it runs locally.
     exe = shutil.which(settings.COMMAND, path=env[path_key])
@@ -198,6 +200,25 @@ def test_a_generated_token_is_pinned_into_remote_through_a_request(project, no_b
         ["git", "-C", str(p.control), "log", "-1", "--format=%s"], capture_output=True, text=True).stdout
     remote.start_broker(p.control, lambda n: None)                       # pinned: no second request
     assert not list((p.control / "requests").glob("*"))
+
+
+def test_a_remote_item_holds_until_its_project_has_remote_then_the_token_pins(project, no_broker, launches):
+    """160 (helium-hustle 184): `remote: true` before `[remote]` held nothing and ran locally."""
+    p = project("later")
+    p.queue("001_job", "FAKE note hi", remote="true")
+    p.tick_until(lambda: p.d.log.last("hold", item="code/001_job"))
+    reason = p.d.log.last("hold", item="code/001_job").detail["reason"]
+    assert reason.startswith("remote: true, but conductor.toml has no [remote] section")
+    assert not launches and "no [remote] section" in (p.control / "inbox.md").read_text(encoding="utf-8")
+    toml = p.control / "conductor.toml"                                  # what the planner's request lands
+    toml.write_text(toml.read_text(encoding="utf-8") + remote_section(token=None), encoding="utf-8", newline="\n")
+    subprocess.run(["git", "-C", str(p.control), "commit", "-qam", "add [remote]"], check=True)
+    remote._watch[str(p.control)] = (0.0, True)                          # its broker check is due now
+    p.tick_until(lambda: p.d.log.last("finish", item="code/001_job"))
+    assert launches[-1]["env"].get(settings.CONTROL_VAR) == str(p.control)   # it farmed
+    p.tick_until(lambda: "token = " in toml.read_text(encoding="utf-8"))     # pinned with no daemon restart
+    assert "remote: pin the worker page's token" in subprocess.run(
+        ["git", "-C", str(p.control), "log", "-1", "--format=%s"], capture_output=True, text=True).stdout
 
 
 def test_a_broker_that_died_is_started_again_with_one_warning(project, no_broker):

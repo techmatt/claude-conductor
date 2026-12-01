@@ -12,7 +12,8 @@ with no action from Matt.
   to the IP.
 - **The token is pinned.** A `[remote]` without `token` gets the one in effect (the old
   `.conductor/remote/token`, so a URL already shared keeps working) written into the
-  section by a request the daemon applies and commits at its start (`remote.pin_token`:
+  section by a request the daemon applies and commits at its start, or within 10 s of a
+  section added or changed later with no restart (160: `keep_broker`) (`remote.pin_token`:
   an edit after the `[remote]` line, commit "remote: pin the worker page's token…"; a failed
   one leaves its receipt and the file still serves). Clearing `.conductor/remote/` then
   changes nothing.

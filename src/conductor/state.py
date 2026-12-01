@@ -466,6 +466,13 @@ def _hold(cfg: Config, view: View, repo: str, head: Item, known: list[str]) -> D
         return hold(f"queue held after red {ev.item} (event #{ev.id}); write `clear: {repo}` to signals/")
     if (ev := view.planner_hold.get(repo)) and head.template != "watch":
         return hold(f"needs_planner: report for {ev.item} unread (finish #{ev.id}); move the read mark past it")
+    if head.remote:
+        try:
+            from . import remote        # optional (docs/remote-workers.md); absent, nothing holds
+        except ImportError:
+            remote = None
+        if remote and (why := remote.launch_hold(cfg.control, head)):
+            return hold(why)
     unknown = [lock for lock in head.locks if lock not in cfg.locks and lock != quiet.LOCK]
     if unknown:
         return hold(f"unknown lock(s) {unknown}; declare them in conductor.toml")

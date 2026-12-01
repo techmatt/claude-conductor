@@ -515,12 +515,29 @@ class Daemon(SignalsMixin, ReorderMixin, MessagesMixin, ReapMixin, MergeMixin, S
         # still running): every active item takes it, as before.
         made = [i for i in running if guard.named(talk.touched_since(self.cfg.control, i, taken), changes)]
         blamed = made or running
+        # What did it (160): the blamed items' recorded calls naming a changed path, else the
+        # processes under them that name the folder now.
+        by = [c for i in made for c in talk.commands_since(self.cfg.control, i, taken, changes)]
+        by = by or guard.suspects(self.cfg.control, {i: self._root_proc(active[i]) for i in blamed})
         self.log.append("tamper", item=blamed[0] if len(blamed) == 1 else None,
                         paths=guard.changed_paths(changes), changes=changes,
                         concurrent=running if len(running) > 1 else [], found=context,
-                        attributed=made if made and len(running) > 1 else [])
+                        attributed=made if made and len(running) > 1 else [], by=by[:4])
         for item_id in blamed:
             active[item_id].tamper += changes
+            active[item_id].rec.setdefault("tamper_by", []).extend(b for b in by[:4]
+                                                                    if b not in active[item_id].rec["tamper_by"])
+            self._save(active[item_id])
+
+    @staticmethod
+    def _root_proc(run: Run):
+        if run.proc is not None:
+            return run.proc
+        try:
+            p = run.popen or run.resolver
+            return psutil.Process(p.pid) if p else None
+        except psutil.Error:
+            return None
 
     # ---------------------------------------------------------------- requests
     def process_requests(self, between: bool = False) -> None:
@@ -940,7 +957,9 @@ class Daemon(SignalsMixin, ReorderMixin, MessagesMixin, ReapMixin, MergeMixin, S
         self._writes.pop(item_id, None)
         reasons: list[str] = []
         if run.tamper:
-            reasons.append("tamper: changed the control folder (reverted)")
+            files = guard.changed_paths(run.tamper) or ["the git index or a commit"]
+            reasons.append(f"tamper: changed the control folder (reverted): {', '.join(dict.fromkeys(files))}; by "
+                           + ("; ".join(rec.get("tamper_by") or []) or "no command it recorded or process still alive"))
         exit_code = run.popen.returncode if run.popen else None
         result = executor.read_result(Path(rec["log"]))
         if launch_error:

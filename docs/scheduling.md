@@ -38,7 +38,13 @@ lock but releases its named locks.
 - *after a red*: when an item ends red and its `after_red` is `stop`, its repo's queue
   holds until a `clear: <repo>` signal. `continue` items don't hold.
 - *needs_planner*: the repo's next item holds until the read mark is at or past the
-  finished item's `finish` event id.
+  finished item's `finish` event id. That is all it holds: it never waits on anything
+  else the planner means to do (160: helium-hustle 184 set it meaning "until [remote] is
+  added" and launched at once). To hold an item for a planner action, queue it `held`
+  (`proposed/`) and `approve:` it after; a `remote: true` item holds itself until the
+  project has `[remote]` (`remote-workers.md`).
+- *remote*: an explicit `remote: true` head holds while its project has no loadable
+  `[remote]` section, lifting on the first tick after one lands.
 - *a cancelled dependency* (82) holds only its dependent: a queued item whose `depends_on`
   names nothing live but an item cancelled from a queue is **set aside** (`View.set_aside`,
   `View.queue`): the scheduler skips it, so the item after it can be the head and its repo

@@ -410,9 +410,37 @@ def note_touch(control: Path, item: str, event: dict) -> list[str]:
         return []
     path = touch_file(control, item)
     path.parent.mkdir(parents=True, exist_ok=True)
+    rec = {"at": stamp(), "tool": event["tool_name"], "paths": named}
+    if event["tool_name"] in SHELL_TOOLS:       # the command itself, for a tamper red to name (160)
+        rec["cmd"] = " ".join(str(event["tool_input"].get("command") or "").split())[:CMD_CHARS]
     with open(path, "a", encoding="utf-8", newline="\n") as fh:
-        fh.write(json.dumps({"at": stamp(), "tool": event["tool_name"], "paths": named}) + "\n")
+        fh.write(json.dumps(rec) + "\n")
     return named
+
+
+CMD_CHARS = 160
+
+
+def commands_since(control: Path, item: str, since: str, changes: list[str]) -> list[str]:
+    """`item`'s recorded tool calls since `since` whose named paths cover one of `changes`
+    (`guard.named`): each a shell command (cut to `CMD_CHARS`) or `<tool> <path>`, newest last."""
+    from .guard import named
+    try:
+        lines = touch_file(control, item).read_text(encoding="utf-8").splitlines()
+        cut = parse_stamp(since).timestamp() - 1
+    except (OSError, ValueError):
+        return []
+    out = []
+    for ln in lines:
+        try:
+            rec = json.loads(ln)
+            if parse_stamp(rec["at"]).timestamp() >= cut and named(rec.get("paths", []), changes):
+                what = rec.get("cmd") or f"{rec.get('tool')} {', '.join(rec.get('paths', [])) or '<control>'}"
+                if what not in out:
+                    out.append(what)
+        except (ValueError, KeyError, TypeError, AttributeError):
+            continue
+    return out
 
 
 def touched_since(control: Path, item: str, since: str) -> list[str]:
