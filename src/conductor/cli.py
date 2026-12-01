@@ -97,6 +97,8 @@ def cmd_status(args) -> int:
     else:
         daemon = "not running"
     print(f"{cfg.project} — daemon {daemon}")
+    if ended := state.abnormal_end(d):
+        print(f"  {ended}")
     print(memory.line(cfg)[0])
     if busy := memory.load_line(cfg):
         print(busy)

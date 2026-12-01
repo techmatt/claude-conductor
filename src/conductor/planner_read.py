@@ -143,14 +143,15 @@ def daemon_line(cfg: config_mod.Config, log: EventLog) -> str:
     d = state.daemon_info(cfg)
     row = log.conn.execute("SELECT id, ts, kind FROM events ORDER BY id DESC LIMIT 1").fetchone()
     last = f"last event #{row[0]} {row[2]} {ago(row[1])}" if row else "no events yet"
+    ended = f"; {e}" if (e := state.abnormal_end(d)) else ""        # 162
     if d.alive and not d.stale:
-        return f"daemon alive (pid {d.pid}, since {clock(d.started)}); heartbeat {ago(d.beat)}; {last}"
+        return f"daemon alive (pid {d.pid}, since {clock(d.started)}); heartbeat {ago(d.beat)}; {last}{ended}"
     if d.alive:
         return (f"daemon NOT ANSWERING: pid {d.pid} lives but its last heartbeat was {ago(d.beat)}; {last}. "
                 "Nothing new launches while it hangs.")
     how = (f"it died (pid {d.pid}, last heartbeat {clock(d.beat) if d.beat else 'never'}, {ago(d.beat)}; never stopped cleanly)"
            if d.died else "stopped")
-    return (f"daemon DOWN: {how}; {last}. Nothing launches, finishes or commits until it is started "
+    return (f"daemon DOWN: {how}{ended}; {last}. Nothing launches, finishes or commits until it is started "
             "(the app's Start daemon, or `conductor run <control> --detach`).")
 
 

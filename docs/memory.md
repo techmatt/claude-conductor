@@ -151,6 +151,27 @@ of the last heartbeat). The app dies with a sign-out too: `conductor autostart o
 `conductor-app.cmd` in the Startup folder, so the app starts at logon on its remembered
 projects and restarts each dead daemon (`off` removes it, `status` says which).
 
+**A crash is a death too** (162, `daemon_crash.py`). helium-hustle, Dec 1 5:13am: an
+AttributeError in the hung-wait check (`runlog.open_wait` met a `permission_denied` line whose
+`message` is a string) ended the daemon, and `run_forever`'s `finally` removed `daemon.json`
+as a clean stop does. The app saw a stopped daemon (no toast, no restart), the 6:49am start
+logged no `daemon_died`, and a 9-hour run went 90 minutes unguarded. Now an uncaught exception
+keeps `daemon.json`, adding `error` (the traceback's last line), `error_where` (innermost
+frame) and `error_at`, so the app toasts and restarts it like any death, naming the error.
+The next start's `daemon_start` carries `previous_end` and `previous_error`, `daemon_died`
+carries `error` and `where` (a death with none recorded takes the traceback that ends
+`daemon.out.log`, if one does), and the new lock keeps them as `previous`: `conductor status`,
+the planner's status line and the session digest say `the previous daemon run ended
+abnormally at <time>: <error>` while that daemon lives. Every stream-json reader goes through
+`runlog.message_content`, which takes any line shape.
+
+**Optional checks never end a tick.** The hung-wait check, memory and load sampling, the disk
+sweep, the update-restart check, the remote broker's keep-alive, retros, the inbox write and
+toasts run through `_optional`: an exception other than OSError is one `warning` (check,
+error, where) per check and exception type, and the tick goes on. An OSError still takes the
+recover-in-place path. Signals, requests, launching, judging, merging, pushes, the night shift
+and the scheduler keep their handling: a bug there should stop the daemon loudly.
+
 **Staging is cheap already.** A staged item holds no process while it waits for its
 lock: the stage session ends with its plan, and the resume is a new
 `claude --resume`.

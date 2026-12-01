@@ -45,6 +45,7 @@ def revived(project: str, d: DaemonInfo, running: list[str], why: str | None) ->
     adopts = f"; it adopts {', '.join(running)}" if running else ""
     return Down(key(d), f"{project}: the daemon died; restarted",
                 f"pid {d.pid}, last heartbeat {beat}" + (f": {why}" if why else "")
+                + (f", on {d.error}" if d.error else "")
                 + f". A new daemon is starting{adopts}.")
 
 
@@ -88,6 +89,7 @@ class Heartbeats:
             young = lived(d) < MIN_LIFE_SECONDS
             return Down(k, f"{project}: the daemon died",
                         f"pid {d.pid}, last heartbeat {beat} ({gap} ago)"
+                        + (f", on {d.error}" if d.error else "")
                         + (f", {duration(lived(d))} after it started, so not restarted (see .conductor/daemon.out.log)"
                            if young else "")
                         + ". Nothing runs, finishes or answers until it restarts: the app's Restart daemon.",

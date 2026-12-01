@@ -21,6 +21,8 @@ class DaemonInfo:
     beat: str | None = None     # its last heartbeat (`beat` in daemon.json)
     stale: bool = False         # alive, but no heartbeat for three memory samples (at least 90s)
     died: bool = False          # not alive, and its lock is still there: it never stopped cleanly
+    error: str | None = None    # died: the exception that ended it, when it recorded one (162)
+    previous: dict | None = None    # alive: how the run before it ended abnormally {ended, error, where}
 
 
 def daemon_info(cfg: Config) -> DaemonInfo:
@@ -35,14 +37,29 @@ def daemon_info(cfg: Config) -> DaemonInfo:
         return DaemonInfo(False)
     pid, started, beat = info.get("pid"), info.get("started"), info.get("beat")
     if not procs.alive(pid, info.get("create_time")):
-        return DaemonInfo(False, pid, started, beat, died=True)
+        return DaemonInfo(False, pid, started, beat, died=True, error=info.get("error"))
     stale = False
     if beat and cfg.memory_sample_seconds:
         try:
             stale = (now() - parse_stamp(beat)).total_seconds() > max(3 * cfg.memory_sample_seconds, 90)
         except ValueError:
             pass
-    return DaemonInfo(True, pid, started, beat, stale=stale)
+    prev = info.get("previous")
+    return DaemonInfo(True, pid, started, beat, stale=stale, previous=prev if isinstance(prev, dict) else None)
+
+
+def abnormal_end(d: DaemonInfo) -> str | None:
+    """`the previous daemon run ended abnormally at 5:13am: AttributeError: ...`, for a live
+    daemon whose predecessor never logged daemon_stop; for a dead one, its own error. None else."""
+    if d.alive and d.previous:
+        p = d.previous
+        when = clock(p["ended"]) if p.get("ended") else "an unknown time"
+        what = (f": {p['error']}" + (f" ({p['where']})" if p.get("where") else "") if p.get("error")
+                else " with no error recorded (killed, or its process tree was)")
+        return f"the previous daemon run ended abnormally at {when}{what}"
+    if d.died and d.error:
+        return f"it ended on an error: {d.error}"
+    return None
 
 
 @dataclass

@@ -10,7 +10,7 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
-from . import docbudget, git, globs, inbox, nightshift, parked, resume
+from . import docbudget, git, globs, inbox, nightshift, parked, resume, state
 from .docbudget import is_doc, is_generated  # noqa: F401 - callers' names
 from .audits import canonical
 from .daemon_api import api_only
@@ -665,7 +665,9 @@ def render(cfg: Config, log: EventLog, view: View, cp: Event, rel: str, top: int
             # Until a repo has a remote, every digest says so (91); nothing about push or sync.
             + "".join(f"\n\n**{git.NO_REMOTE.format(repo=r)}**" for r in git.remote_missing(cfg.repos, ttl=0))
             + (f"\n\n**{git.CONTROL_NO_REMOTE.format(name=cfg.control.name)}**"
-               if git.has_remote(cfg.control) is False else ""))
+               if git.has_remote(cfg.control) is False else "")
+            # 162: a crash went unseen 90 minutes; the planner found it by hand.
+            + (f"\n\n**Daemon: {ended}.**" if (ended := state.abnormal_end(state.daemon_info(cfg))) else ""))
     body = inbox.render(cfg, log, view, heading=head, root=root)     # conductor's reports sit in its *Unreviewed reports*
     # 154: the habits come with planner.md (`start_session`), not here: 3.7 KB of helium's
     # digest, re-read with it and pushing it past a part; a line says where they are.

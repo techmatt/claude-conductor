@@ -6,6 +6,8 @@ import gzip
 import json
 from pathlib import Path
 
+from ..runlog import message_content
+
 TEXT_LIMIT = 400_000          # characters of a log, report or diff shown at once
 
 _RENDERED: dict[tuple, str] = {}
@@ -66,6 +68,8 @@ def _tool_input(name: str, data: dict) -> str:
 
 
 def _render_obj(obj: dict) -> list[str]:
+    if not isinstance(obj, dict):
+        return []
     t = obj.get("type")
     if t == "system":
         if obj.get("subtype") == "init":
@@ -74,8 +78,8 @@ def _render_obj(obj: dict) -> list[str]:
         return []
     if t == "assistant":
         out = []
-        for c in (obj.get("message") or {}).get("content") or []:
-            if c.get("type") == "text" and c.get("text", "").strip():
+        for c in message_content(obj):
+            if c.get("type") == "text" and str(c.get("text") or "").strip():
                 out.append("")
                 out += [f"  {ln}" for ln in c["text"].strip().splitlines()]
             elif c.get("type") == "tool_use":
@@ -83,8 +87,7 @@ def _render_obj(obj: dict) -> list[str]:
         return out
     if t == "user":
         out = []
-        content = (obj.get("message") or {}).get("content")
-        for c in content if isinstance(content, list) else []:
+        for c in message_content(obj):
             if c.get("type") == "tool_result":
                 body = c.get("content")
                 if isinstance(body, list):

@@ -52,6 +52,7 @@ from .daemon_templates import TemplatesMixin
 from .daemon_toasts import ToastsMixin
 from .daemon_watch import WatchMixin
 from .daemon_hung import HungMixin
+from .daemon_crash import CrashMixin
 from .events import QUESTION_KINDS, Event, EventLog
 from .util import clock, duration, file_hash, now, parse_stamp, retry_io, stamp, write_text
 
@@ -112,7 +113,7 @@ def _pick_ref(repo: str, value: str | None) -> str | None:
 
 class Daemon(SignalsMixin, ReorderMixin, MessagesMixin, ReapMixin, MergeMixin, SetupMixin, RestartMixin, ReceiptsMixin,
              TemplatesMixin, WatchMixin, PushMixin, MemoryMixin, MachineMixin, RetrosMixin, ApiMixin,
-             ToastsMixin, QueueMixin, HungMixin):
+             ToastsMixin, QueueMixin, HungMixin, CrashMixin):
     def __init__(self, cfg: Config, echo=print, notifier=None):
         """`notifier(title, body, tag)` raises desktop toasts; default: Windows toasts."""
         self.cfg = cfg
@@ -170,6 +171,7 @@ class Daemon(SignalsMixin, ReorderMixin, MessagesMixin, ReapMixin, MergeMixin, S
         self._init_watch()
         self._init_hung()
         self._init_push()
+        self._init_crash()
 
     def _live_enqueued(self) -> set[str]:
         """Ids whose `enqueue` still stands: a cancel or a reorder retires an id, so the
@@ -221,27 +223,14 @@ class Daemon(SignalsMixin, ReorderMixin, MessagesMixin, ReapMixin, MergeMixin, S
         if self._lock is not None:
             write_text(self._lock_file, json.dumps({**self._lock, "beat": stamp()}))
 
-    def _log_death(self) -> None:
-        """The daemon before this one left its lock: say when it was last alive, how long
-        nothing ran, what memory looked like then and what was running."""
-        d, self._died = self._died, None
-        last = d.get("beat") or d.get("started")
-        gap = duration((now() - parse_stamp(last)).total_seconds()) if last else "unknown"
-        mem = memory.latest(self.cfg.state_dir)
-        running = sorted(f"{p.parent.name}/{p.name.removesuffix('.run.json')}"
-                         for p in self.cfg.path("running").glob("*/*.run.json"))
-        why = winupdate.why_down(parse_stamp(last), parse_stamp(last) + timedelta(minutes=5)) if last else None
-        self.log.append("daemon_died", pid=d.get("pid"), started=d.get("started"), last_beat=last,
-                        last_beat_clock=clock(last) if last else None, gap=gap, running=running,
-                        memory={k: mem.get(k) for k in ("at", "level", "commit", "limit", "free")} if mem else None,
-                        windows=why, note=why or "it stopped without logging daemon_stop: killed, or its process tree was")
-
     def release(self) -> None:
-        self._lock = None
-        try:
-            self._lock_file.unlink()
-        except OSError:
-            pass
+        """A clean stop removes daemon.json; a crash already rewrote it with its error and keeps it."""
+        if not self._crashed:
+            self._lock = None
+            try:
+                self._lock_file.unlink()
+            except OSError:
+                pass
         self.log.close()
 
     def startup(self) -> None:
@@ -254,7 +243,8 @@ class Daemon(SignalsMixin, ReorderMixin, MessagesMixin, ReapMixin, MergeMixin, S
         parked.prepare(self.cfg.control)
         memory_notes.prepare(self.cfg.control)
         self._read_code()
-        self.log.append("daemon_start", pid=os.getpid(), control=str(self.cfg.control), code=self.code_version)
+        self.log.append("daemon_start", pid=os.getpid(), control=str(self.cfg.control), code=self.code_version,
+                        **self._note_previous())        # daemon_crash
         if self._died:
             self._log_death()
         if (owner := procs.claude_ancestor()) is not None:
@@ -323,6 +313,9 @@ class Daemon(SignalsMixin, ReorderMixin, MessagesMixin, ReapMixin, MergeMixin, S
                 self._nap()
         except KeyboardInterrupt:
             self._log_stop("interrupt")
+        except Exception as exc:
+            self._release_crashed(exc)  # daemon.json stays, with the error: a death the app restarts
+            raise
         finally:
             try:
                 self.picker.drain()     # a save that arrived during the last tick
@@ -370,19 +363,20 @@ class Daemon(SignalsMixin, ReorderMixin, MessagesMixin, ReapMixin, MergeMixin, S
             self.retire_pickers()       # daemon_signals
         self.check_stages()
         self.check_runs()
-        self.check_hung_waits()         # daemon_hung
+        self._optional("hung-wait", self.check_hung_waits)     # daemon_hung; optional: daemon_crash
         self.process_merges()
         self.process_pushes()
-        self.sample_memory()
-        self.keep_disk()                # daemon_reap: the hourly disk sweep (disk.py)
-        self.check_update_restart()     # daemon_machine
+        self._optional("memory and load", self.sample_memory)
+        self._optional("disk sweep", self.keep_disk)           # daemon_reap: the hourly disk sweep (disk.py)
+        self._optional("update restart", self.check_update_restart)    # daemon_machine
         from . import remote        # a broker that died starts again: a no-op without `[remote]`
-        remote.keep_broker(self.cfg.control, lambda note: self.log.append("warning", note=note))
+        self._optional("remote broker", remote.keep_broker, self.cfg.control,
+                       lambda note: self.log.append("warning", note=note))
         self.night_shift()
-        self.queue_retros()             # daemon_retros
+        self._optional("retros", self.queue_retros)            # daemon_retros
         self.schedule()
-        self.write_inbox()
-        self.flush_toasts()             # daemon_toasts
+        self._optional("inbox", self.write_inbox)
+        self._optional("toasts", self.flush_toasts)            # daemon_toasts
 
     def _active(self) -> dict[str, Run]:
         """Executor processes that may be running: guard attribution covers these. Never

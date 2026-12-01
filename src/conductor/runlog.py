@@ -32,6 +32,15 @@ def open_log(log: Path):
     return gzip.open(p, "rb") if p.suffix == ".gz" else open(p, "rb")
 
 
+def message_content(obj) -> list:
+    """A stream-json line's `message.content` blocks that are dicts; [] for any other shape.
+    Not every line's `message` is an object: a `system` `permission_denied` line carries the
+    denial as a plain string (helium-hustle 189, Dec 1: it took the daemon down in `open_wait`)."""
+    msg = obj.get("message") if isinstance(obj, dict) else None
+    content = msg.get("content") if isinstance(msg, dict) else None
+    return [b for b in content if isinstance(b, dict)] if isinstance(content, list) else []
+
+
 def read_result(log: Path) -> dict | None:
     """The final `{"type": "result", ...}` line of a stream-json log, or None."""
     if stored_log(log) is None:
@@ -243,15 +252,17 @@ def open_wait(log: Path) -> dict | None:
             obj = json.loads(raw)
         except ValueError:
             continue
+        if not isinstance(obj, dict):
+            continue
         if obj.get("type") == "tool_progress":
             if obj.get("tool_name") in WAIT_TOOLS and (parent := obj.get("parent_tool_use_id")):
-                calls[parent] = {"id": parent, "tool": obj["tool_name"],
-                                 "seconds": float(obj.get("elapsed_time_seconds") or 0)}
+                try:
+                    seconds = float(obj.get("elapsed_time_seconds") or 0)
+                except (TypeError, ValueError):
+                    seconds = 0.0
+                calls[parent] = {"id": parent, "tool": obj["tool_name"], "seconds": seconds}
             continue
-        content = (obj.get("message") or {}).get("content")
-        for part in content if isinstance(content, list) else []:
-            if not isinstance(part, dict):
-                continue
+        for part in message_content(obj):
             if (part.get("type") == "tool_use" and part.get("name") in WAIT_TOOLS
                     and not obj.get("parent_tool_use_id")):
                 calls.setdefault(part.get("id"), {"id": part.get("id"), "tool": part["name"], "seconds": 0.0})
