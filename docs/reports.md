@@ -17,11 +17,16 @@ partial: <each unmet bar and why>[; <another>]      # optional: only when partia
 pick: <manifest path relative to the repo root>     # optional: only after writing a picker manifest
 ```
 
-(Bare lines or inside a `---` block; `**status**:` is tolerated.) Only the first
-non-blank lines are read: `status`, `blocks` and `carry` count only in the first three
-(the first of each); `slow:`, `friction:`, `warnings:`, `partial:` and `pick:` only straight after them, in any
-order, each counted only when every line before it was a header line; `pick:` with a one-word value; so a body that opens with
-"Status: …" or "Pick: went with …" stays body. Backticks around a pick are dropped, `\`
+(Bare lines or inside a `---` block; `**status**:` is tolerated.) The header is a block,
+read in any order (164: helium-hustle 199 put `partial:` second and lost `carry`, went red,
+stayed unmerged and held its queue): the leading run of one-word `key: value` lines
+(`report_header.header_block`), ending at the first line that is not one (a blank line, a `---`,
+a heading, prose). The first of each key counts; other keys (`model:`, `conductor:`) are
+passed over; `pick:` only with a one-word value; so a body that opens with "Status: …" or
+"Pick: went with …" after the blank line stays body. Conductor's stamps go just after the
+block (`report_header.header_end`). No `status:`, or one not done/partial/red, is a red; a valid
+status with `blocks` or `carry` missing is judged on its status and adds a `header:` part
+to the finish's `warnings` (*Warnings* in the inbox and its brief form). Backticks around a pick are dropped, `\`
 becomes `/`, and `pick: none` is no pick. The `finish` event carries it as
 `pick: <repo>/<path>`, the ref the `pick:` signal takes. Several `pick:` lines (up to
 `executor.MAX_PICKS`, 12) are one picker each (82): `pick` stays the first and `picks` lists
@@ -84,7 +89,7 @@ How a planner reads the header (`planner.md`, *Reading a report*, points here):
 ## Outcome
 
 The item's final status is the report's status unless something makes it
-red: no report or a bad header, no `result` line in the log, `is_error` in the result,
+red: no report, no readable `status:`, no `result` line in the log, `is_error` in the result,
 killed at `max_hours`, interrupted (restart rule), control-folder tamper, a readonly
 item that changed its repo, a launch failure (worktree or setup included), a
 `paths` violation, uncommitted changes left in the worktree, or a rebase conflict

@@ -14,6 +14,8 @@ from . import parked as parked_mod
 from .config import Config
 from .items import Item
 from .runlog import DROPPED, compact_log, gz_path, gzip_log, open_log, read_result, stored_log  # noqa: F401 - callers' names
+from .report_header import (HEADER_KEYS, HEADER_WARNING_KIND, KEY_LINE, MAX_PICKS, OPTIONAL_KEYS,  # noqa: F401
+                            STATUSES, TEXT_KEYS, header_block, header_end, header_warning, read_header)
 from .util import clock, read_text
 
 PREAMBLE = """\
@@ -101,7 +103,8 @@ Write your report to exactly this path:
 anything that writes it: conductor commands or requests, a daemon or broker start or restart,
 a token pin, git there. What needs one is Matt's: `ask`, or say so in the report.
 
-The report starts with these six lines:
+The report starts with these six lines, in this order (another still reads: the header is every
+`key: value` line before the first blank line; a missing `blocks` or `carry` is a warning):
 status: done | partial | red
 blocks: <what this blocks, or none>
 carry: <what state.md should change, or none>
@@ -570,12 +573,6 @@ def _workdir(cfg: Config, item: Item, run: dict, light: bool = False) -> str:
 # The ask server's progress notifications cover the same limit independently.
 ASK_TIMEOUT_MS = 7 * 24 * 3600 * 1000
 
-HEADER_KEYS = ("status", "blocks", "carry")
-OPTIONAL_KEYS = ("slow", "friction", "warnings", "partial", "pick")     # straight after the three, any order
-TEXT_KEYS = ("slow", "friction", "warnings", "partial")     # kept as written; `pick` is a path
-MAX_PICKS = 12                                   # `pick:` lines a header may carry, one per picker
-STATUSES = ("done", "partial", "red")
-
 
 @dataclass
 class RunPaths:
@@ -845,54 +842,3 @@ def command(cfg: Config, session_id: str, mcp: Path | None, resume: bool = False
             "--output-format", "stream-json", "--verbose", *session, *(["--model", model] if model else []),
             *(["--mcp-config", str(mcp)] if mcp else []), *(["--settings", str(settings)] if settings else []),
             *cfg.args]
-
-
-def read_header(report: Path) -> tuple[dict | None, str | None]:
-    """(header, problem). Accepts the three lines bare or inside a `---` block, then
-    `slow:` (what took long), `friction:` (what cost the item time or tokens), `warnings:`
-    (what its checks tripped; absent is no problem either), `partial:` (why each unmet bar
-    is unmet, `matt:` leading one that waits on his call: docs/retros.md) and optional `pick:` lines (a picker manifest's path each: `pick` is the
-    first, `picks` all of them; fractals 022 had three). Those only right after the three,
-    in any order, never in the body."""
-    if not report.is_file():
-        return None, "no report written"
-    lines = [ln.strip() for ln in read_text(report).splitlines()]
-    lines = [ln for ln in lines if ln and ln != "---"][:3 + len(OPTIONAL_KEYS) + MAX_PICKS]
-    header = {}
-    seen = 0                            # optional lines met so far, set or not
-    for n, ln in enumerate(lines):
-        m = re.match(r"^\**(status|blocks|carry|slow|pick|friction|warnings|partial)\**\s*:\s*(.*)$", ln, re.IGNORECASE)
-        key = m.group(1).lower() if m else None
-        if key is None or (key in header and key != "pick"):
-            continue                    # the first of each key counts; a repeat is body
-        if key in HEADER_KEYS:
-            if n < 3:
-                header[key] = m.group(2).strip()
-            continue
-        # Optional lines only straight after the three: line 3 + k is one only when the k
-        # lines before it were optional ones too.
-        if not all(k in header for k in HEADER_KEYS) or n - 3 != seen:
-            continue
-        seen += 1
-        value = m.group(2).strip()
-        if key in TEXT_KEYS:
-            if value:
-                header[key] = value
-            continue
-        # `pick:` as one path: a line that merely starts "Pick: went with the warmer
-        # palette" is the body's.
-        value = value.strip("`").strip()
-        if value and len(value.split()) == 1 and len(header.setdefault("picks", [])) < MAX_PICKS:
-            header.setdefault("pick", value)
-            if value not in header["picks"]:
-                header["picks"].append(value)
-    if header.get("picks") == []:
-        del header["picks"]
-    missing = [k for k in HEADER_KEYS if k not in header]
-    if missing:
-        return header or None, f"report header missing {', '.join(missing)}"
-    status = header["status"].lower().split()[0] if header["status"] else ""
-    if status not in STATUSES:
-        return header, f"report status {header['status']!r} is not done/partial/red"
-    header["status"] = status
-    return header, None

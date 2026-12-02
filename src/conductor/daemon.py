@@ -105,6 +105,17 @@ class Run:
         return self.popen.pid if self.popen else (self.proc.pid if self.proc else None)
 
 
+def _with_header_warning(header: dict | None) -> str | None:
+    """The report's `warnings:` plus a `header:` part when its header lacked `blocks` or
+    `carry` (164: no longer a red; shown in the inbox's *Warnings* by that kind)."""
+    said = (header or {}).get("warnings")
+    if not (header or {}).get("missing"):
+        return said
+    part = executor.header_warning(header["missing"])
+    keep = said and str(said).strip().lower().rstrip(".") not in ("none", "as on main")
+    return f"{part}; {said}" if keep else part
+
+
 def _pick_ref(repo: str, value: str | None) -> str | None:
     """A report's `pick:` (a manifest path in its repo) as the ref the `pick:` signal takes."""
     value = (value or "").strip().replace("\\", "/").lstrip("/")
@@ -1012,7 +1023,7 @@ class Daemon(SignalsMixin, ReorderMixin, MessagesMixin, ReapMixin, MergeMixin, S
             "blocks": (header or {}).get("blocks"), "carry": (header or {}).get("carry"),
             "slow": (header or {}).get("slow"), "pick": _pick_ref(repo, (header or {}).get("pick")),
             "picks": [r for v in (header or {}).get("picks", []) if (r := _pick_ref(repo, v))],
-            "friction": (header or {}).get("friction"), "warnings": (header or {}).get("warnings"),
+            "friction": (header or {}).get("friction"), "warnings": _with_header_warning(header),
             "partial": (header or {}).get("partial"),
             "matt_on": session.finish_matt_on(self.log, item_id, (header or {}).get("partial"), Path(rec["report"])),
             "exit_code": exit_code, "cost_usd": own_cost(rec, result),

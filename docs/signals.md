@@ -88,7 +88,8 @@ value is ignored, except in `tell`, `checkpoint`, `session`, `notify`, `park` an
 - **outline** — `outline: <item>`: a tell of the fixed outline request; see `progress.md`,
   *Outline*.
 - **land** — `land: <item>` (a finished item, resolved as for `reviewed`): its kept branch
-  lands on `main` as one commit, and the hold its red put on the queue is released; see
+  lands on `main` as one commit, the hold its red put on the queue is released, and the
+  parked edits its report answered `done` come back out of `parked/<repo>.md` (164); see
   `worktrees.md`, *Landing a kept branch*.
 - **retry** — `retry: <item>` (a finished red item, resolved as for `reviewed`): its session
   resumes in its kept worktree and the item finishes, merges and reports as usual; a non-red

@@ -103,7 +103,9 @@ tells the executor to commit to its branch, leave nothing uncommitted, and never
   conflicts, holds while `main` is dirty), from `.conductor/landing/` so a restart
   resumes it. `land` events: `state: started`, then `landed` (sha, commits, squashed);
   the worktree and branch go, the report's `conductor:` line says it landed later, and
-  the queue hold, if that item's red holds it, is released (`clear`, by `conductor`). A
+  the queue hold, if that item's red holds it, is released (`clear`, by `conductor`), and
+  the parked edits its report answered `done`, which its red put back, come out of
+  `parked/<repo>.md` again (164: the `land` event's `parked_done`). A
   conflict is a `conflict` with `land: true`; branch and worktree stay. Refused for an
   item already on `main`, without a branch, or whose worktree has uncommitted changes.
   This is how a red item's work is recovered: never a hand-written item merging the

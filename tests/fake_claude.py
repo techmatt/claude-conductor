@@ -17,6 +17,7 @@
     FAKE slow <text>                         add `slow: <text>` to the report header, after carry:
     FAKE pick <path>                         add `pick: <path>` to the report header, after carry:
                                              (and slow:)
+    FAKE header <text>                       the report's whole header, as given (`\n` starts a new line)
     FAKE env <NAME>                          write `NAME=<its value>` into the report
     FAKE model                               write `MODEL=<its --model, or none>` into the report
     FAKE note <text>                         write <text> into the report (`\n` starts a new line)
@@ -224,6 +225,7 @@ def progress(arguments: dict) -> str:
 
 
 status, is_error, pick, slow, friction, warnings, partial = "done", False, None, None, None, None, None
+header = None
 answers = []
 hogs = []
 for ln in lines:
@@ -351,6 +353,8 @@ for ln in lines:
             pick = parts[2]
         case "slow":
             slow = ln.split(" ", 2)[2]
+        case "header":
+            header = ln.split(" ", 2)[2].replace("\\n", "\n")
         case "friction":
             friction = ln.split(" ", 2)[2]
         case "partial":
@@ -372,11 +376,11 @@ for ln in lines:
     elif parts[1] not in ("sleep", "wait-for", "subagent"):   # waiting is thinking, not a tool call
         post_tool_use(parts[1])
 if status != "none":
-    report.write_text(f"status: {status}\nblocks: none\ncarry: none\n"
-                      + (f"slow: {slow}\n" if slow else "") + (f"friction: {friction}\n" if friction else "")
-                      + (f"warnings: {warnings}\n" if warnings else "")
-                      + (f"partial: {partial}\n" if partial else "")
-                      + (f"pick: {pick}\n" if pick else "") + "\nFake report.\n" + memory
+    report.write_text((header + "\n" if header else f"status: {status}\nblocks: none\ncarry: none\n"
+                       + (f"slow: {slow}\n" if slow else "") + (f"friction: {friction}\n" if friction else "")
+                       + (f"warnings: {warnings}\n" if warnings else "")
+                       + (f"partial: {partial}\n" if partial else "")
+                       + (f"pick: {pick}\n" if pick else "")) + "\nFake report.\n" + memory
                       + "".join(f"\nASK RESULT: {a}\n" for a in answers)
                       + "".join(f"\nCONTEXT: {c}\n" for c in contexts), encoding="utf-8")
 result(is_error=is_error)

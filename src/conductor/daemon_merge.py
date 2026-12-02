@@ -20,22 +20,14 @@ STAMP_KEY = "conductor:"
 
 
 def stamp_report(report: Path, text: str) -> bool:
-    """Put `conductor: <text>` under a report's header (after its status, blocks, carry,
-    slow and pick lines), replacing an earlier stamp. False when there is no report."""
+    """Put `conductor: <text>` just after a report's header block (`report_header.header_block`),
+    replacing an earlier stamp. False when there is no report."""
     try:
         lines = read_text(report).splitlines()
     except OSError:
         return False
     lines = [ln for ln in lines if not ln.strip().lower().startswith(STAMP_KEY)]
-    at, seen = 0, 0
-    for n, ln in enumerate(lines):
-        s = ln.strip()
-        if not s or s == "---":
-            continue
-        if not re.match(r"^\**(status|blocks|carry|slow|pick)\**\s*:", s, re.IGNORECASE) or seen == 5:
-            break
-        at, seen = n + 1, seen + 1
-    lines.insert(at, f"{STAMP_KEY} {text}")
+    lines.insert(executor.header_end(lines), f"{STAMP_KEY} {text}")
     write_text(report, "\n".join(lines) + "\n")
     return True
 
@@ -55,8 +47,6 @@ def early_partial(rec: dict, out: dict) -> int | None:
     except (KeyError, TypeError, ValueError):
         return None
     return int(left) if left >= EARLY_PARTIAL_MINUTES else None
-_HEADER_LINE = re.compile(r"^\**(status|blocks|carry|slow|pick|friction|warnings|partial|conductor|model)\**\s*:",
-                          re.IGNORECASE)
 
 
 def stamp_model(report: Path, model_id: str) -> bool:
@@ -67,16 +57,9 @@ def stamp_model(report: Path, model_id: str) -> bool:
         lines = read_text(report).splitlines()
     except (OSError, UnicodeDecodeError):
         return False
-    at, drop = 0, []
-    for n, ln in enumerate(lines):
-        s = ln.strip()
-        if not s or s == "---":
-            continue
-        if not _HEADER_LINE.match(s):
-            break
-        if s.lower().startswith(MODEL_KEY):
-            drop.append(n)
-        at = n + 1
+    block = executor.header_block(lines)
+    at = block[-1] + 1 if block else 0
+    drop = [n for n in block if lines[n].strip().lower().startswith(MODEL_KEY)]
     lines.insert(at, f"{MODEL_KEY} {model_id}")
     lines = [ln for n, ln in enumerate(lines) if n not in drop]   # all before `at`: indices hold
     write_text(report, "\n".join(lines) + "\n")
@@ -465,6 +448,8 @@ class MergeMixin:
         self._worktree_op(rec, "removed", "landed by land:")
         stamp_report(Path(rec["report"]), f"red at finish ({'; '.join(rec['outcome']['reasons'])}); landed "
                                           f"later by `land:` on main as {(sha or '')[:10]}")
+        if rec.get("parked"):
+            extra = extra | self._reclaim_parked(rec)
         # The stamp is conductor's: a reviewed report stays reviewed (`check_reviewed_reports`).
         self.log.append("land", item=item_id, paths=[self.cfg.rel(Path(rec["report"]))], branch=rec["branch"],
                         sha=sha, commits=commits, state="landed", note=note,
@@ -473,6 +458,18 @@ class MergeMixin:
         if (ev := state.scan(self.cfg, self.log).red_hold.get(repo)) and ev.item == item_id:
             self.log.append("clear", repo=repo, paths=[rec["land_signal"]], by="conductor",
                             note=f"{item_id}, whose red held the queue, landed")
+
+    def _reclaim_parked(self, rec: dict) -> dict:
+        """Its work is on main now: the parked edits its report answered `done`, which its red
+        put back, come out of `parked/<repo>.md` again (164), so `land X` alone recovers it."""
+        try:
+            text = read_text(Path(rec["report"]))
+        except (OSError, UnicodeDecodeError):
+            text = ""
+        done, _ = parked.settle(rec["parked"], text, landed=True)
+        back = (rec.get("parked_settled") or {}).get("back") or []
+        found = parked.reclaim(self.cfg.control, rec["repo"], [e["text"] for e in done if e["text"] in back])
+        return {"parked_done": found} if found else {}
 
     def _land_failed(self, run: Run, files: list[str], error: str, reason: str, note: str, **extra) -> None:
         rec = run.rec

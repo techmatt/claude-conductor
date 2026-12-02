@@ -59,7 +59,8 @@ under `$CLAUDE_CONFIG_DIR/projects/fake/` (an autouse fixture points that at the
 own folder); `--resume <orig> --fork-session --session-id <new>` starts from the
 original's transcript, leaves it alone, and writes `FORKED FROM <orig>` and a
 `FORK MEMORY:` line per `REMEMBER …` line the original was sent. `FAKE slow <text>` adds `slow: <text>` and
-`FAKE pick <path>` adds `pick: <path>` to the report header after `carry:` (a test writes the manifest and images with `FAKE commit` first);
+`FAKE pick <path>` adds `pick: <path>` to the report header after `carry:` (a test writes the manifest and images with `FAKE commit` first); `FAKE header <text>` writes the whole header as given (`
+` a new line);
 picker tests stub the browser and bind port 0. `FAKE leave <s>` starts a process in the
 worktree that outlives the executor and `FAKE hog <MB> <s>` a child holding touched
 memory (each pid in the report) for the reaper and sampler. The test template turns

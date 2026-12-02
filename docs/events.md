@@ -25,7 +25,7 @@ Any event of a write the planner's MCP server made (a signal file and all its li
 | `worktree` | created, moved (a staged worktree to current main), removed (merged), kept (red), discarded; a leftover removed on retry | action, branch, base, note (a shared folder created; `leftover removed on retry`) |
 | `merge` | an item's branch landed on main | branch, sha (main after), commits (the item's own: pre-merge main to sha), note; resolved (prose files a merge executor resolved); squashed (commits folded in) |
 | `api_retry` | an executor exited on an API failure and waits (`waiting`), its session resumed (`resumed`), or a `retry:` resumed a red item (`retry`; `api-retry.md`) | state, attempt, of, at, error, session_id; usage_limit, reset (a usage-limit wait, 144); pid, deadline (resumed, retry); by, model (retry) |
-| `land` | a `land:` began, then landed | state, branch; sha, commits, note, resolved, squashed, hashes |
+| `land` | a `land:` began, then landed | state, branch; sha, commits, note, resolved, squashed, hashes; parked_done (164: parked edits its report had done, taken back out of `parked/`) |
 | `resolve` | the rebase stopped on prose files only; a merge executor resolves them | files, step, commit (the one being replayed), session_id, pid, deadline, note |
 | `conflict` | the rebase onto main conflicted, or a merge executor failed (red) | branch, files, error, note; resolver (the merge executor's log); land (a `land:`) |
 | `checkout_dirty` | a fast-forward of the main checkout failed part-way and left changes that are not the branch's, so nothing was put back (red; the merge holds: `worktrees.md`) | branch, files (the paths not the branch's), error, note |

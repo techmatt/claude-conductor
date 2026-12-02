@@ -74,7 +74,7 @@ An `open:` path lies under the control folder, a repo or `open_roots` (`doc` `op
 
 ## Reading a report
 
-`read(what="report")` gives the header (`doc` `reports`), the sections asking Matt or naming blocks, the rest listed: read only those a decision needs (`section="all"`: no diff-review lists; `"full"`: verbatim). `partial` is a hard bar missed; a soft-band miss is `done`; `partial:` parts led `matt:` are calls for Matt. Raise `warnings:` to Matt first, by kind. `red` with `after_red: stop` holds the repo until **clear R** (`API error`: **retry X**; a usage limit: **retry X on opus**). A `conductor:` line overrides `status:` (`NOT on main`: **land X**). `pick:` → **pick X**.
+`read(what="report")` gives the header (`doc` `reports`), the sections asking Matt or naming blocks, the rest listed: read only those a decision needs (`section="all"`: no diff-review lists; `"full"`: verbatim). `partial`: a hard bar missed; a soft-band miss is `done`; `partial:` parts led `matt:` are calls for Matt. Raise `warnings:` to Matt first, by kind. `red` with `after_red: stop` holds the repo until **clear R** (`API error`: **retry X**; usage limit: **retry X on opus**). A `conductor:` line overrides `status:` (`NOT on main`: **land X**, one step). `pick:` → **pick X**.
 
 Don't summarize a report back: say what it changes, what the planner got wrong and what blocks, then fold the carry into `state.md`. Flag spec deviations only when they block.
 

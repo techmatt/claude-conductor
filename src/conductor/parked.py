@@ -220,6 +220,27 @@ def put_back(control: Path, repo: str, texts: list[str]) -> None:
     retry_io(write_text, p, head + old)
 
 
+def reclaim(control: Path, repo: str, texts: list[str]) -> list[str]:
+    """Take back out of `parked/<repo>.md` edits a red put back that its report had done,
+    once its branch lands after all (164: `land:`). Each text once; returns those found."""
+    p = path(control, repo)
+    try:
+        lines = read_text(p).splitlines()
+    except (OSError, UnicodeDecodeError):
+        return []
+    want, keep, found = list(texts), [], []
+    for ln in lines:
+        e = _parse(ln)
+        if e is not None and e.text in want:
+            want.remove(e.text)
+            found.append(e.text)
+            continue
+        keep.append(ln)
+    if found:
+        retry_io(write_text, p, "\n".join(keep).rstrip("\n") + ("\n" if any(k.strip() for k in keep) else ""))
+    return found
+
+
 def _append(p: Path, lines: list[str]) -> None:
     try:
         old = read_text(p)
