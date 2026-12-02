@@ -44,6 +44,7 @@ MARKS_DIR = ".mcp"          # daemon_receipts.MARKS
 IMAGES = (".png", ".jpg", ".jpeg", ".gif", ".bmp", ".webp", ".ico", ".tif", ".tiff", ".svg", ".pdf")
 LISTED = 200                # names a folder read lists
 MARKDOWN = (".md", ".markdown")     # a repo read of one comes header-first, as a report
+SMALL_DOC = 4096            # ...unless it is this small: then whole (163)
 
 
 # ----------------------------------------------------------------- paging
@@ -299,15 +300,84 @@ def sections(text: str, level: str = "## ") -> list[tuple[str, int, int]]:
     return [(h, i, heads[n + 1][1] if n + 1 < len(heads) else len(lines)) for n, (h, i) in enumerate(heads)]
 
 
-def section_text(text: str, name: str) -> str | None:
-    """The `## ` (else `### `) section whose heading starts with `name` (case and `*` ignored)."""
+def section_span(text: str, name: str) -> tuple[int, int] | None:
+    """(start, end) lines of the `## ` (else `### `) section whose heading starts with `name`
+    (case and `*` ignored)."""
     want = name.strip().strip("*").lower()
-    lines = text.splitlines()
     for level in ("## ", "### "):
         for head, a, b in sections(text, level):
             if head.strip("*").lower().startswith(want):
-                return "\n".join(lines[a:b]).rstrip()
+                return a, b
     return None
+
+
+def section_text(text: str, name: str) -> str | None:
+    span = section_span(text, name)
+    return "\n".join(text.splitlines()[span[0]:span[1]]).rstrip() if span else None
+
+
+BULLET_RE = re.compile(r"^([-*+]|\d+[.)]) ")
+
+
+def bullets(text: str) -> list[tuple[int, int]]:
+    """(start line, end line) of each top-level bullet of `text`: a line at column 0 opening
+    `- `, `* `, `+ ` or `1. `, with the indented lines under it (a blank line inside, when an
+    indented one follows), its trailing blank lines left out."""
+    lines, out = text.splitlines(), []
+    i = 0
+    while i < len(lines):
+        if not BULLET_RE.match(lines[i]):
+            i += 1
+            continue
+        start, j, end = i, i + 1, i + 1
+        while j < len(lines) and (not lines[j].strip() or lines[j][:1] in (" ", "\t")):
+            if lines[j].strip():
+                end = j + 1
+            j += 1
+        out.append((start, end))
+        i = end
+    return out
+
+
+def _squash(s: str) -> str:
+    return " ".join(s.split()).lower()
+
+
+def find_bullets(text: str, match: str, first_line: bool = False) -> list[tuple[int, int]]:
+    """The top-level bullets holding `match` (case and spacing free), anywhere in the bullet or,
+    with `first_line`, in its first line."""
+    want, lines = _squash(match), text.splitlines()
+    return [(a, b) for a, b in bullets(text)
+            if want and want in _squash(lines[a] if first_line else " ".join(lines[a:b]))]
+
+
+def heading_of(text: str, line: int) -> str | None:
+    """The `## ` heading `line` sits under, if any."""
+    return next((h for h, a, b in sections(text) if a <= line < b), None)
+
+
+def bullet_misses(text: str, hits: list[tuple[int, int]], match: str, where: str) -> str:
+    """Why `match` named no single bullet: the first lines of those it names, or that none does."""
+    lines = text.splitlines()
+    if not hits:
+        return f"no top-level bullet in {where} holds {match!r}"
+    shown = "\n".join(f"- line {a + 1}: {_cut(lines[a], 120)}" for a, _ in hits[:8])
+    return f"{len(hits)} top-level bullets in {where} hold {match!r}: give a longer piece of one\n{shown}"
+
+
+def bullet_read(text: str, match: str, where: str, span: tuple[int, int] | None = None) -> tuple[str, bool]:
+    """163: the one top-level bullet (with its sub-bullets) holding `match` (helium session 21
+    read 4k tokens of *Pending fixes* for one entry), within the lines `span` if given; with
+    several, the one whose first line has it, if just one does."""
+    lo, hi = span or (0, len(text.splitlines()))
+    hits = [h for h in find_bullets(text, match) if lo <= h[0] < hi]
+    if len(hits) > 1 and len(first := [h for h in hits if h in find_bullets(text, match, True)]) == 1:
+        hits = first
+    if len(hits) != 1:
+        return bullet_misses(text, hits, match, where), True
+    a, b = hits[0]
+    head = heading_of(text, a)              # names the section itself, so `where`'s goes
+    return f"({where.split(' › ', 1)[0]}{' › ' + head if head else ''}, line {a + 1})\n" + "\n".join(text.splitlines()[a:b]), False
 
 
 def outline(text: str) -> str:
@@ -370,6 +440,33 @@ def brief(text: str) -> str:
             f" bytes); `\"full\"`: as written ({len(text.encode('utf-8'))} bytes).")
 
 
+# 163: what a review needs of the inbox (helium session 21 read it whole 8 times, 3-4k tokens
+# each, mostly Night shift, Now, a commit list and its own amendments echoed back).
+BRIEF_SECTIONS = ("questions", "staging questions: open rulings", "red", "warnings", "unreviewed reports")
+BRIEF_DROP = re.compile(r"^\s+(Answer|Matt): write `questions/|^\s+Each stays unreviewed until|^\s+Conductor's stay until")
+
+
+def brief_inbox(text: str) -> str:
+    """The inbox as `read inbox` gives it first: its title, when it was generated and its top
+    event id, then open questions, staging rulings, reds, warnings and unreviewed reports;
+    the other sections by name and line count. `section="all"` is the whole file."""
+    lines = text.splitlines()
+    title = next((ln for ln in lines if ln.startswith("# ")), "# Inbox")
+    gen = next((ln for ln in lines if ln.startswith("Generated ")), "")
+    m = re.match(r"Generated (\S+) .*?through #(\d+)", gen)
+    head = f"{title} (brief)" + (f" · generated {m[1]}, through #{m[2]}" if m else "")
+    kept, left = [], []
+    for h, a, b in sections(text):
+        body = [ln for ln in lines[a + 1:b] if ln.strip()]
+        if h.lower() in BRIEF_SECTIONS:
+            kept += ["", f"## {h}", *(ln for ln in body if not BRIEF_DROP.match(ln))]
+        elif body:
+            left.append(f"{h} ({len(body)})")
+    return "\n".join([head, *(kept or ["", "No open questions, reds, warnings or unreviewed reports."]), "",
+                      f"Not shown: {', '.join(left) or 'nothing'}. `section=\"all\"`: the whole inbox; "
+                      "`section`: one by name."])
+
+
 def _missing(cfg: config_mod.Config, ref: str, repos: list[str]) -> str | None:
     """Why an item `ref` names has no report, in one answer: running, or finished without
     one (`missing; red: <reasons>`); None when `ref` names no single item."""
@@ -408,25 +505,29 @@ def _report(cfg: config_mod.Config, ref: str, suffix: str) -> Path | str:
 
 
 def read(cfg: config_mod.Config | None, what: str, name: str = "", section: str = "", part: int = 1,
-         weeks: int | None = None, fields: str = "", records: str = "") -> tuple[str, bool]:
-    """(text, is_error) for `read`. `cfg` is None only for conductor's own files."""
+         weeks: int | None = None, fields: str = "", records: str = "", match: str = "") -> tuple[str, bool]:
+    """(text, is_error) for `read`. `cfg` is None only for conductor's own files. `match`:
+    the one top-level bullet holding that phrase, within `section` if one is named."""
     what = (what or "").strip().lower()
     again = f'read(what="{what}"' + (f', name="{name}"' if name else "") + (
         f', section="{section}"' if section else "") + (f', fields="{fields}"' if fields else "") + (
         f', records="{records}"' if records else "") + ", part={part})"
+    match = match.strip()
+    if match and (what in ("stats", "picks", "ledger") or (what == "receipt" and not name.strip()) or fields.strip()):
+        return f"`match` reads a bullet of a file, not {'records' if fields.strip() else what}", True
     if what == "ledger":                    # read before writing a conductor prompt: what ran, what waits
         tail = (_text(ROOT / "prompts" / "ledger.md") or "").splitlines()[-LEDGER_LINES:]
         waiting = sorted(p.name for p in (ROOT / "prompts" / "inbox").glob("*.md"))
         return "\n".join(tail) + f"\n\nwaiting in prompts/inbox: {', '.join(waiting) or 'none'}", False
     if what == "conductor-report":
-        return conductor_report(name, section, part, again)
+        return conductor_report(name, section, part, again, match)
     if what in PLANNER_FILES or what == "doc":
         rel = PLANNER_FILES.get(what) or f"docs/{Path(name).stem}.md"
         path = ROOT / rel
         if what == "doc" and (not name or "/" in name or "\\" in name or not path.is_file()):
             docs = ", ".join(sorted(p.stem for p in (ROOT / "docs").glob("*.md")))
             return f"no conductor doc {name!r}; docs: {docs}", True
-        return _file(path, section, part, again)
+        return _file(path, section, part, again, match)
     if cfg is None:
         return "name a `project` for that read", True
     if what in CONTROL_FILES:
@@ -436,8 +537,12 @@ def read(cfg: config_mod.Config | None, what: str, name: str = "", section: str 
                 "planner habits" if what == "habits" else "paged")
             if body is None:
                 return f"no {path.name}, and `state.md` has no *{'Planner habits' if what == 'habits' else 'Paged'}*", True
+            if match:
+                return bullet_read("\n".join(body), match, f"state.md › {'Planner habits' if what == 'habits' else 'Paged'}")
             return paged("\n".join(body).strip("\n") + f"\n\n(from state.md: {path.name} doesn't exist yet)", part, again), False
-        return _file(path, section, part, again)
+        if what == "inbox" and not section and not match:      # 163: brief first, as a report
+            return (brief_inbox(text), False) if (text := _text(path)) is not None else _file(path, "", part, again)
+        return _file(path, section, part, again, match)
     if what == "stats":                     # `conductor stats` (docs/stats.md); `name` may carry the weeks
         from . import stats
         if weeks is None and name.strip().isdigit():
@@ -456,19 +561,21 @@ def read(cfg: config_mod.Config | None, what: str, name: str = "", section: str 
         text = _text(found)
         if text is None:
             return f"{found.name} doesn't read", True
-        if what == "report" and not section:
+        if what == "report" and not match and (section.strip().lower() == "all" or not section and not sections(text)):
+            # 163: a report with no `## ` sections comes whole at once (197's brief said "(none)" over 7 KB)
+            note = "" if section else "\n\n(no `## ` sections: the report whole, bar diff-review lists)"
+            return paged(compact(text).rstrip("\n") + note, part, again), False
+        if what == "report" and not section and not match:
             return brief(text), False
-        if what == "report" and section.strip().lower() == "all":
-            return paged(compact(text), part, again), False
-        return _file(found, "" if section.strip().lower() in ("all", "full") else section, part, again)
+        return _file(found, "" if section.strip().lower() in ("all", "full") else section, part, again, match)
     if what == "repo":
-        return repo_file(cfg, name, section, part, again, fields, records)
+        return repo_file(cfg, name, section, part, again, fields, records, match)
     if what == "question":
         q = questions.find(cfg.control, name) if name else None
         if q is None:
             open_qs = [x.id for x in questions.scan(cfg.control) if x.is_open]
             return f"no question {name!r}; open: {', '.join(open_qs) or 'none'}", True
-        return _file(q.path, "", part, again)
+        return _file(q.path, "", part, again, match)
     if what == "picks":
         path = cfg.path("picks", f"{Path(name).name}.choices.json")
         if not name or not path.is_file():
@@ -486,7 +593,7 @@ def read(cfg: config_mod.Config | None, what: str, name: str = "", section: str 
         path = cfg.control / "receipts" / (rel if rel.endswith(".md") else rel + ".md")
         if ".." in rel or not path.is_file():
             return f"no receipt {name!r} (name the write's path: `signals/planner-….signal`, `queue/<repo>/NNN_x.md`)", True
-        return _file(path, "", part, again)
+        return _file(path, "", part, again, match)
     return f"unknown `what` {what!r}; one of: {', '.join(READ_KINDS)}", True
 
 
@@ -542,7 +649,7 @@ def unreviewed() -> str:
             else f"Past the mark ({marker}): none")
 
 
-def conductor_report(name: str, section: str, part: int, again: str) -> tuple[str, bool]:
+def conductor_report(name: str, section: str, part: int, again: str, match: str = "") -> tuple[str, bool]:
     """Conductor's own `reports/<name>_report.md` (git-ignored, beside its prompts) by number
     (`139`), name or prefix: header and sections first, as a project report reads; with no
     name, what is past the planner's mark. Every read ends with that line."""
@@ -564,14 +671,14 @@ def conductor_report(name: str, section: str, part: int, again: str) -> tuple[st
     if text is None:
         return f"{reports[hits[0]].name} doesn't read", True
     tail = f"\n\n{unreviewed()}"
-    if not section:
+    if not section and not match and sections(text):
         return outline(text) + tail, False
-    got, err = _file(reports[hits[0]], "" if section == "all" else section, part, again)
+    got, err = _file(reports[hits[0]], "" if section == "all" else section, part, again, match)
     return (got if err else got + tail), err
 
 
 def repo_file(cfg: config_mod.Config, name: str, section: str, part: int, again: str,
-              fields: str = "", records: str = "") -> tuple[str, bool]:
+              fields: str = "", records: str = "", match: str = "") -> tuple[str, bool]:
     """A tracked text file of one of the project's code repos, read-only, by `<repo>/<path>`
     (`section` a `## ` heading; `fields` a JSON file's records, `json_fields`); a folder
     (`<repo>/<dir>/`, or `<repo>`) lists its tracked names. Refused: a path outside the repo,
@@ -618,15 +725,16 @@ def repo_file(cfg: config_mod.Config, name: str, section: str, part: int, again:
     if fields.strip():
         got, err = json_fields(text, f"{repo}/{rel}", fields, records)
         return (got, True) if err else (paged(got, part, again), False)
-    if section and section != "all":
-        found = section_text(text, section)
-        if found is None:
-            heads = [h for h, _, _ in sections(text)] or [h for h, _, _ in sections(text, "### ")]
-            return f"no section {section!r} in {repo}/{rel}; sections: {'; '.join(heads) or 'none'}", True
-        text = found
-    elif not section and part == 1 and rel.lower().endswith(MARKDOWN) and sections(text):
-        return outline(text), False         # header-first, as a report (141)
-    return paged(text, part, again), False
+    doc = rel.lower().endswith(MARKDOWN) and bool(sections(text))
+    small = len(text.encode("utf-8")) <= SMALL_DOC
+    if section and section != "all" and section_text(text, section) is None and doc:
+        # 163: a guessed section that misses costs nothing more: the page whole when small, else its list
+        miss = f"(no section {section!r} in {repo}/{rel}: "
+        return (f"{miss}the page whole, {len(text.encode('utf-8'))} bytes)\n\n{text.rstrip()}" if small
+                else f"{miss}its outline)\n\n{outline(text)}"), False
+    if not section and not match and part == 1 and doc and not small:
+        return outline(text), False         # header-first, as a report (141); a small page whole (163)
+    return _text_read(text, f"{repo}/{rel}", section, part, again, match)
 
 
 def _dig(value, path: str):
@@ -693,14 +801,22 @@ def _text(path: Path) -> str | None:
         return None
 
 
-def _file(path: Path, section: str, part: int, again: str) -> tuple[str, bool]:
+def _file(path: Path, section: str, part: int, again: str, match: str = "") -> tuple[str, bool]:
     text = _text(path)
     if text is None:
         return f"{path.name} doesn't exist or doesn't read", True
+    return _text_read(text, path.name, section, part, again, match)
+
+
+def _text_read(text: str, label: str, section: str, part: int, again: str, match: str = "") -> tuple[str, bool]:
+    """`text` paged, narrowed to `section` (not `all`) and then to `match`'s bullet if given."""
+    span = None
     if section and section != "all":
-        found = section_text(text, section)
-        if found is None:
+        if (span := section_span(text, section)) is None:
             heads = [h for h, _, _ in sections(text)] or [h for h, _, _ in sections(text, "### ")]
-            return f"no section {section!r} in {path.name}; sections: {'; '.join(heads) or 'none'}", True
-        text = found
+            return f"no section {section!r} in {label}; sections: {'; '.join(heads) or 'none'}", True
+    if match:
+        return bullet_read(text, match, label + (f" › {section}" if span else ""), span)
+    if span:
+        text = "\n".join(text.splitlines()[span[0]:span[1]]).rstrip()
     return paged(text, part, again), False

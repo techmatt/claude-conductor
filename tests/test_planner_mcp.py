@@ -209,6 +209,8 @@ def test_a_conductor_report_reads_header_first_with_what_is_past_the_mark(tmp_pa
 def test_a_repo_file_reads_by_path_and_the_rest_is_refused_with_the_reason(env):
     (env.repo / "docs").mkdir()
     (env.repo / "docs" / "rulings.md").write_text("# Rulings\n\n## Fonts\n\n- serif\n", encoding="utf-8")
+    (env.repo / "docs" / "big.md").write_text("# Big\n\n## Fonts\n\n- serif\n\n## Long\n\n" + "- words\n" * 600,
+                                              encoding="utf-8")
     (env.repo / "shot.png").write_bytes(b"\x89PNG\r\n\x1a\n\0\0")
     (env.repo / ".gitignore").write_text("out/\n", encoding="utf-8")
     git(env.repo, "add", "-A")
@@ -222,10 +224,16 @@ def test_a_repo_file_reads_by_path_and_the_rest_is_refused_with_the_reason(env):
 
         def read(name, **kw):
             return c.call("read", {"project": "test", "what": "repo", "name": name, **kw})
-        text, err = read("code/docs/rulings.md")        # 141: markdown comes header-first, as a report
-        assert not err and text.startswith("# Rulings\n\nSections:\n- Fonts (") and 'section: "all"' in text
+        text, err = read("code/docs/big.md")            # 141: markdown comes header-first, as a report
+        assert not err and text.startswith("# Big\n\nSections:\n- Fonts (") and 'section: "all"' in text
+        text, err = read("code/docs/big.md", section="colours")     # 163: a missed guess gets the list
+        assert not err and text.startswith("(no section 'colours' in code/docs/big.md: its outline)\n\n# Big\n\nSections:")
+        assert read("code/docs/rulings.md") == ("# Rulings\n\n## Fonts\n\n- serif", False)    # 163: small: whole
+        text, err = read("code/docs/rulings.md", section="colours")
+        assert not err and text.endswith("bytes)\n\n# Rulings\n\n## Fonts\n\n- serif")
         assert read("code/docs/rulings.md", section="all") == ("# Rulings\n\n## Fonts\n\n- serif", False)
         assert read("code/docs/rulings.md", section="fonts") == ("## Fonts\n\n- serif", False)
+        assert read("code/docs/big.md", match="SERIF") == ("(code/docs/big.md › Fonts, line 5)\n- serif", False)
         assert read("code") == ("code/ (tracked):\n.gitignore\nREADME.md\ndocs/\nshot.png", False)
         text, err = read("code/../control/state.md")
         assert err and "is outside code" in text

@@ -57,7 +57,11 @@ events: [812, 813]
   `session.fold_candidates`; 106: one day of appended sub-bullets took aicomplete 30 → 41 KB).
   An unsplit `state.md` (still holding *Planner habits*, *Paged* or *Standing rulings*)
   gets `split state is due: *Planner habits* → \`habits.md\`, …` instead (`split` on the
-  request event, in place of `fold`).
+  request event, in place of `fold`). That warning comes once a session (since the newest
+  `session:` checkpoint), then again only when `state.md` is `STATE_WARN_STEP_KB` (1 KB) past
+  the size last warned at or a fold turns into a split (`session.state_warn_due`, 163:
+  helium session 21's 14 receipts each repeated the same three-line fold list); the request
+  event always carries the fields.
   A signal refused part-way also has `applied`: the lines that applied before the one
   that failed (they stay applied). A request held by an earlier one on the same targets
   is `pending`, its `result` what it waits for, replaced by the final receipt; so is one

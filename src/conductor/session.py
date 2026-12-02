@@ -538,6 +538,30 @@ def state_warning(detail: dict) -> str | None:
                    if fold else "trim state is due")
 
 
+STATE_WARN_STEP_KB = 1.0    # a receipt warns again once state.md is this much past the last warning
+
+
+def state_warn_due(log: EventLog, request: Event) -> bool:
+    """Whether `request`'s receipt carries the state.md size warning (163: helium session 21's
+    14 receipts each repeated the same three-line fold list): the first over-budget request
+    since the newest session start does, then one that is `STATE_WARN_STEP_KB` past the size
+    last warned at, or that asks a split where the last asked a fold."""
+    if not request.detail.get("state_kb"):
+        return False
+    cp = log.last("checkpoint", has="session")
+    warned = None                       # (kb, split?) at the last warning
+    for ev in log.query(since_id=cp.id if cp else None, kinds=["request"]):
+        if ev.id > request.id or not (kb := ev.detail.get("state_kb")):
+            continue
+        split = bool(ev.detail.get("split"))
+        due = warned is None or kb >= warned[0] + STATE_WARN_STEP_KB or (split and not warned[1])
+        if ev.id == request.id:
+            return due
+        if due:
+            warned = (kb, split)
+    return True
+
+
 def due_items(lines: list[str]) -> list[str]:
     """The top-level bullet items (with their indented continuation lines) saying `due`."""
     items: list[list[str]] = []

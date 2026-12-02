@@ -56,7 +56,7 @@ Live, by area (the doc named holds the detail):
 - **143–146**: `memory_note`; API-red stub reports; `locks: [quiet]`; one thread budget; `retry: X model:`, usage-limit waits; design asks toast; readonly: `out/keep/` papers, no checks.
 - **147–150**: an hourly disk sweep (`retention.md`); farm jobs oldest first, `--native-only`, `--shard-seeds N` (`farm-seeds.md`); scripts by Write, never a heredoc; retros queued unasked when they fit; picker `label`s; Ctrl-Break stops farm-seeds; `needs_pick: [a, b]`; readonly kept files at kept paths.
 - **151–153**: per-repo `results`; `wait_for` `agent`; *Doc budget*; `.steps.md`; "accumulate" = `park`; fresh seeds; `&` jobs refused; `slow:` `use`/`needs`; **trim habits** over 15; `memory_note` `read`; "Landed beside you"; picker-round defaults.
-- **154–160**: inbox folds read staging questions, one line a resolved question, hides routine events; lean receipts, `status`, report reads; MCP servers' private stdin, `hung_wait`; a question ends with its item's report, `reviewed:` closing it on its default (158); a reorder is one write; `read` `repo` `fields`; `early_partial`; watch tells off design (159). 160: no control-folder writes by executors (hooked); `remote: true` holds until `[remote]`; tamper reds name the command. 161: same-box tab cap, lone-launch toast, `range = "cases"`, cold-bundle wait, flag edits keep a stage.
+- **154–160**: inbox folds read staging questions, one line a resolved question, hides routine events; lean receipts, `status`, report reads; MCP servers' private stdin, `hung_wait`; a question ends with its item's report, `reviewed:` closing it on its default (158); a reorder is one write; `read` `repo` `fields`; `early_partial`; watch tells off design (159). 160: no control-folder writes by executors (hooked); `remote: true` holds until `[remote]`; tamper reds name the command. 161: same-box tab cap, lone-launch toast, `range = "cases"`, cold-bundle wait, flag edits keep a stage. 163: brief `read` `inbox`, `read` `match` (one bullet), `edit_state` `bullets`, the state warning once a session (`docs/mcp.md`).
 
 Planner docs: `planner.md` (`start_session` returns it whole), `planner-bridge.md`, `planner-vocab.md` (rare ops, 125), `claude-ai-new-project.md` (new / park / resume, setup); README is an overview and an index into `docs/`.
 
@@ -83,7 +83,7 @@ Chores:
 - An item-file edit that only appends answers to the stage's own questions should keep the stage and deliver once (177 restaged, got two copies). (aicomplete 193, due from #8636, as are the next two)
 - A browser result refused (HTTP 4xx) is dropped; its shard waits out its lease (10 min). Rare since 126. If it bites: post `ok: false` after a 4xx.
 - `farm-seeds`: no worker → one native run at the item's threads (30 vs ~10 min). Shards below a seed (260: 2 h → ~20 min) need `native`/`run` to take `--part p/P` (contiguous cells): agree it with aicomplete's planner. #32.
-- helium-hustle s20 (#5714): a receipt with no `max_hours` names the time cap and kill time (188 got the 2 h default unseen); `edit_state` wants a `fold` / `delete lines matching` op (dropping a line now retypes the section).
+- helium-hustle s20 (#5714): a receipt with no `max_hours` names the time cap and kill time (188 got the 2 h default unseen).
 - **A `bars:` header line** (Matt agreed 11-11, #8636; 114 built the status half, 131 `partial:` for a partial's misses): unmet soft bars of a `done` (`bars: 2 of 6 unmet — d0 88.5 vs ≥90`) for the digests. Not built.
 - farm-seeds' help: name `.conductor\remote\jobs\<id>\shards` (they survive a stopped job; since 147 its `job.json` says what they are, and they're pruned after `keep_jobs_days`). (aicomplete 202, #8974, as is the next)
 - A calibration item `partial` with a named next lever gets a hint to queue it as a follow-up (192's d0 pick waited for 196).
@@ -92,7 +92,6 @@ Chores:
 - Preamble: a conductor tool's `Connection closed` (daemon restart) means keep working and retry, never end the turn (009 red at 2:35am); "detached" is conductor's `start` only; a long item writes its report per milestone with real numbers. (workbench 013, #265)
 - aicomplete 290 (#13203): a `recover` event lists the cut session's background commands (278 lost ~3 turns); the `remote` hook advises farming only on `aic-sim experiment`/`farm` with seeds; a self-audit preamble names the audited merge.
 
-- `read(what="paged")`: add a search or bold-key filter (one entry cost all 4 parts, ~12k tokens). helium-hustle s19, #5710.
 - `review: all` bundles whole reports (s17: 6 reports, 7 parts, ~25k tokens): give each its header, blocks, For Matt and Deferred inline, the rest by name. #5038.
 - Promote **process all** / **review all** from planner-vocab.md into planner.md once a cleanup frees room.
 - fractals s7 (#2150), own prompts: 1-5 scores in pickers; idle repos' old parked edits draw an item; `read` image contact sheets.
@@ -116,7 +115,7 @@ Still not live:
 - **124**: run the worker test on aicomplete with the laptop joined; does the farm reminder catch only real direct runs?
 - **123**: anything lost from *Dropped in 123*? diff reviews' real bugs, at what cost?
 - **119–122**, unseen live: Helium's **Run game** (119); a Workflow at the hook (120); `UNCHANGED_RE` over-catching (121); legit calls denied (122).
-- Unseen live: a two-picker `needs_pick`, `kept/` carry paths (150); SubagentStop's `agent_id` = the Agent call's id? (151); `( … ) &` refusals, fresh seeds after review, `use`/`needs` slow lines (152); a cut's time, landed lines (153); a `hung_wait` interrupt or kill (155); a crash's app restart (162); a watch's design conflict as a `notify:` (159).
+- Unseen live: a two-picker `needs_pick`, `kept/` carry paths (150); SubagentStop's `agent_id` = the Agent call's id? (151); `( … ) &` refusals, fresh seeds after review, `use`/`needs` slow lines (152); a cut's time, landed lines (153); a `hung_wait` interrupt or kill (155); a crash's app restart (162); a watch's design conflict as a `notify:` (159); a review on the brief inbox, `bullets` on a live state.md (163).
 - **149**: the app's daemon restart is sandbox-proven (toast 12 s after a kill); autostart off till Matt turns it on. `stats`' corrections rule right (139)?
 - **143**, unseen live: a `[rules]` edit carried; a `memory_note`; a stub report; `quiet` holding another project. **148**: do executors stop writing heredoc scripts?
 - **147**, unseen live: the hourly sweep in a daemon; job order on a multi-row farm; `--native-only`; aicomplete's `[remote] header` is its planner's; 2 days / 5 GB of jobs right?

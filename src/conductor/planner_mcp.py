@@ -7,7 +7,7 @@ Every tool that changes something writes the file the planner wrote over the fil
 (a signal, request, queue item, amendment, answer, parked line or backlog item, `by:
 planner`), marked first as the server's (`daemon_receipts.mark`: its events carry `via:
 mcp`), waits for its receipt and returns it. A project whose daemon is down is said before
-anything is written. Reads are in `planner_read`. The projects are `--control` folders, else
+anything is written. Reads are in `planner_read`, `edit_state`'s text work in `planner_edit`. The projects are `--control` folders, else
 the app's remembered list, else the `*-control` folders beside this repo; their control
 folders, their code repos' tracked files (read only) and conductor's own planner files and
 reports are reachable. The desktop app runs `mcp_launcher`, which runs this code fresh.
@@ -23,7 +23,6 @@ import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
-from difflib import SequenceMatcher
 from pathlib import Path
 
 import yaml
@@ -36,6 +35,8 @@ from .app import actions
 from .daemon_receipts import rel_for
 from .events import EventLog
 from .nightshift import queue_name
+from .planner_edit import (Refused, _lines, _marker, blocks_or_whole, bullet_edits, find_section,
+                           insert_under, near, widen)
 from .util import FrontMatterError, read_text, split_front_matter
 
 SERVER_NAME = "conductor"
@@ -49,7 +50,6 @@ CALL_BUDGET = 65.0
 CALL_MIN_LEFT = 8.0
 RECEIPT_LINES = 4           # event lines a write returns
 EVENT_CHARS = 120           # each cut to this once accepted (154); a refusal or a wait keeps them whole
-NEAR = 4                    # lines either side of a missed edit's best match
 EDITABLE = ("state.md", "paged.md", "habits.md")    # creatable even before they are tracked
 SLUG_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]*$")
 READ_TOOLS = ("status", "read")     # run at once; every other tool is a write, in its project's lane
@@ -84,7 +84,9 @@ TOOLS = [
         "(the digest) in one return. The first call of every session."),
      "inputSchema": {"type": "object", "properties": {"project": P, "label": {"type": "string"}}, "required": ["project"]}},
     {"name": "read", "description": (
-        "Read by name, capped ~8 KB a part (`part` for the next). what: state | paged | habits | inbox | review | "
+        "Read by name, capped ~8 KB a part (`part` for the next). `match` = a phrase: just the top-level bullet "
+        "(with its sub-bullets) holding it, in any file read. what: state | paged | habits | inbox (brief: "
+        "questions, reds, warnings, unreviewed reports; section=\"all\" for the whole) | review | "
         "session | remote-diag (control files; `section` = a ## heading) | report (name = NNN or repo/NNN_name: "
         "header and section list first, then `section`, or \"all\") | audit | question (id) | picks (picker name) | "
         "receipt (a write's path; no name: the server's writes of the last 2 h, for a call that never answered) | stats (`weeks`, default 4: items per week and model, spend by kind, "
@@ -97,7 +99,7 @@ TOOLS = [
      "inputSchema": {"type": "object", "properties": {
          "project": P, "what": {"type": "string"}, "name": {"type": "string"},
          "section": {"type": "string"}, "part": {"type": "integer"}, "weeks": {"type": "integer"},
-         "fields": {"type": "string"}, "records": {"type": "string"}},
+         "fields": {"type": "string"}, "records": {"type": "string"}, "match": {"type": "string"}},
         "required": ["what"]}},
     {"name": "queue_item", "description": (
         "Write a queue item (or, `held`, a proposed one). `name`: a slug (numbered next) or NNN_slug (an existing "
@@ -122,10 +124,15 @@ TOOLS = [
         "or several returns the lines near it, nothing written); a piece's `new` replaces that piece alone, "
         "the rest of its line kept, so an empty `new` needs `old` to be whole lines; `sections`, in order, {op: delete | move | replace, section: a ## heading, with or without `## `, to: the "
         "file a move appends it to (a new .md is created), body: a replace's text under the heading}: text "
-        "moves without retyping it, and a miss names the sections there are; or `content`, the whole file. "
+        "moves without retyping it, and a miss names the sections there are; `bullets`, in order, {op: delete | "
+        "replace, match: a phrase in one top-level bullet's first line, section: a ## heading to look in, body: "
+        "a replace's new bullet}: the bullet and its sub-bullets go untyped; or `content`, the whole file. "
         "Returns the receipt."),
      "inputSchema": {"type": "object", "properties": {
          "project": P, "file": {"type": "string"},
+         "bullets": {"type": "array", "items": {"type": "object", "properties": {
+             "op": {"type": "string", "enum": ["delete", "replace"]}, "match": {"type": "string"},
+             "section": {"type": "string"}, "body": {"type": "string"}}, "required": ["op", "match"]}},
          "edits": {"type": "array", "items": {"type": "object", "properties": {
              "old": {"type": "string"}, "new": {"type": "string"}}, "required": ["old", "new"]}},
          "sections": {"type": "array", "items": {"type": "object", "properties": {
@@ -166,10 +173,6 @@ TOOLS = [
          "body": {"type": "string"}, "text": {"type": "string"}, "meta": {"type": "object"}}, "required": ["kind"]}},
 ]
 TOOL_NAMES = [t["name"] for t in TOOLS]
-
-
-class Refused(Exception):
-    """A write not made: the text says why (and the accepted form where there is one)."""
 
 
 # ----------------------------------------------------------------- files
@@ -391,7 +394,7 @@ class PlannerServer:
             cfg = None if what in rd.CONDUCTOR_KINDS else self.project(a, live=False)
             text, err = rd.read(cfg, what, a.get("name") or "", a.get("section") or "", int(a.get("part") or 1),
                                 int(a["weeks"]) if a.get("weeks") else None, a.get("fields") or "",
-                                a.get("records") or "")
+                                a.get("records") or "", a.get("match") or "")
             if err:
                 raise Refused(text)
             return text
@@ -557,9 +560,10 @@ class PlannerServer:
         tracked = set(git.ls_files(cfg.control))
         rel = self.tracked_file(cfg, a.get("file") or "", tracked)
         edits, content, ops = a.get("edits") or [], a.get("content"), a.get("sections") or []
-        if sum((bool(edits), content is not None, bool(ops))) != 1:
-            raise Refused("give one of `edits` (old/new pairs), `sections` (section operations) or `content` "
-                          "(the whole file)")
+        bullet_ops = a.get("bullets") or []
+        if sum((bool(edits), content is not None, bool(ops), bool(bullet_ops))) != 1:
+            raise Refused("give one of `edits` (old/new pairs), `sections` (section operations), `bullets` "
+                          "(bullet operations) or `content` (the whole file)")
         current = rd._text(cfg.control / rel)
         pairs: dict[str, list[tuple[str, str]]] = {}
         whole: dict[str, str] = {}
@@ -568,6 +572,11 @@ class PlannerServer:
             if current is None:
                 raise Refused(f"{rel} doesn't exist yet: nothing to take sections from")
             pairs, whole, said = self.section_ops(cfg, rel, current, ops, tracked)
+            default = f"{Path(rel).stem}: {said}"
+        elif bullet_ops:
+            if current is None:
+                raise Refused(f"{rel} doesn't exist yet: no bullets to change")
+            pairs, whole, said = bullet_edits(rel, current, bullet_ops)
             default = f"{Path(rel).stem}: {said}"
         elif edits:
             if current is None:
@@ -629,14 +638,7 @@ class PlannerServer:
                 said.append(f"move *{head}* to {to}")
             pairs[rel].append((old, new))
             texts[rel] = texts[rel].replace(old, new, 1)
-        try:                                    # as edit blocks only if they apply the same way
-            ok = (all(o.endswith("\n") for p in pairs[rel] for o in p if o)
-                  and request.apply_edits(text, rel, pairs[rel]) == texts[rel])
-        except request.RequestError:
-            ok = False
-        if not ok:
-            whole[rel], pairs = texts[rel], {}
-        return pairs, whole, "; ".join(said)
+        return (*blocks_or_whole(rel, text, pairs[rel], texts[rel], whole), "; ".join(said))
 
     def send_request(self, cfg: config_mod.Config, pairs: dict[str, list[tuple[str, str]]],
                      whole: dict[str, str], message: str) -> str:
@@ -661,6 +663,9 @@ class PlannerServer:
         if kind in ("conductor_prompt", "prompt_support"):
             name = (a.get("name") or "").removesuffix(".md")
             body = a.get("body") or ""
+            # 163: the project's real name (`helium-hustle`) maps to the file name's form
+            # (`helium_hustle`); it was refused for its hyphen once the body had been sent
+            project = re.sub(r"[^A-Za-z0-9_]+", "_", (a.get("project") or "conductor").strip()).strip("_")
             if not SLUG_RE.match(name) or not body.strip():
                 raise Refused("give `name` (a slug) and `body`")
             if kind == "prompt_support":
@@ -668,9 +673,8 @@ class PlannerServer:
                 if "/" in a.get("name", "") or "\\" in a.get("name", ""):
                     raise Refused("a support file's name is a bare file name")
             else:
-                project = (a.get("project") or "conductor").strip()
-                if not re.match(r"^[A-Za-z0-9_]+$", project):
-                    raise Refused(f"project {project!r}: letters, digits and _ only (it is part of the file name)")
+                if not project:
+                    raise Refused(f"project {a.get('project')!r}: no letters or digits to name the file by")
                 path = rd.ROOT / "prompts" / "inbox" / f"{stamp()}-{project}-{name}.md"
             write_file(path, body.rstrip() + "\n")
             return f"wrote {path.relative_to(rd.ROOT).as_posix()} (no receipt: Matt runs it with \"run next prompt\")"
@@ -707,90 +711,6 @@ def warn(text: str, meta: dict | None = None) -> str:
         out.append("WARNING: a readonly item gets no farm without `remote: true`, and this one names farm-seeds or "
                    "remote workers: add `remote: true` to its meta (rewrite it with the same name)")
     return "".join(f"\n{w}" for w in out)
-
-
-# ----------------------------------------------------------------- edit helpers
-def find_section(text: str, name: str, rel: str, n: int) -> tuple[str, str]:
-    """The `## ` section of `text` whose heading is `name` (else starts with it; case and `*`
-    ignored), as (its text from the heading to the next `## `, its heading); refused naming
-    the sections there are when none or several match."""
-    want = name.strip().lstrip("#").strip().strip("*").strip().lower()    # `## Paged` or `Paged` (142)
-    lines = text.splitlines(keepends=True)
-    found = rd.sections(text)
-    heads = [h for h, _, _ in found]
-    exact = [s for s in found if s[0].strip("*").strip().lower() == want]
-    hits = exact or [s for s in found if want and s[0].strip("*").strip().lower().startswith(want)]
-    if len(hits) != 1:
-        why = f"{len(hits)} sections start {name!r}" if hits else f"no `## ` section {name!r}"
-        raise Refused(f"section op {n}: {why} in {rel}; nothing was written. Its sections: "
-                      + ("; ".join(heads) or "none"))
-    head, a, b = hits[0]
-    return "".join(lines[a:b]), head
-
-
-def widen(text: str, old: str, new: str) -> tuple[str, str]:
-    """An `edit_state` (old, new) as whole lines of `text`, as the request's edit blocks take
-    them: `old` as given when its lines occur once, else a substring that occurs once, widened
-    to the lines around it (143: state.md lines run to 2 KB, and a few words cost the line
-    typed twice). Refused when it occurs no time or several. A piece is replaced alone, the
-    rest of its line kept (144: fractals' empty `new` on a line's start left the line's tail
-    behind, accepted): so an empty `new` for a piece short of whole lines is refused,
-    showing the line(s) to send whole instead."""
-    o, n = _lines(old), _lines(new)
-    raw, new = old.replace("\r\n", "\n"), new.replace("\r\n", "\n")
-    if not raw.strip():
-        raise Refused("its `old` is empty")
-    if text.count(o) == 1:
-        return o, n
-    count = text.count(raw)
-    if count != 1:
-        raise Refused(f"its old text occurs {count} times: give a longer piece of it" if count
-                      else "its old text is not in the file now")
-    i = text.index(raw)
-    start, end = text.rfind("\n", 0, i) + 1, text.find("\n", i + len(raw))
-    end = len(text) if end < 0 else end + 1
-    whole, rest = text[start:end], text[start:i] + text[i + len(raw):end]
-    if not new.strip() and rest.strip():
-        raise Refused(f"an empty `new` replaces only its piece, which would leave {rest.strip()[:80]!r} of the "
-                      "line behind; to drop the line, send it whole as `old` (it is, now): "
-                      f"{whole.rstrip(chr(10))}")
-    return whole, text[start:i] + new + text[i + len(raw):end]
-
-
-def _lines(text: str) -> str:
-    """Whole lines, as the request's edit blocks take them: an empty side stays empty."""
-    text = text.replace("\r\n", "\n")
-    return text if not text or text.endswith("\n") else text + "\n"
-
-
-def _marker(text: str) -> bool:
-    return any(ln.startswith(("<<<<<<< ", request.EDIT_CLOSE)) or ln == request.EDIT_MID for ln in text.splitlines())
-
-
-def near(text: str, old: str) -> str:
-    """The file's lines around the line most like `old`'s first line, numbered."""
-    lines = text.splitlines()
-    first = next((ln for ln in old.splitlines() if ln.strip()), "")
-    if not lines:
-        return "(the file is empty)"
-    best = max(range(len(lines)), key=lambda i: SequenceMatcher(None, lines[i], first).ratio())
-    lo, hi = max(0, best - NEAR), min(len(lines), best + NEAR + 1 + max(0, len(old.splitlines()) - 1))
-    return "\n".join(f"{i + 1:>4}| {lines[i]}" for i in range(lo, hi))
-
-
-def insert_under(text: str, heading: str, line: str) -> str:
-    """`line` at the end of `heading`'s section (the heading added at the end when missing)."""
-    lines = text.splitlines()
-    if heading not in lines:
-        return text.rstrip("\n") + f"\n\n{heading}\n\n{line}\n"
-    i = lines.index(heading) + 1
-    end = next((j for j in range(i, len(lines)) if lines[j].startswith("## ")), len(lines))
-    while end > i and not lines[end - 1].strip():
-        end -= 1
-    lines.insert(end, line)
-    if end == i:                            # an empty section: a blank line after the heading
-        lines.insert(i, "")
-    return "\n".join(lines) + "\n"
 
 
 def serve(server: PlannerServer, stdin=None) -> int:

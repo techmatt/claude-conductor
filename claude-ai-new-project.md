@@ -53,7 +53,7 @@ Matt can watch and act without the planner in the desktop app (`uv run conductor
 Parking puts a project away whole (to free the box, or to move its folders), with nothing left running or half-done.
 
 1. Nothing is in flight. No item is running, staged or merging, and no question is open. Cancel or let finish what's queued; anything still queued stays queued and runs on resume. The backlog (`backlog\<repo>\`) draws into any empty queue while the daemon runs, so it is drawn from up to the stop, and the rest waits for resume (or set **autopilot off** first to stop draws sooner).
-2. **Closeout** as a request, **while the daemon still runs**: requests apply only through the daemon. It also pushes the control folder and every `push = true` repo; wait for `closeout_push` in the inbox before step 4.
+2. **Closeout** as a request, **while the daemon still runs**: requests apply only through the daemon. It also pushes the control folder and every `push = true` repo; wait for `closeout_push` in the inbox (`section="all"`) before step 4.
 3. `run: <target> stop` for every run target that is up.
 4. `stop: daemon` (**stop conductor**).
 5. Matt clears what's left in `C:\Code\<project>-worktrees\`. A worktree's git link is an absolute path, so a worktree can't move with the folders. A kept red worktree gives its branch `conductor/<NNN_name>` to the repo, so deleting the folder loses no commit. A leftover that conductor couldn't remove (a dev server held it) goes too. Delete the folder, then run `git worktree prune` in the repo (`docs/worktrees.md`).
