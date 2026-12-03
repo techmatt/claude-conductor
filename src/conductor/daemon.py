@@ -105,6 +105,12 @@ class Run:
         return self.popen.pid if self.popen else (self.proc.pid if self.proc else None)
 
 
+def kill_what(rec: dict) -> str:
+    """What a run was killed at: its `max_hours`, or the backstop of an item that set none (165)."""
+    return (f"the backstop {rec['max_hours']:g}h (no max_hours set)" if rec.get("backstop")
+            else f"max_hours {rec['max_hours']:g}")
+
+
 def _with_header_warning(header: dict | None) -> str | None:
     """The report's `warnings:` plus a `header:` part when its header lacked `blocks` or
     `carry` (164: no longer a red; shown in the inbox's *Warnings* by that kind)."""
@@ -714,7 +720,8 @@ class Daemon(SignalsMixin, ReorderMixin, MessagesMixin, ReapMixin, MergeMixin, S
         self._guard_check(f"before launching {item.id}")
         self._ignore_scratch(item)
         repo_path = cfg.repos[item.repo]
-        max_hours = item.max_hours or cfg.max_hours
+        # 165: no `max_hours` is no budget; only the backstop ends it (a hung run), never the default
+        max_hours = item.max_hours or max(cfg.max_hours, cfg.backstop_hours)
         started = now()
         deadline = started + timedelta(hours=max_hours)
         paths = executor.RunPaths.for_item(cfg, item)
@@ -726,7 +733,7 @@ class Daemon(SignalsMixin, ReorderMixin, MessagesMixin, ReapMixin, MergeMixin, S
             "item": item.id, "repo": item.repo, "name": item.name,
             "session_id": stage["session_id"] if stage else str(uuid.uuid4()),
             "started": stamp(started), "deadline": stamp(deadline),
-            **item.meta(), "max_hours": max_hours, "phase": "exec",   # after meta: the item's may be None
+            **item.meta(), "max_hours": max_hours, "backstop": item.max_hours is None, "phase": "exec",   # after meta: the item's may be None
             "report": str(paths.report), "log": str(paths.log), "stderr": str(paths.stderr),
             "prompt": str(paths.prompt),
             "worktree": None, "branch": None, "base": None, "shared": [], "staged": bool(stage),
@@ -943,7 +950,7 @@ class Daemon(SignalsMixin, ReorderMixin, MessagesMixin, ReapMixin, MergeMixin, S
                 pid = run.pid()
                 procs.kill_tree(pid)
                 self.log.append("kill", item=run.item_id, pid=pid,
-                                reason=f"max_hours {run.rec['max_hours']:g} reached")
+                                reason=f"{kill_what(run.rec)} reached")
                 self.finish(run, killed=True)
 
     def finish(self, run: Run, killed: bool = False, interrupted: bool = False,
@@ -970,7 +977,7 @@ class Daemon(SignalsMixin, ReorderMixin, MessagesMixin, ReapMixin, MergeMixin, S
         if launch_error:
             reasons.append(f"launch failed: {launch_error}")
         elif killed:
-            reasons.append(rec.get("killed_why") or f"killed at max_hours {rec['max_hours']:g}")
+            reasons.append(rec.get("killed_why") or f"killed at {kill_what(rec)}")
         elif interrupted:
             reasons.append(f"interrupted: {rec.get('interrupted') or 'executor gone after a daemon restart'}"
                            + (" (after its resume)" if rec.get("continued") else "") + "; it left no result")

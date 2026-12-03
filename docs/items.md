@@ -13,7 +13,7 @@ depends_on: [001_hello]  # 001_hello, 001, other-repo/001_x; each must have fini
 after_red: stop          # stop (default) | continue
 needs_planner: false     # true: the repo's next item waits until the read mark passes this finish (nothing else)
 readonly: false          # true: conductor checks the repo is unchanged afterwards
-max_hours: 1             # hard-kill deadline; default from conductor.toml
+max_hours: 1             # time budget (a target) and kill; none: no limit, killed only at backstop_hours
 alongside: the recorder's save path only   # one line: may start beside running items (below)
 paths: ['src/ui/**']     # legacy: globs the item may change (see `paths:`)
 stage: false             # override the repo's `stage` setting for this item
@@ -94,7 +94,9 @@ short item the full ceremony, set `max_hours`.
 
 Items move `queue → running → done` by atomic rename.
 
-**max_hours** is enforced by the daemon: past the deadline (stored in `.run.json`, so
+**max_hours** is enforced by the daemon; an item with none is killed only at the backstop
+(`backstop_hours`, 8: ends a hung run; the preamble says it has no time limit, 165), and the
+kill reason says which (`daemon.kill_what`). Past the deadline (stored in `.run.json`, so
 it survives restarts) the executor's whole process tree is killed (`kill` event). Time
 blocked on a question does not count: no kill while a blocking ask is open, and when it
 resolves the deadline moves later by the time it was open (`deadline` in the `answer`

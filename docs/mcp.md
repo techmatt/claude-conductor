@@ -47,7 +47,7 @@ counts both per session (`stats.md`).
 | `queue_item(project, repo, name, body, meta?, held?)` | `queue/<repo>/NNN_name.md` or `proposed/` | the receipt: `queued as <id>; <start>`, or a rewrite's `rewritten: … (what changed)` |
 | `amend(project, item, text)` | `queue/<repo>/NNN_name.amend[.N].md` (`actions.amend`) | the receipt |
 | `signal(project, lines)` | `signals/planner-<stamp>-<n>.signal` (`actions.write_signal`) | the receipt |
-| `edit_state(project, file, edits? \| sections? \| bullets? \| content?, message?)` | `requests/<YYYYMMDD-HHMM>-mcp<SS><n>/` | the receipt (`committed <sha>`) |
+| `edit_state(project, file, edits? \| sections? \| bullets? \| append? (+ section?) \| content?, message?)` | `requests/<YYYYMMDD-HHMM>-mcp<SS><n>/` | the receipt (`committed <sha>`) |
 | `answer(project, question, text)` | `questions/<id>.answer.md` | the receipt |
 | `park(project, repo, line?, op?, match?)` | add: a line appended to `parked/<repo>.md`; remove / replace: a `park:` signal (144) | the receipt, with what waits |
 | `memory_note(project, repo, note, op, body?, description?, edits?)` | `memory-edits/<stamp>-<n>.md`, applied by the daemon (`memory-notes.md`); op `read` writes nothing | the receipt; `read`: the note |
@@ -89,6 +89,12 @@ line under it (`planner_read.bullets`). None or several refuses, listing each ca
 line number and first line. Before it, dropping an entry meant sending it back exactly
 (3.2 KB once in helium session 21), so `state.md` only grew inside a session.
 
+`append` (165) adds text after the file's last line, or with `section` (a `## ` heading)
+after that section's, with no anchor typed (helium session 22 read 5k tokens of paged.md to
+find one): a bullet straight under a bullet, anything else after a blank line
+(`planner_edit.append_edits`; the edit's old side is the last lines, widened until unique).
+`section` without `append` is refused.
+
 **`read`** `what`:
 - control files: `state`, `paged`, `habits` (an unsplit project's `state.md` section when the
   file doesn't exist), `inbox`, `review`, `session`, `remote-diag`; `section` picks a `## `
@@ -99,7 +105,9 @@ line number and first line. Before it, dropping an entry meant sending it back e
   the other sections by name and line count; `section="all"` is the whole file;
 - `match` (163), on any read of a file: the one top-level bullet holding the phrase, with
   its sub-bullets, headed `(<file> › <section>, line N)`; with `section`, only there. Held
-  by several, the one whose first line has it; else refused, listing them;
+  by several, the one whose first line has it; else refused, listing them. No bullet holds
+  it: the table row(s) that do, under their table's header (165, `table_read`: one vocab row
+  cost the whole table, 6k tokens), rows whose first cell has it first, at most 3;
 - `report` (`name`: `NNN`, `NNN_name`, `repo/NNN_name`): first its header lines (bar
   `model:` and those saying `none`), title, the sections asking Matt or saying what blocks
   whole (*For Matt*, decisions, defaults, staging questions, blocks, partial: `planner_read.brief`, 154) and the

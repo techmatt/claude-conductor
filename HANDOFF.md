@@ -53,10 +53,10 @@ Live, by area (the doc named holds the detail):
 - **Split state, hunts on yield** (137): `state.md` is the wavefront; `habits.md` and `paged.md` are control files (the digest reads `habits.md`, else the old section); standing rulings live in each repo's `docs/rulings.md`, named in the preamble and diff review when present. Bug hunts default to recent changes and stop after two thin rounds (`templates.md`).
 - **Planner MCP tools** (136–142; `docs/mcp.md`): `conductor mcp` in the Claude desktop app is the planner's surface: `start_session`, `status`, `read`, and writes of the bridge's files `by: planner`, `via: mcp`, each returning its receipt. A launcher runs the server fresh per code change; `--selftest`; a traffic log; calls answer in 65 s, a project's writes in order. The bridge is the exception (images).
 - **Scoreboard, dead daemons** (139, 149): `conductor stats` / `read(what="stats")` (`docs/stats.md`); the app toasts a dead or hung daemon once, and since 149 restarts a dead one, naming Windows' reason; `autostart` (`memory.md`).
-- **143–146**: `memory_note`; API-red stub reports; `locks: [quiet]`; one thread budget; `retry: X model:`, usage-limit waits; design asks toast; readonly: `out/keep/` papers, no checks.
-- **147–150**: an hourly disk sweep (`retention.md`); farm jobs oldest first, `--native-only`, `--shard-seeds N` (`farm-seeds.md`); scripts by Write, never a heredoc; retros queued unasked when they fit; picker `label`s; Ctrl-Break stops farm-seeds; `needs_pick: [a, b]`; readonly kept files at kept paths.
+- **143–146**: `memory_note`; API-red stubs; `locks: [quiet]`; one thread budget; `retry: X model:`; usage-limit waits; design asks toast; readonly `out/keep/`.
+- **147–150**: hourly disk sweep (`retention.md`); farm jobs oldest first, `--native-only`, `--shard-seeds N`; scripts by Write, no heredoc; retros queued unasked when they fit; picker `label`s; Ctrl-Break stops farm-seeds; `needs_pick: [a, b]`; readonly kept files at kept paths.
 - **151–153**: per-repo `results`; `wait_for` `agent`; *Doc budget*; `.steps.md`; "accumulate" = `park`; fresh seeds; `&` jobs refused; `slow:` `use`/`needs`; **trim habits** over 15; `memory_note` `read`; "Landed beside you"; picker-round defaults.
-- **154–160**: inbox folds read staging questions, one line a resolved question, hides routine events; lean receipts, `status`, report reads; MCP servers' private stdin, `hung_wait`; a question ends with its item's report, `reviewed:` closing it on its default (158); a reorder is one write; `read` `repo` `fields`; `early_partial`; watch tells off design (159). 160: no control-folder writes by executors (hooked); `remote: true` holds until `[remote]`; tamper reds name the command. 161: same-box tab cap, lone-launch toast, `range = "cases"`, cold-bundle wait, flag edits keep a stage. 163: brief `read` `inbox`, `read` `match` (one bullet), `edit_state` `bullets`, the state warning once a session (`docs/mcp.md`). 164: order-free report header; no `blocks`/`carry` is a `header:` warning.
+- **154–160**: inbox folds read staging questions, one line a resolved question, hides routine events; lean receipts, `status`, report reads; MCP servers' private stdin, `hung_wait`; a question ends with its item's report, `reviewed:` closing it on its default (158); a reorder is one write; `read` `repo` `fields`; `early_partial`; watch tells off design (159). 160: no control-folder writes by executors (hooked); `remote: true` holds until `[remote]`; tamper reds name the command. 161: same-box tab cap, lone-launch toast, `range = "cases"`, cold-bundle wait, flag edits keep a stage. 163: brief `read` `inbox`, `read` `match` (one bullet), `edit_state` `bullets`, the state warning once a session (`docs/mcp.md`). 164: order-free report header; no `blocks`/`carry` is a `header:` warning. 165: no `max_hours`: no limit (8 h backstop); `append`; `match` rows; quiet 15 min.
 
 Planner docs: `planner.md` (`start_session` returns it whole), `planner-bridge.md`, `planner-vocab.md` (rare ops, 125), `claude-ai-new-project.md` (new / park / resume, setup); README is an overview and an index into `docs/`.
 
@@ -72,19 +72,19 @@ Accepted gaps nobody plans to fix unless they bite live in `docs/known-limits.md
 Chores:
 
 - `edit_state` `bullets` (163) from a chat loaded before the daemon restart arrives as a string: a traceback (helium s21, #5790). Accept JSON strings; refuse a wrong shape with the accepted form.
-- Corelight's `.gitignore` lacks `picks/`, `session.md` and `review.md` (a startup `warning`), and its control folder has no remote: its planner's and Matt's.
+- Corelight's `.gitignore` lacks `picks/`, `session.md`, `review.md` (startup `warning`); its control folder has no remote: its planner's, Matt's.
 - `ask` holds the whole session for its window (147 idle 10 min); fix: a non-blocking `ask` answered by message. (aicomplete 153, #6654)
 - Check a first outline against its done-when list (aicomplete 153).
-- **Needs a human**: a toast click doesn't open the app (try a `conductor-app:` URI plus `launch_action`); an app-started daemon's windows may open behind.
+- **Needs a human**: a toast click doesn't open the app (try a `conductor-app:` URI + `launch_action`); an app-started daemon's windows may open behind.
 - Staging `Questions:` deciding a rule's shape could block launch (156's Q1 cost a rework); since 120, open rulings. (aicomplete 164, #7341, as are the next three)
-- Remind an executor whose outline ETA trails its `eta` by ⅓ (156: two tells).
+- Remind an executor whose outline ETA trails its `eta` by ⅓ (156).
 - Aicomplete's scripts put headless Edge's `--user-data-dir` in `%TEMP%` (Defender scans it, not `out/`; 170): its planner's.
 - 116's OOM fix (`index.html`'s recycle, reload) is unrun in a browser: check aicomplete's laptop tab (`coresReplaced`, no `load failed` gate).
 - `wait_for`'s default `fail` pattern matches "error" in ordinary prose (subagent output under ultracode: aicomplete 173 lost ~10 min). Fix: a default that can't match ordinary text. Due from #7766.
 - An item-file edit that only appends answers to the stage's own questions should keep the stage and deliver once (177 restaged, got two copies). (aicomplete 193, due from #8636, as are the next two)
 - A browser result refused (HTTP 4xx) is dropped; its shard waits out its lease (10 min). Rare since 126. If it bites: post `ok: false` after a 4xx.
-- `farm-seeds`: no worker → one native run at the item's threads (30 vs ~10 min). Shards below a seed (260: 2 h → ~20 min) need `native`/`run` to take `--part p/P` (contiguous cells): agree it with aicomplete's planner. #32.
-- helium-hustle s20 (#5714): a receipt with no `max_hours` names the time cap and kill time (188 got the 2 h default unseen).
+- `farm-seeds`: no worker → one native run at the item's threads (30 vs ~10 min). Shards below a seed (260: 2 h → ~20 min) need `native`/`run` `--part p/P` (contiguous cells): agree with aicomplete's planner. #32.
+- Design-doc text crosses the planner twice (helium s22, ~12k tokens a way): 165 proposes executors read the Claude Doc tab themselves. Matt's call.
 - **A `bars:` header line** (Matt agreed 11-11, #8636; 114 built the status half, 131 `partial:` for a partial's misses): unmet soft bars of a `done` (`bars: 2 of 6 unmet — d0 88.5 vs ≥90`) for the digests. Not built.
 - farm-seeds' help: name `.conductor\remote\jobs\<id>\shards` (they survive a stopped job; since 147 its `job.json` says what they are, and they're pruned after `keep_jobs_days`). (aicomplete 202, #8974, as is the next)
 - A calibration item `partial` with a named next lever gets a hint to queue it as a follow-up (192's d0 pick waited for 196).
@@ -94,7 +94,7 @@ Chores:
 - aicomplete 290 (#13203): a `recover` event lists the cut session's background commands (278 lost ~3 turns); the `remote` hook advises farming only on `aic-sim experiment`/`farm` with seeds; a self-audit preamble names the audited merge.
 
 - `review: all` bundles whole reports (s17: 6 reports, 7 parts, ~25k tokens): give each its header, blocks, For Matt and Deferred inline, the rest by name. #5038.
-- Promote **process all** / **review all** from planner-vocab.md into planner.md once a cleanup frees room.
+- Promote **process all** / **review all** into planner.md once a cleanup frees room.
 - fractals s7 (#2150), own prompts: 1-5 scores in pickers; idle repos' old parked edits draw an item; `read` image contact sheets.
 - Merge `cleanup` and `general_cleanup` into one template, a scope knob (notes | notes + whole-repo audit): both due → the broad one; two only for ~20+ notes (fractals s8: 069 + 070, 069 cancelled). Matt agreed 11-22; #2582.
 - ETAs run ~2–3× long (helium-hustle 049, 052); Matt: fix only if trivial (from `stats`' durations, or a preamble line).

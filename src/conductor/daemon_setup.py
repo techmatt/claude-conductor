@@ -225,7 +225,7 @@ class SetupMixin:
         rec.setdefault("choices", picks.section(cfg, item.needs_pick))
         if stage and "stage_defaults" not in rec:         # unanswered staging questions (120)
             rec["stage_defaults"] = questions.unanswered_stage(self.log, item.id)
-        write_text(paths.prompt, executor.build_prompt(cfg, item, paths, item.max_hours or cfg.max_hours,
+        write_text(paths.prompt, executor.build_prompt(cfg, item, paths, rec.get("max_hours") or item.max_hours or cfg.max_hours,
                                                        parse_stamp(rec["deadline"]), rec, resume,
                                                        notes=self._notes_text(rec), usage=self._template_usage(rec),
                                                        amends=[m for m in amends if talk.is_amend(m)], beside=warn,

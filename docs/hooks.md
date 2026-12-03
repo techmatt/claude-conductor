@@ -95,7 +95,9 @@ and not enforced.
 | *Running beside you*; the latest return rules | 74 (aicomplete 080, 081) | both |
 | **Diff review** before the report: one read-only subagent, the diff, rulings, done-when, *What failure looks like*; one more pass at most; a `Diff review:` line; a rules change gets it before fresh seeds, a config self-check is not it (144, from *Calibrate*: aicomplete 300) | 123, 144 | full, writable, not template; Ultracode's adversarial review counts |
 | Report header, statuses (`done` / `partial` / `red`, a soft-band miss is `done`), the report-path line | 74, 109, 114, 117 | both word for word |
+| Declared `max_hours` a target; none no limit; a stop for time names its limit | 165 (helium-hustle 200, 203) | `preambles.md` *Time* |
 | `warnings:` from the repo's *Warning checks*; `unchanged from main`; never changes status | 109, 113, 121 | full; light the header line |
+| Warning checks alone, foreground, to a file | 165 (helium-hustle 200) | full (`RUN_CHECKS`); light header |
 | Readonly items skip the warning checks: `warnings: as on main` unless they ran a check their read depends on (read as `none`) | 146 (helium-hustle 045: a 100 s wasm build measuring nothing it touched) | full (`RUN_CHECKS_READONLY`); light the readonly line |
 | `partial:` when partial: each unmet bar and why, `matt: ` on one only his call is left on, naming its question or `## For Matt` choice (all such: no retro; conductor checks the naming, 132) | 131, 132 (aicomplete 264) | full only (light at its word cap) |
 | Report: what changes for the planner first, ~60 lines, answer every message, flag a two-change comparison, tests only for an unfixed red | 74 | full; light answers by number |
@@ -110,6 +112,6 @@ and not enforced.
 | Estimate in round trips (~15 s) plus measured run times | 84 | `progress` and `wait_for` returns carry the clock and time left. |
 | Never kill and relaunch work for load alone | 82 | Folded into "finish the unit in flight, start the next one smaller". |
 | Ultracode's "every substantive task" says when, never how big | 68 | The 10-agent cap is hooked. |
-| Split helpers by file | — (aicomplete 040) | `isolation: worktree` is hooked. |
+| Split helpers by file (same crate: a `git archive` copy, or after the lead) | — (aicomplete 040; 165) | the `isolation: worktree` refusal |
 | Blocked time doesn't count toward the limit (in *Asking*) | — | The time-limit line says it. |
 | Light: 2 heavy subagents, `~/.claude`, elevation spelled out | 73, 74, 76 | A light item rarely fans out; the rest is hooked. |

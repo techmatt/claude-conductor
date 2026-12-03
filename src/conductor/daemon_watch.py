@@ -38,6 +38,7 @@ ANSWER_RE = re.compile(r"^(\S+)\s+(.+?)\s*\(source:\s*([^)]+)\)\s*$")    # `<que
 FOOTER_RE = re.compile(r"^`?report written to\b", re.IGNORECASE)     # every report's last line, often under `## Actions`
 MAX_ACTIONS = 6
 WATCH_TELLS = 2         # watch tells one item may get; a further one becomes a notify (122)
+QUESTION_FLAG_MINUTES = 10              # an open question is flagged this long after it was asked (a check's period before 165)
 QUIET_GRACE = timedelta(minutes=5)      # past a promised time, how long a silent item still has
 WATCH_FRONT = ("---\nrepo: {repo}\nreadonly: true\ntemplate: watch\nmax_hours: {hours:g}\n"
                "after_red: continue\nstage: false\n---\n")
@@ -187,7 +188,7 @@ class WatchMixin:
             if not q.is_open or q.design or q.item.split("/", 1)[0] in view.paused:
                 continue
             waited = (at - parse_stamp(q.asked)).total_seconds()
-            if waited >= self.cfg.watch_check_minutes * 60:
+            if waited >= max(self.cfg.watch_check_minutes, min(QUESTION_FLAG_MINUTES, self.cfg.watch_quiet_minutes)) * 60:
                 flags.append((f"question:{q.id}", "question", q.item,
                               f"question `{q.id}` from {q.item} open since {clock(q.asked)}"
                               + (" (blocking)" if q.block else "")))

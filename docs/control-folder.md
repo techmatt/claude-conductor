@@ -80,7 +80,8 @@ write_roots = ["C:/Code/gdrive-sync/sandbox"] # folders outside the repos items 
 ports = "5200-5219"           # this project's port block (Port blocks, below); init writes the next free one
 
 [defaults]
-max_hours = 2                 # per item unless the item sets max_hours
+max_hours = 2                 # night-shift size of an item setting none (165)
+backstop_hours = 8            # kill of an item with no max_hours
 poll_seconds = 2              # daemon loop interval
 ask_default_minutes = 10      # an unanswered non-blocking ask returns its default after this
 stage_minutes = 30            # a stage running longer is killed and discarded

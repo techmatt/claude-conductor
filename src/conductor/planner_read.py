@@ -373,11 +373,43 @@ def bullet_read(text: str, match: str, where: str, span: tuple[int, int] | None 
     hits = [h for h in find_bullets(text, match) if lo <= h[0] < hi]
     if len(hits) > 1 and len(first := [h for h in hits if h in find_bullets(text, match, True)]) == 1:
         hits = first
+    if not hits:
+        return table_read(text, match, where, (lo, hi))
     if len(hits) != 1:
         return bullet_misses(text, hits, match, where), True
     a, b = hits[0]
     head = heading_of(text, a)              # names the section itself, so `where`'s goes
     return f"({where.split(' › ', 1)[0]}{' › ' + head if head else ''}, line {a + 1})\n" + "\n".join(text.splitlines()[a:b]), False
+
+
+TABLE_SEP = re.compile(r"^\|[\s:|-]+\|\s*$")
+
+
+def table_read(text: str, match: str, where: str, span: tuple[int, int]) -> tuple[str, bool]:
+    """165: the table row(s) holding `match`, under their table's header (planner-vocab.md is
+    one table; a vocab row cost the whole of it, 6k tokens). Rows whose first cell holds it
+    win over rows that only mention it; up to `ROWS_MAX` come back."""
+    lines, (lo, hi) = text.splitlines(), span
+    want = _squash(match)
+    rows = [i for i in range(lo, hi) if lines[i].startswith("|") and not TABLE_SEP.match(lines[i])
+            and not (i + 1 < len(lines) and TABLE_SEP.match(lines[i + 1])) and want in _squash(lines[i])]
+    first = [i for i in rows if want in _squash(lines[i].split("|")[1] if lines[i].count("|") > 1 else "")]
+    rows = first or rows
+    if not rows:
+        table = any(lines[i].startswith("|") for i in range(lo, hi))
+        return f"no top-level bullet{' or table row' if table else ''} in {where} holds {match!r}", True
+    if len(rows) > ROWS_MAX:
+        shown = "\n".join(f"- line {i + 1}: {_cut(lines[i], 120)}" for i in rows[:8])
+        return f"{len(rows)} table rows in {where} hold {match!r}: give a longer piece of one\n{shown}", True
+    head = next((j for j in range(rows[0], -1, -1) if j + 1 < len(lines) and lines[j].startswith("|")
+                 and TABLE_SEP.match(lines[j + 1])), None)
+    top = lines[head:head + 2] if head is not None else []
+    sec = heading_of(text, rows[0])
+    return (f"({where.split(' › ', 1)[0]}{' › ' + sec if sec else ''}, line {rows[0] + 1})\n"
+            + "\n".join(top + [lines[i] for i in rows])), False
+
+
+ROWS_MAX = 3
 
 
 def outline(text: str) -> str:

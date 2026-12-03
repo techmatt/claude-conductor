@@ -329,16 +329,16 @@ def test_max_hours_kill(env):
 
 @pytest.mark.slow
 def test_default_max_hours_kill(env):
-    # No max_hours of its own: the record carries the config default, not the item's None.
+    # No max_hours of its own: no budget; the record carries the backstop (165), not the item's None.
     env.queue("001_slow", "FAKE sleep 60")
     env.tick_until(lambda: "code/001_slow" in env.d.runs and env.d.runs["code/001_slow"].rec.get("pid"))
     run = env.d.runs["code/001_slow"]
-    assert run.rec["max_hours"] == 1
+    assert run.rec["max_hours"] == env.cfg.backstop_hours == 8 and run.rec["backstop"] is True
     run.rec["deadline"] = stamp(now() - timedelta(minutes=1))
     env.tick_until(lambda: env.finished("code/001_slow"))
-    assert env.events("kill")[0].detail["reason"] == "max_hours 1 reached"
+    assert env.events("kill")[0].detail["reason"] == "the backstop 8h (no max_hours set) reached"
     fin = env.finished("code/001_slow").detail
-    assert fin["status"] == "red" and "killed at max_hours 1" in fin["reasons"]
+    assert fin["status"] == "red" and "killed at the backstop 8h (no max_hours set)" in fin["reasons"]
 
 
 def test_readonly_violation_is_red(env):

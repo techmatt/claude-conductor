@@ -244,7 +244,9 @@ def native_run(event: dict, names: list[str], flags: list[str]) -> str | None:
 
 def _isolation(what: str) -> str:
     return (f"conductor: refused: no `isolation: worktree` for a {what}: it lands in the main checkout. "
-            "Run it without isolation and split helpers by file.")
+            "Run it without isolation and split helpers by file; a helper in the same crate or module as "
+            "the lead works in a copy instead (`git archive HEAD <its paths> | tar -x -C "
+            "out/<item>/<helper>`, built there) or runs after the lead finishes.")
 
 
 def _shell(cmd: str, tool: str, ti: dict, helper: bool, readonly: bool) -> str | None:

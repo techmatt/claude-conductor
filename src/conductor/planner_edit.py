@@ -69,6 +69,40 @@ def bullet_edits(rel: str, text: str, ops: list) -> tuple[dict, dict, str]:
     return pairs, whole, "; ".join(said)
 
 
+def append_edits(rel: str, text: str, body: str, section: str = "") -> tuple[dict, dict, str]:
+    """`append` of `edit_state` (165: one bullet added to paged.md cost a 5k-token read for an
+    anchor line): `body` after the last line of the file, or of the `## ` section `section`
+    names, with no anchor typed. A bullet after a bullet goes straight under it, anything else
+    after a blank line. The edit's old side is found here: the section whole, or the file's
+    last lines until they occur once."""
+    if not (body := body.replace("\r\n", "\n").strip("\n")):
+        raise Refused("`append` needs text")
+    lines = text.splitlines(keepends=True)
+    if section.strip():
+        _, head = find_section(text, section, rel, 1)
+        lo, hi = next((a, b) for h, a, b in rd.sections(text) if h == head)
+        where = f"*{head}*"
+    else:
+        lo, hi, where = 0, len(lines), rel
+    end = hi
+    while end > lo and not lines[end - 1].strip():
+        end -= 1
+    if end == lo:                                   # an empty file: the text is the file
+        final = body + "\n"
+        return *blocks_or_whole(rel, text, [], final, {rel: final}), f"append to {where}"
+    start = end - 1
+    while start > lo and text.count("".join(lines[start:end])) != 1:
+        start -= 1
+    old = "".join(lines[start:end])
+    old = old if old.endswith("\n") else old + "\n"
+    last = lines[end - 1]
+    tight = bool(rd.BULLET_RE.match(body)) and (bool(rd.BULLET_RE.match(last)) or last[:1] in (" ", "\t"))
+    new = old + ("" if tight and end - 1 > lo else "\n") + body + "\n"
+    final = "".join(lines[:start]) + new + "".join(lines[end:])
+    pairs, whole = blocks_or_whole(rel, text, [(old, new)], final, {})
+    return pairs, whole, f"append to {where}"
+
+
 def find_section(text: str, name: str, rel: str, n: int) -> tuple[str, str]:
     """The `## ` section of `text` whose heading is `name` (else starts with it; case and `*`
     ignored), as (its text from the heading to the next `## `, its heading); refused naming

@@ -11,6 +11,18 @@ A rule the hook enforces keeps at most a clause; incident citations stay out of 
 executor's text and live in the ledger. A rule dropped there comes back when a retro or a
 `friction:` line shows its failure again, preferably as a hook.
 
+## Time
+
+`executor.time_text` (165: helium-hustle 200 and 203 set no time, read the 2 h default kill as
+a budget and stopped near 1.5 h "for lack of time", 203 with 8 h free). A declared `max_hours`
+is a **budget, a target**: plan to use it, spare time to the goal, then the bars (`TIME_BUDGET`).
+None declared is **no time limit**: never drop a bar or a part for time; the kill is only the
+backstop (`backstop_hours`, 8), named as not a budget (`TIME_NONE`). Both add `TIME_STOP`: an
+item that stops for time names the limit it assumed and where it came from. Light says each
+in one line (`TIME_LIGHT`); staging and the resume head have their own pair (`STAGE_TIME`,
+`RESUME_TIME`). The warning checks run alone in a foreground call, output to a file in `out/`
+(`RUN_CHECKS`, 165: 200's chained ones went to the background and its `warnings:` was wrong).
+
 ## Three preambles
 
 Chosen by conductor, never by front-matter:
@@ -25,10 +37,10 @@ Chosen by conductor, never by front-matter:
   scratch, compute, the leftover line), *Latitude* (the conflict
   order, bars, the fix-loop cap, fix the obvious), messages, `CALLS_LIGHT`, where it works,
   a port line where the repo serves and the report header. No outline,
-  ETAs, pickers, servers or diff review. Its first line carries the time limit and kill time
-  (147), its second the file-write rule (Write/Edit only, the forms the hooks refuse).
+  ETAs, pickers, servers or diff review. Its first line carries the time sentence
+  (147; *Time*, below), its second the file-write rule (Write/Edit only, the forms the hooks refuse).
 - **Full** (`PREAMBLE`, ~900 words before its optional blocks) for everything else: the
-  time limit and kill time in its first paragraph (147: aicomplete 316 met its 4h cap only
+  time sentence (*Time*, below) in its first paragraph (147: aicomplete 316 met its 4h cap only
   on resume, after planning an overnight farm), then
   *Files* (146: Write/Edit or one checked script file run alone, in `out/<item>/`, written
   by Write, never a heredoc (148: a heredoc loses a level of backslash escaping under

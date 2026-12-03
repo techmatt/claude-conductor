@@ -27,7 +27,7 @@ def test_a_short_item_gets_the_light_preamble(env):
     assert len(text.split()) <= 430
     assert "it holds the session: background work\nfirst" in text
     for kept in ("Nobody is watching", "mcp__conductor__ask", "AMENDMENT #n", "run_in_background",
-                 "Time limit: 1h", "status: done | partial | red", "slow: none", "`red`:", "branch `conductor/001_a`"):
+                 "No time set: no limit", "status: done | partial | red", "slow: none", "`red`:", "branch `conductor/001_a`"):
         assert kept in text
     for dropped in ("Outline.", "`eta`", "Pickers.", "pick:", "Servers.", "Port.", "calibration"):
         assert dropped not in text

@@ -7,14 +7,14 @@ takes a decision that is Matt's. Code: `daemon_watch.py` (the daemon's side),
 
 ## The check (no tokens)
 
-Every `watch_check_minutes` (default 10; 0 turns the check off, and the watch with it) the
+Every `watch_check_minutes` (default 5, 10 before 165; 0 turns the check off, and the watch with it) the
 daemon flags:
 
 | flag | when | key (one event per key) |
 |---|---|---|
-| `quiet` | an executing item has posted no progress line for `watch_quiet_minutes` (20), since its last line or its start; not while it waits on a blocking question, nor while a process of its own is still writing (`memory.md`, *Writes*: found live, it fired twice on aicomplete 009 as its experiment log advanced; sampling off, it fires as before), nor while its outline's next row or latest `eta` is still ahead, plus 5 minutes (`QUIET_GRACE`; 048 was flagged at 3:43am with a row due 3:50am). A far-off `eta` holds it that long; the routine watch still looks in | item + its last progress event |
+| `quiet` | an executing item has posted no progress line for `watch_quiet_minutes` (15; 20 before 165, when helium-hustle 202 idled 20 minutes unseen and the watch came 33 minutes after its last line), since its last line or its start; not while it waits on a blocking question, nor while a process of its own is still writing (`memory.md`, *Writes*: found live, it fired twice on aicomplete 009 as its experiment log advanced; sampling off, it fires as before), nor while its outline's next row or latest `eta` is still ahead, plus 5 minutes (`QUIET_GRACE`; 048 was flagged at 3:43am with a row due 3:50am). A far-off `eta` holds it that long; the routine watch still looks in | item + its last progress event |
 | `eta` | it is past its newest ETA: a progress `eta` or its outline's last row, whichever is newer; a clock time (`5:40pm`, `17:40`; on the day it was posted, the next day if that is over an hour before the posting) or a duration from the posting (`25m`, `1h30m`) | item + the progress event that posted it |
-| `question` | a question open longer than one check interval | question id |
+| `question` | a question open 10 minutes (`QUESTION_FLAG_MINUTES`; the check interval when that is longer) | question id |
 | `blocked` | a blocking question unanswered for `watch_blocked_minutes` (15): its item does nothing meanwhile | `blocked:` + question id |
 | `backlog` | a repo is idle (empty queue, nothing running) while its backlog has items that were not drawn; the text says why | repo + why |
 | `memory` | the memory level is not `ok` | the `memory` event that set it |
@@ -171,6 +171,6 @@ watches (launches and `done` reports; any other report is listed): `inbox.md`.
 
 ## Settings
 
-`[defaults]` in `conductor.toml`: `watch_check_minutes` 10, `watch_quiet_minutes` 20,
+`[defaults]` in `conductor.toml`: `watch_check_minutes` 5, `watch_quiet_minutes` 15,
 `watch_every_minutes` 30, `watch_planner_minutes` 30, `watch_blocked_minutes` 15, `watch_max_hours` 0.5,
 `backlog_night_hours` 6, `night_start_hour` 18, `night_end_hour` 8.

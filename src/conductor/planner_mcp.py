@@ -35,7 +35,7 @@ from .app import actions
 from .daemon_receipts import rel_for
 from .events import EventLog
 from .nightshift import queue_name
-from .planner_edit import (Refused, _lines, _marker, blocks_or_whole, bullet_edits, find_section,
+from .planner_edit import (Refused, _lines, _marker, append_edits, blocks_or_whole, bullet_edits, find_section,
                            insert_under, near, widen)
 from .util import FrontMatterError, read_text, split_front_matter
 
@@ -85,7 +85,7 @@ TOOLS = [
      "inputSchema": {"type": "object", "properties": {"project": P, "label": {"type": "string"}}, "required": ["project"]}},
     {"name": "read", "description": (
         "Read by name, capped ~8 KB a part (`part` for the next). `match` = a phrase: just the top-level bullet "
-        "(with its sub-bullets) holding it, in any file read. what: state | paged | habits | inbox (brief: "
+        "(with its sub-bullets) holding it, or a table row under its header (vocab), in any file read. what: state | paged | habits | inbox (brief: "
         "questions, reds, warnings, unreviewed reports; section=\"all\" for the whole) | review | "
         "session | remote-diag (control files; `section` = a ## heading) | report (name = NNN or repo/NNN_name: "
         "header and section list first, then `section`, or \"all\") | audit | question (id) | picks (picker name) | "
@@ -126,8 +126,9 @@ TOOLS = [
         "file a move appends it to (a new .md is created), body: a replace's text under the heading}: text "
         "moves without retyping it, and a miss names the sections there are; `bullets`, in order, {op: delete | "
         "replace, match: a phrase in one top-level bullet's first line, section: a ## heading to look in, body: "
-        "a replace's new bullet}: the bullet and its sub-bullets go untyped; or `content`, the whole file. "
-        "Returns the receipt."),
+        "a replace's new bullet}: the bullet and its sub-bullets go untyped; `append`, text added after the "
+        "file's last line, or with `section` (a ## heading) after that section's, no anchor read or typed; "
+        "or `content`, the whole file. Returns the receipt."),
      "inputSchema": {"type": "object", "properties": {
          "project": P, "file": {"type": "string"},
          "bullets": {"type": "array", "items": {"type": "object", "properties": {
@@ -138,6 +139,7 @@ TOOLS = [
          "sections": {"type": "array", "items": {"type": "object", "properties": {
              "op": {"type": "string", "enum": ["delete", "move", "replace"]}, "section": {"type": "string"},
              "to": {"type": "string"}, "body": {"type": "string"}}, "required": ["op", "section"]}},
+         "append": {"type": "string"}, "section": {"type": "string", "description": "with `append`: the ## section"},
          "content": {"type": "string"}, "message": {"type": "string"}}, "required": ["project", "file"]}},
     {"name": "answer", "description": "Answer an open question (its id or a suffix). Returns the receipt.",
      "inputSchema": {"type": "object", "properties": {
@@ -560,10 +562,12 @@ class PlannerServer:
         tracked = set(git.ls_files(cfg.control))
         rel = self.tracked_file(cfg, a.get("file") or "", tracked)
         edits, content, ops = a.get("edits") or [], a.get("content"), a.get("sections") or []
-        bullet_ops = a.get("bullets") or []
-        if sum((bool(edits), content is not None, bool(ops), bool(bullet_ops))) != 1:
+        bullet_ops, append = a.get("bullets") or [], a.get("append")
+        if sum((bool(edits), content is not None, bool(ops), bool(bullet_ops), append is not None)) != 1:
             raise Refused("give one of `edits` (old/new pairs), `sections` (section operations), `bullets` "
-                          "(bullet operations) or `content` (the whole file)")
+                          "(bullet operations), `append` (text to add) or `content` (the whole file)")
+        if a.get("section") and append is None:
+            raise Refused("`section` goes with `append`; a section operation is `sections`")
         current = rd._text(cfg.control / rel)
         pairs: dict[str, list[tuple[str, str]]] = {}
         whole: dict[str, str] = {}
@@ -577,6 +581,11 @@ class PlannerServer:
             if current is None:
                 raise Refused(f"{rel} doesn't exist yet: no bullets to change")
             pairs, whole, said = bullet_edits(rel, current, bullet_ops)
+            default = f"{Path(rel).stem}: {said}"
+        elif append is not None:
+            if current is None:
+                raise Refused(f"{rel} doesn't exist yet: send `content` to create it")
+            pairs, whole, said = append_edits(rel, current, str(append), str(a.get("section") or ""))
             default = f"{Path(rel).stem}: {said}"
         elif edits:
             if current is None:

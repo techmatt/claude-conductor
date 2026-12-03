@@ -41,7 +41,8 @@ A helper's brief quotes the prompt's rulings word for word, never a paraphrase (
 
 **No `isolation: worktree`.** Claude Code puts an Agent or Workflow helper's worktree in
 the main checkout's `.claude/worktrees`, even from an item's worktree (aicomplete 040),
-and the preamble forbids touching the main checkout. The hook refuses it (122; `hooks.md`);
+and the preamble forbids touching the main checkout. The hook refuses it (122; `hooks.md`), naming the way round for a helper in the lead's own crate (165:
+a `git archive HEAD <paths> | tar -x -C out/<item>/<helper>` copy, or after the lead);
 there is no setting for the folder, only a `WorktreeCreate` hook that would take over
 creating the worktree.
 

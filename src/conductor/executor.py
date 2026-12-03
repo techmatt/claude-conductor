@@ -21,8 +21,7 @@ from .util import clock, read_text
 PREAMBLE = """\
 You are a conductor executor: an unattended headless Claude Code session running queue
 item {item_id} for project {project}. Nobody is watching: decide what you can, record
-it, keep going. Time limit: {max_hours:g}h; killed at {deadline}, later by any time blocked or
-paused: plan to it.
+it, keep going. {time}
 
 Files. Write every file with Write or Edit; for a scripted change, one script for the whole
 change (every edit checked before any is written) in `out/{item_name}/`, written with Write
@@ -137,6 +136,39 @@ could not fix, and narrates no process. Your final message ends with `Report wri
 
 {tail}"""
 
+# The time sentence (165: helium-hustle 200 and 203 set no time, read the default kill as a
+# budget and stopped near 1.5 h "for lack of time", 203 with 8 h free). A declared `max_hours`
+# is a target to use; none declared is no limit, and the kill is only `backstop_hours`.
+TIME_BUDGET = ("Time budget: {max_hours:g}h, a target, not a ceiling to stop short of: plan to use it "
+               "(spare time goes to the goal, then the bars); killed at {deadline}, later by any time "
+               "blocked or paused.")
+TIME_NONE = ("Time: the prompt sets none, so there is no time limit: never drop a bar or a part for "
+             "time. Conductor's backstop ends a run at {deadline} ({max_hours:g}h) only to stop a hung "
+             "one; it is not a budget, so neither plan to it nor report against it.")
+TIME_STOP = (" An item that stops for time says in its report which limit it assumed and where it "
+             "came from (the prompt's line, `max_hours`).")
+TIME_LIGHT = ("Time: {max_hours:g}h, a target; killed at {deadline}, later if blocked.",
+              "No time set: no limit; never drop work for time.")
+
+
+STAGE_TIME = ("Once launched, the item has {max_hours:g}h (killed that long after launch, later by any "
+              "time blocked or paused), a target: size the plan to use it, never past it.",
+              "The prompt sets no time, so once launched there is no time limit: plan the whole of the "
+              "work, never a part dropped for time.")
+RESUME_TIME = ("Your time budget starts now: {max_hours:g}h, killed at {deadline} (later by any time "
+               "blocked or paused); a target: plan to use it.",
+               "The prompt sets no time, so there is no time limit (a backstop ends a hung run at "
+               "{deadline}, not a budget).")
+
+
+def time_text(item: Item, max_hours: float, deadline: datetime, light: bool = False) -> str:
+    """The preamble's time sentence: a declared `max_hours` as a target, none as no limit."""
+    declared = item.max_hours is not None
+    if light:
+        return TIME_LIGHT[0 if declared else 1].format(max_hours=max_hours, deadline=clock(deadline))
+    return (TIME_BUDGET if declared else TIME_NONE).format(max_hours=max_hours, deadline=clock(deadline)) + TIME_STOP
+
+
 # A repo's standing rulings (137): named first among the locked rulings when the repo has the file.
 RULINGS = "docs/rulings.md"
 RULINGS_FULL = f"`{RULINGS}`, read before you start; "
@@ -167,8 +199,7 @@ multi-agent workflow.
 # of the ceremony (outline, ETAs, pickers, servers) that costs it round trips.
 LIGHT = """\
 A conductor executor: headless Claude Code, item {item_id},
-project {project}. Nobody is watching. Time limit: {max_hours:g}h; killed at {deadline}, later
-if blocked. Plan by the last tool return's clock.
+project {project}. Nobody is watching. {time} Plan by the last tool return's clock.
 
 Write/Edit files, never bypass mode's shell edits; hooks refuse `sed -i`,
 heredoc-fed Python, `-c`/`-e` writes, heredocs outside `out/` (scripts: Write to
@@ -202,7 +233,7 @@ blocks: <what this blocks, or none>
 carry: <what state.md should change, or none>
 slow: none | <part> ~<time>, <why>, <`use <flag>`|`needs <work>`>
 friction: none | <what slowed you>
-warnings: none | <kind>: <what CLAUDE.md's *Warning checks*{checks} or you caught>; …
+warnings: none | <kind>: <what CLAUDE.md's *Warning checks*{checks} (run alone, to a file) or you caught>; …
 `done`: goal met (a reported soft-band miss is done). `partial`: planned work undelivered
 or any hard bar missed (ruling, required check, working feature). `red`: broken or unsafe; queue
 stops. Answer messages, amendments by number. End with `Report written to {report}`.
@@ -379,7 +410,8 @@ PAPERS_KEPT = ("Working papers the prompt asks for, and read\noutputs a later it
 PAPERS_READONLY = ("Working papers the prompt asks for, and read\noutputs a later item could reuse, go in "
                    "`out/keep/{item_name}/` (nothing you write commits). It is kept at\n`{papers}`: "
                    "your report and `carry:` lines name files there, never `out/keep/`.")
-RUN_CHECKS = "run them before the report; no such\nsection is fine"
+RUN_CHECKS = ("run them before the report, alone in their own foreground call, output to a file in "
+              "your\n`out/` folder, never chained or backgrounded (200's result was lost so); no such section is fine")
 RUN_CHECKS_READONLY = ("readonly: skip them and write `warnings: as on main`,\nunless you ran a check your "
                        "read depends on: then what it tripped")
 # The light preamble has no *The box*: a readonly light item gets both in one line.
@@ -429,8 +461,7 @@ questions in your plan under a line `Questions:`, one `- ` bullet each, ending
 default needing Matt to act (join a worker, open a page) says you will tell him once launched
 with `progress` or `ask`, never PushNotification: headless, it reaches no one.
 
-Once launched, the item has {max_hours:g}h (killed that long after launch, later by any time
-blocked or paused): size the plan to it, never past it. Then write your plan as your final
+{stage_time} Then write your plan as your final
 message, ending with its outline: your sections, a few words each, the report last. Stop. When the lock is yours, conductor resumes this session in
 this worktree, moved to the then-current `{main}`, with the instructions for executing.
 
@@ -441,8 +472,7 @@ The prompt follows.
 """
 
 RESUME_HEAD = """\
-You have the lock now. Your time limit starts now: {max_hours:g}h, killed at {deadline} (later
-by any time blocked or paused); size the plan to it. Conductor moved your worktree from {old}
+You have the lock now. {resume_time} Conductor moved your worktree from {old}
 to the current `{main}` at {new}{landed}. Check what landed since you staged and adjust your
 plan, re-deriving any time, rate or baseline the prompt quotes from it, then execute the prompt
 you read while staging. Everything below now applies.
@@ -662,6 +692,7 @@ def build_prompt(cfg: Config, item: Item, paths: RunPaths, max_hours: float, dea
         servers=SERVERS.format(port=run["port"]) if not light and serves else "",
         max_hours=max_hours, ask_minutes=cfg.ask_default_minutes,
         deadline=clock(deadline), report=paths.report.resolve(),
+        time="" if watch else time_text(item, max_hours, deadline, light),
         pick=PICK if pick else "", pick_line=PICK_LINE if pick else "",
         checks=checks_text(cfg.opts(item.repo).warning_checks),
         tail="" if resume else PROMPT_FOLLOWS,
@@ -676,7 +707,8 @@ def build_prompt(cfg: Config, item: Item, paths: RunPaths, max_hours: float, dea
     landed = (f"; {n} commit(s) landed since you staged (`git log --oneline {resume['old'][:10]}..HEAD`)"
               if n else "; nothing landed since you staged")
     head = RESUME_HEAD.format(old=resume["old"][:10], new=resume["new"][:10], main=cfg.opts(item.repo).main,
-                              landed=landed, max_hours=max_hours, deadline=clock(deadline))
+                              landed=landed, resume_time=RESUME_TIME[item.max_hours is None].format(
+                                  max_hours=max_hours, deadline=clock(deadline)))
     if defaults:
         head += STAGE_DEFAULTS.format(lines="\n".join(questions.default_lines(list(defaults), "")),
                                       stale=STAGE_STALE.format(n=n) if n else "")
@@ -772,7 +804,8 @@ def build_stage_prompt(cfg: Config, item: Item, run: dict, choices: str = "", am
     tail = (STAGE_AMENDS + "".join(_amend(RESUME_AMEND, m) for m in amends)) if amends else ""
     return STAGE.format(item_id=item.id, project=cfg.project, workdir=_workdir(cfg, item, run),
                         stage_minutes=cfg.stage_minutes, main=cfg.opts(item.repo).main,
-                        max_hours=item.max_hours or cfg.max_hours) + body(cfg, item) + choices + tail
+                        stage_time=STAGE_TIME[item.max_hours is None].format(max_hours=item.max_hours or 0)
+                        ) + body(cfg, item) + choices + tail
 
 
 def body(cfg: Config, item: Item, notes: str = "", usage: str = "") -> str:

@@ -84,7 +84,8 @@ class Config:
     repo_opts: dict[str, RepoOptions] = field(default_factory=dict)
     worktree_root: Path | None = None
     locks: set[str] = field(default_factory=set)
-    max_hours: float = 2.0
+    max_hours: float = 2.0           # night-shift sizing of an item that sets none; never its kill (165)
+    backstop_hours: float = 8.0      # the kill of an item with no `max_hours`: ends a hung run, not a budget
     poll_seconds: float = 2.0
     ask_default_minutes: float = 10.0
     stage_minutes: float = 30.0
@@ -114,8 +115,8 @@ class Config:
     load_warn_seconds: float = 180.0
     load_tell_minutes: float = 15.0
     # The night shift (`daemon_watch.py`, docs/night-shift.md).
-    watch_check_minutes: float = 10.0    # the daemon's stall check (no tokens; 0: off)
-    watch_quiet_minutes: float = 20.0    # a running item with no progress line this long is flagged
+    watch_check_minutes: float = 5.0     # the daemon's stall check (no tokens; 0: off)
+    watch_quiet_minutes: float = 15.0    # a running item with no progress line this long is flagged (165: was 20)
     watch_every_minutes: float = 30.0    # a watch item about this often while any item runs (0: only on flags)
     watch_planner_minutes: float = 30.0  # no watch item within this long of a planner signal or request
     watch_blocked_minutes: float = 15.0  # a blocking question unanswered this long launches a watch (0: never)
@@ -413,6 +414,7 @@ def parse(control: Path, text: str, claim: bool = False) -> Config:
         worktree_root=worktree_root,
         locks=set(locks),
         max_hours=float(defaults.get("max_hours", 2.0)),
+        backstop_hours=float(defaults.get("backstop_hours", 8.0)),
         poll_seconds=float(defaults.get("poll_seconds", 2.0)),
         ask_default_minutes=float(defaults.get("ask_default_minutes", 10.0)),
         stage_minutes=float(defaults.get("stage_minutes", 30.0)),

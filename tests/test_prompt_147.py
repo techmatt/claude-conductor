@@ -190,11 +190,14 @@ def test_a_heredoc_script_into_out_goes_through():
 
 
 def test_the_time_limit_comes_first_in_launch_stage_and_resume(env):
+    # 165: no `max_hours` set is no limit; a declared one is a budget to use
     full = render(env, SHORT * 3)
-    assert full.index("Time limit: 1h; killed at") < full.index("Files.")
-    assert full.count("Time limit:") == 1
+    assert full.index("Time: the prompt sets none, so there is no time limit") < full.index("Files.")
+    assert full.count("Time:") == 1 and "Time limit" not in full
+    budget = render(env, SHORT * 3, max_hours=1.0)
+    assert budget.index("Time budget: 1h, a target") < budget.index("Files.")
     light = render(env, SHORT)
-    assert light.index("Time limit: 1h") < light.index("Asking.")
+    assert light.index("No time set: no limit") < light.index("Asking.")
     item = Item("code", "001_a", env.control / "queue" / "code" / "001_a.md", num=1, body=SHORT, max_hours=4)
     run = {"worktree": str(env.root / "wt"), "branch": "conductor/001_a", "base": "0123456789"}
     stage = executor.build_stage_prompt(env.cfg, item, run)
@@ -202,4 +205,4 @@ def test_the_time_limit_comes_first_in_launch_stage_and_resume(env):
     paths = executor.RunPaths.for_item(env.cfg, item)
     resumed = executor.build_prompt(env.cfg, item, paths, 4, datetime(2026, 11, 22, 3, 24), run,
                                     resume={"old": "a" * 10, "new": "b" * 10, "landed": 0})
-    assert resumed.startswith("You have the lock now. Your time limit starts now: 4h, killed at ")
+    assert resumed.startswith("You have the lock now. Your time budget starts now: 4h, killed at ")
