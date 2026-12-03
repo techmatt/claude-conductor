@@ -100,6 +100,7 @@ def test_mcp_park_removes_and_replaces_through_the_daemon(env):
     assert not err and "waiting: P1. [rules] Botnet v2 | P2. rename a thing" in text, text
 
 
+@pytest.mark.slow
 def test_retry_with_a_model_resumes_on_it_and_the_record_and_finish_say_so(env, setting):
     models.set_model("fable", "test")
     env.queue("001_limit", "FAKE commit a.txt one\nFAKE usage-limit fable 11am (America/Los_Angeles)\nFAKE model",
@@ -133,7 +134,8 @@ def test_a_usage_limit_waits_for_its_reset_when_that_fits(env, setting, monkeypa
     assert ev.detail["state"] == "waiting" and ev.detail["usage_limit"] == "fable"
     assert "resumes at" in ev.detail["note"] and "after the reset" in ev.detail["note"]
     at = datetime.fromisoformat(ev.detail["at"])
-    assert timedelta(minutes=32) <= at - datetime.now().astimezone() <= timedelta(minutes=34)
+    reset = soon.replace(second=0, microsecond=0)        # the message names the minute only
+    assert abs(at - (reset + daemon_api.USAGE_SLACK)) < timedelta(seconds=1)
     run = env.d.runs["code/001_wait"]
     assert not run.rec.get("api_tries") and run.rec["api_wait"]["usage"]     # the 2/10/30 tries untouched
     env.d.write_inbox(force=True)

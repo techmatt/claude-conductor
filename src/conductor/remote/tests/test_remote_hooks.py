@@ -202,6 +202,7 @@ def test_a_generated_token_is_pinned_into_remote_through_a_request(project, no_b
     assert not list((p.control / "requests").glob("*"))
 
 
+@pytest.mark.slow
 def test_a_remote_item_holds_until_its_project_has_remote_then_the_token_pins(project, no_broker, launches):
     """160 (helium-hustle 184): `remote: true` before `[remote]` held nothing and ran locally."""
     p = project("later")

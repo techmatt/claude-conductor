@@ -3,6 +3,8 @@
 import struct
 from types import SimpleNamespace
 
+import pytest
+
 from conductor.app import status
 
 
@@ -74,6 +76,7 @@ def test_the_taskbar_badge_reads_on_the_smallest_icon(qapp):
     assert icon.TURNING == ("turn",)                                                 # 124: no gold `run`
 
 
+@pytest.mark.slow
 def test_the_taskbar_turns_orange_while_a_report_waits_and_clears_on_review(qapp, env, tmp_path):
     from PySide6.QtCore import QSettings
 
@@ -179,6 +182,7 @@ def test_the_window_title_follows_running_and_red(qapp, env, tmp_path):
     win.close()
 
 
+@pytest.mark.slow
 def test_a_running_projects_tab_turns_while_another_is_selected(qapp, env, env_template, tmp_path):
     import shutil
 

@@ -29,8 +29,8 @@ from pathlib import Path
 
 import psutil
 
-from . import (audits, desktop, executor, git, globs, guard, inbox, items, load, memory, memory_notes, models, notify, quiet, parked, picker, picks, procs, questions,
-               request, runlog, session, state, talk, targets, winupdate, worktrees)
+from . import (audits, desktop, executor, git, globs, guard, inbox, items, load, memory_notes, models, notify, quiet, parked, picker, picks, procs, questions,
+               request, runlog, session, state, talk, targets, worktrees)
 from . import resume as resume_items
 from . import config as config_mod
 from .config import RUNTIME, Config
@@ -54,7 +54,7 @@ from .daemon_watch import WatchMixin
 from .daemon_hung import HungMixin
 from .daemon_crash import CrashMixin
 from .events import QUESTION_KINDS, Event, EventLog
-from .util import clock, duration, file_hash, now, parse_stamp, retry_io, stamp, write_text
+from .util import clock, file_hash, now, parse_stamp, retry_io, stamp, write_text
 
 INBOX_REFRESH_SECONDS = 30
 TICK_FAILURES_BEFORE_EXIT = 3     # consecutive ticks failing on an OSError

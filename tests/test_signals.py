@@ -40,6 +40,7 @@ def bad(env, name: str = "s.signal") -> bool:
 
 
 # ---------------------------------------------------------------- approve
+@pytest.mark.slow
 def test_approve_queues_the_proposal_and_it_runs(env):
     propose(env, "001_hello", "FAKE commit a.txt a")
     send(env, "by: app\napprove: 001")

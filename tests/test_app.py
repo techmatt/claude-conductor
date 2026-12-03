@@ -104,6 +104,7 @@ def test_signal_files(tmp_path):
     assert actions.reviewed(tmp_path, "code/001_x", by="cli").read_bytes() == b"by: cli\nreviewed: code/001_x\n"
 
 
+@pytest.mark.slow
 def test_app_signals_land_as_daemon_events(env):
     """End to end: the app's own writer, the daemon's parser, and the app's read-only view."""
     def propose(name: str) -> None:

@@ -229,6 +229,7 @@ def test_running_row_progress_tell_and_open_in_terminal(qapp, env, tmp_path, mon
     win.close()
 
 
+@pytest.mark.slow
 def test_outline_pinned_and_requested_from_the_conversation(qapp, env, tmp_path):
     from conductor.app.window import MainWindow
     outline = [{"title": "Read", "eta": "10:40am", "done": True}, {"title": "Re-cut images", "eta": "11:05am"},

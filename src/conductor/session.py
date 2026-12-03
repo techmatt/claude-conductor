@@ -10,7 +10,7 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
-from . import docbudget, git, globs, inbox, nightshift, parked, resume, state
+from . import docbudget, git, inbox, nightshift, parked, resume, state
 from .docbudget import is_doc, is_generated  # noqa: F401 - callers' names
 from .audits import canonical
 from .daemon_api import api_only

@@ -89,6 +89,7 @@ def test_edit_state_drops_a_bullet_from_the_state_file_in_one_call(env):
                                    "bullets": [{"op": "delete", "match": "inbox"}]})
 
 
+@pytest.mark.slow
 def test_the_state_warning_comes_once_a_session_then_a_kilobyte_worse(env):
     env.d.log.append("checkpoint", label="start", by="planner", session="session.md", number=21)
     warned = []

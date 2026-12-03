@@ -91,6 +91,7 @@ def test_signals_and_requests_move_while_setup_runs(env):
     assert not list((env.control / ".conductor" / "setup").iterdir())       # spec and result removed
 
 
+@pytest.mark.slow
 def test_setup_failure_is_a_red_launch_error(env):
     env.configure('[repos.code]\npath = "../code"\nsetup = ["exit 3"]\n')
     env.queue("001_a", "FAKE commit a.txt a")

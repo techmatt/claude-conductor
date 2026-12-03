@@ -54,6 +54,7 @@ def _load_with(env, value: str):
 
 
 # ---------------------------------------------------------------- wait_for and subagents
+@pytest.mark.slow
 def test_wait_for_ends_only_on_the_subagent_it_names(env):
     """fractals 086, 022: every inner workflow agent finishing returned the wait, ~10 extra calls per fan-out."""
     record(env, "001_a", phase="exec")

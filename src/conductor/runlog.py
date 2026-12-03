@@ -151,7 +151,7 @@ def index_log(log: Path) -> Path | None:
     from datetime import datetime
     from .util import clock
     out = steps_path(log)
-    if out.is_file() or (stored := stored_log(log)) is None:
+    if out.is_file() or stored_log(log) is None:
         return None
     steps, by_id, inner = [], {}, {}
     with open_log(log) as fh:

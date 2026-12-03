@@ -30,7 +30,7 @@ The one file that starts a claude.ai session for conductor work. Read it, then `
 
 ## Status
 
-Last cleanup: 2026-11-23, after prompt 148
+Last cleanup: 2026-12-03, after prompt 166
 
 Phases 1–4 are done; phase 5 runs live with Corelight (`C:\Code\corelight-control`), Word Warriors (`C:\Code\wordwarriors-control`), aicomplete (`C:\Code\aicomplete-control`), fractals (`C:\Code\fractals-control`), workbench (`C:\Code\workbench-control`: small unrelated scripts, a subfolder each; 92) and Helium Hustle (`C:\Code\helium-hustle-control`). Each prompt's report in `reports/` says what it changed; `README.md` and `docs/` hold how it works.
 

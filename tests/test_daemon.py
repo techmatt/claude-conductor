@@ -274,7 +274,8 @@ def test_malformed_request_fails_at_once(env):
     req = env.control / "requests" / "broken"
     req.mkdir(parents=True)
     (req / "request.md").write_text("---\nmessage: no targets\n---\n", encoding="utf-8")
-    env.d.tick()
+    # A tick may find request.md still held (a scanner) and wait: poll, as the daemon would.
+    env.tick_until(lambda: env.events("request_failed"))
     assert "targets" in env.events("request_failed")[0].detail["error"]
     assert (env.control / "requests" / "broken.failed").is_dir()
 

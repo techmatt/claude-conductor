@@ -58,6 +58,7 @@ def test_status_for_a_live_project_names_the_running_item_and_its_progress(env):
     assert "proposed: none" in text and len(text) <= 1500
 
 
+@pytest.mark.slow
 def test_status_says_plainly_a_daemon_is_down(env):
     (env.cfg.state_dir / "daemon.json").write_text(
         json.dumps({"pid": 999999, "started": stamp(), "beat": stamp()}), encoding="utf-8")
@@ -142,6 +143,7 @@ def test_a_report_reads_header_first_then_one_section(env):
     assert text == "## Deferred\n\n- the font (Matt's call)"
 
 
+@pytest.mark.slow
 def test_with_the_daemon_stopped_a_write_says_so_and_writes_nothing(env):
     text, is_error = call(env, "queue_item", {"repo": "code", "name": "fix_menu", "body": "do it"})
     assert is_error and text.startswith("test's daemon is DOWN: it is stopped. Start it: ") and text.endswith("Nothing was written.")

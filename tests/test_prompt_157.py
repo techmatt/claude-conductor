@@ -40,6 +40,7 @@ def test_a_reorder_shows_as_one_write_and_its_renames_as_none_over_the_bridge(en
     assert "renamed from 003_b by a reorder" in inbox.describe(next(e for e in renamed if e.item == "code/002_b"))
 
 
+@pytest.mark.slow
 def test_an_mcp_reorder_carries_its_route_to_the_renames(env):
     held(env)
     env.queue("002_a", "FAKE report done")
