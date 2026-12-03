@@ -10,10 +10,25 @@ from . import planner_read as rd
 from . import request
 
 NEAR = 4                    # lines either side of a missed edit's best match
+GUARDED = ("state.md", "paged.md", "habits.md")     # a `content` write may not halve these unflagged
+SHRINK_FLOOR = 0.5
 
 
 class Refused(Exception):
     """A write not made: the text says why (and the accepted form where there is one)."""
+
+
+def shrink_guard(rel: str, current: str | None, new: str, flagged) -> None:
+    """Refuse a `content` write that would leave state.md, paged.md or habits.md under half
+    its size, unless `shrink: true` (166: helium-hustle session 23 sent paged.md a
+    placeholder string as its whole content; only the client's own check stopped it)."""
+    if flagged is True or rel not in GUARDED or not current:
+        return
+    old, size = len(current.encode()), len(new.encode())
+    if size < old * SHRINK_FLOOR:
+        raise Refused(f"{rel}: `content` would shrink it from {old:,} to {size:,} bytes (under half); nothing "
+                      "written. To trim, use `sections` or `bullets`; if the whole-file shrink is intended, "
+                      "send the same `content` with `shrink: true`.")
 
 
 def blocks_or_whole(rel: str, text: str, edits: list[tuple[str, str]], final: str,

@@ -75,9 +75,18 @@ class Manifest:
     title: str
     intro: str
     rows: tuple[Row, ...]
+    root: Path | None = None         # the repo's main checkout, as `_inside` judges it
 
     def row(self, row_id: str) -> Row | None:
         return next((r for r in self.rows if r.id == row_id), None)
+
+    def file(self, row: Row, key: str) -> str | None:
+        """The option's image, repo-relative with `/` (166: a planner guessed `raw/6.png`
+        from key `6`; it was `raw/lab.png`)."""
+        opt = next((o for o in row.options if o.key == key), None)
+        if opt is None or self.root is None:
+            return None
+        return opt.image.relative_to(self.root).as_posix()
 
 
 def refs(detail: dict) -> list[str]:
@@ -220,7 +229,7 @@ def _manifest(data, ref: str, path: Path, root: Path) -> Manifest:
             raise ValueError(f"{where}default: a many row's default is a list of its own option keys")
         rows.append(Row(row_id, label, note, tuple(options), kind == "many",
                         tuple(k for k in (o.key for o in options) if kind == "many" and k in default)))
-    return Manifest(ref, path, name, title, intro, tuple(rows))
+    return Manifest(ref, path, name, title, intro, tuple(rows), root)
 
 
 def _image(opt: dict, at: str, manifest: Path, root: Path) -> Path:
@@ -354,7 +363,7 @@ def check_body(manifest: Manifest, body) -> list[dict]:
 
 def save_choices(control: Path, manifest: Manifest, body) -> dict:
     """Validate the page's body and write `picks/<name>.choices.json` (overwriting)."""
-    rows = check_body(manifest, body)
+    rows = [_with_file(manifest, r) for r in check_body(manifest, body)]
     data = {
         "name": manifest.name, "title": manifest.title, "manifest": manifest.ref, "saved_at": stamp(),
         "changed": sum(r["changed"] for r in rows), "notes": sum(bool(r["note"]) for r in rows),
@@ -362,6 +371,38 @@ def save_choices(control: Path, manifest: Manifest, body) -> dict:
     }
     write_text(choices_path(control, manifest.name), json.dumps(data, indent=2, ensure_ascii=False) + "\n")
     return data
+
+
+def _with_file(manifest: Manifest, r: dict) -> dict:
+    """A choices row with its chosen option's image beside its key: `file` (a one row) or
+    `files` (a many row's kept keys, in order), repo-relative. Kept in the choices file, so
+    it outlives a retired manifest."""
+    row = manifest.row(r.get("id"))
+    if row is None:
+        return r
+    out = {}
+    for k, v in r.items():
+        out[k] = v
+        if k == "key" and isinstance(v, str) and (f := manifest.file(row, v)):
+            out["file"] = f
+        elif k == "keys" and isinstance(v, list):
+            out["files"] = [manifest.file(row, x) for x in v if isinstance(x, str)]
+    return out
+
+
+def with_files(cfg: Config, saved: dict) -> dict:
+    """Saved choices for `read picks`: each row's chosen file, the one saved with it, else
+    found in the manifest if it still loads (a save from before 166). `repo` names the
+    repo the paths are relative to."""
+    try:
+        manifest = load_manifest(cfg, saved["manifest"])
+    except (ValueError, KeyError):
+        manifest = None
+    rows = [r if not isinstance(r, dict) or "file" in r or "files" in r or manifest is None
+            else _with_file(manifest, r) for r in saved.get("rows", [])]
+    repo = str(saved.get("manifest", "")).partition("/")[0]
+    head = {k: v for k, v in saved.items() if k != "rows"}
+    return {**head, **({"repo": repo} if repo else {}), "rows": rows}
 
 
 # ---------------------------------------------------------------- what waits for Matt

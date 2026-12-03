@@ -36,7 +36,7 @@ from .daemon_receipts import rel_for
 from .events import EventLog
 from .nightshift import queue_name
 from .planner_edit import (Refused, _lines, _marker, append_edits, blocks_or_whole, bullet_edits, find_section,
-                           insert_under, near, widen)
+                           insert_under, near, shrink_guard, widen)
 from .util import FrontMatterError, read_text, split_front_matter
 
 SERVER_NAME = "conductor"
@@ -128,7 +128,8 @@ TOOLS = [
         "replace, match: a phrase in one top-level bullet's first line, section: a ## heading to look in, body: "
         "a replace's new bullet}: the bullet and its sub-bullets go untyped; `append`, text added after the "
         "file's last line, or with `section` (a ## heading) after that section's, no anchor read or typed; "
-        "or `content`, the whole file. Returns the receipt."),
+        "or `content`, the whole file (under half the size of state.md, paged.md or habits.md is refused "
+        "unless `shrink: true`). Returns the receipt."),
      "inputSchema": {"type": "object", "properties": {
          "project": P, "file": {"type": "string"},
          "bullets": {"type": "array", "items": {"type": "object", "properties": {
@@ -140,7 +141,9 @@ TOOLS = [
              "op": {"type": "string", "enum": ["delete", "move", "replace"]}, "section": {"type": "string"},
              "to": {"type": "string"}, "body": {"type": "string"}}, "required": ["op", "section"]}},
          "append": {"type": "string"}, "section": {"type": "string", "description": "with `append`: the ## section"},
-         "content": {"type": "string"}, "message": {"type": "string"}}, "required": ["project", "file"]}},
+         "content": {"type": "string"}, "shrink": {"type": "boolean", "description": "with `content`: the shrink "
+                                                    "is intended"},
+         "message": {"type": "string"}}, "required": ["project", "file"]}},
     {"name": "answer", "description": "Answer an open question (its id or a suffix). Returns the receipt.",
      "inputSchema": {"type": "object", "properties": {
          "project": P, "question": {"type": "string"}, "text": {"type": "string"}},
@@ -604,6 +607,7 @@ class PlannerServer:
             default = f"{Path(rel).stem}: planner edit"
         else:
             whole[rel] = content if content.endswith("\n") else content + "\n"
+            shrink_guard(rel, current, whole[rel], a.get("shrink"))
             default = f"{Path(rel).stem}: planner edit"
         if all(request.apply_edits(rd._text(cfg.control / t) or "", t, p) == rd._text(cfg.control / t)
                for t, p in pairs.items()) and all(rd._text(cfg.control / t) == text for t, text in whole.items()):

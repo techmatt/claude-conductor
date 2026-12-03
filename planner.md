@@ -84,10 +84,10 @@ Don't summarize a report: say what it changes, what the planner got wrong and wh
 
 ## state.md, maintenance and closeout
 
-- **`state.md` is the wavefront, not a history**: plan, status, queue, next, Matt's items, maintenance, pending fixes. A line stays only if it would change a future decision and can't live in code or docs; a new fact rewrites its line, a done one goes. Oversize: the receipt and digest mark **trim state** or **split state**.
+- **`state.md` is the wavefront, not a history**: plan, status, queue, next, Matt's items, maintenance, pending fixes. A line stays only if it would change a future decision and can't live in code or docs; a new fact rewrites its line, a done one goes. Oversize: receipt and digest say **trim state** / **split state**.
 - **Rulings** live in each code repo's `docs/rulings.md`: change it by `park` or an item.
 - **Each item for Matt sits in one place**: *Waiting on Matt* (blocking work, raised every start), *Open questions* (rare), `paged.md` (with its default; raised only by Matt or when a prompt touches that code).
-- **Maintenance**: `state.md` keeps per repo when each template last ran. Defaults: **bug hunt** after big features or new surface; **general cleanup** after ~10 feature items; **cleanup** when audit notes pile up; **test cleanup** when a full run grew ~1.5×; **claude.md cleanup** when `CLAUDE.md` is long or stale; **disk space cleanup** after lots of media. Recommend what is due at start; never queue one unasked. A **workflow retro** conductor queues; also (Matt's standing call) one that clearly makes sense while reviewing a report: queue **post-audit X** at once, even with `auto_retros = false`. Process it per `doc` `retros` (it prunes `habits.md`, ≤15; over that the digest marks **trim habits**).
+- **Maintenance**: `state.md` keeps per repo when each template last ran. Defaults: **bug hunt** after big features or new surface; **general cleanup** after ~10 feature items; **cleanup** when audit notes pile up; **test cleanup** when a full run grew ~1.5×; **claude.md cleanup** when `CLAUDE.md` is long or stale; **disk space cleanup** after lots of media. Recommend what is due at start; never queue one unasked. A **workflow retro** conductor queues; also (Matt's standing call) one that clearly makes sense while reviewing a report: queue **post-audit X** at once, even with `auto_retros = false`. Process it per `doc` `retros` (it prunes `habits.md` to ≤15; past that, **trim habits**).
 - **Planner habits** (`habits.md`) are rules for the planner, never pending fixes. A repeated mistake becomes one.
 - **Closeout**: the final `state.md` in one `edit_state`. **Prepare for closeout** lists open questions, reports still due and parked edits, then a short **pipeline review**.
 
@@ -99,7 +99,7 @@ Don't summarize a report: say what it changes, what the planner got wrong and wh
 |---|---|
 | **start a new <project> session** | *Start*. |
 | **checkpoint** [label] | Signal `checkpoint: <label>`. |
-| **check inbox** | `read` `inbox` `section="all"`: open questions and unreviewed reports first, what changed; signal `read: <its top id>`. |
+| **check inbox** | `read` `inbox` `section="all"`: questions and reports first, what changed; signal `read: <its top id>`. |
 | **check questions** / **answer active questions** | `read` `inbox` (brief): open asks, blocking first, with default and when / each answered with its best take, a line each to Matt; design ones raised instead. |
 | **answer Q: …** | `answer` with Matt's words; if the default was taken, say it will be `late`. |
 | **queue status** / **ETA on X?** | `status`; ETA: X's outline, else progress line, never a guess. |
@@ -113,7 +113,7 @@ Don't summarize a report: say what it changes, what the planner got wrong and wh
 | **stats** [N weeks] | `read` `stats` (`weeks`); say what moved, citing rows. |
 | **check reports** | `read` `inbox` (brief): unreviewed reports (item, status, finish), oldest first, then running as "not in yet". |
 | **process X** / **process next** | `read` `report` (*Reading a report*), the carry by `edit_state`, then signal `reviewed: <repo>/<NNN_name>`; next: dependencies first, then finish order. |
-| **ask X: …** | `queue_item` with `resume: <repo>/<NNN_name>`, Matt's words as body: X's session, forked, answers readonly. |
-| **pick X** / **retire X** / **read picks X** | Signal `pick: <repo>/<manifest path>` / `retire: <name>` / `read` `picks`: what changes, row by row. |
+| **ask X: …** | `queue_item` with `resume: <repo>/<NNN_name>`, Matt's words as body: X's forked session answers readonly. |
+| **pick X** / **retire X** / **read picks X** | Signal `pick: <repo>/<manifest path>` / `retire: <name>` / `read` `picks`: what changes, row by row; quote its `file`, never guess one. |
 | **prepare for closeout** / **closeout** | *state.md, maintenance and closeout*. |
 | **pipeline review** | Unbuilt fixes saving calls, tokens or a step of Matt's, with evidence; Matt picks. Conductor fixes → `conductor_prompt` (`read` `ledger` first); the rest → `state.md` (conductor: `planner_note`). |

@@ -47,7 +47,7 @@ counts both per session (`stats.md`).
 | `queue_item(project, repo, name, body, meta?, held?)` | `queue/<repo>/NNN_name.md` or `proposed/` | the receipt: `queued as <id>; <start>`, or a rewrite's `rewritten: … (what changed)` |
 | `amend(project, item, text)` | `queue/<repo>/NNN_name.amend[.N].md` (`actions.amend`) | the receipt |
 | `signal(project, lines)` | `signals/planner-<stamp>-<n>.signal` (`actions.write_signal`) | the receipt |
-| `edit_state(project, file, edits? \| sections? \| bullets? \| append? (+ section?) \| content?, message?)` | `requests/<YYYYMMDD-HHMM>-mcp<SS><n>/` | the receipt (`committed <sha>`) |
+| `edit_state(project, file, edits? \| sections? \| bullets? \| append? (+ section?) \| content? (+ shrink?), message?)` | `requests/<YYYYMMDD-HHMM>-mcp<SS><n>/` | the receipt (`committed <sha>`) |
 | `answer(project, question, text)` | `questions/<id>.answer.md` | the receipt |
 | `park(project, repo, line?, op?, match?)` | add: a line appended to `parked/<repo>.md`; remove / replace: a `park:` signal (144) | the receipt, with what waits |
 | `memory_note(project, repo, note, op, body?, description?, edits?)` | `memory-edits/<stamp>-<n>.md`, applied by the daemon (`memory-notes.md`); op `read` writes nothing | the receipt; `read`: the note |
@@ -95,6 +95,11 @@ find one): a bullet straight under a bullet, anything else after a blank line
 (`planner_edit.append_edits`; the edit's old side is the last lines, widened until unique).
 `section` without `append` is refused.
 
+`content` (166) to `state.md`, `paged.md` or `habits.md` that would leave it under half its
+size in bytes is refused, naming both sizes and the accepted form, unless `shrink: true`
+(`planner_edit.shrink_guard`; helium session 23 sent paged.md a placeholder string as its whole
+content, which only the client's own check stopped). `sections` and `bullets` trims are unaffected.
+
 **`read`** `what`:
 - control files: `state`, `paged`, `habits` (an unsplit project's `state.md` section when the
   file doesn't exist), `inbox`, `review`, `session`, `remote-diag`; `section` picks a `## `
@@ -117,7 +122,8 @@ find one): a bullet straight under a bullet, anything else after a blank line
   (163: 197's brief said *(none)* over 7 KB). A
   resume's prompt (`.api2.md`) never makes a name ambiguous; a missing report says why
   (`missing; red: <reasons>`, 143);
-- `question` (an id or suffix), `picks` (a picker's saved choices, pretty-printed),
+- `question` (an id or suffix), `picks` (a picker's saved choices, pretty-printed, with
+  `repo` and each row's chosen image beside its key, `file` or a many row's `files`, repo-relative: 166),
   `receipt` (a write's path; none: the server's writes of the last 2 h, 142), `stats` (`weeks`, default 4: `conductor stats`' text, `stats.md`);
 - `repo` (`name`: `<repo>/<path>`): a tracked text file of a project's code repo, read-only,
   paged and `section`ed like the rest; a markdown file with `## ` sections comes header-first

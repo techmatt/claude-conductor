@@ -320,8 +320,8 @@ def test_save_writes_choices_and_drain_logs(served):
     data = json.loads(raw)
     assert data["name"] == "art_alts" and data["title"] == "Hero art" and data["manifest"] == REF
     assert (data["changed"], data["notes"], data["saved_at"]) == (1, 1, res["saved_at"])
-    assert data["rows"] == [{"id": "hero", "key": "1", "changed": True, "note": "warmer is better"},
-                            {"id": "logo", "key": "current", "changed": False, "note": ""}]
+    assert data["rows"] == [{"id": "hero", "key": "1", "file": "picks/b.png", "changed": True, "note": "warmer is better"},
+                            {"id": "logo", "key": "current", "file": "picks/c.svg", "changed": False, "note": ""}]
     # The handler thread queued the event; only drain() (this thread) writes the log.
     assert log.query(kinds=["pick_saved"]) == []
     [ev] = srv.drain()
@@ -375,7 +375,8 @@ def test_a_many_row_keeps_any_number_of_options(bare):
         status, _, body = post_save(srv, [{"id": "hero", "keys": ["1", "current"], "note": ""}, logo])
         assert status == 200 and json.loads(body)["changed"] == 1
         rows = json.loads(picks.choices_path(cfg.control, "art_alts").read_text(encoding="utf-8"))["rows"]
-        assert rows[0] == {"id": "hero", "keys": ["current", "1"], "changed": True, "note": ""}      # option order
+        assert rows[0] == {"id": "hero", "keys": ["current", "1"], "files": ["picks/a.png", "picks/b.png"],
+                           "changed": True, "note": ""}      # option order
         assert post_save(srv, [{"id": "hero", "keys": ["1"], "note": ""}, logo])[0] == 200       # the default: unchanged
         saved = json.loads(request(srv, "GET", f"/{srv.token}/art_alts/manifest.json")[2])["saved"]
         assert saved["rows"][0] == {"id": "hero", "keys": ["1"], "changed": False, "note": ""}

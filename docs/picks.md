@@ -131,7 +131,10 @@ runtime, like `questions/`), overwriting any earlier save:
 ```
 
 Every manifest row appears once, in manifest order, with a key from its own options
-(a many row: `"keys": [...]`, saved by the page as `keys` too);
+(a many row: `"keys": [...]`, saved by the page as `keys` too) and, since 166, that option's
+image beside it, repo-relative: `"file"` (a many row: `"files"`), so it outlives a retired
+manifest (a planner guessed `raw/6.png` from key `6`; it was `raw/lab.png`). `read picks`
+shows them, finding an older save's in the manifest while it still loads;
 `changed` is worked out by the server, never taken from the page; notes are stripped,
 at most 4000 characters, possibly empty. Reopening loads the save (the page shows "last
 saved 4:52pm"): rows match by `id`, and a key no longer offered falls back to the first

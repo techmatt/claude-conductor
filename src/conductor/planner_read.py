@@ -14,7 +14,7 @@ from datetime import datetime
 from pathlib import Path
 
 from . import config as config_mod
-from . import items, questions, session, state
+from . import items, picks, questions, session, state
 from .events import EventLog
 from .inbox import latest_outline, outline_line, progress_line
 from .util import FrontMatterError, clock, duration, now, parse_stamp, read_text, split_front_matter
@@ -614,7 +614,10 @@ def read(cfg: config_mod.Config | None, what: str, name: str = "", section: str 
             saved = ", ".join(p.name.removesuffix(".choices.json") for p in cfg.path("picks").glob("*.choices.json"))
             return f"no saved choices {name!r}; saved: {saved or 'none'}", True
         try:
-            text = json.dumps(json.loads(_text(path) or "null"), indent=1, ensure_ascii=False)
+            data = json.loads(_text(path) or "null")
+            if isinstance(data, dict) and isinstance(data.get("rows"), list):
+                data = picks.with_files(cfg, data)      # each chosen key's file (166)
+            text = json.dumps(data, indent=1, ensure_ascii=False)
         except ValueError:
             text = _text(path) or ""
         return paged(text, part, again), False
