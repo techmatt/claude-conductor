@@ -20,6 +20,10 @@ The signal `run: <name>` (planner, app) or `conductor run-target <name>` (CLI):
   starts or opens.
 - **Already up** (its own process holds the port and the ready URL answers HTTP, any
   status): the URL opens at once, `run_open`.
+- **Up on stale code** (167; fractals 132's picker served round 1 after a merge): the
+  record keeps the HEAD of the repo `cwd` is in at start (`head`); when that HEAD has
+  moved, the process is stopped (`run_stop`, its note naming both commits) and started
+  again as below. Tools (`ToolRunner`) are never restarted so.
 - **Down:** the command starts detached (as the app starts the daemon: no window, its
   own process group, out of the caller's job; a daemon stop leaves it running), output
   appended to `.conductor/run-<name>.log`, pid and creation time in

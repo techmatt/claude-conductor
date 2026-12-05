@@ -5,7 +5,7 @@ of the runtime paths (`control-folder.md`). Nothing in it is for the planner to 
 write.
 
 - `daemon.json`: the daemon lock and heartbeat.
-- `snapshot/`: the control-folder guard's snapshot (`control-folder.md`, *Control-folder guard*).
+- `snapshot/`: the control-folder guard's snapshot (`guard.md`).
 - `cancelled/`: cancelled items, kept.
 - `reorder.json`, `signal.json`: crash journals for a reorder and for the signal file
   being applied (`signals.md`).

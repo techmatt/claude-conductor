@@ -112,8 +112,21 @@ class ReceiptsMixin:
         prev_rel, self._capturing_rel = self._capturing_rel, rel
         try:
             yield got
+        except Exception:
+            # 167: a write whose handling raised still gets the receipt of what it logged (the
+            # crashed daemon's request kept only its mark: "written, no receipt yet").
+            self._capturing, self._noted, self._capturing_rel = prev, prev_notes, prev_rel
+            if got:
+                try:
+                    self._settle_receipt(rel, got, notes, always)
+                except Exception:
+                    pass
+            raise
         finally:
             self._capturing, self._noted, self._capturing_rel = prev, prev_notes, prev_rel
+        self._settle_receipt(rel, got, notes, always)
+
+    def _settle_receipt(self, rel: str, got: list[Event], notes: list[str], always: bool) -> None:
         if got or always:
             refusal = next((e for e in got if e.kind in REFUSALS and (e.kind != "invalid" or rel in e.paths)), None)
             if refusal:
@@ -229,7 +242,9 @@ class ReceiptsMixin:
         d = ev.detail
         if ev.kind == "late":
             return f"the question had already resolved ({d.get('outcome')}); the executor never saw this answer"
-        return str(d.get("error") or d.get("reason") or inbox.describe(ev))
+        why = str(d.get("error") or d.get("reason") or inbox.describe(ev))
+        return why + (f"; putting the control folder back failed too: {d['restore_failed']}"
+                      if d.get("restore_failed") else "")
 
     def _receipt_delivered(self, ev: Event, result: str | None = None) -> None:
         """A delivery (or, with `result`, a failure to deliver) onto its message's receipt."""

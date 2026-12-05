@@ -320,5 +320,8 @@ def apply(cfg: Config, req: Request) -> str | None:
     staged = git.run(control, "diff", "--cached", "--name-only", "--", *req.targets).split()
     if not staged:
         return None
-    git.run(control, "commit", "-q", "-F", "-", "--", *req.targets, input=req.message.encode("utf-8"))
+    try:
+        git.run(control, "commit", "-q", "-F", "-", "--", *req.targets, input=req.message.encode("utf-8"))
+    except git.IndexNotWritten:
+        git.run(control, "reset", "-q")     # 167: the commit landed; only the index lags HEAD
     return git.head(control)

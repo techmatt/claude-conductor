@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 
-from . import audits, docbudget, kept, load, questions
+from . import audits, docbudget, git, kept, load, questions
 from . import parked as parked_mod
 from .config import Config
 from .items import Item
@@ -76,7 +76,8 @@ whole time limit. Plan from the clock in the last tool return, never your own es
 Staged, your plan ends with the outline: post it first thing.{calibrate}
 {servers}
 The box. Scratch and run output go in `out/{item_name}/` (git-ignored); anything else in
-`out/` is an earlier item's, never a fresh result. {papers} Conductor's hooks also refuse
+`out/` is an earlier item's, never a fresh result. Screenshots: your checks only, kept there,
+never shared or Drive; asked-for ones: one item subfolder. {papers} Conductor's hooks also refuse
 %TEMP%, elevation, `&` jobs and sleeps, saying what instead. Heavy compute
 (sweeps, builds, test runs, fan-out) runs at below-normal priority (Bash `nice -n 10 <cmd>`;
 PowerShell `(Start-Process ... -PassThru).PriorityClass = 'BelowNormal'`) on at most
@@ -425,7 +426,7 @@ PATHS = ("\nThis item declared `paths:` {globs}. Change nothing outside them: co
 # `write_roots` (conductor.toml; default its `open_roots`): folders outside the repo items
 # routinely write. fractals 050 left `style gallery` unrun, believing it might write one path.
 WRITES = ("\nWritable outside the repo: {roots} (the project's `write_roots`). Write there as the "
-          "work needs (keeps, galleries, sync output); `paths:` covers only the repo.")
+          "work needs (keeps, galleries, sync output; never your screenshots); `paths:` covers only the repo.")
 WRITES_LIGHT = "\nWritable outside the repo: {roots}."
 
 PORT_VAR = "CONDUCTOR_PORT"
@@ -491,8 +492,25 @@ them as rulings still open:
 # the default for "`docs/rulings.md` does not exist" with the file on main by launch).
 STAGE_STALE = """Main moved since you staged ({n} commit(s)): first re-check each question's premise on
 the tree you have now. A file a question calls missing may exist; a question the tree
-answers is no longer open: follow the tree, not the default, and say so in your report.
+answers is no longer open: follow the tree, not the default, and say so in your report.{commits}
 """
+# 167: helium-hustle 227 launched the minute 226 landed and asked whether 226 was on main.
+STAGE_LANDED = """
+On main now, landed since you staged (a question whether one has landed is answered: it has):
+{lines}"""
+STAGE_LANDED_SHOWN = 8
+
+
+def landed_lines(cfg, item, old: str, new: str) -> str:
+    """The commits that landed on `item`'s repo between staging and launch, for STAGE_STALE."""
+    try:
+        got = git.commits_between(cfg.repos[item.repo], old, new)
+    except (git.GitError, KeyError, OSError):
+        got = []
+    more = [f"- … {len(got) - STAGE_LANDED_SHOWN} more"] if len(got) > STAGE_LANDED_SHOWN else []
+    lines = [f"- `{sha[:9]}` {subject}" for sha, subject in got[:STAGE_LANDED_SHOWN]] + more
+    return STAGE_LANDED.format(lines="\n".join(lines)) if lines else ""
+
 
 AMEND = """
 
@@ -711,7 +729,8 @@ def build_prompt(cfg: Config, item: Item, paths: RunPaths, max_hours: float, dea
                                   max_hours=max_hours, deadline=clock(deadline)))
     if defaults:
         head += STAGE_DEFAULTS.format(lines="\n".join(questions.default_lines(list(defaults), "")),
-                                      stale=STAGE_STALE.format(n=n) if n else "")
+                                      stale=STAGE_STALE.format(n=n, commits=landed_lines(
+                                          cfg, item, resume["old"], resume["new"])) if n else "")
     tail = (RESUME_AMENDS + "".join(_amend(RESUME_AMEND, m) for m in amends)) if amends else ""
     return head + text.rstrip() + "\nThe prompt is the one you read while staging.\n" + extra + tail
 

@@ -71,8 +71,10 @@ def staged_questions(log: EventLog, view: View, inlined: set[str] = frozenset())
                                f"{_count(len(qs), 'question')} settle when its report is reviewed "
                                f"(`review: {item_id}` quotes them; a ruling against one is a follow-up)")
                 continue
+            # 167: no STALE once launched (shown on 242, 243, 245 all day): its prompt named the
+            # commits landed since staging and had it re-check each premise on that tree.
             landed = st.detail.get("landed") or 0
-            moved = f"; {landed} commit(s) landed between staging and launch: {STALE}" if landed else ""
+            moved = f"; launched {landed} commit(s) past its stage, re-checked at launch" if landed else ""
             if seen := read_since(log, view, st.id):    # 154: helium 154/155/158's re-quoted in 3-4 reads
                 out.append(f"- `{item_id}` launched {clock(st.ts)} on its defaults, {state}: its "
                            f"{_count(len(qs), 'question')} quoted before read #{seen.id} (a ruling now: "

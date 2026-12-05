@@ -117,8 +117,11 @@ def diff(control: Path, snap: Snapshot) -> list[str]:
         cur = _sha(p.read_bytes()) if p.is_file() else ""
         if cur != sha:
             changes.append(f"{rel}: {'deleted' if not cur else 'modified'}")
-    # A staged-only change shows up nowhere else; with any other change it is noise.
-    if not changes and git.write_tree(control) != snap.tree:
+    # A staged-only change shows up nowhere else; with any other change it is noise. 167: the
+    # index's content against the snapshot's tree, read-only: another process's stat refresh
+    # rewrites the index's bytes (and, while it holds the lock, failed the `write-tree` this
+    # was), and is never a change.
+    if not changes and snap.tree and git.index_matches(control, snap.tree) is False:
         changes.append("index changed")
     return changes
 

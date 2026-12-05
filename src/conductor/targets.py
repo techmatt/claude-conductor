@@ -8,7 +8,8 @@ One process per target. Something other than the target's own recorded process t
 port (another project's server, a stray) fails the request with `run_failed` naming it, and
 nothing opens. A run request opens the URL at once when the target already answers;
 otherwise it starts the process (unless the recorded one is still alive and just not
-answering yet; one started from an older command is replaced), and `poll` opens the URL once the ready URL answers — or logs
+answering yet; one started from an older command is replaced, and so is one whose repo's HEAD
+moved since it started: a merge changed the code it serves), and `poll` opens the URL once the ready URL answers — or logs
 `run_failed` with the log's tail when the process dies or `ready_seconds` pass.
 
 Tools (`[tools.<name>]`, the `tool:` signal, the app's Tools menu) run the same way through
@@ -28,12 +29,21 @@ import webbrowser
 from dataclasses import dataclass
 from pathlib import Path
 
-from . import portblocks, procs
+from . import git, portblocks, procs
 from .config import Config, RunTarget
 from .util import stamp, write_text
 
 LOG_TAIL_LINES = 20
 PROBE_SECONDS = 1.0
+FREE_SECONDS = 5.0
+
+
+def head_of(cwd: Path) -> str | None:
+    """HEAD of the repo `cwd` is in; None outside one."""
+    try:
+        return git.head(cwd) if Path(cwd).is_dir() and git.toplevel(cwd) else None
+    except (git.GitError, OSError):
+        return None
 
 
 def state_path(cfg: Config, name: str, prefix: str = "run") -> Path:
@@ -147,6 +157,7 @@ class Runner:
     every tick, so it never blocks waiting; the CLI calls `poll` until nothing is pending."""
     prefix = "run"
     below_normal = False
+    fresh_code = True               # 167: restarted when its repo's HEAD moved since it started
 
     def __init__(self, cfg: Config, log, opener=None):
         """`opener(url)` opens a URL; default: the default browser (`webbrowser.open`)."""
@@ -178,14 +189,21 @@ class Runner:
             self.pending.pop(name, None)
             self._failed(t, by, f"{why}; nothing was started or opened")
             return
-        if answers(t.ready):
+        rec = self._record(name)
+        if rec and (moved := self._moved(t, rec)):
+            self._kill(name)                # fractals 132: a merge changed its code; it served the old
+            self.log.append("run_stop", target=name, pid=rec["pid"], note=moved, **self._by(by))
+            rec = None
+            gone = time.monotonic() + FREE_SECONDS      # its port freed before the new one binds it
+            while answers(t.ready, timeout=0.3) and time.monotonic() < gone:
+                time.sleep(0.2)
+        elif answers(t.ready):
             self.pending.pop(name, None)
             self._open(t, by)
             return
         if name in self.pending:
             return                          # already starting: the open follows when ready
         now = time.monotonic()
-        rec = self._record(name)
         if rec and "command" in rec and rec["command"] != t.command:
             self._kill(name)                # started under an older conductor.toml (a moved port): replaced
             self.log.append("run_stop", target=name, pid=rec["pid"],
@@ -205,10 +223,16 @@ class Runner:
                 return
             write_text(state_path(self.cfg, name, self.prefix), json.dumps({
                 "pid": p.pid, "create_time": procs.create_time(p.pid), "started": stamp(),
-                "command": t.command, "cwd": str(t.cwd)}))
+                "command": t.command, "cwd": str(t.cwd), "head": head_of(t.cwd) if self.fresh_code else None}))
             self.log.append("run_start", paths=[self.cfg.rel(log)], target=name, pid=p.pid,
                             command=t.command, cwd=str(t.cwd), **self._by(by))
         self.pending[name] = Pending(now + t.ready_seconds, now, by)
+
+    def _moved(self, t: RunTarget, rec: dict) -> str | None:
+        """Why a live target is stale: its repo's HEAD is not the one it started on."""
+        if not self.fresh_code or not (was := rec.get("head")) or not (now := head_of(t.cwd)) or now == was:
+            return None
+        return f"its repo moved from {was[:9]} to {now[:9]} since it started (a merge): restarting on the new code"
 
     def stop(self, name: str, by: str | None = None) -> None:
         self.target(name)
@@ -264,6 +288,7 @@ class ToolRunner(Runner):
     """A project's tools: a `Runner` below normal priority, gone when the daemon stops."""
     prefix = "tool"
     below_normal = True
+    fresh_code = False              # a tool may run in the control folder, which moves every request
 
     @property
     def table(self) -> dict[str, RunTarget]:

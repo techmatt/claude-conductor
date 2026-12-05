@@ -624,12 +624,53 @@ def read(cfg: config_mod.Config | None, what: str, name: str = "", section: str 
     if what == "receipt":
         if not name.strip():
             return recent_writes(cfg), False
-        rel = name.replace("\\", "/").lstrip("/")
-        path = cfg.control / "receipts" / (rel if rel.endswith(".md") else rel + ".md")
-        if ".." in rel or not path.is_file():
-            return f"no receipt {name!r} (name the write's path: `signals/planner-….signal`, `queue/<repo>/NNN_x.md`)", True
-        return _file(path, "", part, again, match)
+        write = _write_rel(name)
+        path = cfg.control / _receipt_rel(write)
+        if ".." not in write and path.is_file():
+            return _file(path, "", part, again, match)
+        if ".." not in write and (said := _unreceipted(cfg, write)):     # 167: the listing's paths
+            return said, False
+        return (f"no receipt {name!r} (name the write's path: `signals/planner-….signal`, "
+                "`queue/<repo>/NNN_x.md`, `requests/<stamp>`)"), True
     return f"unknown `what` {what!r}; one of: {', '.join(READ_KINDS)}", True
+
+
+def _write_rel(name: str) -> str:
+    """A write's path as the planner may name it: the write itself, the listing's form, or its
+    receipt's path (`receipts/…`), a failed request's folder (`….failed`) too."""
+    rel = name.strip().replace("\\", "/").strip("/").removeprefix("receipts/").removesuffix(".failed")
+    return rel.removesuffix(".md") if rel.startswith("requests/") else rel
+
+
+def _receipt_rel(write: str) -> str:
+    """daemon_receipts.rel_for, without importing the daemon's side."""
+    p = Path(write)
+    stem = next((p.name.removesuffix(s) for s in (".signal", ".md") if p.name.endswith(s)), p.name)
+    return (Path("receipts") / p.parent / f"{stem}.md").as_posix()
+
+
+def _failed_request(cfg: config_mod.Config, write: str) -> str | None:
+    """`failed: <reason>` for a request the daemon refused, from its `request_failed` event."""
+    if not write.startswith("requests/"):
+        return None
+    log = EventLog(cfg.events_db)
+    try:
+        row = log.conn.execute("SELECT detail FROM events WHERE kind = 'request_failed' AND json_extract(detail, "
+                               "'$.request') = ? ORDER BY id DESC LIMIT 1", (write.split("/", 1)[1],)).fetchone()
+    finally:
+        log.close()
+    if d := json.loads(row[0] or "{}") if row else None:
+        return f"failed: {d.get('error')}" + (f"; putting the control folder back failed too: {d['restore_failed']}"
+                                              if d.get("restore_failed") else "")
+    return "failed (set aside as `.failed`; no event says why)" if (cfg.control / f"{write}.failed").exists() else None
+
+
+def _unreceipted(cfg: config_mod.Config, write: str) -> str | None:
+    """What is known of a write with no receipt: a failed request, or a mark not yet taken."""
+    if failed := _failed_request(cfg, write):
+        return f"`{write}`: {failed}"
+    marked = (cfg.control / "receipts" / MARKS_DIR / write.replace("/", "~")).exists()
+    return f"`{write}`: written, no receipt yet (the daemon hasn't taken it: `status`)" if marked else None
 
 
 def recent_writes(cfg: config_mod.Config, hours: float = WRITES_HOURS) -> str:
@@ -652,9 +693,10 @@ def recent_writes(cfg: config_mod.Config, hours: float = WRITES_HOURS) -> str:
     for p in marks.iterdir() if marks.is_dir() else []:
         try:
             if p.stat().st_mtime >= cutoff:
+                write = p.name.replace("~", "/")
+                said = _failed_request(cfg, write) or "written, no receipt yet (the daemon hasn't taken it: `status`)"
                 rows.append((p.stat().st_mtime, f"- {clock(datetime.fromtimestamp(p.stat().st_mtime))} "
-                                                f"`{p.name.replace('~', '/')}`: written, no receipt yet "
-                                                "(the daemon hasn't taken it: `status`)"))
+                                                f"`{write}`: {said}"))
         except OSError:
             continue
     rows.sort(reverse=True)

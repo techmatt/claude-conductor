@@ -333,6 +333,8 @@ def describe(ev: Event) -> str:
                 text += " (no change)"
         case "request_failed":
             text = f"request {d.get('request')} failed: {d.get('error')}"
+            if d.get("restore_failed"):         # 167: and the rollback too; the guard retries it
+                text += f"; putting the control folder back failed too: {d['restore_failed']}"
         case "request_stale":
             text = (f"request folder `requests/{d.get('request')}` had no `request.md` for an hour: "
                     f"moved to `{ev.paths[-1] if ev.paths else 'requests/stale/'}` "

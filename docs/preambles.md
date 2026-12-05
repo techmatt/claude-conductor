@@ -134,6 +134,9 @@ the readonly line), and it skips the repo's warning checks, reporting `warnings:
 - **Scratch.** The daemon makes `out/<item>/` at launch; `out/keep/` stays shared and
   outlives the worktree (`worktrees.md`, *Kept reads*). `out/` is ignored before every
   launch and stage (`git.ignore_locally`: `/out/` in `.git/info/exclude`, never committed).
+  The full preamble: screenshots are the executor's own checks and stay there, never copied
+  to a shared or Drive folder (`write_roots` included); ones a prompt asks for go in one
+  subfolder for the item (167: Matt looks at the work itself).
 - **Warnings.** The header's `warnings:` line names the repo's CLAUDE.md *Warning checks*
   and its `warning_checks` (`executor.checks_text`; `warnings.md`).
 - **Writable roots.** `write_roots` (`control-folder.md`; default `open_roots`) are named

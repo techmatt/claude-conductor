@@ -57,9 +57,10 @@ def test_questions_answered_after_launch_close_and_a_moved_main_is_said(env):
     env.tick_until(lambda: env.d.log.last("start", item="code/002_next"))
     prompt = RunPaths.for_name(env.d.cfg, "code", "002_next").prompt.read_text(encoding="utf-8")
     assert "Main moved since you staged (" in prompt and "re-check each question's premise" in prompt
+    assert "landed since you staged" in prompt and "rulings doc" in prompt      # 167: named
     inbox_md = lambda: (env.control / "inbox.md").read_text(encoding="utf-8")     # noqa: E731
     env.tick_until(lambda: "on its defaults, running" in inbox_md())
-    assert "landed between staging and launch: a premise" in inbox_md()
+    assert "past its stage, re-checked at launch" in inbox_md() and "may be stale" not in inbox_md()   # 167
     actions.amend(env.control, "code/002_next", "docs/rulings.md exists: use it.", by="planner")
     env.tick_until(lambda: "answered by amendment #" in inbox_md())
     text = inbox_md()

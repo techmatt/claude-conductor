@@ -37,6 +37,9 @@ def child_env() -> dict[str, str]:
     was conductor's, without the repo's Pillow or ruff: fractals 005, 84). Conductor's
     own children name `sys.executable` outright."""
     env = {k: v for k, v in os.environ.items() if k not in _PARENT_SESSION_VARS}
+    # 167: an executor's `git status` (or its helpers', which inherit this) never rewrites an
+    # index for a stat refresh, so none races the daemon's commit in the control folder.
+    env["GIT_OPTIONAL_LOCKS"] = "0"
     venv = Path(sys.prefix)
     if venv != Path(sys.base_prefix):
         env.pop("VIRTUAL_ENV", None)

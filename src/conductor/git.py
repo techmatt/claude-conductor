@@ -20,15 +20,44 @@ class GitError(RuntimeError):
     pass
 
 
+class IndexNotWritten(GitError):
+    """167: a commit landed (HEAD moved) but git could not write the new index after it
+    ("repository has been updated, but unable to write new_index file"). Not retried: the
+    commit is done; the caller resyncs the index to HEAD."""
+
+
+# 167 (helium-hustle, Dec 4): another process held `.git/index` (a `git status` refreshing
+# it) as the daemon's commit renamed its new index into place; the commit failed, then the
+# rollback's `reset --hard` did too, and the daemon died. These errors mean git could not
+# take or replace the index, so it changed nothing it would not redo: tried again briefly.
+INDEX_BUSY = ("index.lock", "unable to write new_index", "could not write new index",
+              "unable to write new index")
+LANDED = "repository has been updated"
+RETRY_DELAYS = (0.15, 0.3, 0.45)          # four tries, ~0.9 s in all
+# Never write the index for a stat refresh (`git status` does, by default): conductor's own
+# reads, and every child of conductor's (procs.child_env), so none races a commit.
+ENV = {"GIT_EDITOR": "true", "GIT_TERMINAL_PROMPT": "0", "GIT_OPTIONAL_LOCKS": "0"}
+
+
+def index_busy(stderr: str) -> bool:
+    low = stderr.lower()
+    return any(s in low for s in INDEX_BUSY) and LANDED not in low
+
+
 def run(repo: Path, *args: str, check: bool = True, input: bytes | None = None) -> str:
     # GIT_EDITOR: a rebase or merge must never wait on an editor nobody sees.
-    proc = subprocess.run(
-        ["git", "-C", str(repo), *args], input=input, capture_output=True,
-        env={**os.environ, "GIT_EDITOR": "true", "GIT_TERMINAL_PROMPT": "0"},
-        **(NO_WINDOW if input is not None else QUIET),
-    )
+    for delay in (*RETRY_DELAYS, None):
+        proc = subprocess.run(
+            ["git", "-C", str(repo), *args], input=input, capture_output=True,
+            env={**os.environ, **ENV}, **(NO_WINDOW if input is not None else QUIET),
+        )
+        err = proc.stderr.decode("utf-8", "replace").strip()
+        if proc.returncode == 0 or delay is None or not index_busy(err):
+            break
+        time.sleep(delay)
     if check and proc.returncode != 0:
-        raise GitError(f"git {' '.join(args)}: {proc.stderr.decode('utf-8', 'replace').strip()}")
+        cls = IndexNotWritten if LANDED in err.lower() else GitError
+        raise cls(f"git {' '.join(args)}: {err}")
     return proc.stdout.decode("utf-8", "replace")
 
 
@@ -94,6 +123,15 @@ def ls_files(repo: Path) -> list[str]:
 def write_tree(repo: Path) -> str | None:
     out = run(repo, "write-tree", check=False).strip()
     return out or None
+
+
+def index_matches(repo: Path, tree: str) -> bool | None:
+    """Does the index hold exactly `tree`'s content? Read-only (no lock, no refresh write):
+    a stat-only rewrite of the index by another process is never a difference. None when git
+    can't say."""
+    proc = subprocess.run(["git", "-C", str(repo), "diff-index", "--cached", "--quiet", tree, "--"],
+                          capture_output=True, env={**os.environ, **ENV}, **QUIET)
+    return {0: True, 1: False}.get(proc.returncode)
 
 
 def tracked_status(repo: Path) -> str:

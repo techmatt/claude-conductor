@@ -53,6 +53,7 @@ from .daemon_toasts import ToastsMixin
 from .daemon_watch import WatchMixin
 from .daemon_hung import HungMixin
 from .daemon_crash import CrashMixin
+from .daemon_guard import GuardMixin
 from .events import QUESTION_KINDS, Event, EventLog
 from .util import clock, file_hash, now, parse_stamp, retry_io, stamp, write_text
 
@@ -130,7 +131,7 @@ def _pick_ref(repo: str, value: str | None) -> str | None:
 
 class Daemon(SignalsMixin, ReorderMixin, MessagesMixin, ReapMixin, MergeMixin, SetupMixin, RestartMixin, ReceiptsMixin,
              TemplatesMixin, WatchMixin, PushMixin, MemoryMixin, MachineMixin, RetrosMixin, ApiMixin,
-             ToastsMixin, QueueMixin, HungMixin, CrashMixin):
+             ToastsMixin, QueueMixin, HungMixin, CrashMixin, GuardMixin):
     def __init__(self, cfg: Config, echo=print, notifier=None):
         """`notifier(title, body, tag)` raises desktop toasts; default: Windows toasts."""
         self.cfg = cfg
@@ -496,66 +497,14 @@ class Daemon(SignalsMixin, ReorderMixin, MessagesMixin, ReapMixin, MergeMixin, S
         self.stages[item_id] = run
         self._stage_exited(run)
 
-    # ---------------------------------------------------------------- guard
-    def _guard_check(self, context: str) -> None:
-        """Compare the control folder to the snapshot while executors run; revert and
-        pin the change on the running items."""
-        if not self.snapshot:
-            return
-        changes = guard.diff(self.cfg.control, self.snapshot)
-        if not changes:
-            return
-        active = self._active()
-        own = self.own_control_git(changes)     # conductor's own push or commit (daemon_push)
-        if not active or own:
-            self.log.append("drift", paths=guard.changed_paths(changes), changes=changes, **own,
-                            note=f"changed while no executor ran ({context}); accepted" if not active else
-                            f"conductor's own git work ({own['own']}) while {', '.join(sorted(active))} ran; accepted")
-            self.snapshot = guard.take(self.cfg.control, self.cfg.state_dir, stamp())
-            for run in active.values():         # a red of conductor's making: the item still lands
-                run.rec.setdefault("own_changes", []).extend(changes)
-                self._save(run)
-            return
-        taken = self.snapshot.taken
-        guard.restore(self.cfg.control, self.cfg.state_dir, self.snapshot)
-        running = sorted(active)
-        # Pinned on the items whose own writing tool calls named a changed path since the
-        # snapshot (`talk.note_touch`, `guard.named`): writing its report, or naming any other
-        # file, is no evidence. None did (a change from outside, a script or a relative path
-        # that never names the folder, a stage or merge executor, which runs no hook, a call
-        # still running): every active item takes it, as before.
-        made = [i for i in running if guard.named(talk.touched_since(self.cfg.control, i, taken), changes)]
-        blamed = made or running
-        # What did it (160): the blamed items' recorded calls naming a changed path, else the
-        # processes under them that name the folder now.
-        by = [c for i in made for c in talk.commands_since(self.cfg.control, i, taken, changes)]
-        by = by or guard.suspects(self.cfg.control, {i: self._root_proc(active[i]) for i in blamed})
-        self.log.append("tamper", item=blamed[0] if len(blamed) == 1 else None,
-                        paths=guard.changed_paths(changes), changes=changes,
-                        concurrent=running if len(running) > 1 else [], found=context,
-                        attributed=made if made and len(running) > 1 else [], by=by[:4])
-        for item_id in blamed:
-            active[item_id].tamper += changes
-            active[item_id].rec.setdefault("tamper_by", []).extend(b for b in by[:4]
-                                                                    if b not in active[item_id].rec["tamper_by"])
-            self._save(active[item_id])
-
-    @staticmethod
-    def _root_proc(run: Run):
-        if run.proc is not None:
-            return run.proc
-        try:
-            p = run.popen or run.resolver
-            return psutil.Process(p.pid) if p else None
-        except psutil.Error:
-            return None
-
     # ---------------------------------------------------------------- requests
     def process_requests(self, between: bool = False) -> None:
         """`between`: called from `schedule` before a launch, so a request whose `request.md`
         landed after the tick began (the bridge writes it after the call's queue files) is
         not left behind a worktree's creation. A config change waits for the next tick."""
         waiting: set[str] = set()   # targets of earlier requests still waiting: stamp order holds for them
+        if getattr(self, "restore_due", False) and self.snapshot:
+            self._restore()                 # 167: a failed request's rollback, tried again each tick
         for name, dest, files in ([] if between else request.move_stale(self.cfg)):
             self.log.append("request_stale", paths=[f"requests/{name}", self.cfg.rel(dest)], request=name, files=files)
         for d in request.pending(self.cfg):
@@ -582,10 +531,11 @@ class Daemon(SignalsMixin, ReorderMixin, MessagesMixin, ReapMixin, MergeMixin, S
                 try:
                     sha = request.apply(self.cfg, req)
                 except (git.GitError, OSError) as exc:
-                    self.log.append("request_failed", paths=[rel], request=d.name, error=str(exc))
+                    # 167: a rollback that fails too is said on this red, never a crash
+                    failed = self._restore() if self.snapshot else None
+                    self.log.append("request_failed", paths=[rel], request=d.name, error=str(exc),
+                                    **({"restore_failed": failed} if failed else {}))
                     os.replace(d, d.with_name(d.name + request.FAILED_SUFFIX))
-                    if self.snapshot:
-                        guard.restore(self.cfg.control, self.cfg.state_dir, self.snapshot)
                     continue
                 self.log.append("request", paths=req.targets, request=d.name, message=req.message,
                                 targets=req.targets, no_change=sha is None, **session.state_size(self.cfg.control, req.targets, self.cfg.state_budget_kb),

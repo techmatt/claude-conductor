@@ -16,12 +16,12 @@ Then your first line is the digest's title in bold, then from the digest, a line
 
 ```
 open: folder|reveal|text <path>   Explorer / its folder, file selected / Notepad (unrun)
-open: file <path>[?query][#frag]  default app; with a query: the page in the browser
+open: file <path>[?query][#frag]  default app; with a query: in the browser
 open: url <https | http://localhost | file:///>
-run: <target> [stop]              one target: it; several, no match: ask; none: offer one
+run: <target> [stop]              one: it; several, no match: ask; none: offer one; a merge since restarts it
 notify: <text>                    a toast (ping me)
 tell: <repo>/<NNN_name> <text>    a running item
-ack: invalid [#<event>]           a rejected signal dealt with (none named: all)
+ack: invalid [#<event>]           a rejected signal dealt with (none: all)
 model: opus|fable                 every project's next new session (machine-wide)
 ```
 

@@ -32,7 +32,8 @@ command (`docs/restart.md`).
 | File | What it covers |
 |---|---|
 | `docs/commands.md` | Every `conductor` command and flag; `--since`; the default control folder |
-| `docs/control-folder.md` | Layout, `.gitignore`, `conductor.toml`, `conductor init`, the tamper guard |
+| `docs/control-folder.md` | Layout, `.gitignore`, `conductor.toml`, `conductor init` |
+| `docs/guard.md` | The control-folder guard: snapshot, drift, tamper, index races and failed rollbacks |
 | `docs/requests.md` | Planner requests: applying, waits, failures and order, edit blocks |
 | `docs/rename-repo.md` | `conductor rename-repo` |
 | `docs/runtime.md` | The `.conductor/` folder: lock, heartbeat, journals, scratch |

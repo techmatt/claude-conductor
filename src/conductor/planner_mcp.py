@@ -119,7 +119,8 @@ TOOLS = [
      "inputSchema": {"type": "object", "properties": {
          "project": P, "lines": {"type": "array", "items": {"type": "string"}}}, "required": ["project", "lines"]}},
     {"name": "edit_state", "description": (
-        "Change a tracked control file (state.md, paged.md, habits.md, conductor.toml, …) by request, one of: "
+        "Change a tracked control file (state.md, paged.md, habits.md, conductor.toml, …) by request, exactly one "
+        "kind per call (two kinds: two calls, sent together, apply in order): "
         "`edits`, old/new pairs checked against the file now, `old` whole lines or a piece found once (a miss "
         "or several returns the lines near it, nothing written); a piece's `new` replaces that piece alone, "
         "the rest of its line kept, so an empty `new` needs `old` to be whole lines; `sections`, in order, {op: delete | move | replace, section: a ## heading, with or without `## `, to: the "
@@ -568,7 +569,8 @@ class PlannerServer:
         bullet_ops, append = a.get("bullets") or [], a.get("append")
         if sum((bool(edits), content is not None, bool(ops), bool(bullet_ops), append is not None)) != 1:
             raise Refused("give one of `edits` (old/new pairs), `sections` (section operations), `bullets` "
-                          "(bullet operations), `append` (text to add) or `content` (the whole file)")
+                          "(bullet operations), `append` (text to add) or `content` (the whole file), one kind per call: "
+                          "for two, send two edit_state calls together (they apply in order)")
         if a.get("section") and append is None:
             raise Refused("`section` goes with `append`; a section operation is `sections`")
         current = rd._text(cfg.control / rel)

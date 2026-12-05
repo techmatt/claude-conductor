@@ -1,7 +1,7 @@
 # Requests
 
 The only way a tracked control file changes (the guard that enforces it:
-`control-folder.md`, *Control-folder guard*). The planner creates
+`guard.md`). The planner creates
 `requests/<stamp>/` holding whole replacement files at their paths relative to the
 control folder, plus `request.md`, all in one bridge call, `request.md` last:
 
@@ -48,7 +48,9 @@ may be half written and is looked at again): bad front-matter, no `targets:`, a 
 is absolute, uses `..` or points into the runtime paths or `.git`, no commit message. Every
 file in the folder must be a target, checked once nothing is missing. A bad request is
 logged `request_failed` (red) and renamed `requests/<stamp>.failed/`. A request that
-changes nothing is logged with `no_change` and removed.
+changes nothing is logged with `no_change` and removed. A git failure while applying puts
+the folder back to the guard's snapshot; if that fails too, `request_failed` carries
+`restore_failed` and the daemon keeps trying (`guard.md`, *Index races*).
 
 Requests keep their order where their targets overlap: a later one naming a target of an
 earlier, waiting one waits too. Requests apply in write order (`request.md`'s mtime, then

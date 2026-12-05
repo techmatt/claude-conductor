@@ -18,7 +18,11 @@ the accepted form), then up to four event lines (once accepted, each cut at 120 
 the planner wrote that text, 154). A rewritable file (queue, proposed, parked,
 backlog) waits for a receipt whose `written_ms` is at least the write's. No receipt in time:
 it says so and names `read(what="receipt")` for later. The daemon tells its writes apart
-(*Attribution*).
+(*Attribution*). `read(what="receipt", name=…)` takes the path as the unnamed listing
+prints it (`requests/<stamp>`), the receipt's own path or a failed request's `.failed`
+folder; with no receipt it says `failed: <reason>` for a request the daemon refused, or
+`written, no receipt yet` for a mark not taken (167). A request whose handling raised still
+gets its receipt.
 
 ## Attribution
 

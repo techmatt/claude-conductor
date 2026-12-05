@@ -190,41 +190,7 @@ line Matt's saved start preference needs for `planner.md` *Start* step 2 (120; a
 
 ## Control-folder guard
 
-The guard's snapshot (`.conductor/snapshot/`) holds every tracked file's bytes, every
-ref but remote-tracking ones, symbolic HEAD and the index tree. It is persisted, so an
-item adopted after a restart is judged against the snapshot it launched under.
-`refs/remotes/*` (what a remote holds; conductor's own push moves them) are never drift,
-tamper or reverted.
-
-- Before a launch while **no executor is running**, the folder is compared with the
-  snapshot; a difference is `drift` (made outside an executor's window — accepted,
-  logged, re-snapshotted).
-- Whenever the folder is checked while **an executor is running** — at every executor
-  exit, before every launch, before every request — any difference (a modified,
-  deleted or newly tracked file, a new commit, a moved ref or branch, a staged change)
-  is reverted to the snapshot and logged as a red `tamper` event naming the item. The
-  item ends red. When several executors were running, the event lists them all
-  (`concurrent`). It is pinned on those whose own writing tool calls (`Write`, `Edit`,
-  a shell command…, the lead's or a helper's) named a changed path since the snapshot:
-  only they end red (`attributed`). The message hook notes the control-folder paths
-  each call names in `.conductor/touch/<repo>__<NNN_name>.jsonl` (`talk.touch_paths`:
-  a file tool's target, every path in a shell command, reads too; never `reports/` or
-  `.conductor/`, so writing its report is no evidence). A path covers a change of
-  itself or a file under it; the bare folder (`git -C <control> …`) covers only a
-  commit, ref, HEAD or index change (`guard.named`). When no item's calls cover the
-  change (a change from outside, a script or relative path that never names the folder,
-  a stage or merge executor, which runs no hook, a call still running at the check),
-  each running item ends red, as conductor cannot tell which did it.
-- The event's `by` and the red reason name what did it (160): the covering calls (a shell
-  command as run, cut to 160 chars; a file tool as `Write state.md`), else the live
-  processes under the blamed executors naming the folder or working in it (`guard.suspects`).
-  The reason reads `tamper: changed the control folder (reverted): <files>; by <what>`.
-- Untracked files are not guarded (the report itself is one).
-- Tamper is the first entry of the inbox's Red section.
-
-The guard is the backstop: the preamble forbids touching the control folder, and in
-the sandbox executors refused even when told to. So executor tamper is exercised in the
-fake-executor tests; end to end, with a change from outside during a live run.
+Snapshot, drift, tamper, index races: `guard.md`.
 
 ## Requests
 
