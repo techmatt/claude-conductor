@@ -10,7 +10,8 @@ call through: a pattern that can't be matched without real false positives stays
   that writes a file, a heredoc redirected or `tee`d into a file, PowerShell's `-replace` or
   a here-string into `Set-Content` / `Out-File`. A heredoc that only feeds a command's stdin
   (`git commit -m "$(cat <<'EOF' …)"`, `git commit -F - <<EOF`) goes through, as does one
-  written only under a relative `out/` (147: a scratch script, `cat > out/x/edit.py <<'PY'`).
+  written only under a relative `out/` (147: a scratch script, `cat > out/x/edit.py <<'PY'`),
+  and so does a heredoc-fed script whose every quoted path is under `out/` (168).
 - **Temp**: a file tool's path, or a shell command naming `%TEMP%`, `$TEMP`, `$env:TEMP`,
   `AppData\\Local\\Temp`, Git Bash's `/tmp`, a bare `mktemp` or a temp-file API. Claude Code's
   own task output (`Temp\\claude\\…\\tasks\\`) may still be read from the shell.
@@ -133,13 +134,27 @@ def shell_edit(command: str, tool: str = "Bash") -> str | None:
             if into_scratch(opener):
                 continue                    # a script into out/ (its `.py <<` is no interpreter)
             return "writes a heredoc into a file"
-        if SCRIPT_STDIN_RE.search(opener) and WRITE_RE.search(body):
+        if SCRIPT_STDIN_RE.search(opener) and WRITE_RE.search(body) and not scratch_script(body):
             return "runs a heredoc script that writes a file"
     if (m := INLINE_RE.search(outer)) and WRITE_RE.search(m.group(1)):
         return "runs a `-c` / `-e` string that writes a file"
     if tool == "PowerShell" and PS_WRITE_RE.search(command) and PS_EDIT_RE.search(command):
         return "rewrites a file through `-replace` or a here-string piped to Set-Content / Out-File"
     return None
+
+
+PATH_LITERAL_RE = re.compile(r"""(['"])([^'"\n]*/[^'"\n]*)\1""")
+
+
+def scratch_script(body: str) -> bool:
+    """A heredoc-fed script whose every path literal (a quoted string holding a `/`) is
+    under a relative `out/`, and that names at least one: it writes only the item's scratch
+    (168: helium-hustle 252 and 255 each lost a call writing a result file there)."""
+    paths = [m.group(2) for m in PATH_LITERAL_RE.finditer(body)]
+    def scratch(p: str) -> bool:
+        p = p[2:] if p.startswith("./") else p
+        return p.startswith("out/") and ".." not in p.split("/") and len(p) > 4
+    return bool(paths) and all(scratch(p) for p in paths)
 
 
 def temp_named(text: str) -> bool:

@@ -47,6 +47,7 @@ class TemplatesMixin:
         and what each of the repo's worktrees is. Leftover removals are retried first."""
         repo = rec["repo"]
         self._retry_leftovers("disk cleanup", repo=repo)
+        self.purge_to_delete("disk cleanup")
         live = {str(Path(r.rec["worktree"])): r.item_id for r in [*self.runs.values(), *self.stages.values()]
                 if r.rec.get("worktree") and r.rec.get("repo") == repo}
         if rec.get("worktree"):

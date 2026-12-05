@@ -49,7 +49,10 @@ It already shrinks a finished item's run logs by dropping the image bytes and fi
 copies they repeat, then gzipping them; say if what is left still looks too big. Hourly it
 also removes a reviewed kept worktree's ignored build output (`target/`, `node_modules/`)
 and old farm jobs, bundles and trees under `.conductor/remote/` (conductor's
-`docs/retention.md`): never do those yourself.
+`docs/retention.md`): never do those yourself. A retired picker's unpicked images sit in
+the repo's `_to_delete/<date>/` (in a `shared` folder, or the main checkout's root):
+conductor deleted every dated folder past its age limit (7 days by default) as this item
+launched; leave the younger ones, and count them under their own row in **Sizes**.
 
 {{usage}}
 

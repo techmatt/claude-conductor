@@ -277,6 +277,7 @@ class Daemon(SignalsMixin, ReorderMixin, MessagesMixin, ReapMixin, MergeMixin, S
         self.recover()
         self._recover_landings()
         self.retire_pickers()           # a round saved while no daemon ran (`conductor pick`)
+        self.purge_to_delete("daemon start")
         self._retry_leftovers("daemon start")
         self.push_ahead()
         self._compact_logs(sorted(state.scan(self.cfg, self.log).done))

@@ -185,7 +185,8 @@ def test_a_heredoc_script_into_out_goes_through():
     assert rules.shell_edit("cat > out/147_x/edit.py <<'PY'\nopen('a','w').write('x')\nPY") is None
     assert rules.shell_edit("cat <<'PY' | tee ./out/x/e.py\nx\nPY") is None
     for cmd in ("cat > src/edit.py <<'PY'\nx\nPY", "cat > out/../src/e.py <<'PY'\nx\nPY",
-                "cat > out/x/e.py > src/y <<'PY'\nx\nPY", "python - <<'PY'\nopen('out/a','w').write('x')\nPY"):
+                "cat > out/x/e.py > src/y <<'PY'\nx\nPY", "python - <<'PY'\nopen('src/a','w').write('x')\nPY"):
+        # 168: a heredoc script writing only under `out/` goes through (test_prompt_168).
         assert rules.shell_edit(cmd), cmd
 
 

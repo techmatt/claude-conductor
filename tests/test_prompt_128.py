@@ -110,7 +110,8 @@ def test_the_preambles_say_how_to_wait_estimate_and_write(env):
     full, light = flat(render(env, LONG)), flat(render(env, SHORT))
     assert "or `agent`, a subagent's id; a message returns it early" in full
     assert ("For a background subagent, `wait_for` with `agent` (its id) and `minutes` near its expected length; "
-            "other subagents finishing (a Workflow's) don't end it. Never a path nothing will write.") in full
+            "other subagents finishing (a Workflow's) don't end it. Never a path nothing will write,") in full
+    assert "nor a line in Claude Code's task output file" in full and "read `journal.jsonl`" in full   # 168
     assert "a subagent: `agent` its id, `minutes` near its length; never a path nothing writes" in light
     assert ("once you have a plan, an estimate by rate (`5:40pm (by rate)`); `(to the cap)` only when you expect "
             "to use the whole time limit") in full

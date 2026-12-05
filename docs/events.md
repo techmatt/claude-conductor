@@ -64,7 +64,8 @@ Any event of a write the planner's MCP server made (a signal file and all its li
 | `pick_open` | a `pick:` signal (or `conductor pick`) served a manifest and opened its page; item: the latest finish that named it, if any | name, manifest, url, opened (false: the browser reported it did not open); by |
 | `pick_saved` | Matt saved a picker; paths: its choices file; no `by` (the page has no identity) | name, manifest, changed, notes, rows |
 | `pick_failed` | the browser raised, `conductor pick` refused the manifest, or its server could not start (red; holds no queue) | manifest, name, url, error; by |
-| `pick_retired` | a picker's files were deleted: a later round of its series was saved, or a `retire:` signal (`picks.md`, *Retiring*) | name, manifest, deleted, kept (tracked, or another live picker's image); later (the round saved) or by |
+| `pick_retired` | a picker's files were moved to its repo's `_to_delete/`: a later round of its series was saved, or a `retire:` signal (`picks.md`, *Retiring*) | name, manifest, moved, to (the `_to_delete/<date>/<name>` folder, when any moved), kept (picked, tracked, or another live picker's image); later (the round saved) or by. Before 168: `deleted` instead of `moved` |
+| `to_delete_purged` | dated folders past `to_delete_days` deleted from a repo's `_to_delete/` (`picks.md`, *Retiring*) | removed (repo-relative folders), days, at (`daemon start` or `disk cleanup`) |
 | `opened` | an `open:` signal (or `conductor open-path`) launched its action | verb, path or url; by |
 | `open_refused` | an `open:` target failed its check (not red; the signal file goes on) | verb, target (as given), reason; by |
 | `notify` | a `notify:` signal or a watch's action raised a toast | text, by; item (a watch's) |

@@ -10,7 +10,8 @@ project (`src/conductor/web/picker.html`); it knows nothing about what it shows.
 says "picker" (that brings the schema), under a new name, images in a `shared` folder
 (check `conductor.toml`). "Which go forward" is a `kind: many` row, rows unselected.
 Rounds are `<name>_r<N>`: a saved one retires earlier ones; another Matt is done with:
-**retire X**. **`needs_pick: <name>`** (or `[a, b]`) is queued once a report names the picker.
+**retire X**. Retiring keeps picked images and moves the rest to `_to_delete/` (purged after a
+week). **`needs_pick: <name>`** (or `[a, b]`, a retired round included) is queued once a report names the picker.
 
 **Manifest.** A JSON file the executor writes in its code repo; the preamble's
 *Pickers* paragraph gives it the schema, since executors never see these docs. The
@@ -156,12 +157,18 @@ round 1's while Matt still wanted it); conductor does, by retiring it. A picker'
 Once a choices file is saved for a round, every live picker of that series with a lower
 round is retired: after each `pick_saved` and at daemon start (a save made by `conductor
 pick` with no daemon). A name with no round is retired only by the signal `retire:
-<name>` (planner or app). Retiring deletes the manifest and its option images from the
-main checkout, but keeps a file git tracks (deleting it would dirty `main`) and an image
-another live picker still shows (a round's "current" tile is often the last round's
-pick); the choices file stays. It logs `pick_retired` (name, manifest, `deleted`, `kept`,
-and `later` or `by`), drops the name from the server (its URLs 404) and from *Pending*,
-and the inbox's *Picks* lists it for a day. A name is retired once; `retire:` on an
+<name>` (planner or app). Retiring never deletes (168: a partial redo, r2, cost helium-hustle
+the picks of r1's other rows). It keeps in place every **picked image** (a `file`/`files` any saved choices file of the
+repo names, any picker, any round; an older save's found through its manifest), a file git
+tracks (moving it would dirty `main`) and an image another live picker still shows (a round's
+"current" tile is often the last round's pick); the choices file stays. Everything else, the
+manifest included, **moves** to `_to_delete/<YYYY-MM-DD>/<name>/` under its repo-relative
+path. `_to_delete/` is one per repo: in the `shared` folder holding the manifest, else the
+repo's first `shared` folder, else the main checkout's root (added to the clone's
+`info/exclude`). Dated folders older than `[defaults] to_delete_days` (7) are deleted at
+daemon start and when a `disk_cleanup` launches (`to_delete_purged`). It logs `pick_retired` (name, manifest, `moved`, `to`, `kept`, and
+`later` or `by`), drops the name from the server (its URLs 404) and from *Pending*, and the
+inbox's *Picks* lists it for a day. A name is retired once; `retire:` on an
 unknown name is refused (on a retired one it is a no-op its receipt names, 129), and so is
 `pick:` or `conductor pick` on a manifest with a
 retired name (65: a tracked manifest stays, its images don't), so a new round takes a new name.
@@ -170,7 +177,10 @@ retired name (65: a tracked manifest stays, its images don't), so a new round ta
 choice used to reach one only by the planner's hand. `needs_pick: <name>` in an item's
 front-matter waits until that picker's choices are saved, then appends them to the prompt
 at launch, after the body: the title and save time, then a line per row with the chosen
-key (a many row's kept keys), its option label, `changed`, and Matt's note. The text
+key (a many row's kept keys), its option label, the chosen image as `<repo>/<path>` (168),
+`changed`, and Matt's note. A retired picker with saved choices is accepted (its picks stay in
+place), so a wiring item for a partial redo names both rounds, `needs_pick: [art_r1, art_r2]`:
+each section says the later round's row wins where both have one. The text
 is fixed at launch, in the run record; a staged item's stage waits too, since it would
 read a prompt without them, and its resume message repeats them. Since 150 (helium-hustle 100,
 two rounds wired at once) it takes a list too, `needs_pick: [project_art_r1, research_glyphs_r1]`:
@@ -183,11 +193,10 @@ are lists since (one name before).
   waits behind its head without blocking it. The receipt says `waits for Matt's choices
   for picker <name> (`needs_pick`)`; so do `conductor status` and the Repos tab. A save
   older than a later finish that names the same manifest does not count (*Pending*).
-- **Refused**: a retired name, or one conductor has never seen (no choices file, no
-  `pick_open`, no finish naming a manifest of that name), makes the item invalid: `invalid`,
-  a `refused` receipt, its queue held until the file is fixed. So it is queued once a
-  report names the picker, not before. A name retired while it waits (a later round saved)
-  does the same: point it at the later round. A name not shaped like a picker's is refused
+- **Refused**: a name retired with no choices saved (a `retire:` before any save), or one
+  conductor has never seen (no choices file, no `pick_open`, no finish naming a manifest of
+  that name), makes the item invalid: `invalid`, a `refused` receipt, its queue held until
+  the file is fixed. So it is queued once a report names the picker, not before. A name not shaped like a picker's is refused
   by the front-matter check, in `proposed/` and the backlog too; a backlog item is
   drawn only once its choices are saved.
 

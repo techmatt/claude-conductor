@@ -46,8 +46,9 @@ Chosen by conductor, never by front-matter:
   by Write, never a heredoc (148: a heredoc loses a level of backslash escaping under
   conductor, helium-hustle 067, 070, 071; the hook still lets one into `out/` through,
   147); the hooks refuse `sed -i`, heredoc-fed Python (`python - <<EOF`, named since 151:
-  helium-hustle 102, 103, 105 still lost calls to it), a writing `-c`/`-e` and a heredoc into
-  a file, and Claude Code's bypass-mode note suggesting shell edits does not apply (151: executors run under
+  helium-hustle 102, 103, 105 still lost calls to it; since 168 one whose every quoted path
+  starts `out/` goes through, `rules.scratch_script`, after helium-hustle 252 and 255 each lost
+  a call), a writing `-c`/`-e` and a heredoc into a file, and Claude Code's bypass-mode note suggesting shell edits does not apply (151: executors run under
   `--dangerously-skip-permissions`, whose system prompt prefers `sed` and heredocs; light says
   both too)), *Asking* (the design-ask list word for word), *Latitude* (the conflict order, method,
   bars, the fix-loop cap, the wrong-repo guard as the only hard stop, fix the obvious, the
@@ -67,7 +68,9 @@ Chosen by conductor, never by front-matter:
 
 - *Calls* (`CALLS`; light `CALLS_LIGHT`): the `foreground_seconds` cap and `wait_for`
   (128: for a background subagent, `minutes` near its length, never a path nothing will
-  write), unless the cap is 0 (`progress.md`, *Short calls*).
+  write; 168, full only: never a line in Claude Code's task output file, which may end with only
+  `[exited with code N]`, and a Workflow's output file isn't pure JSON, read `journal.jsonl`;
+  helium-hustle 250), unless the cap is 0 (`progress.md`, *Short calls*).
 - *Servers* (`SERVERS`) where the repo can serve (`executor.has_servers`: a run target's
   `cwd` in the repo, or a `package.json` at its root or one folder down with a `dev…` or
   `preview…` script): the port, `start`, and `npm ci` before a package's checks. Light

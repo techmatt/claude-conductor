@@ -627,13 +627,16 @@ def test_a_saved_later_round_retires_the_earlier_one(env, monkeypatch):
     [ev] = env.events("pick_retired")
     assert (ev.detail["name"], ev.detail["manifest"], ev.detail["by"], ev.detail["later"]) == \
         ("art_r1", r1, "series", "art_r2")
-    assert ev.detail["deleted"] == ["picks/r1.json", "picks/own1.png"]
+    day = picks.clock_date()
+    assert ev.detail["moved"] == ["picks/r1.json", "picks/own1.png"]          # moved, never deleted (168)
+    assert ev.detail["to"] == f"_to_delete/{day}/art_r1"
+    assert (env.repo / "_to_delete" / day / "art_r1" / "picks" / "own1.png").exists()
     assert ev.detail["kept"] == ["picks/a.png", "picks/kept.png"]       # round 2 shows it; git tracks it
     assert not (env.repo / "picks" / "r1.json").exists() and (env.repo / "picks" / "r2.json").exists()
     assert [p.item for p in picks.pending(env.cfg, state.scan(env.cfg, log), log)] == ["code/002_art"]
     lines = picks_section(env)
     assert any(ln.startswith("- `art_r1` retired ") and ln.endswith(
-        ": round `art_r2` saved; 2 files deleted, 2 kept (tracked or still shown)") for ln in lines), lines
+        f": round `art_r2` saved; 2 files moved to `_to_delete/{day}/art_r1`, 2 kept (picked, tracked or still shown)") for ln in lines), lines
     # Once only: a restart or another save does not retire it again.
     env.d.retire_pickers()
     assert len(env.events("pick_retired")) == 1
@@ -644,7 +647,7 @@ def test_a_saved_later_round_retires_the_earlier_one(env, monkeypatch):
     picks.save_choices(env.cfg.control, picks.load_manifest(env.cfg, r2), {"rows": [{"id": "hero", "key": "1"}]})
     env.d.retire_pickers()
     [_, ev] = env.events("pick_retired")
-    assert ev.detail["name"] == "art_r2" and ev.detail["deleted"] == [] and (env.repo / "picks" / "r2.json").exists()
+    assert ev.detail["name"] == "art_r2" and ev.detail["moved"] == [] and "to" not in ev.detail and (env.repo / "picks" / "r2.json").exists()
 
 
 def test_retire_signal_for_a_picker_with_no_series(env, monkeypatch):

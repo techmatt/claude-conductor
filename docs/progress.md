@@ -32,8 +32,10 @@ and logged on the `progress` event (`outline`); the newest one per item is its c
 outline (`inbox.latest_outline`). The full preamble's *Outline* rule (a light item's preamble asks only for one line at
 the start and one, with its end, on launching any job over ~15 minutes; the full one asks
 for that line too, 103 after aicomplete 167's 36 silent minutes): post one once oriented
-with a plan, again whenever a message asks, and resend it with a row `done` when that
-section finishes, re-estimating the others only if they moved a lot; coarse, no
+with a plan, again whenever a message asks, and resend it refreshed whenever a step finishes
+(its row `done`) or any step's estimate moves materially, not only the final ETA (168:
+helium-hustle 251 read the old wording as the final ETA alone, so its step times went stale
+and nothing was marked done until a watch tell); coarse, no
 descriptions, no effort on accuracy. A staging session ends its plan with the
 outline's sections and posts it first thing after resume (a stage has no `progress`
 tool). One line, `outline 2/5 · next: Re-cut images by 11:05am · finish ~11:20am

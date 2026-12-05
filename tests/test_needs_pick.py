@@ -44,8 +44,8 @@ def test_it_waits_then_launches_with_the_choices_in_its_prompt(env):
     env.tick_until(lambda: env.finished("code/002_fonts"))
     prompt = read_text(executor.RunPaths.for_name(env.d.cfg, "code", "002_fonts").prompt)
     assert "Matt's choices from picker `art_alts` (Hero art)" in prompt
-    assert ("- Hero (`hero`): `1` (warmer), changed\n  Matt's note: hair still too orange\n"
-            "- Logo (`logo`): `current`\n") in prompt
+    assert ("- Hero (`hero`): `1` (warmer) — `code/picks/b.png`, changed\n  Matt's note: hair still too orange\n"
+            "- Logo (`logo`): `current` — `code/picks/c.svg`\n") in prompt
     assert prompt.index("FAKE report done") < prompt.index("Matt's choices from picker")
     assert env.events("enqueue")[-1].detail["needs_pick"] == ["art_alts"]
 
@@ -53,9 +53,8 @@ def test_it_waits_then_launches_with_the_choices_in_its_prompt(env):
 @pytest.mark.parametrize("retire", [False, True], ids=["unknown", "retired"])
 def test_an_unknown_or_retired_picker_is_refused(env, retire):
     if retire:
-        manifest = picker(env)
-        save(env, manifest)
-        env.d.log.append("pick_retired", name="art_alts", manifest=REF, deleted=[], kept=[], by="planner")
+        picker(env)                                     # retired unsaved: refused (saved: accepted, 168)
+        env.d.log.append("pick_retired", name="art_alts", manifest=REF, moved=[], kept=[], by="planner")
     env.queue("002_fonts", "FAKE report done", needs_pick="art_alts")
     env.tick_until(lambda: env.events("invalid"))
     env.d.tick()
@@ -102,10 +101,11 @@ def test_a_many_row_and_a_gone_manifest_still_read_whole(env):
     picks.save_choices(env.control, manifest, {"rows": [{"id": "hero", "keys": ["1"], "note": "a\nb"},
                                                         {"id": "logo", "key": "2"}]})
     text = picks.section(env.cfg, "art_alts")
-    assert "- Hero (`hero`): kept `1` (warmer), changed\n  Matt's note: a\n  b\n" in text
+    assert "- Hero (`hero`): kept `1` (warmer) — `code/picks/b.png`, changed\n  Matt's note: a\n  b\n" in text
     (env.repo / "picks" / "m.json").unlink()
     text = picks.section(env.cfg, "art_alts")
-    assert "- (`hero`): kept `1`, changed" in text and "- (`logo`): `2`, changed" in text
+    assert "- (`hero`): kept `1` — `code/picks/b.png`, changed" in text
+    assert "- (`logo`): `2` — `code/art/d.png`, changed" in text
     assert picks.section(env.cfg, "other") == "" and picks.section(env.cfg, None) == ""
 
 

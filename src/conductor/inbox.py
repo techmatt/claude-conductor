@@ -181,6 +181,9 @@ def describe(ev: Event) -> str:
             text = f"picker {d.get('manifest')} failed: {d.get('error')}"
         case "pick_retired":
             text = f"picker `{d.get('name')}` retired: {retired_why(d)}"
+        case "to_delete_purged":
+            text = (f"`{ev.repo}` purged {_count(len(d.get('removed') or []), 'folder')} from `_to_delete/` "
+                    f"(older than {d.get('days', 7):g} days, at {d.get('at')})")
         case "progress":
             text = f"{who} progress{reply_to(ev)}: {progress_line(ev)}"
             if d.get("note") and d.get("outline"):
@@ -550,10 +553,14 @@ def pick_lines(cfg: Config, log: EventLog, view: View) -> list[str]:
 
 
 def retired_why(d: dict) -> str:
-    """Why a picker was retired and what went: `round art_r2 saved; 5 files deleted, 1 kept`."""
+    """Why a picker was retired and what went: `round art_r2 saved; 5 files moved to
+    shared/_to_delete/…, 1 kept`. Before 168 retiring deleted (`deleted`)."""
     why = f"round `{d['later']}` saved" if d.get("later") else f"signal by {d.get('by', 'unknown')}"
-    kept = f", {len(d['kept'])} kept (tracked or still shown)" if d.get("kept") else ""
-    return f"{why}; {_count(len(d.get('deleted') or []), 'file')} deleted{kept}"
+    kept = f", {len(d['kept'])} kept (picked, tracked or still shown)" if d.get("kept") else ""
+    if "deleted" in d:
+        return f"{why}; {_count(len(d.get('deleted') or []), 'file')} deleted{kept}"
+    to = f" to `{d['to']}`" if d.get("to") else ""
+    return f"{why}; {_count(len(d.get('moved') or []), 'file')} moved{to}{kept}"
 
 
 def _line(ev: Event, commit: Event | None = None) -> str:

@@ -10,8 +10,9 @@ signal's value and the finish event's `detail.pick` (with several `pick:` lines,
 events carry the same ref as `manifest`, so nothing here needs the manifest itself to
 say what is saved or opened.
 
-Conductor retires a picker (deletes its manifest and images, never its choices) once a
-later round of its series is saved, or on a `retire:` signal; executors never delete one.
+Conductor retires a picker (moves its manifest and unpicked images to the repo's
+`_to_delete/`, never its picks or choices) once a later round of its series is saved, or on
+a `retire:` signal; executors never delete one. `purge` empties `_to_delete/` after a week.
 """
 
 from __future__ import annotations
@@ -19,7 +20,9 @@ from __future__ import annotations
 import json
 import os
 import re
+import shutil
 from dataclasses import dataclass
+from datetime import datetime, timedelta
 from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING
 
@@ -459,10 +462,13 @@ def saved_at(cfg: Config, view: View) -> dict[str, str]:
 
 # ---------------------------------------------------------------- `needs_pick:` items
 def problem(cfg: Config, log: EventLog, name: str) -> str | None:
-    """Why an item's `needs_pick: <name>` can never be met: the picker is retired, or
-    conductor has never seen it (no report named it, no `pick:` opened it, nothing saved)."""
+    """Why an item's `needs_pick: <name>` can never be met: the picker is retired unsaved,
+    or conductor has never seen it (no report named it, no `pick:` opened it, nothing
+    saved). A retired one with saved choices is fine (168): its picks stay in place."""
     if name in retired(log):
-        return f"`needs_pick`: picker {name} is retired"
+        if load_choices(cfg.control, name) is None:
+            return f"`needs_pick`: picker {name} is retired with no choices saved"
+        return None
     if load_choices(cfg.control, name) is None and name not in known(cfg, log):
         return f"`needs_pick`: no picker is named {name}; queue the item once a report names it"
     return None
@@ -487,13 +493,22 @@ def _chosen(key: str, labels: dict[str, str]) -> str:
 
 def section(cfg: Config, names: list[str] | str | None) -> str:
     """What a `needs_pick` item's prompt gains: each named picker's saved choices, in the
-    order given (`_one`)."""
-    return "".join(_one(cfg, n) for n in ([names] if isinstance(names, str) else names or []))
+    order given (`_one`). Two rounds of one series (a partial redo wired with the round it
+    redoes, 168): the later round's row wins where both have one, and each section says so."""
+    names = [names] if isinstance(names, str) else list(names or [])
+    rounds = {n: s for n in names if (s := series(n))}
+    def later(n: str) -> list[str]:
+        s = rounds.get(n)
+        return [m for m, t in rounds.items() if s and t[0] == s[0] and t[1] > s[1]]
+    def earlier(n: str) -> list[str]:
+        s = rounds.get(n)
+        return [m for m, t in rounds.items() if s and t[0] == s[0] and t[1] < s[1]]
+    return "".join(_one(cfg, n, later(n), earlier(n)) for n in names)
 
 
-def _one(cfg: Config, name: str) -> str:
-    """One picker's saved choices, row by row with notes. The manifest only adds labels, so
-    one no longer on disk loses nothing Matt chose."""
+def _one(cfg: Config, name: str, later: list[str] = (), earlier: list[str] = ()) -> str:
+    """One picker's saved choices, row by row with notes and each chosen image's file. The
+    manifest only adds labels, so one no longer on disk (retired) loses nothing Matt chose."""
     saved = load_choices(cfg.control, name) if name else None
     if saved is None:
         return ""
@@ -501,6 +516,9 @@ def _one(cfg: Config, name: str) -> str:
         manifest = load_manifest(cfg, saved["manifest"])
     except ValueError:
         manifest = None
+    if manifest is not None and manifest.name != name:
+        manifest = None                     # its path now holds a later round
+    repo = str(saved["manifest"]).partition("/")[0]
     lines = []
     for r in saved["rows"]:
         if not isinstance(r, dict):
@@ -511,13 +529,24 @@ def _one(cfg: Config, name: str) -> str:
             what = "kept " + (", ".join(_chosen(k, labels) for k in r["keys"]) or "none")
         else:
             what = _chosen(r.get("key"), labels)
+        files = [f for f in [r.get("file"), *(r.get("files") or [])] if isinstance(f, str) and f]
+        if files:
+            what += " — " + ", ".join(f"`{repo}/{f}`" for f in files)
         line = f"- {row.label + ' ' if row else ''}(`{r.get('id')}`): {what}{', changed' if r.get('changed') else ''}"
         if r.get("note"):
             line += "\n  Matt's note: " + str(r["note"]).replace("\n", "\n  ")
         lines.append(line)
     title = f" ({saved['title']})" if saved.get("title") else ""
+    rounds = ""
+    if later:
+        rounds = (f" A later round ({', '.join(f'`{n}`' for n in later)}) redoes some of these rows: where both "
+                  "have a row, the later round's choice wins; the rest of this round's choices stand.")
+    elif earlier:
+        rounds = (f" This round redoes rows of {', '.join(f'`{n}`' for n in earlier)}: where both have a row, "
+                  "this round's choice wins.")
     return (f"\n---\n\nMatt's choices from picker `{name}`{title}, saved {clock(saved['saved_at'])}. This is all of "
-            f"them: you can't see the control folder. Work from these; a note says what he wants beyond the option.\n\n"
+            f"them: you can't see the control folder. Work from these; a note says what he wants beyond the option. "
+            f"Each chosen image's file follows it, as `<repo>/<path>`, and stays in place.{rounds}\n\n"
             + "\n".join(lines) + "\n")
 
 
@@ -576,21 +605,67 @@ def superseded(cfg: Config, log: EventLog) -> list[tuple[str, str, str]]:
     return out
 
 
-def retire(cfg: Config, log: EventLog, name: str, ref: str) -> tuple[list[str], list[str]]:
-    """Delete a picker's manifest and images: (deleted, kept), repo-relative. Kept: a
-    file git tracks (deleting it would leave the main checkout dirty) and an image another
-    live picker still shows. A manifest already gone, or one its path now holds under
-    another name (a later round written over it), deletes nothing."""
+TO_DELETE = "_to_delete"          # one per repo: where retiring moves files (168)
+DATE_RE = re.compile(r"\d{4}-\d{2}-\d{2}")
+
+
+def to_delete_base(cfg: Config, repo: str, near: Path | None = None) -> Path:
+    """The repo's `_to_delete/` folder: in the `shared` folder holding `near` (a picker's
+    manifest), else the repo's first `shared` folder, else the main checkout's root, where
+    git is told to ignore it locally. Inside what the main checkout reaches, so a move
+    stays on the shared folder's own disk (a Drive-homed one included)."""
+    root = _absolute(cfg.repos[repo])
+    shared = [_absolute(root / s) for s in cfg.opts(repo).shared]
+    holding = [s for s in shared if near is not None and _inside(near, s)]
+    if holding or shared:
+        return (holding or shared)[0] / TO_DELETE
+    return root / TO_DELETE
+
+
+def to_delete_bases(cfg: Config, repo: str) -> list[Path]:
+    """Every `_to_delete/` the repo may have: one per `shared` folder, and the root's."""
+    root = _absolute(cfg.repos[repo])
+    return list(dict.fromkeys([*(_absolute(root / s) / TO_DELETE for s in cfg.opts(repo).shared), root / TO_DELETE]))
+
+
+def picked_files(cfg: Config, repo: str) -> set[Path]:
+    """Every image a saved choices file names as chosen (`file`, a many row's `files`, or
+    found in a manifest that still loads for an older save), of any picker in `repo`, any
+    round: retiring never moves one (168: helium-hustle's r1 picks went when a partial r2
+    was saved)."""
+    root = _absolute(cfg.repos[repo])
+    pdir = Path(cfg.control) / "picks"
+    out: set[Path] = set()
+    for f in sorted(pdir.glob("*.choices.json")) if pdir.is_dir() else []:
+        saved = _read_choices(f)
+        if saved is None or saved["manifest"].partition("/")[0] != repo:
+            continue
+        for r in with_files(cfg, saved)["rows"]:
+            if isinstance(r, dict):
+                for rel in [r.get("file"), *(r.get("files") or [])]:
+                    if isinstance(rel, str) and rel:
+                        out.add(_absolute(root / rel))
+    return out
+
+
+def retire(cfg: Config, log: EventLog, name: str, ref: str) -> tuple[list[str], list[str], str | None]:
+    """Retire a picker's files: (moved, kept, to), repo-relative. Nothing is deleted (168):
+    a picked image (any saved choices file's), a file git tracks (moving it would leave the
+    main checkout dirty) and an image another live picker still shows stay in place;
+    everything else, the manifest included, moves under `to`
+    (`<_to_delete>/<date>/<name>/`), keeping its repo-relative path, until `purge` deletes
+    it. A manifest already gone, or one its path now holds under another name (a later
+    round written over it), moves nothing."""
     try:
         manifest = load_manifest(cfg, ref)
     except ValueError:
-        return [], []
+        return [], [], None
     if manifest.name != name:
-        return [], []
+        return [], [], None
     repo = ref.partition("/")[0]
     root = _absolute(cfg.repos[repo])
     gone = retired(log)
-    in_use: set[Path] = set()
+    in_use: set[Path] = picked_files(cfg, repo)
     for other, other_ref in known(cfg, log).items():
         if other != name and other not in gone and other_ref != ref:
             try:
@@ -601,19 +676,69 @@ def retire(cfg: Config, log: EventLog, name: str, ref: str) -> tuple[list[str], 
     try:
         tracked = {_absolute(root / p) for p in git.ls_files(root)}
     except (OSError, RuntimeError):
-        tracked = set(files)                    # unknown: delete nothing
-    deleted, kept = [], []
+        tracked = set(files)                    # unknown: move nothing
+    base = to_delete_base(cfg, repo, manifest.path)
+    dest = base / clock_date() / name
+    moved, kept = [], []
     for f in files:
         rel = f.relative_to(root).as_posix()
+        if not f.exists():
+            continue
         if f in tracked or f in in_use:
             kept.append(rel)
             continue
         try:
-            f.unlink(missing_ok=True)
-            deleted.append(rel)
-        except OSError:
+            if base.parent == root:
+                git.ignore_locally(root, TO_DELETE)
+            target = dest / rel
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.move(str(f), str(target))
+            moved.append(rel)
+        except (OSError, RuntimeError):
             kept.append(rel)
-    return deleted, kept
+    return moved, kept, (dest.relative_to(root).as_posix() if moved else None)
+
+
+def clock_date(at: datetime | None = None) -> str:
+    return (at or datetime.now()).strftime("%Y-%m-%d")
+
+
+def purge(cfg: Config, days: float, today: datetime | None = None) -> dict[str, list[str]]:
+    """Delete every `_to_delete/<YYYY-MM-DD>/` folder older than `days` (`[defaults]
+    to_delete_days`, 7): repo → the folders removed, repo-relative. Run at daemon start and
+    when a `disk_cleanup` launches. Unpicked candidates come back, roughly, by regenerating."""
+    cutoff = (today or datetime.now()).date() - timedelta(days=days)
+    out: dict[str, list[str]] = {}
+    for repo in cfg.repos:
+        root = _absolute(cfg.repos[repo])
+        for base in to_delete_bases(cfg, repo):
+            try:
+                dated = sorted(p for p in base.iterdir() if p.is_dir() and DATE_RE.fullmatch(p.name))
+            except OSError:
+                continue
+            for d in dated:
+                try:
+                    if datetime.strptime(d.name, "%Y-%m-%d").date() >= cutoff:
+                        continue
+                    _remove_tree(d)
+                    out.setdefault(repo, []).append(d.relative_to(root).as_posix())
+                except (OSError, ValueError):
+                    pass
+    return out
+
+
+def _remove_tree(path: Path) -> None:
+    """Delete a folder, removing any link or junction in it as a link, never what it points at."""
+    for entry in os.scandir(path):
+        p = Path(entry.path)
+        if entry.is_symlink() or entry.is_junction():
+            os.rmdir(p) if entry.is_junction() or entry.is_dir() else os.unlink(p)
+        elif entry.is_dir(follow_symlinks=False):
+            _remove_tree(p)
+        else:
+            p.chmod(0o666)
+            p.unlink()
+    path.rmdir()
 
 
 def _after(saved_at, ts: str) -> bool:

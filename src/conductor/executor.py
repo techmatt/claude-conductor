@@ -26,8 +26,9 @@ it, keep going. {time}
 Files. Write every file with Write or Edit; for a scripted change, one script for the whole
 change (every edit checked before any is written) in `out/{item_name}/`, written with Write
 (a heredoc loses a level of backslash escaping), run alone, never mid-chain. Hooks refuse
-(call lost) `sed -i`, heredoc-fed Python (`python - <<EOF`), a writing `-c`/`-e`, a
-heredoc into a file outside `out/`. Bypass mode's shell-edit note doesn't apply.
+(call lost) `sed -i`, heredoc-fed Python (`python - <<EOF`) unless its every quoted
+path starts `out/`, a writing `-c`/`-e`, a heredoc into a file outside `out/`.
+Bypass mode's shell-edit note doesn't apply.
 
 Asking. `ask` (mcp__conductor__ask) Matt only when a wrong guess would waste real work or be
 hard to undo, with a default where one is reasonable: unanswered, it returns after
@@ -70,7 +71,8 @@ Progress. `progress` (mcp__conductor__progress) shows Matt a short line and retu
 call it at the start, at milestones, on launching a job over ~15 minutes (its expected end
 in the note), and when your estimate moves by a third. Once you have a plan, post `outline`:
 your sections in order, one row per done-when item, the report last, each with a rough local
-finish time; mark rows `done` as you go. An `eta` names its source: once you have a plan,
+finish time; repost it refreshed (rows `done`, times redone) whenever a step finishes or any
+step's estimate moves materially, not just the final ETA. An `eta` names its source: once you have a plan,
 an estimate by rate (`5:40pm (by rate)`); `(to the cap)` only when you expect to use the
 whole time limit. Plan from the clock in the last tool return, never your own estimate.
 Staged, your plan ends with the outline: post it first thing.{calibrate}
@@ -317,7 +319,7 @@ image shows a few pieces where they can be judged (close-ups, a couple of cards)
 whole-UI sheet; split into more rows or options rather than shrink content to fit. Generated
 images go in a shared folder when the repo has one; commit build output only if the prompt
 says to. Never delete a picker's manifest or images, an earlier round's included: conductor
-retires them once a later round, `<name>_r<N>`, is saved.
+retires them once a later round, `<name>_r<N>`, is saved, keeping every picked image in place.
 """
 
 # When an item gets the picker section: its body could produce candidates.
@@ -339,7 +341,9 @@ estimate with margin; a job that may outlast 10 minutes goes through `start`
 (mcp__conductor__wait_for: a path, a pid exiting, a log line, or `agent`, a subagent's id; a
 message returns it early), never by ending your turn: a message cannot reach you idle.
 For a background subagent, `wait_for` with `agent` (its id) and `minutes` near its expected
-length; other subagents finishing (a Workflow's) don't end it. Never a path nothing will write.
+length; other subagents finishing (a Workflow's) don't end it. Never a path nothing will write,
+nor a line in Claude Code's task output file (it may hold only `[exited with code N]`): give `pid`,
+or redirect into `out/` and wait on that. A Workflow's output isn't pure JSON: read `journal.jsonl`.
 """
 
 CALLS_LIGHT = """

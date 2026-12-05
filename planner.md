@@ -70,7 +70,7 @@ An `open:` path lies under the control folder, a repo or `open_roots` (`doc` `op
 - **Progress**: `status`: last line, outline, unreviewed reports. **tell** and **outline** land after the lead's next tool call; longer or unstarted: **amend**.
 - **Pause**: when Matt needs the box, **pause R** (never a tell asking it to wait); it holds until **resume R**.
 - **Reds** (`memory_critical`, `daemon_died`, `run_failed`, `checkout_dirty`: name its files; `hung_wait`: a wait stuck 30 min, interrupted, else killed red): raised at once. The app restarts a dead or crashed daemon (`daemon_died`, status: its error).
-- **Picks**: `needs_pick: <name>` (or `[a, b]`, appended in that order) appends the saved choices at launch: never relay them. Options carry a one-line `label` saying what each is, unless obvious (the preamble asks).
+- **Picks**: `needs_pick: <name>` (or `[a, b]`, in order) appends the saved choices at launch, files named: never relay them. Partial redo: `[x_r1, x_r2]` (later row wins). Options carry a `label` (the preamble asks).
 
 ## Reading a report
 

@@ -624,9 +624,16 @@ class SignalsMixin:
             self._retire_picker(name, ref, [], by="series", later=later)
 
     def _retire_picker(self, name: str, ref: str, paths: list[str], **extra) -> None:
-        deleted, kept = picks.retire(self.cfg, self.log, name, ref)
+        moved, kept, to = picks.retire(self.cfg, self.log, name, ref)
         self.picker.entries.pop(name, None)         # its page and images 404 from now on
-        self.log.append("pick_retired", paths=paths, name=name, manifest=ref, deleted=deleted, kept=kept, **extra)
+        self.log.append("pick_retired", paths=paths, name=name, manifest=ref, moved=moved, kept=kept,
+                        **({"to": to} if to else {}), **extra)
+
+    def purge_to_delete(self, context: str) -> None:
+        """Empty each repo's `_to_delete/` of dated folders past `to_delete_days` (168):
+        at daemon start and when a `disk_cleanup` launches."""
+        for repo, gone in picks.purge(self.cfg, self.cfg.to_delete_days).items():
+            self.log.append("to_delete_purged", repo=repo, removed=gone, days=self.cfg.to_delete_days, at=context)
 
     def _session(self, label: str, rel: str) -> None:
         """A planner session's start in one signal: a checkpoint with the label, then

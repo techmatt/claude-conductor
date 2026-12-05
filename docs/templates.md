@@ -78,7 +78,9 @@ Every template but `bug_hunt`, `self_audit` and `watch` is
   go under **Deferred**. The text overrides the preamble's main-checkout rule only for
   deleting untracked, cheaply rebuilt files there, and requires links (Drive junctions,
   `shared` links) to be removed as links before any recursive delete. At launch,
-  conductor retries the repo's leftover worktree removals, then inlines what only it
+  conductor retries the repo's leftover worktree removals and purges every repo's
+  `_to_delete/` of dated folders past `to_delete_days` (`picks.md`, *Retiring*; the text says
+  to leave the younger ones), then inlines what only it
   sees (the `{{usage}}` placeholder): the main checkout and its `shared` folders; the
   control folder's sizes by location (run logs, with the repo's share and the five
   largest, the rest of `reports/`, `events.db`, `.git/`, `.conductor/`, `done/`,
