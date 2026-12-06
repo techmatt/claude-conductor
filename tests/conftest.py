@@ -61,7 +61,9 @@ def build_template(root: Path) -> Path:
         # The night shift's check is off, so no test depends on the time of day; its own tests turn it on.
         'watch_check_minutes = 0\n'
         # Nor does a partial or red finish queue a self-audit; the retro tests turn it on.
-        'auto_retros = false\n\n'
+        'auto_retros = false\n'
+        # Nor does a red get an emergency response item; its own tests turn it on (169).
+        'emergency_response = false\n\n'
         f'[repos]\ncode = "../code"\n\n[executor]\ncommand = {[sys.executable, str(FAKE)]!r}\n'
     ).replace("'", '"').replace("\\", "/")
     init_repo(root / "control", {"conductor.toml": toml, "state.md": "# state\n",

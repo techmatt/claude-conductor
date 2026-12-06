@@ -46,7 +46,7 @@ def holder() -> dict | None:
 
 def blocks(control: Path, item_id: str, template: str | None = None) -> str | None:
     """Why `item_id` of `control` may not start while another item holds `quiet`, or None."""
-    if template == "watch" or (h := holder()) is None:
+    if template in ("watch", "emergency") or (h := holder()) is None:
         return None
     if h["item"] == item_id and _same(h["control"], control):
         return None

@@ -88,6 +88,8 @@ class View:
     audit_used: dict[str, Event] = field(default_factory=dict) # note's item id → `audit_used` event
     cancelled: set[str] = field(default_factory=set)           # ids cancelled from a queue
     set_aside: dict[str, str] = field(default_factory=dict)    # queued id → why it holds itself alone
+    emergency: dict[str, str] = field(default_factory=dict)    # repo → the emergency response its red waits on (169)
+    emergency_said: dict[str, str] = field(default_factory=dict)  # repo → a held red's emergency diagnosis
 
     def known(self) -> list[str]:
         ids = [i.id for q in self.queued.values() for i in q]
@@ -217,7 +219,32 @@ def scan(cfg: Config, log: EventLog) -> View:
     for item in (i for q in view.queued.values() for i in q if i.depends_on):
         if gone := cancelled_dependency(view, item, known):
             view.set_aside[item.id] = f"waits on cancelled {gone}: requeue {_short(gone)} or cancel this"
+    _emergencies(cfg, log, view)
     return view
+
+
+EMERGENCY_WAIT = "emergency response"       # a wait's reason that starts so logs no `hold` (169)
+
+
+def _emergencies(cfg: Config, log: EventLog, view: View) -> None:
+    """Which red holds wait on their emergency response (169, `daemon_emergency`): one queued
+    for it that has not concluded (finished, cancelled), or whose `land` is still landing. A
+    concluded one that held leaves its diagnosis for the hold's reason."""
+    last = {}
+    for ev in log.query(kinds=["emergency"]):
+        last[ev.item] = ev
+    for repo, red in view.red_hold.items():
+        er, ev = red.detail.get("emergency"), last.get(red.item)
+        if not er or ev is None or ev.detail.get("er") != er:
+            continue
+        st = ev.detail.get("state")
+        if st == "queued" and er not in view.finishes and er not in view.cancelled:
+            view.emergency[repo] = er
+        elif st == "landing" and (cfg.state_dir / "landing" / f"{red.item.replace('/', '__')}.json").is_file():
+            view.emergency[repo] = er
+        elif st in ("held", "queued", "landing"):
+            view.emergency_said[repo] = ev.detail.get("diagnosis") or (
+                f"it ended without a verdict ({view.status_of(er)})" if st == "queued" else "its landing stopped")
 
 
 def cancelled_dependency(view: View, item: Item, known: list[str]) -> str | None:
@@ -246,8 +273,8 @@ def can_share(cfg: Config, head: Item, rec: dict) -> bool:
     that they are unrelated. Their named locks are `decide`'s. Otherwise (legacy `paths`)
     both declared `paths`, the globs are disjoint (prose aside) and they share no named lock."""
     opts = cfg.opts(head.repo)
-    if head.template == "watch" or rec.get("template") == "watch":
-        return True                 # a watch only reads, for minutes, and must see a stall as it is
+    if head.template in items.LOOKERS or rec.get("template") in items.LOOKERS:
+        return True                 # a looker reads (or fixes a red's own branch), for minutes
     if not (opts.worktrees and rec.get("worktree")):
         return False
     if head.template in audits.EXCLUSIVE or rec.get("template") in audits.EXCLUSIVE:
@@ -324,7 +351,7 @@ def early_starts(cfg: Config, view: View, decisions: dict[str, Decision]) -> lis
         running_here = [r for r in view.running.values() if r["repo"] == repo]
         for i, item in enumerate(queue[1:], 1):
             # A watch starts beside anything, past any barrier, in any repo: it always has a worktree.
-            watch = item.template == "watch"
+            watch = item.template in items.LOOKERS
             if not watch and (not trees or repo in view.paused or any(q.template in audits.EXCLUSIVE for q in queue[:i])):
                 continue
             if (not (item.readonly or item.alongside) or item.id in view.staged
@@ -363,24 +390,24 @@ def start_estimate(cfg: Config, view: View, item: Item) -> str:
     (template runs alone)`, or `held: …`. The scheduler's rules (`decide`, `early_starts`),
     read for one item; a guess at queue time, not a promise."""
     repo, known = item.repo, view.known()
-    if (ev := view.paused.get(repo)) and item.template != "watch":
+    if (ev := view.paused.get(repo)) and item.template not in items.LOOKERS:
         return f"waits: `{repo}` paused {clock(ev.ts)}"
     if why := view.set_aside.get(item.id):
         return f"held (only this item): {why}"
     if hold := _hold(cfg, view, repo, item, known):
-        return f"held: {hold.reason}"
+        return f"{'held' if hold.action == 'hold' else 'waits'}: {hold.reason}"
     if why := pick_wait(cfg, view, item):
         return f"waits for {why}"
     queue = view.queue(repo)
     ahead = queue[:next((i for i, q in enumerate(queue) if q.id == item.id), len(queue))]
     running = {i: r for i, r in view.running.items() if r["repo"] == repo}
-    shares = (item.readonly or item.alongside or item.template == "watch") and cfg.opts(repo).worktrees
+    shares = (item.readonly or item.alongside or item.template in items.LOOKERS) and cfg.opts(repo).worktrees
     behind: list[str] = []
     for item_id, rec in running.items():
         if not can_share(cfg, item, rec):
             behind.append(f"{_short(item_id)} ({_why_not_beside(cfg, item, rec.get('template'))})")
     for q in ahead:         # serial: strict NNN order; sharing: only an exclusive template is a barrier
-        if q.template in audits.EXCLUSIVE and item.template != "watch":
+        if q.template in audits.EXCLUSIVE and item.template not in items.LOOKERS:
             behind.append(f"{_short(q.id)} (template runs alone)")
         elif not shares:
             behind.append(f"{_short(q.id)} (queued ahead, no `alongside`)")
@@ -396,7 +423,7 @@ def start_estimate(cfg: Config, view: View, item: Item) -> str:
     if behind:
         return "waits behind " + (", ".join(behind[:-1]) + " and " + behind[-1] if len(behind) > 1 else behind[0])
     if running:
-        why = "readonly" if item.readonly else "alongside" if item.alongside else "watch" if item.template == "watch" else "disjoint paths"
+        why = "readonly" if item.readonly else "alongside" if item.alongside else item.template if item.template in items.LOOKERS else "disjoint paths"
         return f"starts now, beside {', '.join(_short(i) for i in running)} ({why})"
     return "starts now"
 
@@ -423,7 +450,7 @@ def parked_estimate(cfg: Config, view: View, item: Item) -> str:
 
 def _decide_head(cfg: Config, view: View, repo: str, head: Item, known: list[str],
                  held_locks: dict[str, str], running_here: dict[str, dict]) -> Decision:
-    if (ev := view.paused.get(repo)) and head.template != "watch":
+    if (ev := view.paused.get(repo)) and head.template not in items.LOOKERS:
         # A wait, not a hold: Matt paused it on purpose, so no `hold` event and no toast.
         return Decision(repo, "wait", head, f"paused {clock(ev.ts)}; `resume: {repo}` releases it")
     if d := _hold(cfg, view, repo, head, known):
@@ -477,11 +504,16 @@ def _hold(cfg: Config, view: View, repo: str, head: Item, known: list[str]) -> D
         return hold("invalid item: " + "; ".join(head.errors))
     if head.id in view.done or head.id in view.running:
         return hold(f"{head.id} already ran; a re-run needs a new item number")
-    # Asking why it went red is the point; a watch only reads. A self-audit writes, so it waits (113).
-    looks = head.resume_of and head.readonly or head.template == "watch"
+    # Asking why it went red is the point; a watch only reads, an emergency response is the
+    # red's own (169). A self-audit writes, so it waits (113).
+    looks = head.resume_of and head.readonly or head.template in items.LOOKERS
     if (ev := view.red_hold.get(repo)) and not looks:
-        return hold(f"queue held after red {ev.item} (event #{ev.id}); write `clear: {repo}` to signals/")
-    if (ev := view.planner_hold.get(repo)) and head.template != "watch":
+        if er := view.emergency.get(repo):      # a wait, not yet a hold: no `hold` event, no toast
+            return Decision(repo, "wait", head, f"{EMERGENCY_WAIT} {_short(er)} is on red {ev.item} "
+                                                f"(event #{ev.id}); the queue moves on its verdict")
+        said = f"; emergency response: {view.emergency_said[repo]}" if repo in view.emergency_said else ""
+        return hold(f"queue held after red {ev.item} (event #{ev.id}){said}; write `clear: {repo}` to signals/")
+    if (ev := view.planner_hold.get(repo)) and head.template not in items.LOOKERS:
         return hold(f"needs_planner: report for {ev.item} unread (finish #{ev.id}); move the read mark past it")
     if head.remote:
         try:

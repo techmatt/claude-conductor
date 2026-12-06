@@ -245,7 +245,9 @@ def describe(ev: Event) -> str:
                     + (f", {_count(len(d.get('conductor', [])), 'conductor report')}" if d.get("which") == "all" else ""))
         case "red":
             text = f"{who} red: {'; '.join(d.get('reasons', []))}"
-            if d.get("after_red", "stop") == "stop":
+            if d.get("emergency"):
+                text += f" — queue `{ev.repo}` waits on emergency response {d['emergency']}, then holds unless it resolves"
+            elif d.get("after_red", "stop") == "stop":
                 text += f" — queue `{ev.repo}` held"
             if d.get("external_data"):
                 text += (f" · **it changed data outside git**, which now matches `{d['external_data']}`, not main: "
@@ -261,6 +263,16 @@ def describe(ev: Event) -> str:
                 text += f"; by {'; '.join(d['by'])}"
         case "hold":
             text = f"{who} held{' (only this item; its repo runs on)' if d.get('alone') else ''}: {d.get('reason')}"
+        case "emergency":
+            text = {"queued": f"emergency response {d.get('er')} queued for red {who} ({d.get('mode')} mode)",
+                    "landing": f"emergency response {d.get('er')}: landing {who}: {d.get('diagnosis')}",
+                    "landed": f"emergency response {d.get('er')} landed {who}; its hold cleared",
+                    "released": f"emergency response {d.get('er')} released `{ev.repo}`'s queue; {who} stays red "
+                                f"for review: {d.get('diagnosis')}",
+                    "held": f"emergency response {d.get('er')} could not resolve red {who}; queue `{ev.repo}` held: "
+                            f"{d.get('diagnosis')}",
+                    }.get(d.get("state"), f"emergency response {d.get('er')} for {who}: {d.get('state')}"
+                                          + (f" ({d['note']})" if d.get("note") else ""))
         case "start":
             how = "resumed its staged session" if d.get("resumed") else "started"
             text = f"{who} {how} (session {d.get('session_id')}, pid {d.get('pid')})"
@@ -703,7 +715,8 @@ def render(cfg: Config, log: EventLog, view: View, heading: str | None = None, r
     events = [e for e in since_mark if e.id not in why]
     top = log.max_id()
     mark_ev = log.last("read")
-    red = sorted((e for e in events if e.kind in RED_KINDS), key=lambda e: (e.kind != "tamper", e.id))
+    red = sorted((e for e in events if e.kind in RED_KINDS or e.kind == "emergency" and e.detail.get("state") == "held"),
+                 key=lambda e: (e.kind != "tamper", e.id))
     # Only holds still in effect: the item has not started, finished, merged, been
     # cancelled or been renamed by a reorder (which retires its old id) since.
     moved: dict[str, int] = {}
@@ -829,8 +842,11 @@ def render(cfg: Config, log: EventLog, view: View, heading: str | None = None, r
             parts.append(f"queued {', '.join(queued)}")
         if d.action in ("hold", "wait") and repo not in view.paused:
             parts.append(f"{d.action}: {d.reason}")
+        elif (ev := view.red_hold.get(repo)) and (er := view.emergency.get(repo)):
+            parts.append(f"red {ev.item} (#{ev.id}): emergency response {er} running; the queue moves on its verdict")
         elif ev := view.red_hold.get(repo):
-            parts.append(f"held after red {ev.item} (#{ev.id}); signal `clear: {repo}` to release")
+            said = f" (emergency response: {view.emergency_said[repo]})" if repo in view.emergency_said else ""
+            parts.append(f"held after red {ev.item} (#{ev.id}){said}; signal `clear: {repo}` to release")
         if notes := view.unused_notes(cfg, repo):
             # 154: twelve names on every read; past three, the count and the oldest
             parts.append(audits.pending(len(notes), [n.item for n in notes]) if len(notes) <= 3 else

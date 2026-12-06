@@ -97,6 +97,8 @@ class Config:
     state_budget_kb: float = 15.0    # `state.md` past this: receipt warning, **due** split state or trim state (session.state_size; 137)
     to_delete_days: float = 7.0      # a repo's `_to_delete/<date>/` folder is purged past this age (picks.purge, 168)
     auto_retros: bool = True         # conductor queues a due workflow retro itself (daemon_retros, docs/retros.md)
+    emergency_response: bool = True  # an item-level red first gets an emergency response item (daemon_emergency, 169)
+    emergency_minutes: float = 45.0  # its time cap
     api_retry_minutes: list[float] = field(default_factory=lambda: [2.0, 10.0, 30.0])  # waits before each API retry (docs/api-retry.md)
     api_retry_night_minutes: float = 90.0   # the last retry's wait at least this in the night shift's hours (143)
     # Memory (`memory.py`): sampled every N seconds (0: off); a level is commit at or over
@@ -424,6 +426,8 @@ def parse(control: Path, text: str, claim: bool = False) -> Config:
         foreground_seconds=float(defaults.get("foreground_seconds", 60.0)),
         toasts=bool(defaults.get("toasts", True)),
         auto_retros=_flag(defaults, "auto_retros", True),
+        emergency_response=_flag(defaults, "emergency_response", True),
+        emergency_minutes=float(defaults.get("emergency_minutes", 45.0)),
         api_retry_minutes=[float(x) for x in defaults.get("api_retry_minutes", [2, 10, 30])],
         api_retry_night_minutes=float(defaults.get("api_retry_night_minutes", 90.0)),
         doc_budget_kb=float(defaults.get("doc_budget_kb", 15.0)),

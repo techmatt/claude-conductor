@@ -21,7 +21,7 @@ from .util import clock, read_text
 
 TEMPLATE_DIR = Path(__file__).with_name("templates")
 TEMPLATES = ("cleanup", "general_cleanup", "test_cleanup", "disk_cleanup", "claude_md_cleanup",
-             "content_cleanup", "bug_hunt", "self_audit", "watch")  # what `template:` may name
+             "content_cleanup", "bug_hunt", "self_audit", "watch", "emergency")  # what `template:` may name
 # Old names, still read: "audit" is kept for passes that only read and take notes, so the
 # ones that edit were renamed (prompts 36 and 54). Items and events written before keep theirs.
 ALIASES = {"general_audit": "general_cleanup", "test_perf": "test_cleanup", "disk_audit": "disk_cleanup",
@@ -41,7 +41,7 @@ def _named(*names: str) -> tuple[str, ...]:
 NOTE_TEMPLATES = _named("general_cleanup", "self_audit")   # keep audit notes without `audit: true`
 USES_NOTES = _named("cleanup", "general_cleanup")          # take unused notes; a finish not red logs `audit_used`
 # What they are handed is fixed at launch, so they never stage.
-NO_STAGE = _named("cleanup", "general_cleanup", "disk_cleanup", "watch")
+NO_STAGE = _named("cleanup", "general_cleanup", "disk_cleanup", "watch", "emergency")
 # Repo-wide templates that run alone in their repo: never beside another item, readonly ones
 # included (a perf or disk measurement is skewed by anything else running), and nothing
 # behind one in its queue starts early (`state.early_starts`), so they are never starved.
@@ -72,9 +72,10 @@ def note_path(cfg: Config, repo: str, name: str) -> Path:
 
 def writes_notes(meta: dict) -> bool:
     """An item (its front-matter or run record) that keeps audit notes: `audit: true`, a
-    note-keeping template, or a readonly item that isn't a watch (146, helium-hustle 045)."""
+    note-keeping template, or a readonly item that isn't a watch or an emergency response
+    (146, helium-hustle 045)."""
     return (bool(meta.get("audit")) or meta.get("template") in NOTE_TEMPLATES
-            or bool(meta.get("readonly")) and meta.get("template") != "watch")
+            or bool(meta.get("readonly")) and meta.get("template") not in ("watch", "emergency"))
 
 
 @dataclass

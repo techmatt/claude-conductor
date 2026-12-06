@@ -104,7 +104,7 @@ class MachineMixin:
         rec["interrupted"] = why = self._cut_why(rec)
         n = rec.get("continued", 0) + 1
         wt = Path(rec["worktree"]) if rec.get("worktree") else None
-        if (n > CONTINUE_LIMIT or rec.get("phase", "exec") != "exec" or rec.get("template") == "watch"
+        if (n > CONTINUE_LIMIT or rec.get("phase", "exec") != "exec" or rec.get("template") in items.LOOKERS
                 or not run.md_path.exists() or resume_items.session_file(rec["session_id"]) is None
                 or (wt and (not wt.is_dir() or git.symbolic_head(wt) != f"refs/heads/{rec['branch']}"))):
             return False

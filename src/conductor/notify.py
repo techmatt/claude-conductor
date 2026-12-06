@@ -72,6 +72,8 @@ def note(kind: str, item: str | None, repo: str | None, detail: dict, ev_id: int
             status = detail.get("status") or "done"
             if detail.get("template") == "watch" and status != "red":
                 return None                                   # a watch's report: panel only
+            if detail.get("template") == "emergency" or detail.get("emergency"):
+                return None             # 169: the `emergency` verdict toasts, once, for both
             body = "; ".join(detail.get("reasons") or [])
             picks_named = detail.get("picks") or ([detail["pick"]] if detail.get("pick") else [])
             if picks_named:
@@ -95,8 +97,15 @@ def note(kind: str, item: str | None, repo: str | None, detail: dict, ev_id: int
         case "tamper":
             who = who or ", ".join(detail.get("concurrent", [])) or "an executor"
             return err(f"{who} changed the control folder", "Reverted. " + "; ".join(detail.get("changes", [])))
-        case "hold":
-            return err(f"{who} held", str(detail.get("reason", "")))
+        case "hold" if "; emergency response: " not in str(detail.get("reason", "")):
+            return err(f"{who} held", str(detail.get("reason", "")))     # else its `emergency` toasted
+        case "emergency" if detail.get("state") == "landed":
+            return Note(ev_id, "message", item, repo, f"emergency response landed {who}", str(detail.get("diagnosis", "")))
+        case "emergency" if detail.get("state") == "released":
+            return Note(ev_id, "message", item, repo, f"emergency response released the queue past {who} (still red)",
+                        str(detail.get("diagnosis", ""))[:BODY_CHARS])
+        case "emergency" if detail.get("state") == "held":
+            return err(f"held: {who}", str(detail.get("diagnosis", "")))
         case "checkout_dirty":
             return err(f"{who}'s merge left the main checkout dirty",
                        f"Not the branch's: {', '.join(detail.get('files', [])[:5])}. {detail.get('error', '')}")

@@ -92,6 +92,8 @@ toasts = true                 # Windows desktop notifications (inbox.md, Toasts)
 doc_budget_kb = 15            # a repo doc past this is **due** in session.md (inbox.md)
 state_budget_kb = 15          # state.md past this: request receipt warning, **due** trim or split state (receipts.md)
 auto_retros = true            # queue a due workflow retro unasked (retros.md)
+emergency_response = true     # an item-level red first gets an emergency response (emergency.md)
+emergency_minutes = 45        # its time cap
 to_delete_days = 7            # a retired picker's moved files in _to_delete/<date>/ are purged past this (picks.md)
 api_retry_minutes = [2, 10, 30]  # an API failure resumes the session after each wait; [] = red at once (api-retry.md)
 api_retry_night_minutes = 90     # the last of them at least this long in the night shift's hours (143)

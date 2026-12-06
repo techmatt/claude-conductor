@@ -29,6 +29,8 @@ Chosen by conductor, never by front-matter:
 
 - **Watch** (`WATCH`, ~150 words) for `W<n>_watch` items: one `progress` line, scratch,
   messages, the readonly line, the time limit and the report rules. Out of 123's scope.
+  An `E<n>_emergency` item gets it too (169): role `emergency response`, no workdir line (its
+  template says where it may commit), its hook not readonly (`emergency.md`).
 - **Light** (`LIGHT`, ~295 words of template, ~380 rendered) for a small item
   (`executor.is_light`): a body under 150 words (`LIGHT_WORDS`), none of `ultracode`,
   `template`, `resume`, `audit` or an explicit `max_hours`, and nothing that could produce

@@ -53,6 +53,7 @@ from .daemon_toasts import ToastsMixin
 from .daemon_watch import WatchMixin
 from .daemon_hung import HungMixin
 from .daemon_crash import CrashMixin
+from .daemon_emergency import EmergencyMixin
 from .daemon_guard import GuardMixin
 from .events import QUESTION_KINDS, Event, EventLog
 from .util import clock, file_hash, now, parse_stamp, retry_io, stamp, write_text
@@ -131,7 +132,7 @@ def _pick_ref(repo: str, value: str | None) -> str | None:
 
 class Daemon(SignalsMixin, ReorderMixin, MessagesMixin, ReapMixin, MergeMixin, SetupMixin, RestartMixin, ReceiptsMixin,
              TemplatesMixin, WatchMixin, PushMixin, MemoryMixin, MachineMixin, RetrosMixin, ApiMixin,
-             ToastsMixin, QueueMixin, HungMixin, CrashMixin, GuardMixin):
+             ToastsMixin, QueueMixin, HungMixin, CrashMixin, GuardMixin, EmergencyMixin):
     def __init__(self, cfg: Config, echo=print, notifier=None):
         """`notifier(title, body, tag)` raises desktop toasts; default: Windows toasts."""
         self.cfg = cfg
@@ -714,7 +715,7 @@ class Daemon(SignalsMixin, ReorderMixin, MessagesMixin, ReapMixin, MergeMixin, S
             landed = git.commits_between(repo_path, stage["base"], rec["base"]) if not error else []
             rec["resume"] = {"old": stage["base"], "new": rec["base"] or stage["base"], "landed": len(landed)}
             self._worktree_event(rec, "moved", f"{stage['base'][:10]} → {(rec['base'] or '?')[:10]}")
-        elif cfg.opts(item.repo).worktrees or item.readonly and item.resume_of or item.template == "watch":
+        elif cfg.opts(item.repo).worktrees or item.readonly and item.resume_of or item.template in items.LOOKERS:
             error = self._make_worktree(item, rec, paths.setup)
         if item.template == "cleanup" and not rec["notes"] and not error:
             error = f"cleanup: no unused audit notes for {item.repo}"
@@ -741,9 +742,10 @@ class Daemon(SignalsMixin, ReorderMixin, MessagesMixin, ReapMixin, MergeMixin, S
         self.runs[item.id] = run
         if quiet.LOCK in item.locks and not error:     # the box is this item's until it finishes (143)
             quiet.claim(cfg.control, cfg.project, item.id)
-        if not error and rec["worktree"] and cfg.opts(item.repo).setup and item.template != "watch":
+        if not error and rec["worktree"] and cfg.opts(item.repo).setup and item.template not in items.LOOKERS:
             # Setup runs off the loop; `check_runs` starts the executor once it is done. A watch
-            # only reads: it skips setup (an `npm ci` would cost it minutes).
+            # only reads: it skips setup (an `npm ci` would cost it minutes); an emergency
+            # response works in the red item's worktree, set up already.
             rec["phase"] = "setup"
             error = self._start_setup(run, "run", paths.setup)
             if not error:
@@ -897,7 +899,7 @@ class Daemon(SignalsMixin, ReorderMixin, MessagesMixin, ReapMixin, MergeMixin, S
             elif run.exited():
                 self.finish(run)
             elif now() > parse_stamp(run.rec["deadline"]) and not run.rec.get("paused_at") and (
-                    run.item_id not in self.blocked or run.rec.get("template") == "watch"):
+                    run.item_id not in self.blocked or run.rec.get("template") in items.LOOKERS):
                 pid = run.pid()
                 procs.kill_tree(pid)
                 self.log.append("kill", item=run.item_id, pid=pid,
@@ -982,7 +984,8 @@ class Daemon(SignalsMixin, ReorderMixin, MessagesMixin, ReapMixin, MergeMixin, S
             "slow": (header or {}).get("slow"), "pick": _pick_ref(repo, (header or {}).get("pick")),
             "picks": [r for v in (header or {}).get("picks", []) if (r := _pick_ref(repo, v))],
             "friction": (header or {}).get("friction"), "warnings": _with_header_warning(header),
-            "partial": (header or {}).get("partial"),
+            "partial": (header or {}).get("partial"), "status_note": (header or {}).get("status_note"),
+            "resolve": (header or {}).get("resolve"),
             "matt_on": session.finish_matt_on(self.log, item_id, (header or {}).get("partial"), Path(rec["report"])),
             "exit_code": exit_code, "cost_usd": own_cost(rec, result),
             "turns": (result or {}).get("num_turns"), "launch_failed": bool(launch_error),

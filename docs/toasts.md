@@ -8,6 +8,9 @@ what Matt acts on (115, `notify.note`); everything else is panel only:
   `· 052_x running`, `· 052_x next (held)`). `partial` and `red` are in the title; a red
   that holds its queue ends `· queue <repo> HELD (clear: <repo>)`; the body is the reasons
   and `picker ready: <ref>` when the report named one. A watch's finish toasts only red.
+  A red with an emergency response, and the response's own finish, don't toast: its
+  verdict does, once (169, `emergency.md`): `emergency response landed <item>`, `… released
+  the queue past <item> (still red)`, or `held: <item>` (an error), whose `hold` stays silent.
   `queue_empty` (logged when nothing is queued or running in the repo) no longer toasts.
 - **What waits on Matt**: an `ask` that blocks (`block`) or has no default, a `design: true` ask (146),
   and a picker opened by

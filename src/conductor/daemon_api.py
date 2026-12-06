@@ -205,7 +205,7 @@ class ApiMixin:
         limit = usage_limit(err)
         hint = (f"; `retry: {rec['item']} model: {other_models(limit[0])[0]}` resumes it on another model"
                 if limit else "")
-        if n >= len(waits) or rec.get("template") == "watch" or not run.md_path.exists():
+        if n >= len(waits) or rec.get("template") in ("watch", "emergency") or not run.md_path.exists():
             rec["api_exhausted"] = f"{API_REASON} ({err}); " + (
                 f"{n} retr{'y' if n == 1 else 'ies'} spent" if n else "not retried") + hint
             return False

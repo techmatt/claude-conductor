@@ -50,6 +50,7 @@ command (`docs/restart.md`).
 | `docs/ultracode.md` | `ultracode: true`: how it turns on |
 | `docs/templates.md` | Audit notes and the conductor-owned templates (the cleanups, bug hunt, self audit, watch) |
 | `docs/night-shift.md` | Stall check, watch item, autopilot, the backlog and its draws, nightly budget |
+| `docs/emergency.md` | Emergency response: an item-level red gets an `E<n>_emergency` item that lands, releases or holds before the queue holds |
 | `docs/api-retry.md` | API outages: an executor's API failure retried in its own session; `retry:` |
 | `docs/resume.md` | Resume items: asking a finished item's own session (forked); self-audit |
 | `docs/retros.md` | Workflow retros: when one is due, conductor queuing it, the digest's line |

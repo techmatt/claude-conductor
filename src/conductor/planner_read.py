@@ -202,7 +202,8 @@ def project_status(cfg: config_mod.Config) -> str:
                 out.append(f"  queued {', '.join(names)}{more}{head}")
             if ev := view.red_hold.get(repo):
                 busy = True
-                out.append(f"  held after red {ev.item}")
+                er = view.emergency.get(repo)       # 169: not held yet
+                out.append(f"  red {ev.item}: emergency response {er} running" if er else f"  held after red {ev.item}")
             if not busy:
                 out.append("  idle")
         proposed = sorted(cfg.path("proposed").glob("*.md")) if cfg.path("proposed").is_dir() else []

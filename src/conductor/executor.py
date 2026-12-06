@@ -243,9 +243,9 @@ stops. Answer messages, amendments by number. End with `Report written to {repor
 
 {tail}"""
 
-# The preamble for a watch: a short look that changes nothing and never asks.
+# The preamble for a watch (and an emergency response, 169): a short look that never asks.
 WATCH = """\
-You are a conductor watch, a headless Claude Code session running queue item {item_id} for
+You are a conductor {role}, a headless Claude Code session running queue item {item_id} for
 project {project}. Nobody is watching.
 
 Progress. One short `progress` (mcp__conductor__progress) line at the start.
@@ -326,7 +326,7 @@ retires them once a later round, `<name>_r<N>`, is saved, keeping every picked i
 PICK_RE = re.compile(r"\bpicker|\bpick:|\bcandidates?\b|\balternatives?\b|\bart:\w|\bart (pipeline|template)",
                      re.IGNORECASE)
 
-WATCH_TEMPLATE = "watch"
+WATCH_TEMPLATE, EMERGENCY_TEMPLATE = "watch", "emergency"     # the lookers (169: `items.LOOKERS`)
 
 SCRATCH = "out"     # the preambles' scratch folder; conductor git-ignores it at each launch
 
@@ -602,8 +602,8 @@ def _ticks(names: list[str]) -> str:
 def _where(cfg: Config, item: Item, run: dict, light: bool = False, watch: bool = False) -> str:
     """The preamble's working-directory lines. A readonly item in a worktree gets only the
     readonly line: the commit and merge rules are for work that lands."""
-    if not item.readonly:
-        return _workdir(cfg, item, run, light)
+    if not item.readonly or item.template == EMERGENCY_TEMPLATE:     # 169: its template says where
+        return "" if item.readonly else _workdir(cfg, item, run, light)
     carry = "" if watch else READONLY_CARRY + (READONLY_LIGHT.format(item_name=item.name, papers=kept.papers(cfg, item, run).as_posix())
                                               if light else "")
     if not run.get("worktree"):
@@ -617,8 +617,7 @@ def _workdir(cfg: Config, item: Item, run: dict, light: bool = False) -> str:
         return WORKDIR_MAIN.format(repo=item.repo, repo_path=cfg.repos[item.repo])
     shared = SHARED.format(names=", ".join(f"`{s}`" for s in run["shared"])) if run.get("shared") else ""
     return (WORKDIR_TREE_LIGHT if light else WORKDIR_TREE).format(repo=item.repo, cwd=run["worktree"], branch=run["branch"],
-                               main=cfg.opts(item.repo).main, base=run["base"][:10],
-                               repo_path=cfg.repos[item.repo], shared=shared)
+                               main=cfg.opts(item.repo).main, base=run["base"][:10], repo_path=cfg.repos[item.repo], shared=shared)
 
 # Per-server tool timeout for the ask server: Claude Code otherwise aborts a call silent
 # for 30 minutes. Seven days in ms, under 2**31 ms where a JavaScript timer would wrap.
@@ -662,22 +661,21 @@ class RunPaths:
 
 
 def build_prompt(cfg: Config, item: Item, paths: RunPaths, max_hours: float, deadline: datetime,
-                 run: dict | None = None, resume: dict | None = None, notes: str = "",
-                 usage: str = "", amends: list[dict] = (), beside: list[tuple[str, str]] = (),
-                 resumed: str = "", parked: list[dict] = (), choices: str = "",
-                 defaults: list[str] = ()) -> str:
-    """The execution preamble and the item body; with `resume` (old/new base, landed
-    count), the message that resumes a staged session instead. `notes`: a cleanup's
-    audit notes, inlined; `usage`: a disk cleanup's control-folder sizes and worktrees;
-    `amends`: amendments written before the launch, appended in order; `beside`: the
-    (id, gist) of each item it is warned about starting beside (`BESIDE`); `resumed`: a
-    resume item's paragraph on its original (`resume.paragraph`); `parked`: the parked edits
-    it carries (`parked.section`); `choices`: a `needs_pick` item's saved choices
-    (`picks.section`); `defaults`: its stage's unanswered questions (`STAGE_DEFAULTS`)."""
+                 run: dict | None = None, resume: dict | None = None, notes: str = "", usage: str = "",
+                 amends: list[dict] = (), beside: list[tuple[str, str]] = (), resumed: str = "",
+                 parked: list[dict] = (), choices: str = "", defaults: list[str] = ()) -> str:
+    """The execution preamble and the item body; with `resume` (old/new base, landed count), the
+    message that resumes a staged session instead. `notes`: a cleanup's audit notes, inlined;
+    `usage`: a disk cleanup's control-folder sizes and worktrees; `amends`: amendments written
+    before the launch, appended in order; `beside`: the (id, gist) of each item it is warned
+    about starting beside (`BESIDE`); `resumed`: a resume item's paragraph on its original
+    (`resume.paragraph`); `parked`: the parked edits it carries (`parked.section`); `choices`: a
+    `needs_pick` item's saved choices (`picks.section`); `defaults`: its stage's unanswered
+    questions (`STAGE_DEFAULTS`)."""
     run = run or {}
     prose = cfg.opts(item.repo).prose
     keeps = audits.writes_notes(item.meta())
-    watch = item.template == WATCH_TEMPLATE
+    watch = item.template in (WATCH_TEMPLATE, EMERGENCY_TEMPLATE)
     light = is_light(item)
     pick = not light and not watch and wants_pick(item)
     running = run.get("running_beside")
@@ -689,7 +687,8 @@ def build_prompt(cfg: Config, item: Item, paths: RunPaths, max_hours: float, dea
     if writes:
         only = only[:-1] + ROOTS_TOO + "." if only.endswith(".") else only + ROOTS_TOO
     text =(WATCH if watch else LIGHT if light else PREAMBLE).format(
-        item_id=item.id, item_name=item.name, project=cfg.project, workdir=_where(cfg, item, run, light or watch, watch),
+        item_id=item.id, item_name=item.name, project=cfg.project,
+        role="emergency response" if item.template == EMERGENCY_TEMPLATE else "watch", workdir=_where(cfg, item, run, light or watch, watch),
         threads=load.run_threads(),
         papers=(PAPERS_READONLY if item.readonly else PAPERS_KEPT if not (watch or light) and kept.no_results(cfg, item.repo)
                 else PAPERS).format(item_name=item.name, kept=kept.where(cfg, item, run).as_posix(),
@@ -781,9 +780,9 @@ def calls_text(cfg: Config, repo: str, light: bool = False) -> str:
 
 
 def is_light(item: Item) -> bool:
-    """A small item gets the light preamble: a body under `LIGHT_WORDS` words, none of
-    `ultracode`, `template`, `resume`, `audit` or an explicit `max_hours`, and nothing
-    that could produce candidates (a short art round still needs the picker schema)."""
+    """A small item gets the light preamble: a body under `LIGHT_WORDS` words, none of `ultracode`,
+    `template`, `resume`, `audit` or an explicit `max_hours`, and nothing that could produce
+    candidates (a short art round still needs the picker schema)."""
     return (len(item.body.split()) < LIGHT_WORDS and not item.ultracode and not item.template
             and not item.resume_of and not item.audit and item.max_hours is None and not wants_pick(item))
 
@@ -832,20 +831,21 @@ def build_stage_prompt(cfg: Config, item: Item, run: dict, choices: str = "", am
 
 
 def body(cfg: Config, item: Item, notes: str = "", usage: str = "") -> str:
-    """What follows the preamble: the item body, or for a `template:` item the
-    template's text (a cleanup's with its audit notes inlined, a disk cleanup's with
-    conductor's measurements) and then whatever the planner wrote."""
+    """What follows the preamble: the item body, or for a `template:` item the template's text (a
+    cleanup's with its audit notes inlined, a disk cleanup's with conductor's measurements) and
+    then whatever the planner (or conductor, for a watch or an emergency response) wrote."""
     if not item.template:
         return item.body
     text = audits.fill(audits.template_text(item.template), repo=item.repo, project=cfg.project,
                        notes=notes.strip(), usage=usage.strip(), original=item.resume_of or "").rstrip() + "\n"
     if item.template == "self_audit":
         text += LEFTOVER_AUDIT
-    elif item.template not in (WATCH_TEMPLATE, HUNT_TEMPLATE) and not item.readonly:
+    elif item.template not in (WATCH_TEMPLATE, HUNT_TEMPLATE, EMERGENCY_TEMPLATE) and not item.readonly:
         # a watch never has an hour left; a bug hunt stops on yield (137)
         text += LEFTOVER
     if item.body.strip():
-        who = "Why conductor launched this watch" if item.template == WATCH_TEMPLATE else "The planner adds, for this item"
+        who = {WATCH_TEMPLATE: "Why conductor launched this watch", EMERGENCY_TEMPLATE: "The red, as conductor "
+               "saw it"}.get(item.template, "The planner adds, for this item")
         text += f"\n---\n\n{who}:\n\n{item.body}"
     return text
 
@@ -862,12 +862,11 @@ def mcp_config(cfg: Config, item: Item, session_id: str, workdir: Path | str) ->
 
 
 def hook_settings(cfg: Config, item: Item) -> str:
-    """The executor's --settings: the PostToolUse hook that delivers messages and the
-    PreToolUse hook that keeps shell calls short (`foreground_seconds`, the repo's
-    `background` globs), run by the daemon's console interpreter, and
-    `"ultracode": true` for an `ultracode` item. The
-    settings key is what turns ultracode on in `-p`: the keyword in the prompt does not,
-    and neither does a message (hook context) or a later edit of this file."""
+    """The executor's --settings: the PostToolUse hook that delivers messages and the PreToolUse
+    hook that keeps shell calls short (`foreground_seconds`, the repo's `background` globs), run
+    by the daemon's console interpreter, and `"ultracode": true` for an `ultracode` item. The
+    settings key is what turns ultracode on in `-p`: the keyword in the prompt does not, and
+    neither does a message (hook context) or a later edit of this file."""
     from .procs import console_python
     from .talk import hook_settings as settings
     names, flags = [], []
@@ -878,7 +877,8 @@ def hook_settings(cfg: Config, item: Item) -> str:
     except ImportError:
         pass
     data = json.loads(settings(console_python(), cfg.control, item.id, cfg.foreground_seconds,
-                               cfg.opts(item.repo).background, readonly=item.readonly, native=names, flags=flags))
+                               cfg.opts(item.repo).background, native=names, flags=flags,  # 169: it commits a fix
+                               readonly=item.readonly and item.template != EMERGENCY_TEMPLATE))
     if item.ultracode:
         data["ultracode"] = True
     return json.dumps(data, indent=1)

@@ -464,7 +464,7 @@ class Server:
             left = (parse_stamp(rec["deadline"]) - at).total_seconds() if rec and rec.get("deadline") else None
         except (TypeError, ValueError):
             left = None
-        if left is None or rec.get("template") == "watch":
+        if left is None or rec.get("template") in ("watch", "emergency"):
             return f" Now {clock(at)}."
         cap = f"{duration(left)} left to the cap" if left > 0 else "past the cap"
         return f" Now {clock(at)}, {cap}{' (paused: the cap moves on)' if rec.get('paused_at') else ''}."

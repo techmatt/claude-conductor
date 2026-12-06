@@ -24,7 +24,11 @@ stayed unmerged and held its queue): the leading run of one-word `key: value` li
 a heading, prose). The first of each key counts; other keys (`model:`, `conductor:`) are
 passed over; `pick:` only with a one-word value; so a body that opens with "Status: …" or
 "Pick: went with …" after the blank line stays body. Conductor's stamps go just after the
-block (`report_header.header_end`). No `status:`, or one not done/partial/red, is a red; a valid
+block (`report_header.header_end`). A `status:` value that starts with done, partial or red (any
+case, then `;` `,` `:` `.` a dash, a space or the end) is that word, the rest kept as the
+finish's `status_note` (169: helium-hustle 271's `done; committed b3fe2e0 on …` held its queue
+4.5 h). No `status:`, or one that still can't be read, is a red (and gets an emergency
+response, `emergency.md`); a valid
 status with `blocks` or `carry` missing is judged on its status and adds a `header:` part
 to the finish's `warnings` (*Warnings* in the inbox and its brief form). Backticks around a pick are dropped, `\`
 becomes `/`, and `pick: none` is no pick. The `finish` event carries it as

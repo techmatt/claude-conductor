@@ -14,8 +14,12 @@ from .models import MODELS
 from .picks import NAME_RE as PICK_NAME_RE
 from .util import FrontMatterError, file_hash, read_text, split_front_matter
 
-NAME_RE = re.compile(r"^(\d{3,}|W\d+)_([A-Za-z0-9][A-Za-z0-9_.-]*)$")
+NAME_RE = re.compile(r"^(\d{3,}|W\d+|E\d+)_([A-Za-z0-9][A-Za-z0-9_.-]*)$")
 WATCH_RE = re.compile(r"^W(\d+)_")     # a watch's own series (`W12_watch`): never a queue number
+EMERGENCY_RE = re.compile(r"^E(\d+)_")     # an emergency response's (`E3_emergency`, 169): the same
+# Conductor's lookers (169): a watch, and an emergency response to a red. Each starts at
+# once beside anything, past a pause, a hold or a barrier, and never stages or runs setup.
+LOOKERS = ("watch", "emergency")
 FIELDS = {"repo", "locks", "depends_on", "after_red", "needs_planner", "readonly", "max_hours",
           "paths", "stage", "ultracode", "audit", "template", "alongside", "resume", "rules", "needs_pick",
           "remote", "external_data", "model"}
@@ -197,6 +201,8 @@ def parse(path: Path, repo: str) -> Item:
         item.errors.append(f"`template: {item.template}` needs `resume: <repo>/<NNN_name>`, the finished item it looks back on")
     if WATCH_RE.match(item.name) and item.template != "watch":
         item.errors.append("a `W<n>_` name is a watch item's; name the item NNN_name.md")
+    if EMERGENCY_RE.match(item.name) and item.template != "emergency":
+        item.errors.append("an `E<n>_` name is an emergency response's; name the item NNN_name.md")
     if not body.strip() and item.template is None:          # a template is a whole prompt
         item.errors.append("the prompt body is empty")
     return item

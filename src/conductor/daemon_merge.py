@@ -345,6 +345,13 @@ class MergeMixin:
         if out["status"] == "red":
             # Its data outside git now matches the kept branch, not main: the inbox offers `land:`.
             outside = {"external_data": rec["branch"]} if rec.get("external_data") and rec.get("branch") else {}
+            # 169: before it holds, an emergency response (daemon_emergency); saved, so a restart
+            # here never queues a second.
+            if "emergency" not in rec:
+                rec["emergency"] = self._launch_emergency(rec, after_red)
+                self._save(run)
+            if rec["emergency"]:
+                outside["emergency"] = extra["emergency"] = rec["emergency"]
             self.log.append("red", item=item_id, paths=[cfg.rel(Path(rec["report"]))],
                             reasons=out["reasons"], after_red=after_red, **outside)
         if out.get("conductor"):
@@ -355,6 +362,8 @@ class MergeMixin:
             extra["picks"] = out["picks"]               # one per `pick:` line; `pick` is the first
         if left := early_partial(rec, out):
             extra["early_partial"] = left               # 157: the inbox asks whether the rest would have fit
+        if out.get("status_note"):
+            extra["status_note"] = out["status_note"]   # 169: what followed the status word on its line
         self.log.append(
             "finish", item=item_id, paths=report_paths,
             status=out["status"], report_status=out["report_status"], reasons=out["reasons"],
@@ -368,6 +377,8 @@ class MergeMixin:
         self.note_retro_skip(item_id)           # daemon_retros: a `partial` only waiting on Matt
         if rec.get("template") == "watch" and out["status"] != "red":
             self._watch_actions(rec)            # its tell, notify and draw lines (daemon_watch)
+        if rec.get("template") == "emergency":
+            self._emergency_verdict(rec)        # land, release or hold its red's queue (daemon_emergency)
         rec["phase"] = "done"
         if run.rec_path.exists():
             self._save(run)
@@ -455,6 +466,7 @@ class MergeMixin:
                         sha=sha, commits=commits, state="landed", note=note,
                         hashes=report_hashes(self.cfg, item_id), **extra)
         self._end_landing(run)
+        self._emergency_landed(rec, sha)        # its emergency response's verdict, carried out (169)
         if (ev := state.scan(self.cfg, self.log).red_hold.get(repo)) and ev.item == item_id:
             self.log.append("clear", repo=repo, paths=[rec["land_signal"]], by="conductor",
                             note=f"{item_id}, whose red held the queue, landed")
@@ -479,3 +491,4 @@ class MergeMixin:
         stamp_report(Path(rec["report"]), f"red ({'; '.join(rec['outcome']['reasons'])}); `land:` failed too "
                                           f"({reason}); NOT on main: branch `{rec['branch']}` kept")
         self._end_landing(run)
+        self._emergency_land_failed(rec, reason)

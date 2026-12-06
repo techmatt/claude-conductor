@@ -150,7 +150,9 @@ def cmd_status(args) -> int:
             elif i == 0 and decisions[repo].action in ("hold", "wait", "run", "resume", "stage"):
                 note = f"  — {decisions[repo].action}" + (f": {decisions[repo].reason}" if decisions[repo].reason else "")
             print(f"  queued   {item.name}" + (f" ({resume_label(item.meta())})" if item.resume_of else "") + note)
-        if ev := view.red_hold.get(repo):
+        if (ev := view.red_hold.get(repo)) and (er := view.emergency.get(repo)):
+            print(f"  red      {ev.item} (#{ev.id}): emergency response {er} running; the queue moves on its verdict")
+        elif ev:
             print(f"  held     after red {ev.item} (#{ev.id}); signal `clear: {repo}` to release")
         if not (view.queued.get(repo) or view.red_hold.get(repo)
                 or any(r["repo"] == repo for r in [*view.running.values(), *view.staged.values()])):

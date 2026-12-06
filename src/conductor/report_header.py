@@ -10,11 +10,16 @@ from pathlib import Path
 from .util import read_text
 
 HEADER_KEYS = ("status", "blocks", "carry")
-OPTIONAL_KEYS = ("slow", "friction", "warnings", "partial", "pick")     # in the header block, any order
-TEXT_KEYS = ("slow", "friction", "warnings", "partial")     # kept as written; `pick` is a path
+OPTIONAL_KEYS = ("slow", "friction", "warnings", "partial", "pick", "resolve")     # in the header block, any order
+TEXT_KEYS = ("slow", "friction", "warnings", "partial", "resolve")     # kept as written; `pick` is a path
+# `resolve:` is an emergency response's verdict (169, `daemon_emergency`).
 MAX_PICKS = 12                                   # `pick:` lines a header may carry, one per picker
 MAX_HEADER_LINES = 40                            # a header block longer than this ends there
 STATUSES = ("done", "partial", "red")
+# 169 (helium-hustle 271 held its queue 4.5 h on "done; committed b3fe2e0 on …"): a status
+# value that starts with a valid word, any case, ending at `;` `,` `:` `.` a dash, a space or
+# the end, is that word; the rest is a note. Markup around the word is passed over.
+STATUS_RE = re.compile(r"^[*`_\s]*(done|partial|red)[*`_]*(?:$|[\s;,:.\-–—]+(.*))$", re.IGNORECASE | re.DOTALL)
 # A header block line: `key: value`, the key one word (`**key**:` too). "parked P1: done"
 # (two words) or a `# heading` is not one.
 KEY_LINE = re.compile(r"^\**([A-Za-z][\w-]*)\**\s*:\s*(.*)$")
@@ -84,10 +89,12 @@ def read_header(report: Path) -> tuple[dict | None, str | None]:
         del header["picks"]
     if "status" not in header:
         return header or None, "report header missing status"
-    status = header["status"].lower().split()[0].strip("*`.") if header["status"] else ""
-    if status not in STATUSES:
+    m = STATUS_RE.match(header["status"])
+    if not m:
         return header, f"report status {header['status']!r} is not done/partial/red"
-    header["status"] = status
+    if note := (m.group(2) or "").strip():
+        header["status_note"] = note        # 169: "done; committed b3fe2e0 on …" is done, the rest a note
+    header["status"] = m.group(1).lower()
     if missing := [k for k in HEADER_KEYS if k not in header]:
         header["missing"] = missing
     return header, None
