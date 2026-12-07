@@ -67,7 +67,9 @@ beside `repo`. An item queued while the same name is proposed (or the reverse) i
 workers without `remote: true`.
 
 **`edit_state`**: `file` is a tracked control file, or `state.md`, `paged.md`, `habits.md`
-before they are tracked. `edits` (old/new) are first applied to the file on disk: `old`
+before they are tracked, or with `content` a new top-level `.md` (170: helium-hustle's
+`balance-study.md` took a section appended to `paged.md` and moved out); a folder's new file
+is refused, and any other kind's refusal names `content` as the way to create one. `edits` (old/new) are first applied to the file on disk: `old`
 as whole lines when those occur once, else any piece of the text that occurs once, widened
 to the lines around it (`widen`, 143: state.md lines run to 2 KB, and a few words cost the
 line typed twice). A piece's `new` replaces it alone (the receipt says so); an empty one

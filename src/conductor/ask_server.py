@@ -172,7 +172,10 @@ WAIT_FOR_TOOL = {
                 "after this call). For a relaunched job whose old done line is still in the log.")},
             "line": {"type": "string", "description": "With `log`: the regular expression a line must match."},
             "fail": {"type": "string", "description": ("With `log`: a line matching this regular expression ends the wait as "
-                                                        f"a failure (default, any case: `{waitfor.FAIL_DEFAULT}`; \"\" for none).")},
+                                                        "a failure (default: a failure line: `panicked`, a line starting "
+                                                        "`error`, `error:` / `error[E…]:`, an `XxxError`, `FAILED`, "
+                                                        "a line starting `ERROR`, a traceback; not a word like "
+                                                        "`..._is_an_error_...` in a test name; \"\" for none).")},
             "agent": {"type": "string", "description": ("A background subagent's id (from the Agent call's result), "
                                                         "or \"any\": its finishing ends the wait.")},
             "every": {"type": "number", "description": f"Seconds between checks (default {WAIT_FOR_EVERY})."},
@@ -190,7 +193,8 @@ START_TOOL = {
         "outlives your shell, and return at once. A Git Bash `&`, `nohup` or a `run_in_background` "
         "command dies when Claude Code ends or reaps that shell; this one is started detached by "
         "conductor (no parent, own process group), at below-normal priority, in your working "
-        "directory, stdin closed, output to `log` (a fresh file: one already there moves aside). Returns its Windows pid: wait with "
+        "directory (or `cwd`, a folder under it: a `vite preview` for `web/` gives `cwd: \"web\"`; your shell's "
+        "own `cd` does not carry over), stdin closed, output to `log` (a fresh file: one already there moves aside). Returns its Windows pid: wait with "
         "`wait_for` (`pid`, plus `log` and `line` for its done line). Stop it before you finish; "
         "what an item leaves running in its worktree is stopped when it ends."
     ),
@@ -200,7 +204,10 @@ START_TOOL = {
             "command": {"type": "string", "description": ("The command line, run by Git Bash as your Bash tool "
                                                           "runs it (`nice` not needed), in your working directory.")},
             "log": {"type": "string", "description": ("Its output file, relative to your working directory "
-                                                      f"(default {SCRATCH}/<item>/<first word>-<time>.log).")},
+                                                      f"(default {SCRATCH}/<item>/<first word>-<time>.log), "
+                                                      "never to `cwd`.")},
+            "cwd": {"type": "string", "description": ("The folder it runs in, relative to your working directory "
+                                                      "(default: that directory).")},
         },
         "required": ["command"],
     },
@@ -398,23 +405,32 @@ class Server:
 
     def start(self, args: dict) -> tuple[str, bool]:
         """Start `command` detached (`procs.spawn_detached`), below normal, in the working
-        directory; return its pid and log at once."""
-        command, log = args.get("command"), args.get("log")
+        directory or `cwd` under it (170: helium-hustle 278's `vite preview` for `web/` ran in
+        the worktree root); return its pid and log at once. `log` stays relative to the
+        working directory."""
+        command, log, cwd = args.get("command"), args.get("log"), args.get("cwd")
         if not isinstance(command, str) or not command.strip():
             return "`command` must be a non-empty string", True
         if log not in (None, "") and not isinstance(log, str):
             return "`log` must be a path", True
+        run_in = self.workdir
+        if cwd not in (None, "", "."):
+            if not isinstance(cwd, str) or Path(cwd).is_absolute() or ".." in Path(cwd.replace("\\", "/")).parts:
+                return "`cwd` must be a folder relative to your working directory, inside it", True
+            if not (run_in := self.workdir / cwd).is_dir():
+                return f"`cwd` {cwd!r}: no such folder under {self.workdir}", True
         if not log:
             word = re.sub(r"[^A-Za-z0-9_-]+", "", Path(command.split()[0]).stem)[:20] or "job"
             log = f"{SCRATCH}/{self.item.rsplit('/', 1)[-1]}/{word}-{datetime.now():%H%M%S}.log"
         path = Path(log) if Path(log).is_absolute() else self.workdir / log
         moved = fresh_log(path)
         try:
-            job = procs.spawn_detached(procs.shell_argv(command), self.workdir, path, below_normal=True)
+            job = procs.spawn_detached(procs.shell_argv(command), run_in, path, below_normal=True)
         except OSError as exc:
             return f"could not start it: {exc}", True
         aside = f" An older log there moved to {moved.name}." if moved else ""
-        return (f"Started, pid {job.pid}, detached: it outlives your shell. Output: {log} (fresh).{aside} Wait with "
+        where = f" in {cwd}/" if run_in != self.workdir else ""
+        return (f"Started{where}, pid {job.pid}, detached: it outlives your shell. Output: {log} (fresh).{aside} Wait with "
                 f"`wait_for` (pid {job.pid}, log {log!r}, line <its done line>)." + self._running_now()), False
 
     def _open_question(self, ref) -> tuple[questions.Question | None, str | None]:

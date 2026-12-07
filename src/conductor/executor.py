@@ -86,7 +86,7 @@ PowerShell `(Start-Process ... -PassThru).PriorityClass = 'BelowNormal'`) on at 
 {threads} threads in all, child processes counted, half that while another item runs
 beside you; a full test suite only between sims. A load message is information: finish the
 unit in flight, start the next one smaller. At most 2 heavy subagents (builds, sims,
-browsers) at once and 10 agents in any fan-out (a Workflow declares `const MAX_AGENTS = <n>`),
+browsers) at once and 10 agents in any fan-out (a Workflow's `MAX_AGENTS`: 10 when undeclared),
 whatever a Workflow or Ultracode note says. Brief a helper with the prompt's rulings word for
 word and its own scratch path `out/{item_name}/<helper>/`; a read-only one (Explore, Plan)
 answers inline, so brief one that writes files as general-purpose. Lessons go in `carry:`.

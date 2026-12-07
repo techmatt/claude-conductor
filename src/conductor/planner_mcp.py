@@ -130,7 +130,8 @@ TOOLS = [
         "a replace's new bullet}: the bullet and its sub-bullets go untyped; `append`, text added after the "
         "file's last line, or with `section` (a ## heading) after that section's, no anchor read or typed; "
         "or `content`, the whole file (under half the size of state.md, paged.md or habits.md is refused "
-        "unless `shrink: true`). Returns the receipt."),
+        "unless `shrink: true`); `content` naming a new top-level .md creates it, tracked from then on. "
+        "Returns the receipt."),
      "inputSchema": {"type": "object", "properties": {
          "project": P, "file": {"type": "string"},
          "bullets": {"type": "array", "items": {"type": "object", "properties": {
@@ -558,13 +559,17 @@ class PlannerServer:
             raise Refused(str(exc)) from None
         if rel not in tracked and rel not in EDITABLE and not fresh:
             raise Refused(f"{rel!r} is not a tracked control file"
-                          + (" (nor a new .md file)" if new_ok else "") + "; tracked: "
+                          + (" (nor a new .md file)" if new_ok else
+                             "; to create a new top-level .md, send its whole text as `content`") + "; tracked: "
                           + ", ".join(sorted(t for t in tracked if t.endswith((".md", ".toml")))[:20]))
         return rel
 
     def edit_state(self, cfg: config_mod.Config, a: dict) -> str:
         tracked = set(git.ls_files(cfg.control))
-        rel = self.tracked_file(cfg, a.get("file") or "", tracked)
+        # 170: `content` may create a new top-level .md (helium-hustle's balance-study.md took a
+        # section appended to paged.md and moved out); a folder's files are the daemon's.
+        name = (a.get("file") or "").replace("\\", "/").strip("/")
+        rel = self.tracked_file(cfg, name, tracked, new_ok=a.get("content") is not None and "/" not in name)
         edits, content, ops = a.get("edits") or [], a.get("content"), a.get("sections") or []
         bullet_ops, append = a.get("bullets") or [], a.get("append")
         if sum((bool(edits), content is not None, bool(ops), bool(bullet_ops), append is not None)) != 1:

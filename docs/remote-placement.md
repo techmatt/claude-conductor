@@ -110,7 +110,7 @@ leases hold while its job is open. 161: a flat 60 s against 2-6 min shards re-ra
   already ran: `farm-seeds: the broker dropped out mid-job: <what it did>; N of M shards were
   in. Finishing the other K on the main box …`, then `all M shards in` (126). A run never ends
   with shards missing, and none of its lines has "error" in it, which ends an item's
-  `wait_for` (`fail` defaults to `panicked|error`). 111 made it fail at once (exit 3) because
+  `wait_for` (`fail` defaults to failure lines, `error:` among them). 111 made it fail at once (exit 3) because
   the old silent fall back to one shard at a time cost aicomplete 209-211 6-12 min each; 126
   keeps it loud and parallel instead. A main-box slot that stops unexpectedly (its why in
   `main.log`) is finished the same way.

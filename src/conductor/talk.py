@@ -305,6 +305,7 @@ def hook_settings(python: str, control: Path, item: str, cap_seconds: float = 0,
     hooks["PreToolUse"] = [{"matcher": "|".join(PRE_TOOLS), "hooks": [{
         "type": "command", "command": python, "timeout": HOOK_TIMEOUT_SECONDS,
         "args": ["-m", "conductor.talk", "pre", "--cap", f"{cap_seconds:g}", "--control", str(control),
+                 "--item", item,
                  *(["--readonly"] if readonly else []), *(f"--background={g}" for g in background)],
     }]}]
     hooks["SubagentStop"] = [{"matcher": "", "hooks": [{        # ends a `wait_for` early (128)
@@ -349,11 +350,11 @@ def pre_tool(event: dict, cap_seconds: float, background: list[str]) -> dict | N
 
 
 def pre_hook(event: dict, cap_seconds: float, background: list[str], control: Path | None = None,
-             readonly: bool = False) -> str | None:
+             readonly: bool = False, item: str | None = None) -> str | None:
     """What the PreToolUse hook prints: a denial (a Workflow over the agent cap,
     `fanout.check`, or a preamble rule, `rules.check`), the rewritten input, or None."""
     from . import fanout, rules
-    if why := fanout.check(event) or rules.check(event, control, readonly):
+    if why := fanout.check(event) or rules.check(event, control, readonly, item):
         return json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
                                                   "permissionDecisionReason": why}})
     tool = pre_tool(event, cap_seconds, background)
@@ -604,6 +605,7 @@ def main(argv: list[str] | None = None) -> int:
     pre.add_argument("--background", action="append", default=[])
     pre.add_argument("--control")
     pre.add_argument("--readonly", action="store_true")
+    pre.add_argument("--item")
     args = p.parse_args(argv)
     try:
         raw = sys.stdin.buffer.read().decode("utf-8", "replace")     # the hook input
@@ -617,7 +619,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         if args.cmd == "pre":
             out = pre_hook(event, args.cap, args.background, Path(args.control) if args.control else None,
-                           args.readonly) if event else None
+                           args.readonly, args.item) if event else None
         elif args.cmd == "subagent":
             out = note_subagent(Path(args.control), args.item, event)
         else:

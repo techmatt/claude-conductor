@@ -186,8 +186,9 @@ def home_claude(path: str) -> bool:
     return p.endswith("/claude.md") or "/memory/" in p + "/"
 
 
-def check(event: dict, control: Path | None = None, readonly: bool = False) -> str | None:
-    """The deny reason for a PreToolUse event, or None to let it run."""
+def check(event: dict, control: Path | None = None, readonly: bool = False, item: str | None = None) -> str | None:
+    """The deny reason for a PreToolUse event, or None to let it run. `item` fills in the
+    scratch path a refusal names."""
     tool, ti = event.get("tool_name"), event.get("tool_input")
     if not isinstance(ti, dict):
         return None
@@ -198,7 +199,7 @@ def check(event: dict, control: Path | None = None, readonly: bool = False) -> s
             if touch_paths(control, event):
                 return ("conductor: refused: no git in the control folder; it is conductor's alone, and a change "
                         "there is reverted and marks the item red. Say in the report what it needs.")
-        return _shell(cmd, tool, ti, helper, readonly)
+        return _shell(cmd, tool, ti, helper, readonly, item)
     if tool in FILE_TOOLS:
         path = str(ti.get("file_path") or ti.get("notebook_path") or "")
         if temp_named(path):
@@ -264,11 +265,16 @@ def _isolation(what: str) -> str:
             "out/<item>/<helper>`, built there) or runs after the lead finishes.")
 
 
-def _shell(cmd: str, tool: str, ti: dict, helper: bool, readonly: bool) -> str | None:
+def _shell(cmd: str, tool: str, ti: dict, helper: bool, readonly: bool, item: str | None = None) -> str | None:
     if why := shell_edit(cmd, tool):
-        return (f"conductor: refused: this {why}. Edit files with Write or Edit, and write a script to a "
-                "file with Write (in `out/<item>/`) before running it; a heredoc loses a level of "
-                "backslash escaping. "
+        # 170: helium-hustle 278 tried a heredoc script, `sed -i`, then `python -c` before Edit
+        # worked; the refusal says no shell route works and gives the two that do, its path filled in.
+        scratch = f"out/{item.rsplit('/', 1)[-1] if item else '<item>'}"
+        return (f"conductor: refused: this {why}. No shell route writes a file outside `out/` (`sed -i`, "
+                "a `-c` / `-e` string, a heredoc script or redirect: all refused), so either: Edit files with "
+                "Write or Edit on the file itself; or, for a scripted edit, write a script to a file with Write "
+                f"at `{scratch}/edit.py` and run `python {scratch}/edit.py` as its own call (Write, not a "
+                "heredoc: a heredoc loses a level of backslash escaping). "
                 "Heredocs that only feed a command's stdin, like a commit message, are fine.")
     outer = strip_heredocs(cmd)[0]          # a heredoc body is data (a commit message), never run here
     if helper and DISCARD_RE.search(outer):

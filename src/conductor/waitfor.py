@@ -14,7 +14,11 @@ from . import procs
 
 READ_BYTES = 1 << 20        # a log is read in steps of this, from where the last check stopped
 TAIL_CHARS = 200            # the last line a timed-out wait quotes
-FAIL_DEFAULT = "panicked|error"
+# 170: failure lines, not every "error" (helium-hustle 281 stopped on a passing
+# `test ..._is_an_error_not_a_panic ... ok`): a panic, a line starting `error`, `error:` or
+# `error[E…]:`, an `XxxError` name, `FAILED`, a line starting `ERROR`, a Python traceback.
+FAIL_DEFAULT = (r"\bpanicked\b|^\s*(?i:error)\b|(?<![\w])(?i:error)(?:\[\w+\])?:|\b[A-Z]\w*Error\b"
+                r"|\bFAILED\b|^\s*ERROR\b|^Traceback \(most recent call last\)")
 FAIL_MARK = "has a failure line"
 ADVICE = (" If that line is harmless, call again with a narrower `fail` (\"\" for none): lines already in the log "
           "count, so the same call stops on it again.")
@@ -197,7 +201,7 @@ def target(args: dict, cwd: Path, read: dict[Path, int] | None = None):
         return None, "`fresh` must be true or false"
     start = fresh_start(path.resolve(), read or {}) if fresh else 0
     try:
-        found = LogTarget(path, re.compile(line), re.compile(FAIL_DEFAULT, re.IGNORECASE) if fail is None
+        found = LogTarget(path, re.compile(line), re.compile(FAIL_DEFAULT) if fail is None
                           else re.compile(fail) if fail else None, start)
     except re.error as exc:
         return None, f"`line` or `fail` is not a regular expression: {exc}"

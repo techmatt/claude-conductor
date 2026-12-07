@@ -235,7 +235,7 @@ def test_pre_hook_keeps_shell_calls_short(tmp_path):
     [group] = settings["hooks"]["PreToolUse"]
     assert group["matcher"] == "|".join(talk.PRE_TOOLS)
     assert group["hooks"][0]["args"] == ["-m", "conductor.talk", "pre", "--cap", "60", "--control", str(tmp_path),
-                                         "--background=npm test*", "--background=*playwright test*"]
+                                         "--item", "code/001_x", "--background=npm test*", "--background=*playwright test*"]
     assert talk.main(["pre", "--cap", "60"]) == 0       # stdin is empty under pytest: prints nothing
 
 

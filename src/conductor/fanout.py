@@ -5,11 +5,12 @@ the reason, so the executor rewrites it and calls again.
 
 What a hook can see is the script, not the run: an agent count that depends on data
 (findings fanned out to verifiers) is unknowable before launch. So a script that fans
-out (`parallel`, `pipeline`, `.map`, a loop) must declare its cap as a literal,
-`const MAX_AGENTS = <n>` with n ≤ `AGENT_CAP`, finders and verifiers counted, and slice
-its fan-outs to fit; one with no fan-out counts its `agent(` calls. Whether the script
-obeys its own declaration is not checked: that stays the executor's (docs/preambles.md).
-A named workflow (`name`, no script) is not checked.
+out (`parallel`, `pipeline`, `.map`, a loop) may declare its cap as a literal,
+`const MAX_AGENTS = <n>`, refused over `AGENT_CAP`; left out, it is taken as `AGENT_CAP`
+(170: the refusal for a missing line cost helium-hustle 273 and 282 a full script resend
+each, and 282 two unverified findings). One with no fan-out counts its `agent(` calls.
+Whether the script obeys its cap is not checked: slicing fan-outs to fit stays the
+executor's (docs/preambles.md). A named workflow (`name`, no script) is not checked.
 """
 
 from __future__ import annotations
@@ -49,11 +50,11 @@ def problem(script: str, cap: int = AGENT_CAP) -> str | None:
     declared = [int(n) for n in DECLARED_RE.findall(code)]
     if declared:
         if max(declared) > cap:
-            return f"it declares MAX_AGENTS = {max(declared)}, over the cap of {cap}"
+            return (f"it declares MAX_AGENTS = {max(declared)}, over the cap of {cap}: change that line to "
+                    f"`const MAX_AGENTS = {cap}`")
         return None
     if FAN_OUT_RE.search(code):
-        return (f"it fans out (parallel, pipeline, map or a loop) with no `const MAX_AGENTS = <n>` "
-                f"(n ≤ {cap}) declared")
+        return None                     # undeclared: taken as `cap`
     if calls > cap:
         return f"it makes {calls} agent() calls, over the cap of {cap}"
     return None
@@ -67,6 +68,6 @@ def check(event: dict, cap: int = AGENT_CAP) -> str | None:
     if (script := script_of(ti, event.get("cwd"))) is None or not (why := problem(script, cap)):
         return None
     return (f"conductor: Workflow refused: {why}. Any fan-out runs at most {cap} agents in all, "
-            f"finders and verifiers both (the preamble's load budget). Declare `const MAX_AGENTS = <n>` "
-            f"(n ≤ {cap}), cap every fan-out to it (slice the findings you verify, batch reviewers), "
-            "and call Workflow again.")
+            f"finders and verifiers both (the preamble's load budget). Cap every fan-out to it (slice the "
+            "findings you verify, batch reviewers) and call Workflow again; a `scriptPath` script takes an "
+            "Edit, not a resend.")

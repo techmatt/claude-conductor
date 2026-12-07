@@ -14,7 +14,7 @@ CAPPED = "const MAX_AGENTS = 10\n" + UNCAPPED.replace("review.findings.map", "re
 
 
 def test_a_fan_out_needs_a_declared_cap_within_ten():
-    assert "no `const MAX_AGENTS" in fanout.problem(UNCAPPED)
+    assert fanout.problem(UNCAPPED) is None                                   # undeclared: taken as 10 (170)
     assert fanout.problem(CAPPED) is None
     assert "MAX_AGENTS = 16, over the cap of 10" in fanout.problem(CAPPED.replace("= 10", "= 16"))
     straight = "\n".join(f"await agent('step {i}')" for i in range(3))
@@ -24,12 +24,13 @@ def test_a_fan_out_needs_a_declared_cap_within_ten():
     assert fanout.problem("for (const x of xs) console.log(x)") is None       # no agents at all
 
 
-def test_the_pre_hook_denies_an_uncapped_workflow_and_reads_a_script_path(tmp_path):
-    out = json.loads(talk.pre_hook({"tool_name": "Workflow", "tool_input": {"script": UNCAPPED}}, 60, []))
+def test_the_pre_hook_denies_a_workflow_over_the_cap_and_reads_a_script_path(tmp_path):
+    over = CAPPED.replace("= 10", "= 16")
+    out = json.loads(talk.pre_hook({"tool_name": "Workflow", "tool_input": {"script": over}}, 60, []))
     hs = out["hookSpecificOutput"]
     assert hs["permissionDecision"] == "deny" and "at most 10 agents" in hs["permissionDecisionReason"]
     assert talk.pre_hook({"tool_name": "Workflow", "tool_input": {"script": CAPPED}}, 60, []) is None
-    (tmp_path / "wf.js").write_text(UNCAPPED, encoding="utf-8")
+    (tmp_path / "wf.js").write_text(over, encoding="utf-8")
     ev = {"tool_name": "Workflow", "cwd": str(tmp_path), "tool_input": {"scriptPath": "wf.js"}}
     assert "deny" in talk.pre_hook(ev, 0, [])
     assert talk.pre_hook({"tool_name": "Workflow", "tool_input": {"name": "saved"}}, 0, []) is None

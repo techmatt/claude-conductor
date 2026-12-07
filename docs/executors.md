@@ -29,7 +29,9 @@ lines this session's earlier `wait_for` on that log hasn't read count (a hit sto
 just after its line), and on the first such call, only lines written after it: aicomplete
 130's relaunched job's stale `RUN_DONE` ended three waits at once (84). A log that shrank
 (rewritten) is read from its top again. A `log` wait also ends on
-a line matching `fail` (default `panicked|error`, any case; `""` turns it off), `line` winning
+a line matching `fail` (default `waitfor.FAIL_DEFAULT`, failure lines since 170: `panicked`, a line
+starting `error`, `error:` / `error[E…]:`, an `XxxError`, `FAILED`, a line starting `ERROR`, a
+traceback; helium-hustle 281 stopped on a passing `..._is_an_error_not_a_panic ... ok`; `""` turns it off), `line` winning
 on one line that matches both; the result says to narrow `fail` if the line is harmless, since
 the same call would stop on it again. A `pid` beside `path` or `log` is the process doing the
 work: its exit ends the wait with how things stand (aicomplete 051: a panic unseen for ~5 min,
@@ -70,11 +72,13 @@ finish. If the same call is still open 5 min later, it kills the executor, which
 
 **`start`** (`mcp__conductor__start`, 106) launches a long job that must outlive its shell:
 a Git Bash `&` (or `nohup`, or a `run_in_background` command) dies when Claude Code ends or
-reaps that shell (aicomplete 188's farm). `start(command, log?)` runs `command` through Git
+reaps that shell (aicomplete 188's farm). `start(command, log?, cwd?)` runs `command` through Git
 Bash (`procs.git_bash`: `CLAUDE_CODE_GIT_BASH_PATH`, else beside `git`, never System32's WSL
 `bash`; `/bin/sh` elsewhere) via `procs.spawn_detached`: a launcher that exits at once, own
 process group, out of the job object where allowed, below-normal priority, stdin closed, in
-the working directory, output to `log` (default `out/<item>/<first word>-<HHMMSS>.log`). The log
+the working directory or `cwd`, a folder under it (170: helium-hustle 278's `vite preview` for
+`web/` ran in the worktree root; a shell's own `cd` never carries over), output to `log`, relative to
+the working directory either way, (default `out/<item>/<first word>-<HHMMSS>.log`). The log
 is always fresh (116): a file already at that path (fractals 008's `out/browser.log` opened with
 007's rows) moves aside to `<stem>.<MMDD-HHMMSS of its mtime><suffix>`, and the return says so.
 It returns at once with the Windows pid for `wait_for`. Its cwd is the worktree and its
