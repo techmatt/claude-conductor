@@ -53,9 +53,9 @@ def test_match_reads_one_top_level_bullet_with_its_sub_bullets(env):
     text, err = planner_read.read(env.cfg, "state", section="next", match="inbox")
     assert (text, err) == ("(state.md › Next, line 13)\n- **inbox** brief form", False)
     text, err = planner_read.read(env.cfg, "state", match="nowhere")
-    assert err and text == "no top-level bullet in state.md holds 'nowhere'"
+    assert err and text == "'nowhere' is nowhere in state.md"   # 172: no bullet, row or paragraph
     text, err = planner_read.read(env.cfg, "state", section="next", match="seen 14")
-    assert err and text == "no top-level bullet in state.md › next holds 'seen 14'"
+    assert err and text == "'seen 14' is nowhere in state.md › next"
     assert planner_read.read(env.cfg, "stats", match="x")[1]
 
 

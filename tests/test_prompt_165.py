@@ -90,7 +90,7 @@ def test_match_reads_one_table_row_under_its_header():
     text, err = planner_read.bullet_read(VOCAB, "watch now", "planner-vocab.md")   # first cell wins
     assert not err and text.endswith("| **watch now** | Signal `watch: now`. |")
     text, err = planner_read.bullet_read(VOCAB, "nowhere", "planner-vocab.md")
-    assert err and text == "no top-level bullet or table row in planner-vocab.md holds 'nowhere'"
+    assert err and text == "'nowhere' is nowhere in planner-vocab.md"
     text, err = planner_read.read(None, "vocab", match="postmortem Y")
     assert not err and "| **postmortem Y** |" in text and len(text) < 400
 

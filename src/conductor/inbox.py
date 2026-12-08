@@ -190,8 +190,11 @@ def describe(ev: Event) -> str:
                 text += f" · {outline_line(ev, posted=False)}"
         case "tell" if d.get("outline_request"):
             text = f"outline request #{ev.id} for {who}"
-        case "tell" if d.get("pause") or d.get("resume"):
-            text = f"{'pause' if d.get('pause') else 'resume'} message #{ev.id} for {who}" + (
+        case "extend":                  # 172
+            text = (f"{who}'s limit **extended** to {d.get('max_hours'):g}h (was {d.get('was_hours'):g}h) by "
+                    f"{d.get('by', 'unknown')}: killed at {clock(d.get('deadline'))}")
+        case "tell" if d.get("pause") or d.get("resume") or d.get("extend"):
+            text = f"{'pause' if d.get('pause') else 'resume' if d.get('resume') else 'extend'} message #{ev.id} for {who}" + (
                 f", as the answer to `{d['answers']}`" if d.get("answers") else "")
         case "tell":
             text = f"message #{ev.id} for {who}" + (f" (as the answer to `{d['answers']}`)" if d.get("answers") else "") \

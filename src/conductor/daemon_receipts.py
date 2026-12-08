@@ -137,7 +137,11 @@ class ReceiptsMixin:
                 tells = [e for e in got if e.kind == "tell"]
                 model = next((e for e in got if e.kind == "model"), None)
                 parks = [e for e in got if e.kind == "parked_edit"]
+                ext = next((e for e in got if e.kind == "extend"), None)
                 result = (f"committed {commit.detail.get('sha', '')[:8]}" if commit else
+                          f"{ext.item}'s limit is now {ext.detail['max_hours']:g}h (was {ext.detail['was_hours']:g}h; "
+                          f"the hours replace the limit): killed at {clock(ext.detail['deadline'])}, was "
+                          f"{clock(ext.detail['was'])}; " + "; ".join(map(tell_result, tells)) if ext else
                           model_result(model) if model else
                           "; ".join(map(self._parked_result, parks)) if parks else
                           "nothing to commit: every target is identical to HEAD (was the edited copy sent? "

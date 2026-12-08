@@ -85,7 +85,9 @@ TOOLS = [
      "inputSchema": {"type": "object", "properties": {"project": P, "label": {"type": "string"}}, "required": ["project"]}},
     {"name": "read", "description": (
         "Read by name, capped ~8 KB a part (`part` for the next). `match` = a phrase: just the top-level bullet "
-        "(with its sub-bullets) holding it, or a table row under its header (vocab), in any file read. what: state | paged | habits | inbox (brief: "
+        "(with its sub-bullets) holding it, else a table row under its header, else its paragraph, in any file read. "
+        "what: progress (name = an item: its last 10 notes whole, reply tags) | item (name = NNN: front-matter, "
+        "prompt, amendments, staging questions) | file (name = a tracked control file) | state | paged | habits | inbox (brief: "
         "questions, reds, warnings, unreviewed reports; section=\"all\" for the whole) | review | "
         "session | remote-diag (control files; `section` = a ## heading) | report (name = NNN or repo/NNN_name: "
         "header and section list first, then `section`, or \"all\") | audit | question (id) | picks (picker name) | "

@@ -312,7 +312,27 @@ def hook_settings(python: str, control: Path, item: str, cap_seconds: float = 0,
         "type": "command", "command": python, "timeout": HOOK_TIMEOUT_SECONDS,
         "args": ["-m", "conductor.talk", "subagent", "--control", str(control), "--item", item],
     }]}]
+    hooks["SessionStart"] = [{"matcher": "compact", "hooks": [{     # its prompt after a compaction (172)
+        "type": "command", "command": python, "timeout": HOOK_TIMEOUT_SECONDS,
+        "args": ["-m", "conductor.talk", "compact", "--control", str(control), "--item", item],
+    }]}]
     return json.dumps({"hooks": hooks}, indent=1)
+
+
+def compacted(control: Path, item: str) -> str:
+    """The SessionStart hook's output after a compaction: where this run's prompt is, word for
+    word, to read again (172: fractal-wallpapers 138 parsed its transcript for the prompt's
+    rulings). A staged item's prompt is its stage's; `.prompt.md` then holds the resume."""
+    repo, _, name = item.partition("/")
+    base = Path(control) / "reports" / f"{repo}__{name}"
+    prompt, stage = (base.with_name(base.name + s) for s in (".prompt.md", ".stage.prompt.md"))
+    where = (f"`{stage}` (the prompt as staged), then `{prompt}` (what conductor said at launch)"
+             if stage.is_file() else f"`{prompt}`")
+    amends = base.with_name(base.name + ".amend.md")
+    text = (f"From conductor: your context was just compacted. The prompt you are running, word for word, is "
+            f"{where}: Read it again now for its rulings, done-when bars and paths, rather than working from "
+            "the summary." + (f" Amendments delivered so far: `{amends}`." if amends.is_file() else ""))
+    return json.dumps({"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": text}})
 
 
 def backgrounds(command: str, globs: list[str]) -> bool:
@@ -597,9 +617,10 @@ def main(argv: list[str] | None = None) -> int:
     h.add_argument("--item", required=True)
     h.add_argument("--native", action="append", default=[])
     h.add_argument("--native-flag", action="append", default=[])
-    sa = sub.add_parser("subagent")
-    sa.add_argument("--control", required=True)
-    sa.add_argument("--item", required=True)
+    for kind in ("subagent", "compact"):
+        sa = sub.add_parser(kind)
+        sa.add_argument("--control", required=True)
+        sa.add_argument("--item", required=True)
     pre = sub.add_parser("pre")
     pre.add_argument("--cap", type=float, default=0)
     pre.add_argument("--background", action="append", default=[])
@@ -620,6 +641,8 @@ def main(argv: list[str] | None = None) -> int:
         if args.cmd == "pre":
             out = pre_hook(event, args.cap, args.background, Path(args.control) if args.control else None,
                            args.readonly, args.item) if event else None
+        elif args.cmd == "compact":
+            out = compacted(Path(args.control), args.item)
         elif args.cmd == "subagent":
             out = note_subagent(Path(args.control), args.item, event)
         else:

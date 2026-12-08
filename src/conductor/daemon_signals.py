@@ -52,6 +52,7 @@ FORMS = {
     "tell": f"`tell: {ITEM} <message>` (a running item)",
     "outline": f"`outline: {ITEM}` (a running item)",
     "audit": f"`audit: {ITEM}` (a running item)",
+    "extend": f"`extend: {ITEM} <hours>` (a running item with `max_hours`; the hours replace its limit)",
     "audit_used": f"`audit_used: {ITEM}[, ...]` or `audit_used: <repo>/all`",
     "checkpoint": "`checkpoint: <label>`",
     "session": "`session: <label>`",
@@ -73,6 +74,16 @@ FORMS = {
     "resume": "`resume: <repo>`",
     "park": "`park: <repo> <line>`, `park: <repo> remove <piece>` or `park: <repo> replace <piece> => <new line>`",
 }
+
+
+def extend_parts(value: str) -> tuple[str, float] | None:
+    """`extend:`'s (item ref, hours), `24` or `24h`; None when it isn't that."""
+    parts = value.split()
+    try:
+        hours = float(parts[1].lower().removesuffix("h")) if len(parts) == 2 else 0.0
+    except ValueError:
+        return None
+    return (parts[0], hours) if 0 < hours < 1000 else None
 
 
 def with_form(key: str | None, error: str) -> str:
@@ -263,6 +274,9 @@ class SignalsMixin:
                 parts = value.split()
                 if len(parts) < 2 or (parts[0] != "proposed" and parts[0] not in self.cfg.repos):
                     raise ValueError(f"line {n}: reorder: expects `<repo|proposed> <item> <item> ...`, got {value!r}")
+            elif key == "extend":
+                if extend_parts(value) is None:
+                    raise ValueError(f"line {n}: extend: expects `<item> <hours>`, hours a number over 0, got {value!r}")
             elif key == "tell":
                 if len(value.split(None, 1)) != 2:
                     raise ValueError(f"line {n}: tell: expects `<item> <message>`, got {value!r}")
@@ -354,6 +368,8 @@ class SignalsMixin:
             self._park(*parked.signal_parts(value), rel)
         elif key == "audit":
             self._audit(value, rel)
+        elif key == "extend":
+            self._extend(*extend_parts(value), rel)          # daemon_messages
         elif key == "audit_used":
             self._audit_used(value, rel)
         elif key == "checkpoint":

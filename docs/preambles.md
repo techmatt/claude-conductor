@@ -17,10 +17,13 @@ executor's text and live in the ledger. A rule dropped there comes back when a r
 a budget and stopped near 1.5 h "for lack of time", 203 with 8 h free). A declared `max_hours`
 is a **budget, a target**: plan to use it, spare time to the goal, then the bars (`TIME_BUDGET`).
 None declared is **no time limit**: never drop a bar or a part for time; the kill is only the
-backstop (`backstop_hours`, 8), named as not a budget (`TIME_NONE`). Both add `TIME_STOP`: an
-item that stops for time names the limit it assumed and where it came from. Light says each
-in one line (`TIME_LIGHT`); staging and the resume head have their own pair (`STAGE_TIME`,
-`RESUME_TIME`). The warning checks run alone in a foreground call, output to a file in `out/`
+backstop (`backstop_hours`, 8), named as not a budget (`TIME_NONE`). Both add `TIME_STOP`: a
+prompt's own "aim for about N hours" is the outline's target, whatever the limit (`TIME_AIM`,
+172: fractal-wallpapers 138 planned 2.5 h past its aim until a watch said so; the stage gets
+it too), and an item that stops for time names the limit it assumed and where it came from.
+Light says each in one line (`TIME_LIGHT`); staging and the resume head have their own pair
+(`STAGE_TIME`, `RESUME_TIME`). `extend:` (`signals.md`) moves a running item's limit; the
+executor is told. The warning checks run alone in a foreground call, output to a file in `out/`
 (`RUN_CHECKS`, 165: 200's chained ones went to the background and its `warnings:` was wrong).
 
 ## Three preambles

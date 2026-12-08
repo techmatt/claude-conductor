@@ -80,6 +80,7 @@ command (`docs/restart.md`).
 | `docs/app-panels.md` | The app's tabs: Repos (with the Conversation view), Questions, Events, Proposed, Workers |
 | `docs/mcp.md` | `conductor mcp`, the planner's tools: each write and its receipt, attribution, reads, reach, registration, the self-check |
 | `docs/read-repo.md` | `read` `repo`: a code repo's tracked files, read-only; JSON records by `fields` or `match` |
+| `docs/read-items.md` | `read` `progress`, `item`, `file`; `match` finding a paragraph |
 | `docs/mcp-launcher.md` | The MCP launcher: calls sent together, the call budget, the traffic log |
 | `docs/events.md` | `events.db` and every event kind with its detail |
 | `docs/stats.md` | `conductor stats`: items per week and model, spend by kind, corrections, planner writes per session |

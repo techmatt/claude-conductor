@@ -10,7 +10,7 @@ A tracked text file, paged (~8 KB a part) and `section`ed like the control files
 file with `## ` sections comes header-first as a report does (141; `section`, or `"all"`, for
 the text), unless it is 4 KB or less (`SMALL_DOC`): then whole. A `section` that matches no
 heading of such a page returns it whole when small, else its outline, not a refusal, so a
-guess costs no extra call (163). `match` on a text file reads one bullet or table row, as on
+guess costs no extra call (163). `match` on a text file reads one bullet, table row or paragraph, as on
 any file (`mcp.md`). `<repo>` or a folder (`<repo>/<dir>/`) lists its tracked names.
 
 Refused with the reason: a repo not the project's, a path outside it (`..`, `.git`),

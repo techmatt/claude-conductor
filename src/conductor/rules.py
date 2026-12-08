@@ -110,16 +110,40 @@ def strip_heredocs(command: str) -> tuple[str, list[tuple[str, str]]]:
 TEE_TARGET_RE = re.compile(r"\btee\b(?:\s+-\S+)*\s+([^\s;|&]+)")
 
 
-def into_scratch(opener: str) -> bool:
+def _in_scratch(p: str) -> bool:
+    p = p.strip("'\"").replace("\\", "/")
+    p = p[2:] if p.startswith("./") else p
+    return p.startswith("out/") and ".." not in p.split("/") and len(p) > 4
+
+
+# 172: a path through a variable set in the same command (`K=out/x; cat > "$K/a.json" <<EOF`,
+# fractal-wallpapers 138) resolves to its value: plain values only, never one naming another
+# variable or a command, so nothing outside `out/` can pass this way.
+# A statement of its own: `K=v cmd` sets K for cmd's environment only, after `$K` was expanded.
+ASSIGN_RE = re.compile(r"(?:^|[;&|\n(]|\bexport)[ \t]*([A-Za-z_]\w*)=(\"[^\"$`\\\n]*\"|'[^'\n]*'|[^\s;&|$`'\"\\()]+)"
+                       r"(?=[ \t]*(?:;|&&|\n|$))")
+ARG_DOC_RE = re.compile(r"\$\(\s*cat(?:\s+-)?\s*$")
+VAR_RE = re.compile(r"\$(?:\{([A-Za-z_]\w*)\}|([A-Za-z_]\w*))")
+UNRESOLVED = (" through a shell variable conductor can't resolve: write the path out (`out/<item>/…`), or set "
+              "the variable to a plain value in the same command")
+
+
+def assignments(outer: str) -> dict[str, str]:
+    """`NAME=value` (or `export NAME=value`) set in this command, quotes taken off."""
+    return {m[1]: m[2].strip("'\"") for m in ASSIGN_RE.finditer(outer)}
+
+
+def expand(text: str, names: dict[str, str]) -> str:
+    """`text` with each `$NAME` / `${NAME}` of `names` replaced by its value; others left."""
+    return VAR_RE.sub(lambda m: names.get(m[1] or m[2], m[0]), text)
+
+
+def into_scratch(opener: str, names: dict[str, str] | None = None) -> bool:
     """A heredoc's every redirect and `tee` target is under `out/` (relative: the item's
     scratch), a file no item tracks: a script written there to run next (147: aicomplete 314,
     315 each lost calls writing one so, two runs after the preamble said not to)."""
     targets = [m.group(1) for m in REDIRECT_RE.finditer(opener)] + TEE_TARGET_RE.findall(opener)
-    def scratch(t: str) -> bool:
-        p = t.strip("'\"").replace("\\", "/")
-        p = p[2:] if p.startswith("./") else p
-        return p.startswith("out/") and ".." not in p.split("/") and len(p) > 4
-    return bool(targets) and all(scratch(t) for t in targets)
+    return bool(targets) and all(_in_scratch(expand(t, names or {})) for t in targets)
 
 
 def shell_edit(command: str, tool: str = "Bash") -> str | None:
@@ -127,15 +151,22 @@ def shell_edit(command: str, tool: str = "Bash") -> str | None:
     outer, docs = strip_heredocs(command)
     if SED_I_RE.search(outer):
         return "edits a file in place with `sed -i` / `perl -i`"
+    names = assignments(outer)
     for opener, body in docs:
         # Inside `$(cat <<'EOF' …)` the body becomes an argument (a commit message); elsewhere
         # a stdout redirect or `tee` on its line puts the body in a file.
-        if "$(" not in opener.split("<<", 1)[0] and (REDIRECT_RE.search(opener) or TEE_RE.search(opener)):
-            if into_scratch(opener):
+        # (172: only a `$(cat` right before it: `K=$(pwd)/out; cat > "$K/x" <<EOF` hid behind any `$(`.)
+        if not ARG_DOC_RE.search(opener.split("<<", 1)[0]) and (REDIRECT_RE.search(opener) or TEE_RE.search(opener)):
+            if into_scratch(opener, names):
                 continue                    # a script into out/ (its `.py <<` is no interpreter)
-            return "writes a heredoc into a file"
-        if SCRIPT_STDIN_RE.search(opener) and WRITE_RE.search(body) and not scratch_script(body):
-            return "runs a heredoc script that writes a file"
+            via = "$" in expand(opener.split("<<", 1)[0], names)
+            return "writes a heredoc into a file" + (f", its path{UNRESOLVED}" if via else "")
+        # An unquoted delimiter's body is expanded by the shell; a quoted one's `$K` is literal.
+        quoted = bool((m := HEREDOC_RE.search(opener)) and m[1])
+        if SCRIPT_STDIN_RE.search(opener) and WRITE_RE.search(body) and not scratch_script(
+                body if quoted else expand(body, names)):
+            via = any("$" in p for _, p in PATH_LITERAL_RE.findall(body if quoted else expand(body, names)))
+            return "runs a heredoc script that writes a file" + (f", a path{UNRESOLVED}" if via else "")
     if (m := INLINE_RE.search(outer)) and WRITE_RE.search(m.group(1)):
         return "runs a `-c` / `-e` string that writes a file"
     if tool == "PowerShell" and PS_WRITE_RE.search(command) and PS_EDIT_RE.search(command):
@@ -151,10 +182,7 @@ def scratch_script(body: str) -> bool:
     under a relative `out/`, and that names at least one: it writes only the item's scratch
     (168: helium-hustle 252 and 255 each lost a call writing a result file there)."""
     paths = [m.group(2) for m in PATH_LITERAL_RE.finditer(body)]
-    def scratch(p: str) -> bool:
-        p = p[2:] if p.startswith("./") else p
-        return p.startswith("out/") and ".." not in p.split("/") and len(p) > 4
-    return bool(paths) and all(scratch(p) for p in paths)
+    return bool(paths) and all(_in_scratch(p) for p in paths)
 
 
 def temp_named(text: str) -> bool:

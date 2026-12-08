@@ -52,7 +52,7 @@ Any event of a write the planner's MCP server made (a signal file and all its li
 | `review` | a `review:` signal wrote `review.md`; paths: the signal, `review.md`; item: the ref's (none for `all`) | which (`all` or the item id), items (inlined, oldest first), conductor (conductor reports inlined), by |
 | `checkpoint` | a `checkpoint:` (or `session:`) signal started a new session view (its id is its number) | label, by; session (`session.md`, from a `session:` signal) |
 | `progress` | the executor called `progress` | seq, at, note (absent on an outline-only line), eta, done, remaining, outline ([{title, eta, done}]); reply_to (the tell or running amendment it answers) |
-| `tell` | a `tell:` (or `outline:`) signal queued a message for a running executor (event id = message id); `by: conductor` for a memory, load or started-beside message | text, by; outline_request (an `outline:` signal's fixed request); beside; waiting_on (the open question its `ask` hands back for: `questions.md`; `answers` before 58); pause, resume |
+| `tell` | a `tell:` (or `outline:`) signal queued a message for a running executor (event id = message id); `by: conductor` for a memory, load or started-beside message | text, by; outline_request (an `outline:` signal's fixed request); beside; waiting_on (the open question its `ask` hands back for: `questions.md`; `answers` before 58); pause, resume, extend |
 | `delivered` | the message or amendment reached the executor | tell or amend, via (`hook`; an amendment also `prompt`/`resume`; `progress` in older logs), text, waited_seconds, after_seq (progress lines by then); kept (an amendment's `.amend.md`) |
 | `amended` | an amend file was taken (the event id is the amendment's number) | text, by, state (`queued`/`staging`/`staged`/`running`), delivery |
 | `planner_write` | the MCP server wrote a proposed item, parked file or backlog item (which log no event of their own); not in the inbox | what (`proposed`, `parked`, `backlog`), via; paths: the file |
@@ -83,6 +83,7 @@ Any event of a write the planner's MCP server made (a signal file and all its li
 | `watch_flag` | the night shift's check flagged something (`night-shift.md`) | flag (`quiet`, `eta`, `question`, `blocked`, `backlog`, `memory`, `run_failed`), key, text; watch (`skipped: <why>` for a stall no watch looked at) |
 | `watch_answer` | a watch's `answer:` action answered a question | question, text, source, watch |
 | `pause` / `resume` | a `pause:` / `resume:` signal (`night-shift.md`, *Pause*) | repo; items, by; paused_seconds (resume) |
+| `extend` | an `extend:` signal gave a running item a new time limit (`signals.md`) | max_hours, was_hours, deadline, was, by |
 | `watch` | conductor queued a watch item | reason, flags (their keys), file, by |
 | `retro` | a self-audit queued (`retros.md`) | of, why, file, by |
 | `retro_skip` | a `partial` whose every unmet bar waits on Matt queued no retro (`retros.md`, 131) | waits (each `matt:` part with `(on <what it names>)`, 132), by |

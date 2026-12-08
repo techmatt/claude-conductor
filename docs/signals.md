@@ -2,7 +2,7 @@
 
 The verbs: read, clear, land, retry, approve, cancel, reorder, review, reviewed, session_opened, tell,
 outline, audit, audit_used, checkpoint, session, run, tool, pick, retire, open, notify, stop, restart, watch, push, autopilot, ack,
-pause, resume, model, park.
+pause, resume, extend, model, park.
 
 Every change to the queue that is not a new item goes through `signals/`, so the daemon
 carries it out between launches and logs it. The planner (or the app) writes a small
@@ -85,6 +85,12 @@ value is ignored, except in `tell`, `checkpoint`, `session`, `notify`, `park` an
   a question the item waits on (`questions.md`).
 - **pause** / **resume** — `pause: <repo>`, `resume: <repo>` (a no-op when already so, 129):
   `night-shift.md`, *Pause*.
+- **extend** — `extend: <item> <hours>` (172; `24` or `24h`): the hours *replace* a running
+  item's `max_hours`, its kill time (`.run.json` `deadline`) moving by the difference, so time
+  already credited for questions or a pause stays; the executor is told its new limit and
+  kill time (a `tell` marked `extend`), and the receipt names both, old and new. Refused: an
+  item not running, one with no `max_hours` (only the backstop ends it), or a kill time under
+  5 minutes away; the same hours again is a no-op. An `extend` event.
 - **outline** — `outline: <item>`: a tell of the fixed outline request; see `progress.md`,
   *Outline*.
 - **land** — `land: <item>` (a finished item, resolved as for `reviewed`): its kept branch

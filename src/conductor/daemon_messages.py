@@ -33,6 +33,9 @@ DESIGN_ANSWER = ("Answer to your design question {id}, which you carried on past
 RESUME_TEXT = ("From conductor: RESUME. Matt has resumed work in `{repo}` after {paused}. Your time limit "
                "moved later by as much: conductor now stops this session at {deadline}. Move any end time of "
                "your own (a bug hunt's) by {paused} too, restart what you stopped, and carry on where you left off.")
+EXTEND_TEXT = ("From conductor: your time limit is now {hours:g}h (was {was_hours:g}h): conductor stops this "
+               "session at {deadline}. Re-plan to it: repost your outline with the new times.")
+EXTEND_FLOOR_MINUTES = 5
 
 
 class MessagesMixin:
@@ -187,6 +190,30 @@ class MessagesMixin:
             self._save(run)
             self._message(run, RESUME_TEXT.format(repo=repo, paused=duration(held[run.item_id]),
                                                   deadline=clock(deadline)), rel, resume=True)
+
+    def _extend(self, ref: str, hours: float, rel: str) -> None:
+        """`extend: <item> <hours>` (172: Matt wanted fractal-wallpapers/142's 8 h to be 24 h
+        mid-run): `hours` replace the running item's `max_hours`, its kill time moving by the
+        difference (time blocked or paused stays credited), and the executor is told."""
+        run = self._running_target(ref, "extend")
+        rec = run.rec
+        if rec.get("backstop") or not rec.get("max_hours"):
+            raise ValueError(f"extend: {run.item_id} has no time limit (no `max_hours`): only the backstop "
+                             "ends a hung run, and extend doesn't move it")
+        was_hours, was = float(rec["max_hours"]), rec["deadline"]
+        if hours == was_hours:
+            self._noop(f"{run.item_id}'s limit is already {hours:g}h (killed at {clock(was)}); nothing changed")
+            return
+        deadline = parse_stamp(was) + timedelta(hours=hours - was_hours)
+        if deadline <= now() + timedelta(minutes=EXTEND_FLOOR_MINUTES):
+            raise ValueError(f"extend: {hours:g}h would kill {run.item_id} at {clock(deadline)}, under "
+                             f"{EXTEND_FLOOR_MINUTES} minutes from now; give more hours")
+        rec["max_hours"], rec["deadline"] = hours, stamp(deadline)
+        self._save(run)
+        self.log.append("extend", item=run.item_id, paths=[rel], max_hours=hours, was_hours=was_hours,
+                        deadline=rec["deadline"], was=was, by=self._by or "unknown")
+        self._message(run, EXTEND_TEXT.format(hours=hours, was_hours=was_hours, deadline=clock(deadline)),
+                      rel, extend=True)
 
     def _keep_amendment(self, msg: dict) -> Path | None:
         repo, _, name = str(msg.get("item", "")).partition("/")

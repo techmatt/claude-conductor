@@ -122,7 +122,10 @@ content, which only the client's own check stopped). `sections` and `bullets` tr
   by several, the one whose bold lead is it (or, failing that, starts with it: `by_lead`, as
   `bullets`), then the one whose first line has it; else refused, listing them. No bullet holds
   it: the table row(s) that do, under their table's header (165, `table_read`: one vocab row
-  cost the whole table, 6k tokens), rows whose first cell has it first, at most 3;
+  cost the whole table, 6k tokens), rows whose first cell has it first, at most 3; no row
+  either: its paragraph (172, `read-items.md`), else `'<phrase>' is nowhere in <file>`;
+- `progress` (an item's last 10 notes whole), `item` (an item's front-matter, prompt,
+  amendments and staging questions), `file` (a tracked control file): `read-items.md` (172);
 - `report` (`name`: `NNN`, `NNN_name`, `repo/NNN_name`): first its header lines (bar
   `model:` and those saying `none`), title, the sections asking Matt or saying what blocks
   whole (*For Matt*, decisions, defaults, staging questions, blocks, partial: `planner_read.brief`, 154) and the

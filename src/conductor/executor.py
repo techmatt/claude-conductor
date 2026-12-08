@@ -139,20 +139,21 @@ could not fix, and narrates no process. Your final message ends with `Report wri
 
 {tail}"""
 
-# The time sentence (165: helium-hustle 200 and 203 set no time, read the default kill as a
-# budget and stopped near 1.5 h "for lack of time", 203 with 8 h free). A declared `max_hours`
-# is a target to use; none declared is no limit, and the kill is only `backstop_hours`.
+# The time sentence (165: helium-hustle 200, 203 set none, read the default kill as a budget and stopped
+# ~1.5 h in). A declared `max_hours` is a target to use; none is no limit, the kill only `backstop_hours`.
 TIME_BUDGET = ("Time budget: {max_hours:g}h, a target, not a ceiling to stop short of: plan to use it "
                "(spare time goes to the goal, then the bars); killed at {deadline}, later by any time "
                "blocked or paused.")
 TIME_NONE = ("Time: the prompt sets none, so there is no time limit: never drop a bar or a part for "
              "time. Conductor's backstop ends a run at {deadline} ({max_hours:g}h) only to stop a hung "
              "one; it is not a budget, so neither plan to it nor report against it.")
-TIME_STOP = (" An item that stops for time says in its report which limit it assumed and where it "
-             "came from (the prompt's line, `max_hours`).")
+# 172: fractal-wallpapers 138 planned 2.5 h past its prompt's "aim for about N hours" until a watch said so.
+TIME_AIM = (" A prompt's own time line (\"aim for about N hours\") is your outline's target, whatever the limit: "
+            "plan every row to finish by it, and say why in `progress` before going past it.")
+TIME_STOP = TIME_AIM + (" An item that stops for time says in its report which limit it assumed and where it "
+                        "came from (the prompt's line, `max_hours`).")
 TIME_LIGHT = ("Time: {max_hours:g}h, a target; killed at {deadline}, later if blocked.",
               "No time set: no limit; never drop work for time.")
-
 
 STAGE_TIME = ("Once launched, the item has {max_hours:g}h (killed that long after launch, later by any "
               "time blocked or paused), a target: size the plan to use it, never past it.",
@@ -177,8 +178,7 @@ RULINGS = "docs/rulings.md"
 RULINGS_FULL = f"`{RULINGS}`, read before you start; "
 RULINGS_LIGHT = f" (`{RULINGS}`: read it first)"
 
-# The diff review (123): a writable full item, before its report. Light, template and readonly
-# items skip it; an ultracode item's adversarial review counts as it.
+# The diff review (123): a writable full item's, before its report (not light, template, readonly; ultracode's counts).
 REVIEW = """
 Diff review. Before the report, send one read-only subagent `git diff {base}` (this item's
 whole change), the prompt's rulings quoted word for word,{rulings} its done-when list, and the repo
@@ -826,7 +826,7 @@ def build_stage_prompt(cfg: Config, item: Item, run: dict, choices: str = "", am
     tail = (STAGE_AMENDS + "".join(_amend(RESUME_AMEND, m) for m in amends)) if amends else ""
     return STAGE.format(item_id=item.id, project=cfg.project, workdir=_workdir(cfg, item, run),
                         stage_minutes=cfg.stage_minutes, main=cfg.opts(item.repo).main,
-                        stage_time=STAGE_TIME[item.max_hours is None].format(max_hours=item.max_hours or 0)
+                        stage_time=STAGE_TIME[item.max_hours is None].format(max_hours=item.max_hours or 0) + TIME_AIM,
                         ) + body(cfg, item) + choices + tail
 
 
