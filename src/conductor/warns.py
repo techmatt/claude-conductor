@@ -15,10 +15,21 @@ def warnings_text(detail: dict) -> str | None:
     """A finish's `warnings:` worth showing, or None when `none` or absent. A part saying
     the repo has no *Warning checks* section is dropped: that is fine, not a warning (113)."""
     text = str(detail.get("warnings") or "").strip()
-    if not text or text.lower().rstrip(".") in ("none", "as on main"):      # a readonly item's (146)
+    if says_none(text):
         return None
     kept = [p.strip() for p in _split_parts(text) if p.strip() and not NO_CHECKS_RE.search(p)]
     return "; ".join(kept) or None
+
+
+# A header value that says there are none (171: helium-hustle 285 and 288's "no warnings"
+# showed as an `other` warning, then as a repeat); "as on main" is a readonly item's (146).
+NONE_RE = re.compile(r"^(none|no warnings?|no|-+|as on main)?\.?$", re.IGNORECASE)
+
+
+def says_none(text: str | None) -> bool:
+    """True for a `warnings:` value that means there are none: empty, `none`, `no warnings`,
+    `no`, `-`, any case, a trailing period."""
+    return bool(NONE_RE.match(str(text or "").strip()))
 
 
 def _split_parts(text: str) -> list[str]:

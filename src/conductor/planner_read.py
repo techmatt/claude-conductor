@@ -17,6 +17,7 @@ from . import config as config_mod
 from . import items, picks, questions, session, state
 from .events import EventLog
 from .inbox import latest_outline, outline_line, progress_line
+from .planner_json import MATCH_RECORDS, json_fields, json_match  # noqa: F401 (MATCH_RECORDS for tests)
 from .util import FrontMatterError, clock, duration, now, parse_stamp, read_text, split_front_matter
 
 CAP = 8000                  # bytes a read returns per part
@@ -352,6 +353,29 @@ def find_bullets(text: str, match: str, first_line: bool = False) -> list[tuple[
             if want and want in _squash(lines[a] if first_line else " ".join(lines[a:b]))]
 
 
+LEAD_RE = re.compile(r"^(?:[-*+]|\d+[.)])\s+\*\*(.+?)\*\*")
+
+
+def _lead(line: str) -> str:
+    """A bullet's bold lead (`- **Doc habit.** ...` → `doc habit`), squashed, its closing
+    punctuation dropped; empty when it opens with none."""
+    m = LEAD_RE.match(line)
+    return _squash(m[1]).rstrip(" .:;,-—") if m else ""
+
+
+def by_lead(text: str, hits: list[tuple[int, int]], match: str) -> list[tuple[int, int]]:
+    """171: of several bullets holding `match`, the one whose bold lead equals it, failing
+    that the one whose lead starts with it (helium-hustle 32's "Doc reading and editing habit"
+    was a bullet's title and another's passing mention); else `hits` unchanged."""
+    if len(hits) < 2:
+        return hits
+    want, lines = _squash(match).rstrip(" .:;,-—"), text.splitlines()
+    for test in (lambda lead: lead == want, lambda lead: lead.startswith(want)):
+        if len(got := [h for h in hits if (lead := _lead(lines[h[0]])) and test(lead)]) == 1:
+            return got
+    return hits
+
+
 def heading_of(text: str, line: int) -> str | None:
     """The `## ` heading `line` sits under, if any."""
     return next((h for h, a, b in sections(text) if a <= line < b), None)
@@ -372,6 +396,7 @@ def bullet_read(text: str, match: str, where: str, span: tuple[int, int] | None 
     several, the one whose first line has it, if just one does."""
     lo, hi = span or (0, len(text.splitlines()))
     hits = [h for h in find_bullets(text, match) if lo <= h[0] < hi]
+    hits = by_lead(text, hits, match)
     if len(hits) > 1 and len(first := [h for h in hits if h in find_bullets(text, match, True)]) == 1:
         hits = first
     if not hits:
@@ -546,7 +571,9 @@ def read(cfg: config_mod.Config | None, what: str, name: str = "", section: str 
         f', section="{section}"' if section else "") + (f', fields="{fields}"' if fields else "") + (
         f', records="{records}"' if records else "") + ", part={part})"
     match = match.strip()
-    if match and (what in ("stats", "picks", "ledger") or (what == "receipt" and not name.strip()) or fields.strip()):
+    json_repo = what == "repo" and name.strip().lower().endswith(".json")
+    if match and (what in ("stats", "picks", "ledger") or (what == "receipt" and not name.strip())
+                  or (fields.strip() and not json_repo)):
         return f"`match` reads a bullet of a file, not {'records' if fields.strip() else what}", True
     if what == "ledger":                    # read before writing a conductor prompt: what ran, what waits
         tail = (_text(ROOT / "prompts" / "ledger.md") or "").splitlines()[-LEDGER_LINES:]
@@ -800,6 +827,9 @@ def repo_file(cfg: config_mod.Config, name: str, section: str, part: int, again:
         text = data.decode("utf-8-sig").replace("\r\n", "\n")
     except UnicodeDecodeError:
         return f"{repo}/{rel} is not UTF-8 text", True
+    if match and rel.lower().endswith(".json"):
+        got, err = json_match(text, f"{repo}/{rel}", match, fields, records)
+        return (got, True) if err else (paged(got, part, again), False)
     if fields.strip():
         got, err = json_fields(text, f"{repo}/{rel}", fields, records)
         return (got, True) if err else (paged(got, part, again), False)
@@ -813,63 +843,6 @@ def repo_file(cfg: config_mod.Config, name: str, section: str, part: int, again:
     if not section and not match and part == 1 and doc and not small:
         return outline(text), False         # header-first, as a report (141); a small page whole (163)
     return _text_read(text, f"{repo}/{rel}", section, part, again, match)
-
-
-def _dig(value, path: str):
-    """`value` at a dotted `path` (`modes`, `a.b`, `show.0.keep`); KeyError when it isn't there."""
-    for key in [k for k in path.split(".") if k]:
-        if isinstance(value, list) and key.lstrip("-").isdigit():
-            value = value[int(key)]
-        elif isinstance(value, dict) and key in value:
-            value = value[key]
-        else:
-            raise KeyError(key)
-    return value
-
-
-def json_fields(text: str, label: str, fields: str, records: str = "") -> tuple[str, bool]:
-    """157: chosen fields of a JSON file's records, one row each (fractals session 12 read
-    catalog.json in 31 parts for five fields a mode). `records` is the dotted path to the list
-    (or object of objects, keyed rows) of records; empty, the file itself if it is one, else
-    its only top-level list of objects. A field may be dotted too; one a record lacks is `-`."""
-    try:
-        data = json.loads(text)
-    except ValueError as exc:
-        return f"{label} is not JSON ({exc}): `fields` reads a JSON file's records", True
-    want = [f.strip() for f in fields.split(",") if f.strip()]
-    if not want:
-        return "name the fields: `fields: \"style, score\"`", True
-    if records.strip():
-        try:
-            rows = _dig(data, records.strip())
-        except (KeyError, IndexError, TypeError):
-            return f"no {records!r} in {label}", True
-    elif isinstance(data, list) or not isinstance(data, dict):
-        rows = data
-    else:
-        lists = [k for k, v in data.items() if isinstance(v, list) and v and all(isinstance(x, dict) for x in v)]
-        if len(lists) != 1:
-            return (f"name the records in {label} with `records` (a dotted path); its top-level keys: "
-                    f"{', '.join(f'{k} ({type(v).__name__})' for k, v in data.items())}"), True
-        records, rows = lists[0], data[lists[0]]
-    keyed = isinstance(rows, dict)
-    pairs = list(rows.items()) if keyed else list(enumerate(rows)) if isinstance(rows, list) else None
-    if pairs is None:
-        return f"{records or label} is a {type(rows).__name__}, not a list of records", True
-
-    def cell(rec, f: str) -> str:
-        try:
-            v = _dig(rec, f)
-        except (KeyError, IndexError, TypeError):
-            return "-"
-        return v if isinstance(v, str) else json.dumps(v, ensure_ascii=False)
-
-    head = (["key"] if keyed else []) + want
-    lines = [" | ".join(head)]
-    for k, rec in pairs:
-        lines.append(" | ".join(([str(k)] if keyed else []) + [cell(rec, f) for f in want]))
-    where = f"{label}" + (f" → {records}" if records else "")
-    return f"{where}: {len(pairs)} records, fields {', '.join(want)}\n" + "\n".join(lines), False
 
 
 def _text(path: Path) -> str | None:

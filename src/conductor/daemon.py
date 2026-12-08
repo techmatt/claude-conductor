@@ -30,7 +30,7 @@ from pathlib import Path
 import psutil
 
 from . import (audits, desktop, executor, git, globs, guard, inbox, items, load, memory_notes, models, notify, quiet, parked, picker, picks, procs, questions,
-               request, runlog, session, state, talk, targets, worktrees)
+               request, runlog, session, state, talk, targets, warns, worktrees)
 from . import resume as resume_items
 from . import config as config_mod
 from .config import RUNTIME, Config
@@ -120,8 +120,7 @@ def _with_header_warning(header: dict | None) -> str | None:
     if not (header or {}).get("missing"):
         return said
     part = executor.header_warning(header["missing"])
-    keep = said and str(said).strip().lower().rstrip(".") not in ("none", "as on main")
-    return f"{part}; {said}" if keep else part
+    return part if warns.says_none(said) else f"{part}; {said}"
 
 
 def _pick_ref(repo: str, value: str | None) -> str | None:

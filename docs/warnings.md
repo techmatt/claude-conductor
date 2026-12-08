@@ -15,7 +15,9 @@ warnings: none | <kind>: <what tripped>[; <kind>: <another>]
 ```
 
 A header line beside `slow:` and `friction:` (`reports.md`), read the same way: anywhere in the
-header block, absent is no problem, `none` is none, and so is a
+header block, absent is no problem, `none` is none, and so is any value saying there are
+none — `no warnings`, `no`, `-`, empty, any case, a trailing period (171, `warns.says_none`:
+helium-hustle 285 and 288's `no warnings` showed as an `other` warning, then as a repeat) — and a
 readonly item's `as on main` (146: it skips the checks, `preambles.md`). The kind is
 one word (`design`, `data`, `perf`, `docs`, `security`, or anything a project defines);
 a part without `<kind>:` counts as `other` (`warns.warning_parts`). Conductor adds a

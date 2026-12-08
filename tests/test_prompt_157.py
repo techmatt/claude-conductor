@@ -81,6 +81,8 @@ def test_fields_read_a_json_files_records_in_one_part(env):
     text, err = read("code/data/catalog.json", fields="style, show.0.keep, nope", records="modes")
     assert not err and "s3 | k3 | -" in text
     text, err = read("code/data/keyed.json", fields="n", records="")
+    assert not err and "key | n" in text and "a | 1" in text      # 171: an object of records, keyed
+    text, err = planner_read.json_fields('{"a": {"n": 1}, "b": 2}', "k", "n")
     assert err and "name the records" in text
     text, _ = planner_read.json_fields('{"a": {"n": 1}, "b": {}}', "k", "n", ".")
     assert "key | n" in text and "a | 1" in text and "b | -" in text

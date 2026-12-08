@@ -91,7 +91,10 @@ several, refuses with the file's section list, nothing written.
 section?, body?}`, `op` `delete` or `replace` (`body` the new bullet), `match` a phrase in
 the first line of one top-level bullet (a column-0 `- `, `* `, `+ ` or `1. ` line; case and
 spacing free), `section` a `## ` heading to look under. The bullet goes with every indented
-line under it (`planner_read.bullets`). None or several refuses, listing each candidate's
+line under it (`planner_read.bullets`). Of several, the one whose bold lead (`- **…**`, its
+closing punctuation dropped) equals the phrase, failing that the one whose lead starts with
+it (171, `by_lead`: a bullet titled "Doc reading and editing habit" lost to another merely
+mentioning it). None or several still left refuses, listing each candidate's
 line number and first line. Before it, dropping an entry meant sending it back exactly
 (3.2 KB once in helium session 21), so `state.md` only grew inside a session.
 
@@ -116,7 +119,8 @@ content, which only the client's own check stopped). `sections` and `bullets` tr
   the other sections by name and line count; `section="all"` is the whole file;
 - `match` (163), on any read of a file: the one top-level bullet holding the phrase, with
   its sub-bullets, headed `(<file> › <section>, line N)`; with `section`, only there. Held
-  by several, the one whose first line has it; else refused, listing them. No bullet holds
+  by several, the one whose bold lead is it (or, failing that, starts with it: `by_lead`, as
+  `bullets`), then the one whose first line has it; else refused, listing them. No bullet holds
   it: the table row(s) that do, under their table's header (165, `table_read`: one vocab row
   cost the whole table, 6k tokens), rows whose first cell has it first, at most 3;
 - `report` (`name`: `NNN`, `NNN_name`, `repo/NNN_name`): first its header lines (bar
@@ -131,20 +135,8 @@ content, which only the client's own check stopped). `sections` and `bullets` tr
 - `question` (an id or suffix), `picks` (a picker's saved choices, pretty-printed, with
   `repo` and each row's chosen image beside its key, `file` or a many row's `files`, repo-relative: 166),
   `receipt` (a write's path; none: the server's writes of the last 2 h, 142), `stats` (`weeks`, default 4: `conductor stats`' text, `stats.md`);
-- `repo` (`name`: `<repo>/<path>`): a tracked text file of a project's code repo, read-only,
-  paged and `section`ed like the rest; a markdown file with `## ` sections comes header-first
-  as a report does (141; `section`, or `"all"`, for the text), unless it is 4 KB or less
-  (`SMALL_DOC`): then whole. A `section` that matches no heading of such a page returns it
-  whole when small, else its outline, not a refusal, so a guess costs no extra call (163); `<repo>` or a folder lists its tracked names.
-  `fields` (157: `"style, score, status, level, rank"`) reads a JSON file's records instead,
-  a header row then one ` | `-joined row each, a missing field `-`; `records` is the dotted
-  path to them (`modes`), else the file itself if it is a list, else its one top-level list
-  of objects (several: refused, naming the keys). An object of objects reads as keyed rows; a
-  field may be dotted (`show.0.keep`). fractal-wallpapers' catalog: 31 parts whole, 2.6 KB
-  for those five fields. Refused
-  with the reason: a repo not the project's, a path outside it (`..`, `.git`), untracked,
-  git-ignored, binary, not UTF-8, or an image (`.png`, `.jpg`, … `.svg`, `.pdf`: the
-  planner looks at those itself, over the bridge);
+- `repo` (`name`: `<repo>/<path>`): a tracked text file of a project's code repo, read-only;
+  a folder lists its names; a JSON file's records by `fields` or `match` (`read-repo.md`);
 - conductor's own: `planner`, `vocab`, `bridge` (`planner-bridge.md`), `new-project`,
   `planner-notes`, `planner-ideas`, `ledger` (its last 12 lines and what waits in
   `prompts/inbox`), `doc` (`name`: a `docs/` topic; none names them all), `conductor-report`

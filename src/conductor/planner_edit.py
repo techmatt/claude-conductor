@@ -65,6 +65,7 @@ def bullet_edits(rel: str, text: str, ops: list) -> tuple[dict, dict, str]:
             lo, hi = next((a, b) for h, a, b in rd.sections(cur) if h == head)
             where = f"{rel} › {head}"
         hits = [(a, b) for a, b in rd.find_bullets(cur, match, first_line=True) if lo <= a < hi]
+        hits = rd.by_lead(cur, hits, match)
         if len(hits) != 1:
             raise Refused(f"bullet op {n}: {rd.bullet_misses(cur, hits, match, where)}; nothing was written")
         a, b = hits[0]

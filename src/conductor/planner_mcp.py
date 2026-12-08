@@ -92,7 +92,8 @@ TOOLS = [
         "receipt (a write's path; no name: the server's writes of the last 2 h, for a call that never answered) | stats (`weeks`, default 4: items per week and model, spend by kind, "
         "corrections, planner writes per session by route) | repo (name = <repo>/<path>: a tracked text file of "
         "a code repo, read-only; a folder lists its names; images stay on the file bridge; `fields` = \"a, b\" "
-        "reads a JSON file's records as one row each, `records` the dotted path to them) | planner | vocab | "
+        "reads a JSON file's records as one row each, `records` the dotted path to them; `match` on a JSON file: "
+        "the records holding it, whole or just `fields`) | planner | vocab | "
         "bridge | new-project | planner-notes | planner-ideas | ledger (conductor prompts run and waiting) | doc "
         "(name = a conductor docs/ topic) | conductor-report (name = NNN or a name: header first, as report; "
         "none: what is past the planner's mark)."),

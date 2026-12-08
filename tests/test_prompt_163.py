@@ -46,8 +46,10 @@ def test_match_reads_one_top_level_bullet_with_its_sub_bullets(env):
                            "  - seen 14 times\n  - session 20 filed it too", False)
     text, err = planner_read.read(env.cfg, "state", match="3-4k")      # in a sub-bullet
     assert not err and text.endswith("- **inbox churn**: 8 reads a review\n  - 3-4k each")
-    text, err = planner_read.read(env.cfg, "state", match="inbox")     # two hold it: the one with it first
-    assert err and "2 top-level bullets" in text
+    text, err = planner_read.read(env.cfg, "state", match="inbox")     # 171: the one whose bold lead it is
+    assert not err and text.endswith("- **inbox** brief form")
+    text, err = planner_read.read(env.cfg, "state", match="in")        # no lead is it: refused
+    assert err and "top-level bullets" in text
     text, err = planner_read.read(env.cfg, "state", section="next", match="inbox")
     assert (text, err) == ("(state.md › Next, line 13)\n- **inbox** brief form", False)
     text, err = planner_read.read(env.cfg, "state", match="nowhere")
@@ -69,8 +71,9 @@ def test_bullet_edits_drop_or_replace_a_bullet_untyped_and_a_miss_names_the_cand
     for old, new in pairs["state.md"]:
         text = text.replace(old, new, 1)
     assert "- **inbox churn**: fixed by 163\n\n## Next\n\n" in text and "brief form" not in text
-    with pytest.raises(planner_mcp.Refused, match=r"2 top-level bullets in state.md hold 'inbox'(.|\n)*line 8"):
-        planner_mcp.bullet_edits("state.md", STATE, [{"op": "delete", "match": "inbox"}])
+    with pytest.raises(planner_mcp.Refused, match=r"2 top-level bullets in state.md hold 'receipt'(.|\n)*line 8"):
+        planner_mcp.bullet_edits("state.md", STATE.replace("reads a review", "receipt"),
+                                 [{"op": "delete", "match": "receipt"}])
     with pytest.raises(planner_mcp.Refused, match="no top-level bullet in state.md › Next holds 'seen 14'"):
         planner_mcp.bullet_edits("state.md", STATE, [{"op": "delete", "match": "seen 14", "section": "next"}])
 
