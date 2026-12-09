@@ -69,7 +69,21 @@ that farmed has `remote: true` on its `start` event, however it got it.
 | `lease_seconds` (sized to the shard), `fresh_seconds` (10), `main_slots` (1) | How long a worker may hold a shard without renewing it (*Leases*); a worker not heard from in this long is gone; shards the main box runs at once, over every open job (`remote-placement.md`): a single-threaded native command's usual thread budget, else 1. |
 | `pin` (true) | Farm from a pinned tree of the item's commit (`farm-seeds.md`). |
 | `range` (`"seeds"`) | What `{first}` `{count}` index: `"seeds"`, or `"cases"` (161: helium-hustle's `hh-sim farm` farms case indices). With `"cases"`, `seeds.jsonl` records `range: cases`, *Kept reads* says `cases farmed: 0-359`, not `seeds spent`, the farm paragraph says no seed ledger takes them, and the preamble's calibration line drops its seed-ledger sentence. Not in the broker's digest. |
+| `build_inputs` (none) | Globs of what the builds read: the bundle and the farm tree's `native_build` are keyed on those files, not the commit, so a doc-only commit rebuilds nothing (175, `farm-seeds.md`, *Bundles keyed on build inputs*). Not in the broker's digest. |
 | `header`; `keep_*` | A command printing a job's header (`farm-seeds.md`); retention (`retention.md`). |
+
+**A dead contract warns (175).** At daemon start, and after a commit to the main checkout
+touching a script the contract names or a `build_inputs` file (or a change to the section),
+the daemon checks that every program and script the commands name exists and that the
+`fingerprint` command runs (exit 0, some output; 30 s cap) in the first repo holding `dir`.
+A problem is one `warning` event, shown in the inbox and digest, never a hold; the same
+problems don't warn again until they change:
+
+    warning: remote contract broken: build script `scripts/farm/build.mjs` is missing;
+    fingerprint `… farm --fingerprint` exits 2 (…); items run locally (fix `[remote]` in conductor.toml)
+
+The check sees the main checkout's exe as built: a missing one with a `native_build` is "not built yet", and a stale one can pass
+(`remote/contract.py`; helium-hustle's named `hh-sim farm` and `build.mjs` long after both went).
 
 ## The executor interface
 

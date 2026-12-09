@@ -196,8 +196,28 @@ def _take(state: Path, root: Path, key: str, pid: int | None, listing: list[str]
             raise TreeError(f"the farm tree {tree} could not be synced: {exc}") from exc
         holds = {k: v for k, v in (data.get("holds") or {}).items() if _alive(int(k), v)}
         holds[str(pid)] = _created(pid)
-        _write(meta, {"key": key, "files": files, "holds": holds})
+        _write(meta, {"key": key, "files": files, "holds": holds,
+                      **({"built": data["built"]} if data.get("built") else {})})
     return tree, changed
+
+
+def files(tree: Path) -> dict:
+    """What the tree copied: `rel -> [size, mtime_ns, sha256]` (175: its build inputs' hashes)."""
+    return _read(tree.with_name(tree.name + ".json")).get("files") or {}
+
+
+def built(tree: Path) -> str:
+    """The build-inputs digest of the tree's last good `native_build` (175), or ""."""
+    return str(_read(tree.with_name(tree.name + ".json")).get("built") or "")
+
+
+def mark_built(tree: Path, digest: str) -> None:
+    meta = tree.with_name(tree.name + ".json")
+    with _Lock(tree.parent.parent / LOCK):
+        data = _read(meta)
+        if data:
+            data["built"] = digest
+            _write(meta, data)
 
 
 def add_args(src: Path, dst: Path, args: list[str], missing_only: bool = False) -> None:

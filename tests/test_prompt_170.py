@@ -41,7 +41,7 @@ def test_a_shell_edit_refusal_names_the_routes_that_work_with_its_scratch_path(t
         ev = {"tool_name": "Bash", "tool_input": {"command": cmd}}
         out = json.loads(talk.pre_hook(ev, 60, [], tmp_path, item="helium-hustle/278_balance_battle_spread"))
         why = out["hookSpecificOutput"]["permissionDecisionReason"]
-        assert "No shell route writes a file outside `out/`" in why, cmd
+        assert "shell edits stay refused" in why, cmd
         assert "run `python out/278_balance_battle_spread/edit.py` as its own call" in why
     settings = json.loads(talk.hook_settings("py", tmp_path, "helium-hustle/278_x", 60, []))
     args = settings["hooks"]["PreToolUse"][0]["hooks"][0]["args"]

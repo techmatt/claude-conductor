@@ -60,10 +60,14 @@ farming them spends no seeds, and no seed ledger takes them.
 """
 
 
-def start_broker(control: Path, warn) -> None:
+def start_broker(control: Path, warn, repos: dict | None = None) -> None:
     """At daemon start: the broker for a project with `[remote]`, unless one under the same
     settings is already serving (a daemon restart keeps it). `warn(note)` logs a problem;
-    nothing here can stop the daemon starting."""
+    nothing here can stop the daemon starting. With `repos`, the contract is checked too
+    (`contract.py`, 175: a dead one warns)."""
+    if repos:
+        from . import contract
+        contract.check(control, repos, warn, start=True)
     try:
         _watch[str(control)] = (time.monotonic() + KEEP_SECONDS, True)
         if (r := _start_broker(control, warn)[1]) is not None:
@@ -72,9 +76,13 @@ def start_broker(control: Path, warn) -> None:
         warn(f"remote workers: the broker did not start ({exc!r}); remote: true items run locally")
 
 
-def keep_broker(control: Path, warn) -> None:
+def keep_broker(control: Path, warn, repos: dict | None = None) -> None:
     """Each daemon tick, at most every KEEP_SECONDS: a broker that is gone (killed, crashed)
-    is started again; one warning when it had been up, none while it never comes up."""
+    is started again; one warning when it had been up, none while it never comes up. With
+    `repos`, a commit touching what the contract names re-checks it (`contract.py`)."""
+    if repos:
+        from . import contract
+        contract.check(control, repos, warn)
     try:
         due, was_up = _watch.get(str(control), (0.0, True))
         if time.monotonic() < due:

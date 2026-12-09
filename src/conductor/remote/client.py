@@ -30,7 +30,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-from . import coldbundle, diag, failures, record, settings, tree
+from . import coldbundle, diag, failures, inputs, record, settings, tree
 from .board import write_who
 from .record import MAIN_DONE, kept_by, say, shard_path  # noqa: F401 - callers' names
 
@@ -375,6 +375,10 @@ def farm(r: settings.Remote, cwd: Path, key: str, broker: Broker, first: int, co
         expected = fingerprint(r, cwd)
     except (RuntimeError, OSError) as exc:
         return run_local(r, cwd, first, count, out, args, str(exc))
+    if opts.get("inputs"):
+        commit, key = key, inputs.bundle_key(opts["inputs"], expected)
+        warm = (r.state / "bundles" / key / ".ok").exists()
+        say(f"bundle key {key} (build inputs, not commit {commit})" + (": its bundle is built, reused" if warm else ""))
     size = opts.get("shard_seeds") or r.shard_seeds
     native_only = bool(opts.get("native_only"))
     ranges = split(first, count, size)
@@ -861,11 +865,11 @@ def _dispatch_at(r: settings.Remote, first: int, count: int, out: Path, args: li
 def _dispatch_in(r: settings.Remote, root: Path, key: str, first: int, count: int, out: Path, args: list[str],
                  pinned: Path | None, opts: dict | None = None) -> int:
     cwd = root / r.dir if r.dir else root
-    if r.native_build:
-        built = run_simple(r.native_build, cwd)
-        if built.returncode != 0:
-            say(f"native_build failed ({built.returncode}): {(built.stderr or '').strip()[-500:]}")
-            return built.returncode
+    opts = dict(opts or {})
+    if r.build_inputs and key:                   # 175: bundles (and the tree's native build) keyed on inputs
+        opts["inputs"] = inputs.digest(r.build_inputs, root, pinned)
+    if r.native_build and (code := inputs.native_build(r, cwd, pinned, opts.get("inputs", ""), run_simple, say)):
+        return code
     if not key:
         return run_local(r, cwd, first, count, out, args, "not in a git repo")
     if any(not a or any(c.isspace() for c in a) for a in args):

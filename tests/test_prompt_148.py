@@ -19,7 +19,7 @@ def test_both_preambles_and_the_refusal_say_write_scripts_never_heredocs(env):
     light = " ".join(render(env, SHORT).split())
     assert "Write/Edit files, never bypass" in light and "heredocs mangle backslashes" in light
     why = rules.check({"tool_name": "Bash", "tool_input": {"command": "sed -i s/a/b/ x.py"}})
-    assert "write a script to a file with Write" in why and "<<'EOF'" not in why
+    assert "write the script to `out/<item>/edit.py`" in why and "<<'EOF'" not in why
 
 
 def test_planner_md_carries_both_standing_calls():

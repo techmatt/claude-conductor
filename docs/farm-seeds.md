@@ -87,6 +87,26 @@ is now; N file(s) copied in)`. `src/conductor/remote/tree.py`; tests `test_remot
 - The item's own `target/` is never built or locked by a farm: an item that runs the native exe
   itself builds it itself. `pin = false` runs in the working tree as before 130.
 
+## Bundles keyed on build inputs (175)
+
+Without `[remote] build_inputs`, a job's key is its commit (plus a dirty hash), so any commit,
+a doc or a results script too, rebuilds the wasm bundle (~36-100 s for helium-hustle, 308)
+before the next farm. With `build_inputs = ["crates", "Cargo.toml", "Cargo.lock", "web/farm"]`
+(repo-relative `paths:`-style globs, `globs.py`: a folder covers what is under it), the key is
+`in` + 12 hex of the hash of the covered files (path and content, from the farm tree's record)
+and the native fingerprint. `src/conductor/remote/inputs.py`; tests `test_remote_inputs.py`.
+
+- The job's key, its bundle folder and `job.json`'s `key` are that `in…` key; stderr says
+  `farm-seeds: bundle key in… (build inputs, not commit <sha>)`, adding `: its bundle is built,
+  reused` when it is. The farm tree is still the commit's.
+- **Trust.** The fingerprint is in the key, so a glob list that misses a file the native code
+  reads gets a fresh bundle once the fingerprint moves; the gate decides trust as before.
+- **Native build.** A farm tree records the inputs digest of its last good `native_build`
+  (`<n>.json` `built`); a farm with the same digest skips it: `farm-seeds: native_build skipped:
+  its build inputs are unchanged since this farm tree's last build`. List every file the
+  builds read: a native build skipped on a stale list runs a stale exe.
+- Shown on the sandbox (175): a doc-only commit's farm kept the key and reused the bundle.
+
 ## A named commit: `--at` (133)
 
 `farm-seeds --at <commit> <first seed> <count> <out file> [args…]` (or `--at=<commit>`) builds

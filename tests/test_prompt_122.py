@@ -33,7 +33,8 @@ COMMIT = "git commit -m \"$(cat <<'EOF'\nFix the thing\n\nNever %TEMP%, never sl
     "python - <<'PY'\nfrom pathlib import Path\nPath('a').write_text('b')\nPY",
 ])
 def test_shell_edits_are_denied(command):
-    assert "Edit files with Write or Edit" in denied(bash(command))
+    why = denied(bash(command))                  # 175: one line naming the accepted form
+    assert "shell edits stay refused" in why and ("Edit" in why or "Write the script" in why)
 
 
 @pytest.mark.parametrize("command", [
@@ -103,7 +104,7 @@ def test_isolation_helpers_readonly_elevation_jobs_and_waits():
 def test_powershell_rewrites_through_set_content_are_denied():
     ps = {"tool_name": "PowerShell", "tool_input": {
         "command": "(Get-Content a.py) -replace 'x','y' | Set-Content a.py"}}
-    assert "Edit files" in denied(ps)
+    assert "Instead: Edit the file" in denied(ps)
     ok = {"tool_name": "PowerShell", "tool_input": {"command": "Get-Process | Out-File out/001_x/p.txt"}}
     assert denied(ok) is None
 

@@ -290,7 +290,7 @@ class Daemon(SignalsMixin, ReorderMixin, MessagesMixin, ReapMixin, MergeMixin, S
         elif self.snapshot is None:
             self.snapshot = guard.take(self.cfg.control, self.cfg.state_dir, stamp())
         from . import remote        # opt-in remote workers: a no-op without `[remote]` (docs/remote-workers.md)
-        remote.start_broker(self.cfg.control, lambda note: self.log.append("warning", note=note))
+        remote.start_broker(self.cfg.control, lambda note: self.log.append("warning", note=note), self.cfg.repos)
 
     def _check_ignores(self) -> None:
         probes = [n if "." in n and n != ".conductor" else f"{n}/probe" for n in RUNTIME
@@ -392,7 +392,7 @@ class Daemon(SignalsMixin, ReorderMixin, MessagesMixin, ReapMixin, MergeMixin, S
         self._optional("update restart", self.check_update_restart)    # daemon_machine
         from . import remote        # a broker that died starts again: a no-op without `[remote]`
         self._optional("remote broker", remote.keep_broker, self.cfg.control,
-                       lambda note: self.log.append("warning", note=note))
+                       lambda note: self.log.append("warning", note=note), self.cfg.repos)
         self.night_shift()
         self._optional("retros", self.queue_retros)            # daemon_retros
         self.schedule()

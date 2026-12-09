@@ -174,6 +174,17 @@ def shell_edit(command: str, tool: str = "Bash") -> str | None:
     return None
 
 
+def accepted(why: str, item: str | None = None) -> str:
+    """The one form that does what a refused shell edit (`why`, from `shell_edit`) tried (175)."""
+    scratch = f"out/{item.rsplit('/', 1)[-1] if item else '<item>'}"
+    script = f"Write the script to `{scratch}/edit.py`, then run `python {scratch}/edit.py` as its own call"
+    if why.startswith("writes a heredoc"):
+        return "Instead: Write the file (new or whole), or Edit it (to append a line, Edit its last line)."
+    if why.startswith(("edits a file in place", "rewrites a file")):
+        return f"Instead: Edit the file (one Edit per change); for many changes, {script[0].lower()}{script[1:]}."
+    return f"Instead: {script} (Write, not a heredoc)."
+
+
 PATH_LITERAL_RE = re.compile(r"""(['"])([^'"\n]*/[^'"\n]*)\1""")
 
 
@@ -296,14 +307,9 @@ def _isolation(what: str) -> str:
 def _shell(cmd: str, tool: str, ti: dict, helper: bool, readonly: bool, item: str | None = None) -> str | None:
     if why := shell_edit(cmd, tool):
         # 170: helium-hustle 278 tried a heredoc script, `sed -i`, then `python -c` before Edit
-        # worked; the refusal says no shell route works and gives the two that do, its path filled in.
-        scratch = f"out/{item.rsplit('/', 1)[-1] if item else '<item>'}"
-        return (f"conductor: refused: this {why}. No shell route writes a file outside `out/` (`sed -i`, "
-                "a `-c` / `-e` string, a heredoc script or redirect: all refused), so either: Edit files with "
-                "Write or Edit on the file itself; or, for a scripted edit, write a script to a file with Write "
-                f"at `{scratch}/edit.py` and run `python {scratch}/edit.py` as its own call (Write, not a "
-                "heredoc: a heredoc loses a level of backslash escaping). "
-                "Heredocs that only feed a command's stdin, like a commit message, are fine.")
+        # worked. 175 (helium-hustle 306, 309): still refused in the item's own worktree (the
+        # hazard is escaping and line endings, not where), but in one line naming the form that works.
+        return f"conductor: refused: this {why}; shell edits stay refused, worktree or not. {accepted(why, item)}"
     outer = strip_heredocs(cmd)[0]          # a heredoc body is data (a commit message), never run here
     if helper and DISCARD_RE.search(outer):
         return ("conductor: refused: a helper never runs git checkout, restore, switch, stash, clean or "
