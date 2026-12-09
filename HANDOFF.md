@@ -36,7 +36,7 @@ Phases 1–4 are done; phase 5 runs live with corelight, wordwarriors, aicomplet
 
 Live, by area (the doc named holds the detail):
 
-- **Queue and scheduling**: per-repo queues, worktrees, items landed as one squashed commit with serial merges, `alongside` and readonly items beside others, exclusive templates alone, staging, rewrites and amendments, `depends_on` warnings (a cancelled dependency holds only its dependent, 82), `land:` for a kept red branch; a fast-forward stopping part-way is put back and retried (`checkout_dirty`, red, when what is left is not the branch's); a rewrite's receipt names what changed, or that identical bytes changed nothing (128) (`docs/items.md`, `scheduling.md`, `worktrees.md`).
+- **Queue and scheduling**: per-repo queues, worktrees, items landed as one squashed commit with serial merges, `alongside` and readonly items beside others, exclusive templates alone, staging, rewrites and amendments, `depends_on` warnings (a cancelled dependency holds only its dependent, 82), `land:` for a kept red branch; a fast-forward stopping part-way is put back and retried (`checkout_dirty`, red, when what is left is not the branch's); a rewrite's receipt names what changed, or that identical bytes changed nothing (128); `worktree_skip` globs leave bulky tracked files out of new worktrees (sparse, 173) (`docs/items.md`, `scheduling.md`, `worktrees.md`).
 - **Executors**: a light preamble for a small item, a lean one for a watch, the full one otherwise (`docs/preambles.md`); questions, progress lines, outlines, `tell:`, `audit:`, `pause:` / `resume:`, `resume:` items, run targets, conductor-owned templates and audit notes (108; post-audits 113), a hung wait capped, interrupted, then killed (155), a crash a death the app restarts (162), memory sampling with job objects, a launch guard and a leftover reaper (`docs/executors.md`, `progress.md`, `questions.md`, `templates.md`, `memory.md`). 135: one machine-wide model (`opus` / `fable`: app, `model:`) for new sessions; stages, resumes and forks keep theirs (`executors.md`, *Model*).
 - **Planner loop**: `session: start` makes a checkpoint and `session.md` (`[links]`, the inbox, `state.md`'s due lines, *Planner habits*), numbered per project and titled `<display name> session N` (112); conductor's own reports past the marker list in *Unreviewed reports*; a receipt per planner write (`state_budget_kb`, 15 KB since 137); `reviewed:` / `review: all`; `ack: invalid`; receipt-only no-ops, refusals ending in the accepted form, *Simple actions* (129) (`docs/inbox.md`, `receipts.md`, `signals.md`, `open.md`).
 - **Pickers** (`docs/picks.md`): one per `pick:` header line, a Pick… menu when several (82); `kind: many` rows (58); a picker retires on a later `_r<N>` round or `retire:` (60, 65; since 168 picks stay, the rest to `_to_delete/`); `needs_pick:` holds an item until its pickers are saved (66; a list since 150); images at a judgeable scale (121).
@@ -71,6 +71,10 @@ Accepted gaps nobody plans to fix unless they bite live in `docs/known-limits.md
 
 Chores:
 
+- **After "restart all"**: file 173's request (its report) for helium-hustle's `worktree_skip`.
+- Compact `read(what="picks")`: a line a row, `files` only when asked (21 rows: ~150 lines of JSON); `on_pick: <command>` run on save, output with the picks (wallpapers 139 needed item 141 for one script). (fractals s14, #6016)
+- `needs_pick` on a picker a queued item will make is refused (helium s35: 304 on 303's): accept it, hold till saved. #10040, as is the next
+- `read` `repo` `fields`: a field no record has prints "-" everywhere : name missing fields and those there.
 - Helper worktrees (helium-hustle 253, 266; 168 deferred): refused; the copy recipe (165) or a `git apply --3way` patch (266) stands in. Allow them, or preamble the patch.
 - The planner's MCP worker died mid-`edit_state` (helium s25, #7595; a retry worked). Log why it dies; a dropped write says so plainly.
 - `edit_state` `bullets` (163) from a chat loaded before the daemon restart arrives as a string: a traceback (helium s21, #5790). Accept JSON strings; refuse a wrong shape with the accepted form.
@@ -91,22 +95,22 @@ Chores:
 - farm-seeds' help: name `.conductor\remote\jobs\<id>\shards` (kept after a stop; pruned after `keep_jobs_days`). (aicomplete 202, #8974, as is the next)
 - A calibration item `partial` with a named next lever gets a hint to queue it as a follow-up (192's d0 pick waited for 196).
 - Check a queued prompt's absolute write paths against `write_roots` (receipt warning) and show them in staging: 186's path outside surfaced only at run time (a 10-min `ask`). (wordwarriors 193, #5587, as is the next)
-- Warn when a test lane starts with `CONDUCTOR_PORT` taken (an item's own dev server made `@smoke` fail to bind).
-- Preamble: a conductor tool's `Connection closed` (daemon restart) means keep working and retry, never end the turn (009 red at 2:35am); "detached" is conductor's `start` only; a long item writes its report per milestone with real numbers. (workbench 013, #265)
-- aicomplete 290 (#13203): a `recover` event lists the cut session's background commands (278 lost ~3 turns); the `remote` hook advises farming only on `aic-sim experiment`/`farm` with seeds; a self-audit preamble names the audited merge.
+- Warn when a test lane starts with `CONDUCTOR_PORT` taken (an item's dev server broke `@smoke`).
+- Preamble: a tool's `Connection closed` (restart) means retry, never end the turn (009 red); "detached" is `start` only; a long item reports per milestone. (workbench 013, #265)
+- aicomplete 290 (#13203): `recover` lists the cut session's background commands; the `remote` hook advises farming only on seeded `aic-sim experiment`/`farm`; a self-audit names its merge.
 
-- `review: all` bundles whole reports (s17: 6 reports, 7 parts, ~25k tokens): give each its header, blocks, For Matt and Deferred inline, the rest by name. #5038.
+- `review: all` bundles whole reports (s17: ~25k tokens): header, blocks, For Matt, Deferred inline, the rest by name. #5038.
 - Promote **process all** / **review all** into planner.md once a cleanup frees room.
 - fractals s7 (#2150), own prompts: 1-5 scores in pickers; idle repos' old parked edits draw an item; `read` image contact sheets.
-- Merge `cleanup` and `general_cleanup` into one template, a scope knob (notes | notes + whole-repo audit): both due → the broad one; two only for ~20+ notes (fractals s8: 069 + 070, 069 cancelled). Matt agreed 11-22; #2582.
-- ETAs run ~2–3× long (helium-hustle 049, 052); Matt: fix only if trivial (from `stats`' durations, or a preamble line).
-- fractals (#2582): kill an item's stray processes by tree or by command lines naming its `out/` (website 015's Chrome held a port 1.5 h); a cut's resume preamble names the subagents running at the cut (076).
-- `Path.write_text` CRLF broke tests in helium-hustle 062, 063: the hook normalizes files executors write, or refuses with the fix named (due from helium-hustle closeout s8).
-- Executor self-kill (fractals 094): `Stop-Process` by CommandLine match on its item name killed its own Claude Code. Fix: a stop tool for a `start`ed pid tree; preamble: stop jobs only by that pid; maybe a hook refusing a match on its own tree.
-- A `pick:` after picks are saved reopens the picker (helium-hustle 118, #3421): no-op it, or vocab says no signal needed.
-- No resume for a red item in a `worktrees = false` repo (fractals 094, #3669): `retry:` needs a main-checkout form, or a writable resume.
+- One cleanup template with a scope knob (notes | + repo audit), both due → the broad one (fractals s8: 069 + 070). Matt agreed 11-22; #2582.
+- ETAs run ~2–3× long (helium 049, 052); Matt: fix only if trivial.
+- fractals (#2582): kill strays by tree or by `out/` in their command line (015's Chrome held a port 1.5 h); a cut's resume names its running subagents (076).
+- `Path.write_text` CRLF broke helium-hustle 062, 063: normalize executor writes, or refuse naming the fix (helium s8).
+- Executor self-kill (fractals 094: `Stop-Process` by CommandLine killed its own Claude Code): a stop tool for a `start`ed pid tree; stop jobs only by pid.
+- A `pick:` after a save reopens the picker (helium 118, #3421): no-op it.
+- No resume for a red item in a `worktrees = false` repo (fractals 094, #3669): a main-checkout `retry:`.
 - Matt (11-24, #2582): `locks: [quiet]` only when his request allows it ("quiet okay"); planner.md *Front-matter* says so, and 143's timing-step text defers to him (suggest, never require).
-- Fractals s8 (#2582): picker keeps strand with no serial item to ride (079, 084): offer a carrier item when parked edits wait on an empty queue.
+- Fractals s8 (#2582): picker keeps strand with no serial item to ride (079, 084): offer a carrier item.
 
 - **`external_data` landing mid-run** (105, not built): its branch lands only at the end or by `land:`. If it bites: a `land_now` progress field fast-forwarding main to the branch head between steps, refused while another item holds the repo.
 

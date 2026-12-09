@@ -19,7 +19,7 @@ RUNTIME = (
 )
 
 REPO_KEYS = {"path", "worktrees", "stage", "main", "shared", "setup", "prose", "background", "push", "append_only",
-             "doc_budget_exempt", "warning_checks", "rebuildable", "results"}
+             "doc_budget_exempt", "warning_checks", "rebuildable", "results", "worktree_skip"}
 DEFAULT_RESULTS = "experiments/results"     # where the full preamble files working papers (151)
 DEFAULT_REBUILDABLE = ["target", "node_modules"]   # build output a kept worktree loses once reviewed (disk.py)
 
@@ -47,6 +47,7 @@ class RepoOptions:
     doc_budget_exempt: list[str] = field(default_factory=list)  # doc globs the digest's doc trim skips (generated docs)
     warning_checks: list[str] = field(default_factory=list)     # commands the preamble has an executor run for `warnings:`
     rebuildable: list[str] = field(default_factory=lambda: list(DEFAULT_REBUILDABLE))  # folder names trimmed from a reviewed kept worktree ([] off)
+    worktree_skip: list[str] = field(default_factory=list)      # tracked-file globs new worktrees leave out (sparse)
     results: str = DEFAULT_RESULTS   # committed working papers' folder; git-ignored or "out/keep": papers kept, not committed
 
     def is_prose(self, path: str) -> bool:
@@ -202,7 +203,7 @@ def _repo_options(name: str, table: dict) -> RepoOptions:
             raise ConfigError(f"{where}.results must be a folder inside the repo")
         opts.results = rel.replace("\\", "/").strip("/")
     for key in ("shared", "setup", "prose", "background", "append_only", "doc_budget_exempt", "warning_checks",
-                "rebuildable"):
+                "rebuildable", "worktree_skip"):
         value = table.get(key, getattr(opts, key))
         if isinstance(value, str):
             value = [value]
@@ -216,7 +217,11 @@ def _repo_options(name: str, table: dict) -> RepoOptions:
     for name in opts.rebuildable:
         if any(c in name for c in "/\\:*?") or name in (".", "..", ".git", "out"):
             raise ConfigError(f"{where}.rebuildable: {name!r} must be a folder name (like \"target\"), not a path")
-    for key in ("prose", "append_only", "doc_budget_exempt"):
+    opts.worktree_skip = [g.replace("\\", "/").lstrip("/") for g in opts.worktree_skip]
+    for glob in opts.worktree_skip:
+        if glob.startswith(("!", "#")) or glob.endswith("/"):
+            raise ConfigError(f"{where}.worktree_skip: {glob!r} must be a glob of files (like \"a/**/*.png\")")
+    for key in ("prose", "append_only", "doc_budget_exempt", "worktree_skip"):
         for glob in getattr(opts, key):
             if globs.invalid(glob):
                 raise ConfigError(f"{where}.{key}: {glob!r} must be a relative glob inside the repo")

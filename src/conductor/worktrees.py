@@ -42,6 +42,7 @@ class Created:
     warnings: list[str] = field(default_factory=list)
     linked: list[str] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)       # for the `worktree` event, not warnings
+    skipped: list[str] = field(default_factory=list)     # `worktree_skip` globs left out (sparse)
 
 
 def create(cfg: Config, repo: str, name: str, setup_log: Path, setup: bool = True) -> Created:
@@ -55,17 +56,64 @@ def create(cfg: Config, repo: str, name: str, setup_log: Path, setup: bool = Tru
         raise WorktreeError(f"branch {opts.main!r} does not exist in {repo_path}")
     discard(cfg, repo, path, branch)
     path.parent.mkdir(parents=True, exist_ok=True)
+    made = Created(path, branch, base)
     try:
-        git.run(repo_path, "worktree", "add", "-q", "-b", branch, str(path), base)
+        made.skipped, error = add(repo_path, path, opts.worktree_skip, ["-b", branch, str(path), base])
     except git.GitError as exc:
         raise WorktreeError(str(exc)) from exc
-    made = Created(path, branch, base)
-    made.linked, made.warnings, made.notes = link_shared(cfg, repo, path)
+    if error:
+        made.warnings.append(f"worktree_skip not applied, full checkout instead: {error}")
+    made.linked, warnings, made.notes = link_shared(cfg, repo, path)
+    made.warnings += warnings
     error = run_setup(cfg, repo, path, setup_log) if setup else None
     if error:
         discard(cfg, repo, path, branch)
         raise WorktreeError(error)
     return made
+
+
+SKIP_NOTE = ("\nLeft out of this worktree, still tracked and kept on landing: {globs}. A new file "
+             "matching them commits as usual. `git show HEAD:<path> > out/<name>` copies one to read; "
+             "`git sparse-checkout disable` brings them all back (needed to change one).")
+
+
+SHARED_NOTE = ("\nShared with the main checkout (linked, not copied — a change there is a change "
+               "everywhere): {names}.")
+
+
+def notes(run: dict) -> str:
+    """The preamble's lines for a worktree's shared links and left-out globs (173)."""
+    def ticks(names: list[str]) -> str:
+        return ", ".join(f"`{n}`" for n in names)
+    return ((SHARED_NOTE.format(names=ticks(run["shared"])) if run.get("shared") else "")
+            + (SKIP_NOTE.format(globs=ticks(run["skipped"])) if run.get("skipped") else ""))
+
+
+def sparse_patterns(skip: list[str]) -> str:
+    """The worktree's sparse-checkout file (non-cone): everything but the `skip` globs."""
+    return "/*\n" + "".join(f"!/{g}\n" for g in skip)
+
+
+def add(repo_path: Path, path: Path, skip: list[str], args: list[str]) -> tuple[list[str], str]:
+    """`git worktree add <args>`, leaving out the tracked files `skip` names: the tree is
+    added unchecked-out, made sparse (its own config only: the main checkout never is),
+    then filled. Left-out files keep git's skip-worktree bit, so `status` stays clean and
+    a rebase or merge carries them as they are on main; a new file matching a glob still
+    commits. Returns (globs left out, why not: a failed sparse setup falls back to a full
+    checkout of the same tree)."""
+    if not skip:
+        git.run(repo_path, "worktree", "add", "-q", *args)
+        return [], ""
+    git.run(repo_path, "worktree", "add", "-q", "--no-checkout", *args)
+    try:
+        git.run(path, "sparse-checkout", "set", "--stdin", input=sparse_patterns(skip).encode("utf-8"))
+        git.run(path, "read-tree", "-mu", "HEAD")
+        return list(skip), ""
+    except git.GitError as exc:
+        error = str(exc).strip().splitlines()[0][:200] if str(exc).strip() else "sparse-checkout failed"
+    git.run(path, "sparse-checkout", "disable", check=False)
+    git.run(path, "reset", "-q", "--hard", "HEAD")
+    return [], error
 
 
 def link_shared(cfg: Config, repo: str, path: Path) -> tuple[list[str], list[str], list[str]]:
@@ -229,7 +277,7 @@ def _merge_ready(cfg: Config, repo: str, path: Path, branch: str, subject: str) 
     if not path.is_dir():
         git.run(repo_path, "worktree", "prune", check=False)
         path.parent.mkdir(parents=True, exist_ok=True)
-        git.run(repo_path, "worktree", "add", "-q", str(path), branch)
+        add(repo_path, path, cfg.opts(repo).worktree_skip, [str(path), branch])
     if git.rebase_in_progress(path):
         git.run(path, "rebase", "--abort", check=False)
     if git.symbolic_head(path) != f"refs/heads/{branch}":

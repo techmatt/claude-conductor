@@ -657,8 +657,10 @@ class Daemon(SignalsMixin, ReorderMixin, MessagesMixin, ReapMixin, MergeMixin, S
             made = worktrees.create(self.cfg, item.repo, item.name, setup_log, setup=False)
         except (worktrees.WorktreeError, git.GitError, OSError) as exc:
             return f"worktree: {exc}"
-        rec.update(worktree=str(made.path), branch=made.branch, base=made.base, shared=made.linked)
-        self._worktree_event(rec, "created", "; ".join(made.notes + made.warnings))
+        rec.update(worktree=str(made.path), branch=made.branch, base=made.base, shared=made.linked,
+                   skipped=made.skipped)
+        skipped = [f"left out: {', '.join(made.skipped)}"] if made.skipped else []
+        self._worktree_event(rec, "created", "; ".join(made.notes + skipped + made.warnings))
         for w in made.warnings:
             self.log.append("warning", item=item.id, note=w)
         return None
@@ -705,7 +707,8 @@ class Daemon(SignalsMixin, ReorderMixin, MessagesMixin, ReapMixin, MergeMixin, S
         self._save(run)
         error = None
         if stage:
-            rec.update(worktree=stage["worktree"], branch=stage["branch"], shared=stage.get("shared", []))
+            rec.update(worktree=stage["worktree"], branch=stage["branch"], shared=stage.get("shared", []),
+                       skipped=stage.get("skipped", []))
             wt = Path(stage["worktree"])
             try:
                 rec["base"] = worktrees.move_to(cfg, item.repo, wt)

@@ -19,6 +19,11 @@ tells the executor to commit to its branch, leave nothing uncommitted, and never
   `setup` commands run in the worktree, off the daemon loop (`executors.md`, *Setup*);
   a failing or timed-out command is a launch failure (red). Links are always removed before a worktree is deleted, so
   removing a worktree never reaches into a shared folder.
+- **Left-out files** (173): a repo's `worktree_skip` globs (`a/**/*.png`) stay out of new
+  worktrees: `--no-checkout`, `sparse-checkout set --stdin` (`/*`, `!/<glob>`), `read-tree
+  -mu HEAD`, in that worktree's config only. Skip-worktree bits keep `status` clean and
+  landing carries them as on main; a new match commits. The preamble names them and
+  `git sparse-checkout disable`; a failed setup is a full checkout plus a `warning`.
 - **Merging.** When an item finishes `done` or `partial`, it waits in `running/` (phase
   `merge`) and is merged serially per repo, in finish order: **squash** the branch to
   one commit on its fork point from `main` (subject `<repo>/<NNN_name>: <subject>` of the

@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 
-from . import audits, docbudget, git, kept, load, questions
+from . import audits, docbudget, git, kept, load, questions, worktrees
 from . import parked as parked_mod
 from .config import Config
 from .items import Item
@@ -392,9 +392,6 @@ Working directory: a worktree of `{repo}`: {cwd}, branch `{branch}`. Commit
 everything (uncommitted is red); never touch `{main}` or the main
 checkout ({repo_path}).{shared}"""
 
-SHARED = ("\nShared with the main checkout (linked, not copied — a change there is a change "
-          "everywhere): {names}.")
-
 READONLY = ("\nThis item is readonly: commit nothing and change no tracked file. "
             "Conductor checks the repo afterwards and marks a change red.")
 # Not for a watch: an item doing real work, which may be told to record or commit something (aicomplete 109).
@@ -608,16 +605,14 @@ def _where(cfg: Config, item: Item, run: dict, light: bool = False, watch: bool 
                                               if light else "")
     if not run.get("worktree"):
         return _workdir(cfg, item, run, light) + READONLY + carry
-    shared = SHARED.format(names=", ".join(f"`{s}`" for s in run["shared"])) if run.get("shared") else ""
-    return READONLY_TREE + carry + shared
+    return READONLY_TREE + carry + worktrees.notes(run)
 
 
 def _workdir(cfg: Config, item: Item, run: dict, light: bool = False) -> str:
     if not run.get("worktree"):
         return WORKDIR_MAIN.format(repo=item.repo, repo_path=cfg.repos[item.repo])
-    shared = SHARED.format(names=", ".join(f"`{s}`" for s in run["shared"])) if run.get("shared") else ""
     return (WORKDIR_TREE_LIGHT if light else WORKDIR_TREE).format(repo=item.repo, cwd=run["worktree"], branch=run["branch"],
-                               main=cfg.opts(item.repo).main, base=run["base"][:10], repo_path=cfg.repos[item.repo], shared=shared)
+                               main=cfg.opts(item.repo).main, base=run["base"][:10], repo_path=cfg.repos[item.repo], shared=worktrees.notes(run))
 
 # Per-server tool timeout for the ask server: Claude Code otherwise aborts a call silent
 # for 30 minutes. Seven days in ms, under 2**31 ms where a JavaScript timer would wrap.

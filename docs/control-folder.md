@@ -128,6 +128,7 @@ append_only = ["experiments/history.md"]            # logs only appended to: mer
 background = ["npm test*", "*playwright test*"]       # shell commands executors always background (default none; progress.md)
 doc_budget_exempt = ["docs/cards.md"]                 # docs never listed as trim due (inbox.md)
 warning_checks = ["uv run python tools/design_check.py"]  # commands every executor runs for its `warnings:` line (warnings.md)
+worktree_skip = ["experiments/results/**/*.png"]  # tracked files new worktrees leave out (sparse; default none; worktrees.md)
 rebuildable = ["target", "node_modules"]  # the default: ignored folders a reviewed kept worktree loses ([] off; retention.md)
 results = "experiments/results"  # the default: committed working papers; under out/ or git-ignored: out/keep/<item>/ (preambles.md)
 
