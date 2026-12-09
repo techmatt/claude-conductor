@@ -79,6 +79,7 @@ class Manifest:
     intro: str
     rows: tuple[Row, ...]
     root: Path | None = None         # the repo's main checkout, as `_inside` judges it
+    on_pick: str = ""                # a command run in the repo after each save (174, `on_pick`)
 
     def row(self, row_id: str) -> Row | None:
         return next((r for r in self.rows if r.id == row_id), None)
@@ -194,6 +195,7 @@ def _manifest(data, ref: str, path: Path, root: Path) -> Manifest:
         raise ValueError(f"name: {name!r} must be a slug (lowercase letters, digits, _ or -; up to 64)")
     title = _text(data, "title", "", True)
     intro = _text(data, "intro", "", False)
+    on_pick = _text(data, "on_pick", "", False).strip()
     raw_rows = data.get("rows")
     if not isinstance(raw_rows, list) or not raw_rows:
         raise ValueError("rows: a non-empty list is required")
@@ -232,7 +234,7 @@ def _manifest(data, ref: str, path: Path, root: Path) -> Manifest:
             raise ValueError(f"{where}default: a many row's default is a list of its own option keys")
         rows.append(Row(row_id, label, note, tuple(options), kind == "many",
                         tuple(k for k in (o.key for o in options) if kind == "many" and k in default)))
-    return Manifest(ref, path, name, title, intro, tuple(rows), root)
+    return Manifest(ref, path, name, title, intro, tuple(rows), root, on_pick)
 
 
 def _image(opt: dict, at: str, manifest: Path, root: Path) -> Path:

@@ -1,14 +1,16 @@
 """The planner's reads of an item (172, docs/mcp.md): `progress` (its last notes in full, with
-their reply tags), `item` (its front-matter, prompt, amendments and staging questions) and
-`file` (any tracked control file). Before 172 only the newest note showed, an item's prompt
+their reply tags), `item` (its front-matter, prompt, amendments and staging questions),
+`file` (any tracked control file); since 174 `picks` (a saved picker, compact) and `kept`
+(an item's kept text files, docs/read-picks.md). Before 172 only the newest note showed, an item's prompt
 couldn't be read, and helium-hustle paged balance-study.md through failing edits."""
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 from . import config as config_mod
-from . import git, items, questions, state
+from . import git, items, kept, on_pick, picks, questions, state
 from .events import EventLog
 from .inbox import outline_line, progress_line, reply_to
 from .planner_read import IMAGES, doc_read, paged
@@ -101,6 +103,133 @@ def item(cfg: config_mod.Config, name: str, section: str, part: int, again: str,
     elif not amends:
         out += ["", "(no amendments, no staging questions)"]
     return doc_read("\n".join(out), f"{item_id}.md", section, part, again, match)
+
+
+def picks_read(cfg: config_mod.Config, name: str, fields: str, section: str, part: int,
+               again: str) -> tuple[str, bool]:
+    """A saved picker, compact (174; fractals' 21-row sweep was ~150 lines of JSON): a head
+    line, then a line a row with a pick (`id: key, key · note`, `(default)` where it was left
+    as it started, `(default dropped)` for a many row emptied), the rows with nothing picked on
+    one line, then its `on_pick` output. `fields="files"` adds each key's file; `section="json"`
+    is the saved file with files, as before 174."""
+    path = cfg.path("picks", f"{Path(name).name}.choices.json")
+    if not name or not path.is_file():
+        saved = ", ".join(p.name.removesuffix(".choices.json") for p in cfg.path("picks").glob("*.choices.json"))
+        return f"no saved choices {name!r}; saved: {saved or 'none'}", True
+    try:
+        data = json.loads(read_text(path))
+        ok = isinstance(data, dict) and isinstance(data.get("rows"), list)
+    except ValueError:
+        data, ok = None, False
+    if ok:
+        data = picks.with_files(cfg, data)      # each chosen key's file (166)
+    if not ok or section.strip().lower() in ("json", "all", "full"):
+        return paged(json.dumps(data, indent=1, ensure_ascii=False) if ok else read_text(path), part, again), False
+    want_files = "file" in fields.lower()
+    rows, empty, picked, with_pick = [], [], 0, 0
+    for r in (r for r in data["rows"] if isinstance(r, dict)):
+        many = isinstance(r.get("keys"), list)
+        keys = [str(k) for k in (r.get("keys") or [])] if many else [str(r.get("key"))]
+        files = (r.get("files") or []) if many else [r.get("file")]
+        note = str(r.get("note") or "").strip()
+        if not keys and not r.get("changed") and not note:
+            empty.append(str(r.get("id")))
+            continue
+        picked += len(keys)
+        with_pick += bool(keys)
+        shown = [f"{k} ({f})" if want_files and isinstance(f, str) and f else k
+                 for k, f in zip(keys, [*files, *[None] * len(keys)])]
+        line = f"{r.get('id')}: {', '.join(shown) or 'none'}"
+        if not r.get("changed"):
+            line += " (default)"
+        elif not keys:
+            line += " (default dropped)"
+        if note:
+            line += " · " + note.replace("\n", "\n  ")
+        rows.append(line)
+    head = (f"{data.get('name')}: \"{data.get('title', '')}\" · saved {clock(data['saved_at']) if data.get('saved_at') else '?'}"
+            f" · {picked} pick{'s' * (picked != 1)} in {with_pick} of {len(data['rows'])} rows, "
+            f"{data.get('changed')} changed, {data.get('notes')} notes")
+    tail = [] if want_files else ["(each pick's file: fields=\"files\"; the saved file: section=\"json\")"]
+    out = [head, f"manifest {data.get('manifest')}", *tail, "", *rows]
+    if empty:
+        out += [f"nothing picked ({len(empty)}): {', '.join(empty)}"]
+    if said := on_pick.read_output(cfg.control, str(data.get("name"))):
+        out += ["", "## on_pick", said.rstrip()]
+    return paged("\n".join(out), part, again), False
+
+
+KEPT_MAX_BYTES = 2_000_000      # a kept file larger than this isn't read (a farm's games.jsonl)
+KEPT_LISTED = 60
+
+
+def _kept_dirs(cfg: config_mod.Config) -> dict[str, list[tuple[str, Path]]]:
+    """item id → its kept folders, as (where, folder): `.conductor/kept/<repo>/<item>/` once its
+    worktree went, and the main checkout's git-ignored `out/keep/<item>/`."""
+    out: dict[str, list[tuple[str, Path]]] = {}
+    for repo, root in cfg.repos.items():
+        for where, base in ((f".conductor/kept/{repo}", kept.root(cfg, repo)), (f"{repo}/out/keep", Path(root) / kept.KEEP_DIR)):
+            try:
+                found = sorted(p for p in base.iterdir() if p.is_dir())
+            except OSError:
+                continue
+            for p in found:
+                out.setdefault(f"{repo}/{p.name}", []).append((where, p))
+    return out
+
+
+def kept_read(cfg: config_mod.Config, name: str, section: str, part: int, again: str,
+              match: str = "") -> tuple[str, bool]:
+    """An item's kept text files (174): `name` = an item (`NNN`, `NNN_name`, `repo/NNN_name`)
+    lists them; `<item>/<path>` reads one, as `repo` reads a file. Only these two places:
+    nothing else git-ignored reads (`repo` and `file` take tracked files only)."""
+    dirs = _kept_dirs(cfg)
+    ref = name.replace("\\", "/").strip().strip("/")
+    if not ref:
+        rows = [f"- {i}: {', '.join(w for w, _ in d)}" for i, d in sorted(dirs.items())]
+        return "\n".join(["Items with kept files (name one; `<item>/<path>` reads a file):", *rows]
+                         if rows else ["No item has kept files (`.conductor/kept/` or a repo's `out/keep/`)."]), False
+    bits = ref.split("/")
+    lead = bits[:2] if bits[0] in cfg.repos and len(bits) > 1 else bits[:1]
+    rel = "/".join(bits[len(lead):])
+    item_id, why = _pick("/".join(lead), list(cfg.repos), list(dirs), "item with kept files")
+    if item_id is None:
+        return why + (f"; with kept files: {', '.join(sorted(dirs))}" if dirs else ""), True
+    if not rel:
+        lines = [f"{item_id}: kept files (read one: name=\"{item_id}/<path>\")"]
+        for where, d in dirs[item_id]:
+            files = sorted(f for f in d.rglob("*") if f.is_file())
+            lines.append(f"{where}/{d.name}/ ({len(files)} files)")
+            lines += [f"  {f.relative_to(d).as_posix()} ({f.stat().st_size:,} bytes)" for f in files[:KEPT_LISTED]]
+            if len(files) > KEPT_LISTED:
+                lines.append(f"  … and {len(files) - KEPT_LISTED} more")
+        return paged("\n".join(lines), part, again), False
+    parts = [p for p in rel.split("/") if p not in ("", ".")]
+    if ".." in parts or ":" in rel:
+        return f"{rel!r} leaves {item_id}'s kept folder", True
+    for where, d in dirs[item_id]:
+        target = d.joinpath(*parts)
+        try:
+            inside = target.resolve().is_relative_to(d.resolve())
+        except OSError:
+            inside = False
+        if inside and target.is_file():
+            break
+    else:
+        return f"no kept file {rel!r} for {item_id} (list them: name=\"{item_id}\")", True
+    label = f"{where}/{d.name}/{'/'.join(parts)}"
+    if target.suffix.lower() in IMAGES:
+        return f"{label} is an image: the planner looks at it itself, over the file bridge", True
+    if target.stat().st_size > KEPT_MAX_BYTES:
+        return f"{label} is {target.stat().st_size:,} bytes, over the {KEPT_MAX_BYTES:,} a read takes", True
+    data = target.read_bytes()
+    if b"\0" in data[:8000]:
+        return f"{label} is binary: only text files read", True
+    try:
+        text = data.decode("utf-8-sig").replace("\r\n", "\n")
+    except UnicodeDecodeError:
+        return f"{label} is not UTF-8 text", True
+    return doc_read(text, label, section, part, again, match)
 
 
 def control_file(cfg: config_mod.Config, name: str, section: str, part: int, again: str,

@@ -47,7 +47,7 @@ def test_read_picks_names_each_chosen_file(env):
     saved = picks.save_choices(env.control, manifest, {"rows": [{"id": "hero", "key": "1"},
                                                                 {"id": "logo", "key": "2"}]})
     assert [(r["key"], r["file"]) for r in saved["rows"]] == [("1", "picks/b.png"), ("2", "art/d.png")]
-    text, err = planner_read.read(env.cfg, "picks", "art_alts")
+    text, err = planner_read.read(env.cfg, "picks", "art_alts", section="json")
     data = json.loads(text)
     assert not err and data["repo"] == "code"
     assert [r["file"] for r in data["rows"]] == ["picks/b.png", "art/d.png"]
@@ -65,8 +65,8 @@ def test_an_older_save_gets_files_from_the_manifest_and_a_many_row_lists_its_own
     for r in saved["rows"]:
         r.pop("files")                                        # as saved before 166
     picks.choices_path(env.control, "art_alts").write_text(json.dumps(saved), encoding="utf-8")
-    text, _ = planner_read.read(env.cfg, "picks", "art_alts")
+    text, _ = planner_read.read(env.cfg, "picks", "art_alts", section="json")
     assert json.loads(text)["rows"][0]["files"] == ["picks/a.png", "picks/b.png"]
     (env.repo / "picks" / "m.json").unlink()                  # retired: shown as saved, no guess
-    text, err = planner_read.read(env.cfg, "picks", "art_alts")
+    text, err = planner_read.read(env.cfg, "picks", "art_alts", section="json")
     assert not err and "files" not in json.loads(text)["rows"][0]

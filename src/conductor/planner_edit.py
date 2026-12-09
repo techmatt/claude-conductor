@@ -4,6 +4,7 @@ edit's nearest lines, and whether edits go to the daemon as edit blocks or a who
 
 from __future__ import annotations
 
+import json
 from difflib import SequenceMatcher
 
 from . import planner_read as rd
@@ -16,6 +17,27 @@ SHRINK_FLOOR = 0.5
 
 class Refused(Exception):
     """A write not made: the text says why (and the accepted form where there is one)."""
+
+
+OP_FORMS = {"edits": '[{"old": "…", "new": "…"}]', "sections": '[{"op": "move", "section": "…", "to": "…"}]',
+            "bullets": '[{"op": "delete", "match": "…"}]'}
+
+
+def op_list(a: dict, key: str) -> list:
+    """`edit_state`'s `edits`, `sections` or `bullets` as a list of objects. A chat whose tool list
+    predates the field sends it as a JSON string (helium s21, #5790: a traceback): decoded;
+    any other shape is refused with the accepted form."""
+    value = a.get(key) or []
+    if isinstance(value, str):
+        try:
+            value = json.loads(value)
+        except ValueError:
+            value = None
+    if isinstance(value, dict):
+        value = [value]
+    if not isinstance(value, list) or not all(isinstance(v, dict) for v in value):
+        raise Refused(f"`{key}` is a list of objects, like {OP_FORMS[key]}; nothing was written")
+    return value
 
 
 def shrink_guard(rel: str, current: str | None, new: str, flagged) -> None:

@@ -78,6 +78,10 @@ def json_fields(text: str, label: str, fields: str, records: str = "") -> tuple[
     keyed = bool(pairs) and not isinstance(pairs[0][0], int)
     where = f"{label}" + (f" → {records}" if records else "")
     rows = "\n".join(_field_rows(pairs, want, keyed))
+    # 174: a field no record has was a column of `-` with nothing saying so: name it, and those there
+    if missing := [f for f in want if all(_cell(rec, f) == "-" for _, rec in pairs)] if pairs else []:
+        there = sorted({k for _, rec in pairs if isinstance(rec, dict) for k in rec})
+        rows += f"\n\nno record has {', '.join(missing)}; their fields: {', '.join(there) or 'none (not objects)'}"
     return f"{where}: {len(pairs)} records, fields {', '.join(want)}\n{rows}", False
 
 

@@ -44,13 +44,13 @@ command (`docs/restart.md`).
 | `docs/push.md` | Pushing main and the control folder, `push:`, closeout; failures |
 | `docs/executors.md` | Launching an executor: MCP and settings files, `wait_for`, delivery, long calls, setup |
 | `docs/preambles.md` | What it is told: the full, light or watch preamble, its optional blocks (the diff review among them), port and scratch |
-| `docs/hooks.md` | The rule ledger: every executor rule, its origin, and whether the PreToolUse hook enforces it, the preamble says it, or it was dropped |
+| `docs/hooks.md` | The rule ledger: each executor rule, its origin, and its home: the hook, the preamble, or dropped |
 | `docs/reports.md` | The report's header, an item's outcome, and reviewing it (`reviewed:`, `review:`) |
 | `docs/logs.md` | Run logs: compaction and gzip |
 | `docs/ultracode.md` | `ultracode: true`: how it turns on |
 | `docs/templates.md` | Audit notes and the conductor-owned templates (the cleanups, bug hunt, self audit, watch) |
 | `docs/night-shift.md` | Stall check, watch item, autopilot, the backlog and its draws, nightly budget |
-| `docs/emergency.md` | Emergency response: an item-level red gets an `E<n>_emergency` item that lands, releases or holds before the queue holds |
+| `docs/emergency.md` | An item-level red's `E<n>_emergency` item: land, release or hold |
 | `docs/api-retry.md` | API outages: an executor's API failure retried in its own session; `retry:` |
 | `docs/resume.md` | Resume items: asking a finished item's own session (forked); self-audit |
 | `docs/retros.md` | Workflow retros: when one is due, conductor queuing it, the digest's line |
@@ -81,6 +81,7 @@ command (`docs/restart.md`).
 | `docs/mcp.md` | `conductor mcp`, the planner's tools: each write and its receipt, attribution, reads, reach, registration, the self-check |
 | `docs/read-repo.md` | `read` `repo`: a code repo's tracked files, read-only; JSON records by `fields` or `match` |
 | `docs/read-items.md` | `read` `progress`, `item`, `file`; `match` finding a paragraph |
+| `docs/read-picks.md` | `read` `picks` (compact), `kept`; a picker's `on_pick` command |
 | `docs/mcp-launcher.md` | The MCP launcher: calls sent together, the call budget, the traffic log |
 | `docs/events.md` | `events.db` and every event kind with its detail |
 | `docs/stats.md` | `conductor stats`: items per week and model, spend by kind, corrections, planner writes per session |

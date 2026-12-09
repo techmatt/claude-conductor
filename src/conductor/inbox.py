@@ -6,7 +6,7 @@ import dataclasses
 from datetime import timedelta
 from pathlib import Path
 
-from . import audits, load, memory, models, nightshift, parked, picks, questions, talk
+from . import audits, load, memory, models, nightshift, on_pick, parked, picks, questions, talk
 from .config import Config
 from .inbox_questions import (GIST, STALE, gist, launch_defaults, read_since,  # noqa: F401  (callers' `inbox.*`)
                               resolved_lines, staged_questions)
@@ -179,6 +179,10 @@ def describe(ev: Event) -> str:
                     f"{_count(d.get('notes'), 'note')}")
         case "pick_failed":
             text = f"picker {d.get('manifest')} failed: {d.get('error')}"
+        case "pick_command":            # 174
+            how = (d.get("error") or ("**timed out**" if d.get("timed_out") else f"exit {d.get('exit')}"))
+            text = (f"picker `{d.get('name')}`'s on_pick: {how}, {_count(d.get('lines'), 'line')} — "
+                    f"`read(what=\"picks\", name=\"{d.get('name')}\")`")
         case "pick_retired":
             text = f"picker `{d.get('name')}` retired: {retired_why(d)}"
         case "to_delete_purged":
@@ -527,10 +531,14 @@ def _count(n, word: str) -> str:
     return f"{n} {word}" + ("" if n == 1 else "s")
 
 
-def saved_line(c: dict) -> str:
-    """A saved picker: `art_alts_009 saved 4:52pm: 6 changed, 2 notes; picks/....json`."""
-    return (f"{c.get('name')} saved {clock(c['saved_at'])}: {c.get('changed')} changed, "
-            f"{_count(c.get('notes'), 'note')}; `picks/{c.get('name')}.choices.json`")
+def saved_line(c: dict, control: Path | None = None) -> str:
+    """A saved picker: `art_alts_009 saved 4:52pm: 6 changed, 2 notes; picks/....json`, and
+    with `control`, its on_pick output's state when it has one (174)."""
+    out = (f"{c.get('name')} saved {clock(c['saved_at'])}: {c.get('changed')} changed, "
+           f"{_count(c.get('notes'), 'note')}; `picks/{c.get('name')}.choices.json`")
+    if control is not None and (said := on_pick.read_output(control, str(c.get("name")))):
+        out += f" · on_pick {on_pick.state(said)}: with the picks in `read` `picks`"
+    return out
 
 
 def pick_lines(cfg: Config, log: EventLog, view: View) -> list[str]:
@@ -544,7 +552,7 @@ def pick_lines(cfg: Config, log: EventLog, view: View) -> list[str]:
         if p.state == "saved" and view.reviewed(p.item):
             continue                        # 154: processed with its report (helium 156's, re-listed)
         if p.state == "saved":
-            out.append(f"- {saved_line({'name': p.name, 'saved_at': p.saved_at, 'changed': p.changed, 'notes': p.notes})}"
+            out.append(f"- {saved_line({'name': p.name, 'saved_at': p.saved_at, 'changed': p.changed, 'notes': p.notes}, cfg.control)}"
                        f" ({p.item})")
         elif p.state == "opened":
             out.append(f"- {p.item} opened {clock(p.opened_at)}, not saved — `{p.ref}`")
@@ -559,7 +567,7 @@ def pick_lines(cfg: Config, log: EventLog, view: View) -> list[str]:
                 continue
         except ValueError:
             continue
-        out.append(f"- {saved_line(c)}")
+        out.append(f"- {saved_line(c, cfg.control)}")
     since = now() - timedelta(hours=picks.RETIRED_SHOWN_HOURS)
     for name, ev in sorted(gone.items(), key=lambda kv: kv[1].id):
         if parse_stamp(ev.ts) >= since:

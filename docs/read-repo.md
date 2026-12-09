@@ -27,7 +27,8 @@ file an object of objects, the file as keyed rows (171).
 **`fields`** (157: `"style, score, status, level, rank"`) reads chosen fields of every record:
 a header row (`key` first when keyed), then one ` | `-joined row each, a missing field `-`; a
 field may be dotted (`show.0.keep`). fractal-wallpapers' catalog was 31 parts whole, 2.6 KB
-for those five fields.
+for those five fields. A field no record has (174) is named after the rows, with the fields
+the records do have: `no record has cost; their fields: id, score, tier`.
 
 **`match`** on a `.json` file (171, `json_match`) returns the records holding the phrase
 (case and spacing free, in any key or value, or a keyed record's key): one compact JSON line

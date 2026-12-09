@@ -29,7 +29,7 @@ from pathlib import Path
 
 import psutil
 
-from . import (audits, desktop, executor, git, globs, guard, inbox, items, load, memory_notes, models, notify, quiet, parked, picker, picks, procs, questions,
+from . import (audits, desktop, executor, git, globs, guard, inbox, items, load, memory_notes, models, notify, on_pick, quiet, parked, picker, picks, procs, questions,
                request, runlog, session, state, talk, targets, warns, worktrees)
 from . import resume as resume_items
 from . import config as config_mod
@@ -159,6 +159,7 @@ class Daemon(SignalsMixin, ReorderMixin, MessagesMixin, ReapMixin, MergeMixin, S
         self.runner = targets.Runner(cfg, self.log)
         self.tools = targets.ToolRunner(cfg, self.log)
         self.picker = picker.Server(cfg, self.log)  # no socket until the first `pick:`
+        self.on_pick = on_pick.Runner(cfg.control, cfg.repos)   # a saved picker's command (174)
         self.opener = desktop.Opener(cfg, self.log)
         self.blocked: set[str] = set()          # items waiting on a blocking question
         self.invalid_seen: dict[str, str] = {}
@@ -378,8 +379,9 @@ class Daemon(SignalsMixin, ReorderMixin, MessagesMixin, ReapMixin, MergeMixin, S
         self.process_talk()
         self.runner.poll()
         self.tools.poll()
-        if any(ev.kind == "pick_saved" for ev in self.picker.drain()):
+        if saved := [ev for ev in self.picker.drain() if ev.kind == "pick_saved"]:
             self.retire_pickers()       # daemon_signals
+        self._optional("on_pick", self.process_on_pick, saved)     # daemon_merge
         self.check_stages()
         self.check_runs()
         self._optional("hung-wait", self.check_hung_waits)     # daemon_hung; optional: daemon_crash
@@ -558,6 +560,7 @@ class Daemon(SignalsMixin, ReorderMixin, MessagesMixin, ReapMixin, MergeMixin, S
                         if gone := sorted(busy - set(new.repos)):
                             raise config_mod.ConfigError(f"repos {gone} still have items in running/")
                         self.cfg = self.runner.cfg = self.tools.cfg = self.picker.cfg = self.opener.cfg = new
+                        self.on_pick.repos = new.repos
                         self.log.append("config_reload", paths=["conductor.toml"])
                     except config_mod.ConfigError as exc:
                         self.log.append("invalid", paths=["conductor.toml"], path="conductor.toml",

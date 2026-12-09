@@ -14,7 +14,7 @@ from datetime import datetime
 from pathlib import Path
 
 from . import config as config_mod
-from . import items, picks, questions, session, state
+from . import items, questions, session, state
 from .events import EventLog
 from .inbox import latest_outline, outline_line, progress_line
 from .planner_json import MATCH_RECORDS, json_fields, json_match  # noqa: F401 (MATCH_RECORDS for tests)
@@ -34,7 +34,7 @@ PLANNER_FILES = {"planner": "planner.md", "vocab": "planner-vocab.md", "bridge":
                  "planner-ideas": "planner-ideas.md"}
 CONTROL_FILES = {"state": "state.md", "paged": "paged.md", "habits": "habits.md", "inbox": "inbox.md",
                  "review": "review.md", "session": "session.md", "remote-diag": "remote-diag.md"}
-READ_KINDS = (*CONTROL_FILES, "report", "audit", "question", "picks", "receipt", "stats", "repo", "progress",
+READ_KINDS = (*CONTROL_FILES, "report", "audit", "question", "picks", "kept", "receipt", "stats", "repo", "progress",
               "item", "file", *PLANNER_FILES,
               "ledger", "doc", "conductor-report")
 CONDUCTOR_KINDS = (*PLANNER_FILES, "doc", "ledger", "conductor-report")    # no project needed
@@ -498,19 +498,11 @@ def read(cfg: config_mod.Config | None, what: str, name: str = "", section: str 
             open_qs = [x.id for x in questions.scan(cfg.control) if x.is_open]
             return f"no question {name!r}; open: {', '.join(open_qs) or 'none'}", True
         return _file(q.path, "", part, again, match)
-    if what == "picks":
-        path = cfg.path("picks", f"{Path(name).name}.choices.json")
-        if not name or not path.is_file():
-            saved = ", ".join(p.name.removesuffix(".choices.json") for p in cfg.path("picks").glob("*.choices.json"))
-            return f"no saved choices {name!r}; saved: {saved or 'none'}", True
-        try:
-            data = json.loads(_text(path) or "null")
-            if isinstance(data, dict) and isinstance(data.get("rows"), list):
-                data = picks.with_files(cfg, data)      # each chosen key's file (166)
-            text = json.dumps(data, indent=1, ensure_ascii=False)
-        except ValueError:
-            text = _text(path) or ""
-        return paged(text, part, again), False
+    if what in ("picks", "kept"):           # 174 (planner_items): compact picks; an item's kept files
+        from . import planner_items
+        if what == "picks":
+            return planner_items.picks_read(cfg, name, fields, section, part, again)
+        return planner_items.kept_read(cfg, name, section, part, again, match)
     if what == "receipt":
         if not name.strip():
             return recent_writes(cfg), False
@@ -674,7 +666,9 @@ def repo_file(cfg: config_mod.Config, name: str, section: str, part: int, again:
         target = root / rel
         if target.exists():
             why = "git-ignored" if git.run(root, "check-ignore", "--", rel, check=False).strip() else "untracked"
-            return f"{repo}/{rel} is {why}: only tracked files read", True
+            kept = (f"; an item's kept file reads by `kept`: name=\"{repo}/{'/'.join(parts[2:])}\""
+                    if parts[:2] == ["out", "keep"] and len(parts) > 2 else "")
+            return f"{repo}/{rel} is {why}: only tracked files read{kept}", True
         return f"no tracked file or folder {repo}/{rel}", True
     if rel.lower().endswith(IMAGES):
         return (f"{repo}/{rel} is an image: the planner looks at it itself, over the file bridge "

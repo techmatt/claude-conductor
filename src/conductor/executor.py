@@ -318,7 +318,10 @@ Rows start with nothing selected (leave out `default`): Matt selects the few he 
 image shows a few pieces where they can be judged (close-ups, a couple of cards), never a
 whole-UI sheet; split into more rows or options rather than shrink content to fit. Generated
 images go in a shared folder when the repo has one; commit build output only if the prompt
-says to. Never delete a picker's manifest or images, an earlier round's included: conductor
+says to. When the result is a script run on his choices (a blind test's key, a tally), add
+`"on_pick": "<command>"`: run read-only in the main checkout after each save (`{choices}` is
+the choices file; 2 min cap), its output shown to the planner with the picks, no item needed.
+Never delete a picker's manifest or images, an earlier round's included: conductor
 retires them once a later round, `<name>_r<N>`, is saved, keeping every picked image in place.
 """
 

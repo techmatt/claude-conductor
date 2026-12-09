@@ -135,8 +135,8 @@ content, which only the client's own check stopped). `sections` and `bullets` tr
   (163: 197's brief said *(none)* over 7 KB). A
   resume's prompt (`.api2.md`) never makes a name ambiguous; a missing report says why
   (`missing; red: <reasons>`, 143);
-- `question` (an id or suffix), `picks` (a picker's saved choices, pretty-printed, with
-  `repo` and each row's chosen image beside its key, `file` or a many row's `files`, repo-relative: 166),
+- `question` (an id or suffix), `picks` (a picker's saved choices, a line a row, with its
+  `on_pick` output; `fields="files"`, `section="json"`) and `kept` (an item's kept files): `read-picks.md`,
   `receipt` (a write's path; none: the server's writes of the last 2 h, 142), `stats` (`weeks`, default 4: `conductor stats`' text, `stats.md`);
 - `repo` (`name`: `<repo>/<path>`): a tracked text file of a project's code repo, read-only;
   a folder lists its names; a JSON file's records by `fields` or `match` (`read-repo.md`);

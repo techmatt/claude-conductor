@@ -29,7 +29,7 @@ paragraph goes in only when the item's body could produce candidates (it names a
 
 The paragraph also sets the images' scale (121): each shows a few pieces at a size where
 they can be judged (close-ups, a couple of cards), never a whole-UI sheet; more rows or
-options rather than shrunk content. helium-hustle 018's whole-panel sheets cost a redo round.
+options rather than shrunk content (helium-hustle 018's whole-panel sheets cost a redo).
 
 It is named by its ref, `<repo>/<path relative to the repo root>` (normalised: `\`
 becomes `/`, `.` and doubled separators go), and read from the repo's **main
@@ -38,8 +38,7 @@ checkout**, never a worktree. Validation, on every `pick:`; the error names the 
 
 - the path is relative, has no `..`, and stays inside the repo; the file exists, is at
   most 1 MB, and is UTF-8 JSON whose top level is an object. "Inside" is judged on the
-  path as written, links not followed, so a Drive-homed `shared` folder (a junction out
-  of the main checkout) counts as the repo's;
+  path as written, links not followed, so a `shared` folder's junction counts as the repo's;
 - `name`: a slug, `[a-z0-9][a-z0-9_-]{0,63}` (it becomes a URL part and a file name),
   unique per project: a `pick:` is refused while the daemon's server serves that name
   for another manifest, or while `picks/<name>.choices.json` holds another manifest's
@@ -48,12 +47,13 @@ checkout**, never a worktree. Validation, on every `pick:`; the error names the 
   `label` a non-empty string, `note` an optional string, `options` a non-empty list;
 - each option's `key` a non-empty string without whitespace, unique in its row (it is
   what the next prompt uses: `"current"`, `"1"`, …); `label` an optional string, one
-  plain line saying what the option is (149: helium-hustle 077's `side3`, `sky`, `bleed`
-  left Matt unable to tell what he was choosing). The preamble asks for one unless the
+  plain line saying what the option is (149: helium-hustle 077's `side3` and `sky` said
+  nothing). The preamble asks for one unless the
   image and key make it obvious, and asks for near-duplicates cut and one kind of choice
   per row; a manifest without labels is never refused;
   `image` a path relative to the manifest (`..` allowed while it stays in the repo; no
   absolute path or drive), an existing file ending `.png .jpg .jpeg .gif .webp .avif .svg`;
+- `on_pick`: an optional command run on each save, output with the picks (`read-picks.md`);
 - unknown keys are ignored, so the format can grow.
 
 By convention the first option of a row is the current one, and it is the default; a
@@ -134,8 +134,8 @@ runtime, like `questions/`), overwriting any earlier save:
 Every manifest row appears once, in manifest order, with a key from its own options
 (a many row: `"keys": [...]`, saved by the page as `keys` too) and, since 166, that option's
 image beside it, repo-relative: `"file"` (a many row: `"files"`), so it outlives a retired
-manifest (a planner guessed `raw/6.png` from key `6`; it was `raw/lab.png`). `read picks`
-shows them, finding an older save's in the manifest while it still loads;
+manifest (a planner guessed `raw/6.png` from key `6`). `read picks` (`read-picks.md`, compact
+since 174) shows them, finding an older save's in the manifest while it still loads;
 `changed` is worked out by the server, never taken from the page; notes are stripped,
 at most 4000 characters, possibly empty. Reopening loads the save (the page shows "last
 saved 4:52pm"): rows match by `id`, and a key no longer offered falls back to the first

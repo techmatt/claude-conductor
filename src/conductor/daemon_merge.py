@@ -67,6 +67,26 @@ def stamp_model(report: Path, model_id: str) -> bool:
 
 
 class MergeMixin:
+    def main_checkout_busy(self, repo: str) -> str | None:
+        """Why `repo`'s main checkout is in use (an item running in it, a merge or `land:`), or
+        None: a picker's `on_pick` waits for it (174)."""
+        for run in [*self.runs.values(), *self.landings.values()]:
+            if run.rec.get("repo") != repo:
+                continue
+            if run.rec.get("phase") in ("merge", "land"):
+                return f"{run.rec['item']} is landing on {repo}'s main"
+            if not run.rec.get("worktree"):
+                return f"{run.rec['item']} runs in {repo}'s main checkout"
+        return None
+
+    def process_on_pick(self, saved: list) -> None:
+        """Queue each saved picker's `on_pick`, start what may start, log what finished."""
+        for ev in saved:
+            self.on_pick.saved(ev.detail, ev.item)
+        for d in self.on_pick.poll(self.main_checkout_busy):
+            item = d.pop("item", None)
+            self.log.append("pick_command", item=item, paths=[f"picks/{d['name']}.on_pick.txt"], **d)
+
     def process_merges(self) -> None:
         """Land finished items on main, per repo serially in finish order, then the
         `land:` requests (kept red branches)."""
@@ -75,6 +95,8 @@ class MergeMixin:
             if run.rec.get("phase") in ("merge", "land"):
                 pending.setdefault(run.rec["repo"], []).append(run)
         for repo, runs in pending.items():
+            if self.on_pick.busy_repo(repo):
+                continue                # 174: a picker's on_pick reads the main checkout; it ends in ≤2 min
             for run in sorted(runs, key=lambda r: (r.rec["phase"] == "land", r.rec["exited"], r.item_id)):
                 if not self._merge(run):
                     break

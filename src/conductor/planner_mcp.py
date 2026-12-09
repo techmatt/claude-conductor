@@ -36,7 +36,7 @@ from .daemon_receipts import rel_for
 from .events import EventLog
 from .nightshift import queue_name
 from .planner_edit import (Refused, _lines, _marker, append_edits, blocks_or_whole, bullet_edits, find_section,
-                           insert_under, near, shrink_guard, widen)
+                           insert_under, near, op_list, shrink_guard, widen)
 from .util import FrontMatterError, read_text, split_front_matter
 
 SERVER_NAME = "conductor"
@@ -90,7 +90,9 @@ TOOLS = [
         "prompt, amendments, staging questions) | file (name = a tracked control file) | state | paged | habits | inbox (brief: "
         "questions, reds, warnings, unreviewed reports; section=\"all\" for the whole) | review | "
         "session | remote-diag (control files; `section` = a ## heading) | report (name = NNN or repo/NNN_name: "
-        "header and section list first, then `section`, or \"all\") | audit | question (id) | picks (picker name) | "
+        "header and section list first, then `section`, or \"all\") | audit | question (id) | picks (picker name: a "
+        "line a row, nothing picked on one line, its on_pick output; fields=\"files\" each pick's file; section=\"json\" "
+        "the saved file) | kept (name = an item: its kept files, `.conductor/kept/` and `out/keep/`; <item>/<path>: one) | "
         "receipt (a write's path; no name: the server's writes of the last 2 h, for a call that never answered) | stats (`weeks`, default 4: items per week and model, spend by kind, "
         "corrections, planner writes per session by route) | repo (name = <repo>/<path>: a tracked text file of "
         "a code repo, read-only; a folder lists its names; images stay on the file bridge; `fields` = \"a, b\" "
@@ -573,8 +575,8 @@ class PlannerServer:
         # section appended to paged.md and moved out); a folder's files are the daemon's.
         name = (a.get("file") or "").replace("\\", "/").strip("/")
         rel = self.tracked_file(cfg, name, tracked, new_ok=a.get("content") is not None and "/" not in name)
-        edits, content, ops = a.get("edits") or [], a.get("content"), a.get("sections") or []
-        bullet_ops, append = a.get("bullets") or [], a.get("append")
+        edits, content, ops = op_list(a, "edits"), a.get("content"), op_list(a, "sections")
+        bullet_ops, append = op_list(a, "bullets"), a.get("append")
         if sum((bool(edits), content is not None, bool(ops), bool(bullet_ops), append is not None)) != 1:
             raise Refused("give one of `edits` (old/new pairs), `sections` (section operations), `bullets` "
                           "(bullet operations), `append` (text to add) or `content` (the whole file), one kind per call: "
