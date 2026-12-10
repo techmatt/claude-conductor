@@ -162,7 +162,7 @@ in any state but finished (receipt: `receipts.md`). The planner writes `queue/<r
 the item (the item may be queued, staged or already in `running/`; the amend file
 always goes in `queue/`), or any `NNN_name.amend.<anything>.md` (a timestamp, so no
 need to check for an existing one), taken in name order, numbers as numbers:
-`.amend.md` < `.amend.2.md` < `.amend.10.md` < `.amend.20261020-1530.md`. Optional front-matter carries `by:` (`by: planner`; none is `unknown`); the
+`.amend.md` < `.amend.2.md` < `.amend.10.md` < `.amend.20261020-1530.md`. Optional front-matter carries `by:` (`by: planner`; none is `unknown`) and `answers:`, the staging questions it closes (`questions.md`); the
 body is the amendment, any length. The app's **Amend…** and `conductor amend <item>
 <text…|file>` (one argument naming a file sends its contents; `by: cli`) write the next
 free name, as `.tmp` then renamed. An amend file is never an item: no `enqueue`, no

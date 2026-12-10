@@ -113,10 +113,16 @@ TOOLS = [
      "inputSchema": {"type": "object", "properties": {
          "project": P, "repo": {"type": "string"}, "name": {"type": "string"}, "body": {"type": "string"},
          "meta": {"type": "object"}, "held": {"type": "boolean"}}, "required": ["project", "repo", "name", "body"]}},
-    {"name": "amend", "description": "Add to a queued, staged or running item's instructions. Returns the receipt.",
+    {"name": "amend", "description": (
+        "Add to a queued, staged or running item's instructions. `answers`: the staging questions it rules on, "
+        "by the number the digests show (`[2]`, or \"all\"); only those close. Without it none close. Returns "
+        "the receipt, which lists the staging questions still open."),
      "inputSchema": {"type": "object", "properties": {
          "project": P, "item": {"type": "string", "description": "repo/NNN_name, NNN_name or NNN"},
-         "text": {"type": "string"}}, "required": ["project", "item", "text"]}},
+         "text": {"type": "string"},
+         "answers": {"description": "staging question numbers this answers, or \"all\"",
+                     "anyOf": [{"type": "array", "items": {"type": "integer"}}, {"type": "string"}]}},
+        "required": ["project", "item", "text"]}},
     {"name": "signal", "description": (
         "Write one signal file (`by: planner` is added): `lines` are the verb lines in order, as planner.md's "
         "vocab names them (`reviewed: R/NNN_x`, `cancel: …`, `tell: …`). Returns the receipt; a refusal ends "
@@ -472,7 +478,8 @@ class PlannerServer:
             raise Refused(f"{ref!r} is ambiguous: {', '.join(hits)}" if hits else
                           f"no queued, staged or running item {ref!r}; a correction to finished work is a new item")
         try:
-            path = actions.amend(cfg.control, hits[0], a.get("text") or "", by=BY, before=self.marker(cfg))
+            path = actions.amend(cfg.control, hits[0], a.get("text") or "", by=BY, before=self.marker(cfg),
+                                 answers=a.get("answers"))
         except ValueError as exc:
             raise Refused(str(exc)) from None
         return self.wait(cfg, cfg.rel(path)) + warn(a.get("text") or "")

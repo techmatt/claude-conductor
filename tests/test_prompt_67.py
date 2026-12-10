@@ -81,14 +81,14 @@ def test_a_staged_plans_questions_reach_the_inbox_until_it_launches(env):
     assert ev.detail["questions"] == ["96 games or 96 a cell?"]
     env.tick_until(lambda: "## Staging questions: open rulings" in (env.control / "inbox.md").read_text(encoding="utf-8"))
     text = (env.control / "inbox.md").read_text(encoding="utf-8")
-    assert "> 96 games or 96 a cell? — **default**: none named" in text and "asks 1 question" in inbox.describe(ev)
-    # 118: an amendment on file since it staged answers them; they no longer read as open.
-    (env.control / "queue" / "code" / "002_next.amend.md").write_text("---\nby: planner\n---\n96 a cell.\n",
+    assert "> 1. 96 games or 96 a cell? — **default**: none named" in text and "asks 1 question" in inbox.describe(ev)
+    # 118: an amendment on file since it staged answers them; they no longer read as open (178: named).
+    (env.control / "queue" / "code" / "002_next.amend.md").write_text("---\nby: planner\nanswers: [1]\n---\n96 a cell.\n",
                                                                       encoding="utf-8")
     env.tick_until(lambda: env.events("amended"))
     env.tick_until(lambda: "answered by amendment #" in (env.control / "inbox.md").read_text(encoding="utf-8"))
     text = (env.control / "inbox.md").read_text(encoding="utf-8")
-    assert "> 96 games or 96 a cell?" not in text and "its 1 question answered by amendment" in text
+    assert "96 games or 96 a cell? — " not in text and "its 1 question answered by amendment" in text
     env.release()
     env.tick_until(lambda: env.finished("code/002_next"))
     assert "stage_defaults" not in env.d.log.last("start", item="code/002_next").detail    # answered: none stand

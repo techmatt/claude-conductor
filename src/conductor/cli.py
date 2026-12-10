@@ -282,7 +282,7 @@ def cmd_amend(args) -> int:
     if len(args.text) == 1 and Path(args.text[0]).is_file():
         text = Path(args.text[0]).read_text(encoding="utf-8")
     try:
-        path = actions.amend(cfg.control, item_id, text, by="cli")
+        path = actions.amend(cfg.control, item_id, text, by="cli", answers=args.answers)
     except ValueError as exc:
         print(f"conductor: {exc}", file=sys.stderr)
         return 1
@@ -599,6 +599,7 @@ def main(argv: list[str] | None = None) -> int:
     sp = sub.add_parser("amend", help="add to a queued, staged or running item's instructions")
     sp.add_argument("item", help="sandbox/001_x, 001_x or 001")
     sp.add_argument("text", nargs="+", help="the amendment, or the path of a file holding it")
+    sp.add_argument("--answers", help="the staging questions it answers: numbers (`2,3`) or `all`; only those close")
     sp.add_argument("--control", help="control folder (default: $CONDUCTOR_CONTROL or .)")
     sp.set_defaults(fn=cmd_amend)
     sp = sub.add_parser("checkpoint", help="start a new checkpoint (a session boundary) via a signal")

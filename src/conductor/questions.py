@@ -263,25 +263,77 @@ def split_default(q: str) -> tuple[str, str | None]:
     return q, None
 
 
-def unanswered_stage(log, item_id: str) -> list[str]:
-    """The questions of `item_id`'s last stage that no amendment answered: none written
-    since it staged (118 folds an answered stage into one line). Its launch carries these
-    into the resume message and its `start` event (`stage_defaults`), so the digests keep
-    them as open rulings until the report is reviewed (120)."""
+def parse_answers(raw, n: int) -> list[int] | str:
+    """An amendment's `answers` (178): the staging questions it answers, by number from 1 as
+    the digests show them: a list (`[2, 3]`), one number, `"2, 3"`, or `all`. A number past
+    the item's `n` questions, or any with none staged, raises ValueError."""
+    if isinstance(raw, str) and raw.strip().lower() == "all":
+        out: list[int] | str = "all"
+    else:
+        parts = raw if isinstance(raw, list) else [raw] if isinstance(raw, int) else str(raw).replace(",", " ").split()
+        try:
+            out = sorted({int(str(p).strip().lstrip("#Qq")) for p in parts})
+        except ValueError:
+            raise ValueError(f"answers {raw!r}: staging question numbers (`[2, 3]`) or `all`") from None
+        if not out:
+            return []
+    if not n:
+        raise ValueError("answers names staging questions, but the item has none staged")
+    if out != "all" and (bad := [i for i in out if not 1 <= i <= n]):
+        raise ValueError(f"answers {', '.join(map(str, bad))}: the item's staging questions are 1-{n}")
+    return out
+
+
+def amend_answers(ev, n: int) -> set[int]:
+    """The question numbers amendment `ev` answers. One logged before 178 has no `answers`
+    and answered them all, as it was taken then."""
+    a = ev.detail.get("answers", "all")
+    return set(range(1, n + 1)) if a == "all" else {i for i in a if isinstance(i, int) and 1 <= i <= n}
+
+
+def stage_status(log, item_id: str, before: int | None = None):
+    """`item_id`'s last stage (before event `before`, if given), its questions still open as
+    `(n, question)` and `{n: amended event}` for the ones amendments since have answered (178:
+    an amendment closes only those its `answers` names; helium-hustle 317's four closed by one
+    that only added a player). (None, [], {}) without a staged event that asked any."""
     ev = log.last("staged", item=item_id)
-    if not ev or not ev.detail.get("questions"):
-        return []
-    amend = log.last("amended", item=item_id)
-    return [] if amend and amend.id > ev.id else list(ev.detail["questions"])
+    if ev and before is not None and ev.id > before:
+        ev = next((e for e in reversed(log.query(item=item_id, kinds=["staged"])) if e.id < before), None)
+    qs = list(ev.detail.get("questions") or []) if ev else []
+    if not qs:
+        return None, [], {}
+    answered: dict = {}
+    for a in log.query(since_id=ev.id, item=item_id, kinds=["amended"]):
+        for i in amend_answers(a, len(qs)):
+            answered.setdefault(i, a)
+    return ev, [(i, q) for i, q in enumerate(qs, 1) if i not in answered], answered
 
 
-def default_lines(qs: list[str], indent: str = "  ") -> list[str]:
-    """`> question` then its default, for a digest or the resume message."""
+def unanswered_stage(log, item_id: str) -> list[str]:
+    """The questions of `item_id`'s last stage that no amendment answered (178: only those an
+    amendment's `answers` names count; 118 folds an all-answered stage into one line). Its
+    launch carries these into the resume message and its `start` event (`stage_defaults`), so
+    the digests keep them as open rulings until the report is reviewed (120)."""
+    return [q for _, q in stage_status(log, item_id)[1]]
+
+
+def default_lines(qs: list, indent: str = "  ") -> list[str]:
+    """`> question` then its default, for a digest or the resume message; an `(n, question)`
+    pair is numbered (`> 2. question`), the number an amendment's `answers` names."""
     out = []
     for q in qs:
+        num, q = (f"{q[0]}. ", q[1]) if isinstance(q, tuple) else ("", q)
         text, default = split_default(q)
-        out.append(f"{indent}> {text} — **default**: {default or 'none named; the executor chose'}")
+        out.append(f"{indent}> {num}{text} — **default**: {default or 'none named; the executor chose'}")
     return out
+
+
+def open_summary(qs: list[tuple[int, str]], chars: int = 70) -> str:
+    """Open staging questions on one line for a receipt: `1. text…; 3. text…`."""
+    def cut(q: str) -> str:
+        t = " ".join(split_default(q)[0].split())
+        return t if len(t) <= chars else t[:chars].rstrip() + "…"
+    return "; ".join(f"{i}. {cut(q)}" for i, q in qs)
 
 
 def read_answer(q: Question, settle: float = ANSWER_SETTLE_SECONDS) -> str | None:

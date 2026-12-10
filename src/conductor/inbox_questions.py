@@ -16,13 +16,34 @@ def _count(n, word: str) -> str:
 STALE = "a premise (a file it calls missing) may be stale, check main"     # 142
 
 
-def launch_defaults(log: EventLog, item_id: str) -> tuple[Event, list[str]] | None:
-    """`item_id`'s last `start` and the staging questions it launched on the defaults of, when
-    no amendment has answered them since (142); None otherwise."""
-    if (st := log.last("start", item=item_id)) and (qs := st.detail.get("stage_defaults")):
-        if not ((amend := log.last("amended", item=item_id)) and amend.id > st.id):
-            return st, list(qs)
+def launch_defaults(log: EventLog, item_id: str) -> tuple[Event, list] | None:
+    """`item_id`'s last `start` and the staging questions it launched on the defaults of that
+    no amendment has answered since (142; 178: only those an amendment's `answers` names), as
+    `(n, question)`; None when there are none."""
+    if (st := log.last("start", item=item_id)) and st.detail.get("stage_defaults"):
+        if still := _open_at_launch(log, item_id, st)[0]:
+            return st, still
     return None
+
+
+def _open_at_launch(log: EventLog, item_id: str, st: Event) -> tuple[list, list[int]]:
+    """The launched-on-defaults questions of start `st` still open, numbered as staged, and the
+    ids of the amendments since the launch that answered any (178)."""
+    _, still, answered = questions.stage_status(log, item_id, before=st.id)
+    if not still and not answered:                  # no staged event left to number them by
+        return list(enumerate(st.detail["stage_defaults"], 1)), []
+    launched = set(st.detail["stage_defaults"])
+    return [(i, q) for i, q in still if q in launched], _amends([a for a in answered.values() if a.id > st.id])
+
+
+def _amends(evs) -> list[Event]:
+    """Amendments, once each, in order."""
+    return sorted({e.id: e for e in evs}.values(), key=lambda e: e.id)
+
+
+def _amend_ids(evs) -> str:
+    """`#a, #b (time of the last)`."""
+    return ", ".join(f"#{e.id}" for e in evs) + (f" ({clock(evs[-1].ts)})" if evs else "")
 
 
 def read_since(log: EventLog, view: View, since_id: int) -> Event | None:
@@ -41,30 +62,38 @@ def staged_questions(log: EventLog, view: View, inlined: set[str] = frozenset())
     until its report is reviewed (120: helium 011's and aicomplete 234's shipped on defaults
     unseen; 145: aicomplete 305's six re-quoted beside its report). A finished one in
     `inlined` (a review bundle carrying its report) is left to its report's section. A
-    staged one with an amendment on file since it staged shows as answered, unquoted (118)."""
+    staged one whose questions amendments since have all answered shows as answered, unquoted
+    (118); one partly answered quotes only the open ones (178: an amendment closes only the
+    questions its `answers` names). Each is numbered as `answers` names it."""
     out = []
     for item_id, rec in view.staged.items():
         ev = log.last("staged", item=item_id) if rec.get("phase") == "staged" else None
-        if ev and ev.detail.get("questions"):
-            if (amend := log.last("amended", item=item_id)) and amend.id > ev.id:
-                n = len(ev.detail["questions"])
-                out.append(f"- `{item_id}`, staged {clock(ev.ts)}: its {n} question{'s' * (n != 1)} "
-                           f"answered by amendment #{amend.id} ({clock(amend.ts)})")
+        if ev and (n := len(ev.detail.get("questions") or [])):
+            _, still, answered = questions.stage_status(log, item_id)
+            ids = _amends(answered.values())
+            if not still:
+                out.append(f"- `{item_id}`, staged {clock(ev.ts)}: its {_count(n, 'question')} "
+                           f"answered by amendment {_amend_ids(ids)}")
                 continue
             merges = len(log.query(since_id=ev.id, repo=item_id.split("/", 1)[0], kinds=["merge"]))
             moved = f"; {_count(merges, 'merge')} since it staged: {STALE}" if merges else ""
-            out.append(f"- `{item_id}`, staged {clock(ev.ts)}, asks before it launches (answer: an amendment){moved}:")
-            out += questions.default_lines(ev.detail["questions"])
+            part = f"; {len(answered)} of {n} answered by amendment {_amend_ids(ids)}, the rest open" if answered else ""
+            out.append(f"- `{item_id}`, staged {clock(ev.ts)}, asks before it launches (answer: an amendment "
+                       f"naming them in `answers`){part}{moved}:")
+            out += questions.default_lines(still)
     for item_id in dict.fromkeys([*view.running, *(f.item for f in view.unreviewed())]):
-        if (st := log.last("start", item=item_id)) and (qs := st.detail.get("stage_defaults")):
+        if (st := log.last("start", item=item_id)) and st.detail.get("stage_defaults"):
             running = item_id in view.running
             state = "running" if running else "finished, report unreviewed"
-            if (amend := log.last("amended", item=item_id)) and amend.id > st.id:    # 142: 292's six
-                ids = [e.id for e in log.query(since_id=st.id, item=item_id, kinds=["amended"])]
+            qs, ids = _open_at_launch(log, item_id, st)
+            n = len(st.detail["stage_defaults"])
+            if not qs:                                  # 142: 292's six
                 out.append(f"- `{item_id}` launched {clock(st.ts)} on its defaults, {state}: its "
-                           f"{_count(len(qs), 'question')} answered by amendment "
-                           f"{', '.join(f'#{i}' for i in ids)} ({clock(amend.ts)})")
+                           f"{_count(n, 'question')} answered by amendment "
+                           f"{_amend_ids(ids)}")
                 continue
+            if ids:
+                state += f"; {n - len(qs)} of {n} answered by amendment {_amend_ids(ids)}"
             if not running:                     # 145: its report says what it took; review settles them
                 if item_id not in inlined:
                     out.append(f"- `{item_id}` launched {clock(st.ts)} on its defaults, {state}: its "
@@ -81,7 +110,7 @@ def staged_questions(log: EventLog, view: View, inlined: set[str] = frozenset())
                            f"an amendment while it runs, else a follow-up){moved}")
                 continue
             out.append(f"- `{item_id}` launched {clock(st.ts)} on its defaults, {state} "
-                       f"(a ruling now: an amendment while it runs, else a follow-up){moved}:")
+                       f"(a ruling now: an amendment naming them in `answers` while it runs, else a follow-up){moved}:")
             out += questions.default_lines(qs)
     return out
 

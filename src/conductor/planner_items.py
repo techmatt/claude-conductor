@@ -83,6 +83,7 @@ def item(cfg: config_mod.Config, name: str, section: str, part: int, again: str,
             return why, True
         amends = log.query(item=item_id, kinds=["amended"])
         staged = log.last("staged", item=item_id)
+        answered = questions.stage_status(log, item_id)[2]
     finally:
         log.close()
     where, path = found[item_id]
@@ -98,8 +99,10 @@ def item(cfg: config_mod.Config, name: str, section: str, part: int, again: str,
         out += ["", "## Amendments", *(f"- #{e.id} {clock(e.ts)} by {e.detail.get('by')}, while "
                                         f"{e.detail.get('state')}: {e.detail.get('text')}" for e in amends)]
     if staged and (qs := staged.detail.get("questions")):
-        out += ["", f"## Staging questions (staged {clock(staged.ts)}; an amendment answers them)",
-                *questions.default_lines(qs, "")]
+        out +=["", f"## Staging questions (staged {clock(staged.ts)}; an amendment answers those its "
+                    "`answers` names)",
+                *(ln + (f" — answered by #{answered[i].id}" if i in answered else "")
+                  for i, ln in zip(range(1, len(qs) + 1), questions.default_lines(list(enumerate(qs, 1)), "")))]
     elif not amends:
         out += ["", "(no amendments, no staging questions)"]
     return doc_read("\n".join(out), f"{item_id}.md", section, part, again, match)

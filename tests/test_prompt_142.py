@@ -61,14 +61,14 @@ def test_questions_answered_after_launch_close_and_a_moved_main_is_said(env):
     inbox_md = lambda: (env.control / "inbox.md").read_text(encoding="utf-8")     # noqa: E731
     env.tick_until(lambda: "on its defaults, running" in inbox_md())
     assert "past its stage, re-checked at launch" in inbox_md() and "may be stale" not in inbox_md()   # 167
-    actions.amend(env.control, "code/002_next", "docs/rulings.md exists: use it.", by="planner")
+    actions.amend(env.control, "code/002_next", "docs/rulings.md exists: use it.", by="planner", answers=[1])
     env.tick_until(lambda: "answered by amendment #" in inbox_md())
     text = inbox_md()
-    assert "> Does docs/rulings.md exist?" not in text and "its 1 question answered by amendment #" in text
+    assert "Does docs/rulings.md exist?" not in text and "its 1 question answered by amendment #" in text
     (env.root / "go2").touch()
     env.tick_until(lambda: env.finished("code/002_next"))
     env.tick_until(lambda: "finished, report unreviewed: its 1 question answered" in inbox_md())
-    assert "> Does docs/rulings.md exist?" not in inbox.staged_questions(env.d.log, state.scan(env.cfg, env.d.log))
+    assert "Does docs/rulings.md exist?" not in inbox.staged_questions(env.d.log, state.scan(env.cfg, env.d.log))
 
 
 def test_status_and_receipts_count_the_planner_writes_since_the_session_start(env):

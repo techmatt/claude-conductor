@@ -121,11 +121,24 @@ Options:
 the heading since 75, after aicomplete 090's four were lost under one). They ride the
 `staged` event (`questions`, and `questions_parsed`, whose 0 the inbox line shows as *no
 questions parsed from its plan*), and the inbox, `session.md` and `review.md` list them
-under *Staging questions: open rulings*, each with its default (`questions.split_default`;
-"none named" without one); an amendment answers them (066's "96 games or 96 a cell?" sat
-unread through a 48-minute lock wait). Once an amendment is on file since it staged, its
-entry is one line, "its N questions answered by amendment #id", the questions no longer
-quoted (118: 237's were relayed to Matt as open after the answer was sent).
+under *Staging questions: open rulings*, each numbered from 1 with its default
+(`questions.split_default`; "none named" without one); an amendment answers them (066's "96
+games or 96 a cell?" sat unread through a 48-minute lock wait). Once amendments since it staged
+have answered all of them, its entry is one line, "its N questions answered by amendment #id",
+the questions no longer quoted (118: 237's were relayed to Matt as open after the answer was sent).
+
+**An amendment closes only what it names** (178: helium-hustle 317's four were marked answered
+by an amendment that only added a fourth player, and launched on defaults Matt never saw). An
+amend file's `answers:` front-matter (the `amend` tool's `answers`, `conductor amend --answers`)
+lists the question numbers it rules on, `[2, 3]`, `"2, 3"` or `all`; only those close
+(`questions.stage_status`). Without it, none close. The `amended` event carries `answers` (`[]`
+none) and, for an item with staging questions, `stage_questions`, `open_numbers` and
+`open_questions`; its receipt says what it closed and lists those still open ("its 3 staging
+questions remain open (no `answers` named): 1. …; 2. …"). A number past the item's questions,
+or `answers` on an item with none staged, is an `amend_refused`, nothing delivered. A partly
+answered entry says "K of N answered by amendment #id" and quotes only the open ones; the
+launch's `stage_defaults` holds only those. An `amended` event logged before 178 has no
+`answers` and counts as answering them all, as it was taken then.
 
 **Unanswered at launch** (120: helium 011 and aicomplete 234 shipped on defaults unseen,
 one costing 20 min a ladder run): a staged item launching with no amendment since it staged
@@ -135,9 +148,9 @@ under the same heading, "launched on its defaults", quoted while it runs (answer
 amendment, delivered as a message). Once it finishes (145: aicomplete 305's six re-quoted
 beside its report), the digests give one line, "its N questions settle when its report is
 reviewed", and `review.md` quotes them in that item's own section, not under the heading;
-`reviewed:` drops them (a ruling against one is a follow-up). An amendment after the launch answers them too (142: aicomplete 292's six were
-listed as open after two amendments ruled on them): the entry becomes one line, "its N
-questions answered by amendment #a, #b".
+`reviewed:` drops them (a ruling against one is a follow-up). An amendment after the launch answers them too, those its `answers` names (142:
+aicomplete 292's six were listed as open after two amendments ruled on them): once all are,
+the entry becomes one line, "its N questions answered by amendment #a, #b".
 
 **Main moved under a stage** (142: 292 staged before 291 merged, asked whether
 `docs/rulings.md` existed, and launched on the default "it does not" with the file on main).

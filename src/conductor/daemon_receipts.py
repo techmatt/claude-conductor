@@ -72,6 +72,23 @@ def tell_result(ev: Event) -> str:
     return f"message #{ev.id} to {ev.item}: delivered after its next tool call"
 
 
+def amend_questions(d: dict) -> str:
+    """An amendment's staging questions on its receipt (178): those its `answers` closed, and
+    the ones still open, listed so the planner can raise them."""
+    n = d.get("stage_questions")
+    if not n:
+        return ""
+    a = d.get("answers") or []
+    closed = ("; closes all its staging questions" if a == "all" else
+              f"; closes staging question{'s' * (len(a) != 1)} {', '.join(map(str, a))}" if a else "")
+    still = d.get("open_numbers") or []
+    if not still:
+        return closed + f"; none of its {n} staging question{'s' * (n != 1)} remain open"
+    lead = (f"; its {n} staging question{'s' * (n != 1)} remain open (no `answers` named)" if not a and len(still) == n
+            else f"; {len(still)} of its {n} staging questions remain open")
+    return closed + lead + f": {d.get('open_questions')} (to close one, amend with `answers: [n]`)"
+
+
 def model_result(ev: Event) -> str:
     """A `model:` signal's receipt: what the setting is now, and what it reaches."""
     d = ev.detail
@@ -231,7 +248,8 @@ class ReceiptsMixin:
             case "invalid" if ev.item and rel.startswith("queue/"):
                 self._write_receipt(rel, [ev], reason=self._reason(ev))
             case "amended":
-                self._write_receipt(rel, [ev], result=f"amendment #{ev.id}, {d.get('state')}: {d.get('delivery')}")
+                self._write_receipt(rel, [ev], result=f"amendment #{ev.id}, {d.get('state')}: {d.get('delivery')}"
+                                    + amend_questions(d))
             case "answer":
                 flagged = f"; its default overrode the prompt: {o}" if (o := ev.detail.get("overrides_prompt")) else ""
                 self._write_receipt(rel, [ev], result=f"answered: the executor has it{flagged}")

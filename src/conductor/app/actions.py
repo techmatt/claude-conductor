@@ -11,6 +11,7 @@ item's session.
 from __future__ import annotations
 
 import itertools
+import json
 import os
 from datetime import datetime
 from pathlib import Path
@@ -89,10 +90,11 @@ def outline(control: Path, item_id: str, by: str = BY) -> Path:
     return write_signal(control, f"outline: {item_id}", by=by)
 
 
-def amend(control: Path, item_id: str, text: str, by: str = BY, before=None) -> Path:
+def amend(control: Path, item_id: str, text: str, by: str = BY, before=None, answers=None) -> Path:
     """An addition to queued, staged or running `item_id`'s instructions, any length:
     `queue/<repo>/NNN_name.amend[.N].md` (after any already waiting), written as `.tmp`
-    then renamed. The daemon logs `amended` and delivers it by the item's state."""
+    then renamed. The daemon logs `amended` and delivers it by the item's state. `answers`
+    (178): the staging questions it answers, by number (or `all`); it closes only those."""
     text = text.strip()
     if not text:
         raise ValueError("the amendment is empty")
@@ -109,7 +111,8 @@ def amend(control: Path, item_id: str, text: str, by: str = BY, before=None) -> 
     final = qdir / (f"{name}.amend.md" if n == 1 else f"{name}.amend.{n}.md")
     tmp = final.with_name(final.name + ".tmp")
     with open(tmp, "w", encoding="utf-8", newline="\n") as fh:
-        fh.write(f"---\nby: {by}\n---\n\n{text}\n")
+        head = f"by: {by}\n" + (f"answers: {json.dumps(answers)}\n" if answers not in (None, "", []) else "")
+        fh.write(f"---\n{head}---\n\n{text}\n")
     if before:                          # as `write_signal`'s
         before(final)
     os.replace(tmp, final)

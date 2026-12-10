@@ -23,7 +23,7 @@ def test_finished_questions_sit_beside_the_report_and_go_once_reviewed(env):
     text = bundle(env)
     assert "## Staging questions: open rulings" not in text
     assert "- launched " in text and "on the defaults of 2 staging questions (reviewing this report" in text
-    assert "> Oracle in the ladder? — **default**: yes" in text
+    assert "> 1. Oracle in the ladder? — **default**: yes" in text      # 178: numbered for `answers`
     lines = inbox.staged_questions(env.d.log, state.scan(env.d.cfg, env.d.log))     # the digests: one line
     assert len(lines) == 1 and "its 2 questions settle when its report is reviewed" in lines[0]
     env.d.log.append("reviewed", item="code/002_next", finish=fin.id, status="done", by="planner")

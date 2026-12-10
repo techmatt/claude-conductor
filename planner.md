@@ -66,7 +66,7 @@ An `open:` path lies under the control folder, a repo or `open_roots` (`doc` `op
 
 ## While items run
 
-- **Questions**: answer once (**answer Q**); past its default it is `late` (if it matters, a new item). *Default overrides prompt* ones first. A *design* one: relay to Matt, open till he rules or **reviewed** (its default). *Staging questions: open rulings* are raised alike; **amend** answers them (*answered by #N*); a finished item's sit in its `review.md` section till **reviewed**. One "a premise … may be stale": check main.
+- **Questions**: answer once (**answer Q**); past its default it is `late` (matters: a new item). *Default overrides prompt* ones first. A *design* one: relay to Matt, open till he rules or **reviewed** (its default). *Staging questions: open rulings* are raised alike; **amend** `answers: [n]` closes only those numbers (*answered by #N*); a finished item's sit in its `review.md` section till **reviewed**. One "a premise … may be stale": check main.
 - **Progress**: `status`: last line, outline, unreviewed reports; every note: `read` `progress`. **tell**, **outline** land after the lead's next tool call; longer or unstarted: **amend**.
 - **Pause**: Matt needs the box: **pause R** (never a tell to wait) till **resume R**.
 - **Reds** (`memory_critical`, `daemon_died`, `run_failed`, `checkout_dirty`: name its files; `hung_wait`): raised at once. The app restarts dead daemons. An item's red first gets `E<n>_emergency`: the queue waits on its land, release (stays red) or hold; act on a hold.

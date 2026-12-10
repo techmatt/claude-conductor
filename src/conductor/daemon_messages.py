@@ -270,13 +270,25 @@ class MessagesMixin:
                               "is a new item")
                 elif reason is None and not text:
                     reason = "the amendment is empty"
+                # 178: it closes only the staging questions its `answers` names, none without
+                _, still, done = questions.stage_status(self.log, item_id)
+                n_staged = len(still) + len(done)
+                answers: list[int] | str = []
+                if reason is None and (meta or {}).get("answers") not in (None, "", []):
+                    try:
+                        answers = questions.parse_answers(meta["answers"], n_staged)
+                    except ValueError as exc:
+                        reason = f"{exc}; nothing was delivered"
                 if reason:
                     self.amend_refused.add((rel, digest))
                     self.log.append("amend_refused", item=item_id, paths=[rel], path=rel, hash=digest,
                                     state=where, reason=reason, by=by)
                     continue
+                left = [(i, q) for i, q in still if answers != "all" and i not in answers]
+                staging = ({"stage_questions": n_staged, "open_questions": questions.open_summary(left),
+                            "open_numbers": [i for i, _ in left]} if n_staged else {})
                 ev = self.log.append("amended", item=item_id, paths=[rel], text=text, by=by, state=where,
-                                     delivery=AMEND_DELIVERY[where])
+                                     delivery=AMEND_DELIVERY[where], answers=answers, **staging)
                 talk.post(self.cfg.control, item_id, ev.id, text, by, kind="amend", state=where)
                 retry_io(p.unlink)
         return fresh
