@@ -237,7 +237,8 @@ def check(event: dict, control: Path | None = None, readonly: bool = False, item
             from .talk import touch_paths
             if touch_paths(control, event):
                 return ("conductor: refused: no git in the control folder; it is conductor's alone, and a change "
-                        "there is reverted and marks the item red. Say in the report what it needs.")
+                        "there is reverted and marks the item red. Reading it is fine as its own call, with no "
+                        "git in it; a change it needs: say so in the report.")
         return _shell(cmd, tool, ti, helper, readonly, item)
     if tool in FILE_TOOLS:
         path = str(ti.get("file_path") or ti.get("notebook_path") or "")

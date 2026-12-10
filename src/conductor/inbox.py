@@ -20,7 +20,7 @@ from .warns import (NO_CHECKS_RE, unchanged, warning_lines, warning_parts,  # no
 
 ETA_SLACK = timedelta(minutes=5)    # an `eta` this close to the outline's finish is not drift
 ETA_LATE = timedelta(minutes=30)    # an `eta` past the outline's finish by this much is
-NIGHT_KINDS = ("backlog_draw", "backlog_sleep", "watch_flag", "watch", "autopilot")      # the *Night shift* section's (`nightshift.lines`)
+NIGHT_KINDS = nightshift.KINDS      # the *Night shift* section's (`nightshift.lines`)
 
 def _runnable(detail: dict) -> str:
     """What a `run_*` event is about, by name."""
@@ -330,8 +330,10 @@ def describe(ev: Event) -> str:
             text = (f"{who} rebase stopped on generated files {', '.join(d.get('files', [])[:5])}; regenerating "
                     f"(`{d.get('command')}`) and testing before it lands")
         case "conflict":
-            files = f" in {', '.join(d['files'][:5])}" if d.get("files") else ""
-            text = (f"{who} {'`land:` ' if d.get('land') else ''}rebase conflicted{files}; `{d.get('branch')}` kept, "
+            # 177: no files is the worktree refusing (off its branch, uncommitted), not a conflict
+            what = (f"rebase conflicted in {', '.join(d['files'][:5])}" if d.get("files")
+                    else f"could not rebase: {d.get('error')}")
+            text = (f"{who} {'`land:` ' if d.get('land') else ''}{what}; `{d.get('branch')}` kept, "
                     "main untouched")
             if d.get("resolver"):
                 text += f"; merge executor failed: {d.get('error')}"
@@ -656,7 +658,10 @@ def routine(ev: Event) -> bool:
     memory notice (`memory` short of critical), a queue emptied, a merge conflict being
     resolved (its merge line follows), a picker or page opened, conductor's own tells."""
     return (ev.kind in ROUTINE_KINDS or (ev.kind == "memory" and ev.detail.get("level") != "critical")
-            or (ev.kind == "tell" and ev.detail.get("by") == "conductor"))
+            or (ev.kind == "tell" and ev.detail.get("by") == "conductor")
+            # 177: workbench's digest carried ~30 restart lines (~4 KB). A start after a crash
+            # (`previous_end`) still shows; `daemon_died` is a red.
+            or ev.kind == "daemon_restart" or (ev.kind == "daemon_start" and not ev.detail.get("previous_end")))
 
 
 def settled_why(ev: Event, view: View, passed: int, live_bad: set[int]) -> str | None:
@@ -670,7 +675,7 @@ def settled_why(ev: Event, view: View, passed: int, live_bad: set[int]) -> str |
     if ev.kind == "push":
         return "pushes"
     if routine(ev):
-        return "routine (process kills, deliveries, load and memory notices, empty queues, opens)"
+        return "routine (process kills, deliveries, load and memory notices, empty queues, opens, daemon restarts)"
     if ev.kind == "warning" and ev.detail.get("checkpoint") and ev.detail.get("finish"):
         return "still-unreviewed warnings (see *Unreviewed reports*)"
     if ev.item and ev.kind not in RED_KINDS and view.reviewed(ev.item) and not view.is_watch(ev.item):

@@ -38,7 +38,9 @@ tamper or reverted.
 - **Index races (167).** Every git call conductor makes runs with `GIT_OPTIONAL_LOCKS=0`
   (no stat-refresh writes), and so does every child it starts (`procs.child_env`:
   executors, their MCP servers and helpers). A git call that finds the index locked or
-  cannot replace it (`index.lock`, "unable to write new_index") is tried again, four
+  cannot replace it (`index.lock`, "unable to write new_index"), or a ref the same way
+  ("couldn't set 'refs/…'": on Windows, any process holding the ref file open as git
+  renames its lock over it; a ref's `.lock` that exists: 177), is tried again, four
   tries over ~0.9 s (`git.run`). A commit that landed but could not write its index
   ("repository has been updated") counts as landed and the index is reset to HEAD.
 - **A failed rollback is a red, not a crash (167).** When putting the folder back fails

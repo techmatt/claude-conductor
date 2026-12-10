@@ -96,7 +96,8 @@ On a change it first checks the new code imports (`<console python> -c "import
 conductor.cli, conductor.daemon"`). It restarts only at a safe point. Blockers: the
 checkout itself not settled (uncommitted or untracked changes under `src/` or in
 `pyproject.toml`, or a rebase, merge or cherry-pick in progress: the new daemon runs the
-files on disk), a merge executor resolving (`resolve.state: running`), a setup running
+files on disk), a merge executor resolving (`resolve.state: running`), a regenerate job
+running (`regen.state: running`; `running/` records and `land:` ones alike), a setup running
 (above), an unfinished reorder journal, a run target or tool still starting, or a picker opened
 in the last hour (`pick_open` with no later `pick_saved`) that it still serves (a
 restart loses the picker's port and token). Blocked past 5 minutes

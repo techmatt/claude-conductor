@@ -108,6 +108,8 @@ load_warn_free_threads = 2    # load_high: under this many hardware threads free
 load_warn_seconds = 180       # ... for this long (see memory.md)
 load_tell_minutes = 15        # how often a stretch logs again; an item causing it is messaged once a stretch, never twice in this
 # night shift keys: night-shift.md; [run.<name>]: run-targets.md; [tools.<name>]: app.md; [remote]: remote-workers.md
+# 177: an unknown [defaults] key, a non-number where a number goes, or a non-boolean flag
+# (`toasts = "false"`) is a ConfigError naming it, as in every other table
 
 [links]                       # name = URL; session.md lists them first, above everything else
 "design doc" = "https://claude.ai/artifact/…"

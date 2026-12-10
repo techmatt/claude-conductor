@@ -31,7 +31,12 @@ class IndexNotWritten(GitError):
 # rollback's `reset --hard` did too, and the daemon died. These errors mean git could not
 # take or replace the index, so it changed nothing it would not redo: tried again briefly.
 INDEX_BUSY = ("index.lock", "unable to write new_index", "could not write new index",
-              "unable to write new index")
+              "unable to write new index",
+              # 177 (helium-hustle, Dec 9): a ref is busy the same way. On Windows any process
+              # holding `refs/heads/main` open as git renames `main.lock` over it fails the commit
+              # with "couldn't set 'refs/heads/main'"; another git holding the ref's lock says
+              # "Unable to create '…/main.lock': File exists". Neither moved the ref.
+              "couldn't set 'refs/", ".lock': file exists")
 LANDED = "repository has been updated"
 RETRY_DELAYS = (0.15, 0.3, 0.45)          # four tries, ~0.9 s in all
 # Never write the index for a stat refresh (`git status` does, by default): conductor's own
@@ -161,9 +166,7 @@ def ignores(repo: Path, rel: str) -> bool:
                           capture_output=True, **QUIET).returncode == 0
 
 
-def ignored(repo: Path, path: str) -> bool:
-    return subprocess.run(["git", "-C", str(repo), "check-ignore", "-q", path], capture_output=True,
-                          **QUIET).returncode == 0
+ignored = ignores          # 177: was a copy of `ignores`; the name stays for its callers
 
 
 def ignore_locally(repo: Path, folder: str, link: bool = False) -> bool:

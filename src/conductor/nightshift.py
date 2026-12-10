@@ -14,6 +14,9 @@ from .items import Item
 from .state import View, pick_wait
 from .util import clock, now, parse_stamp
 
+# The *Night shift* section's own kinds; the digest's *Other* leaves them out (`inbox.NIGHT_KINDS`, 177).
+KINDS = ("backlog_draw", "backlog_sleep", "watch_flag", "watch", "autopilot")
+
 FULL_HOURS = 2.0        # an item declaring `max_hours` at least this is full-length
 WATCH = "watch"         # the watch item's template
 
@@ -287,8 +290,7 @@ def lines(cfg: Config, log: EventLog, view: View, since: int) -> list[str]:
                    f"{cfg.backlog_night_hours:g}h backlog budget used"
                    + (f"; {how} since {clock(sleep.ts)}: {sleep.detail.get('reason')}" if asleep else ""))
     rows, watches, acts, latest = [], [], 0, None
-    for ev in log.query(since_id=since, kinds=["backlog_draw", "backlog_sleep", "watch_flag", "watch", "autopilot",
-                                               "finish", "tell", "watch_answer"]):
+    for ev in log.query(since_id=since, kinds=[*KINDS, "finish", "tell", "watch_answer"]):
         if ev.kind == "watch":
             watches.append(ev)
         elif ev.kind == "finish":

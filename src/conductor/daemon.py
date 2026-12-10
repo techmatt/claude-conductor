@@ -558,6 +558,7 @@ class Daemon(SignalsMixin, ReorderMixin, MessagesMixin, ReapMixin, MergeMixin, S
                         new = config_mod.load(self.cfg.control)
                         busy = {r.rec["repo"] for r in [*self.runs.values(), *self.stages.values()]}
                         busy |= {p.parent.name for p in self.cfg.path("running").glob("*/*.json")}
+                        busy |= {r.rec["repo"] for r in self.landings.values()}   # 177: a pending `land:`
                         if gone := sorted(busy - set(new.repos)):
                             raise config_mod.ConfigError(f"repos {gone} still have items in running/")
                         self.cfg = self.runner.cfg = self.tools.cfg = self.picker.cfg = self.opener.cfg = new

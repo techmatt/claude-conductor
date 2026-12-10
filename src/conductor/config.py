@@ -77,6 +77,12 @@ MEMORY_KEYS = ("memory_sample_seconds", "memory_keep_hours", "memory_pressure_pe
 NIGHT_KEYS = ("watch_check_minutes", "watch_quiet_minutes", "watch_every_minutes", "watch_planner_minutes",
               "watch_blocked_minutes", "watch_max_hours", "backlog_night_hours", "night_start_hour", "night_end_hour")
 
+# 177: `[defaults]` refuses an unknown key (a typo such as `auto_retro` was silently ignored).
+DEFAULT_KEYS = {"max_hours", "backstop_hours", "poll_seconds", "ask_default_minutes", "stage_minutes",
+                "setup_minutes", "merge_minutes", "foreground_seconds", "toasts", "auto_retros",
+                "emergency_response", "emergency_minutes", "api_retry_minutes", "api_retry_night_minutes",
+                "doc_budget_kb", "state_budget_kb", "to_delete_days", *MEMORY_KEYS, *NIGHT_KEYS}
+
 
 @dataclass
 class Config:
@@ -232,6 +238,21 @@ def _repo_options(name: str, table: dict) -> RepoOptions:
             if globs.invalid(glob):
                 raise ConfigError(f"{where}.{key}: {glob!r} must be a relative glob inside the repo")
     return opts
+
+
+def _num(table: dict, key: str, default: float) -> float:
+    """177: a number, or a ConfigError naming the key (was a bare ValueError a request let escape)."""
+    value = table.get(key, default)
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise ConfigError(f"{CONFIG_NAME}: defaults.{key} must be a number")
+    return float(value)
+
+
+def _nums(table: dict, key: str, default: list) -> list[float]:
+    value = table.get(key, default)
+    if not isinstance(value, list) or any(isinstance(x, bool) or not isinstance(x, (int, float)) for x in value):
+        raise ConfigError(f"{CONFIG_NAME}: defaults.{key} must be a list of numbers")
+    return [float(x) for x in value]
 
 
 def _flag(table: dict, key: str, default: bool) -> bool:
@@ -412,6 +433,10 @@ def parse(control: Path, text: str, claim: bool = False) -> Config:
         raise ConfigError(f"{CONFIG_NAME}: `display_name` must be a string")
 
     defaults = data.get("defaults", {})
+    if not isinstance(defaults, dict):
+        raise ConfigError(f"{CONFIG_NAME}: `[defaults]` must be a table")
+    if unknown := sorted(set(defaults) - DEFAULT_KEYS):     # 177: as every other table does
+        raise ConfigError(f"{CONFIG_NAME}: [defaults]: unknown keys {unknown}")
     executor = data.get("executor", {})
     command = executor.get("command", ["claude"])
     if isinstance(command, str):
@@ -427,24 +452,24 @@ def parse(control: Path, text: str, claim: bool = False) -> Config:
         repo_opts=repo_opts,
         worktree_root=worktree_root,
         locks=set(locks),
-        max_hours=float(defaults.get("max_hours", 2.0)),
-        backstop_hours=float(defaults.get("backstop_hours", 8.0)),
-        poll_seconds=float(defaults.get("poll_seconds", 2.0)),
-        ask_default_minutes=float(defaults.get("ask_default_minutes", 10.0)),
-        stage_minutes=float(defaults.get("stage_minutes", 30.0)),
-        setup_minutes=float(defaults.get("setup_minutes", 10.0)),
-        merge_minutes=float(defaults.get("merge_minutes", 10.0)),
-        foreground_seconds=float(defaults.get("foreground_seconds", 60.0)),
-        toasts=bool(defaults.get("toasts", True)),
+        max_hours=_num(defaults, "max_hours", 2.0),
+        backstop_hours=_num(defaults, "backstop_hours", 8.0),
+        poll_seconds=_num(defaults, "poll_seconds", 2.0),
+        ask_default_minutes=_num(defaults, "ask_default_minutes", 10.0),
+        stage_minutes=_num(defaults, "stage_minutes", 30.0),
+        setup_minutes=_num(defaults, "setup_minutes", 10.0),
+        merge_minutes=_num(defaults, "merge_minutes", 10.0),
+        foreground_seconds=_num(defaults, "foreground_seconds", 60.0),
+        toasts=_flag(defaults, "toasts", True),
         auto_retros=_flag(defaults, "auto_retros", True),
         emergency_response=_flag(defaults, "emergency_response", True),
-        emergency_minutes=float(defaults.get("emergency_minutes", 45.0)),
-        api_retry_minutes=[float(x) for x in defaults.get("api_retry_minutes", [2, 10, 30])],
-        api_retry_night_minutes=float(defaults.get("api_retry_night_minutes", 90.0)),
-        doc_budget_kb=float(defaults.get("doc_budget_kb", 15.0)),
-        state_budget_kb=float(defaults.get("state_budget_kb", 15.0)),
-        to_delete_days=float(defaults.get("to_delete_days", 7.0)),
-        **{k: float(defaults.get(k, getattr(Config, k))) for k in MEMORY_KEYS + NIGHT_KEYS},
+        emergency_minutes=_num(defaults, "emergency_minutes", 45.0),
+        api_retry_minutes=_nums(defaults, "api_retry_minutes", [2, 10, 30]),
+        api_retry_night_minutes=_num(defaults, "api_retry_night_minutes", 90.0),
+        doc_budget_kb=_num(defaults, "doc_budget_kb", 15.0),
+        state_budget_kb=_num(defaults, "state_budget_kb", 15.0),
+        to_delete_days=_num(defaults, "to_delete_days", 7.0),
+        **{k: _num(defaults, k, getattr(Config, k)) for k in MEMORY_KEYS + NIGHT_KEYS},
         command=[str(x) for x in command],
         args=[str(x) for x in executor.get("args", [])],
         targets=_targets(control, repos, data.get("run")),

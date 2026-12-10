@@ -226,6 +226,11 @@ def scan(cfg: Config, log: EventLog) -> View:
 EMERGENCY_WAIT = "emergency response"       # a wait's reason that starts so logs no `hold` (169)
 
 
+def landing_path(cfg: Config, item_id: str) -> Path:
+    """A `land:` run's record (`.conductor/landing/<repo>__<name>.json`)."""
+    return cfg.state_dir / "landing" / f"{item_id.replace('/', '__')}.json"
+
+
 def _emergencies(cfg: Config, log: EventLog, view: View) -> None:
     """Which red holds wait on their emergency response (169, `daemon_emergency`): one queued
     for it that has not concluded (finished, cancelled), or whose `land` is still landing. A
@@ -240,7 +245,7 @@ def _emergencies(cfg: Config, log: EventLog, view: View) -> None:
         st = ev.detail.get("state")
         if st == "queued" and er not in view.finishes and er not in view.cancelled:
             view.emergency[repo] = er
-        elif st == "landing" and (cfg.state_dir / "landing" / f"{red.item.replace('/', '__')}.json").is_file():
+        elif st == "landing" and landing_path(cfg, red.item).is_file():
             view.emergency[repo] = er
         elif st in ("held", "queued", "landing"):
             view.emergency_said[repo] = ev.detail.get("diagnosis") or (

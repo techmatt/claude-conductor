@@ -170,7 +170,10 @@ class MergeMixin:
             return self._merge_hold(run, m.reason)
         out = rec["outcome"]
         if m.outcome == "conflict":
-            self._conflict(run, m.files, m.reason, f"rebase onto {self.cfg.opts(rec['repo']).main} conflicted",
+            # 177: no files means the worktree itself refused (not on its branch, uncommitted
+            # changes): say that, not a rebase conflict that never happened.
+            self._conflict(run, m.files, m.reason,
+                           f"rebase onto {self.cfg.opts(rec['repo']).main} conflicted" if m.files else m.reason,
                            note="branch kept; main untouched")
             return True
         # The item's own commits: from pre-merge main, so an alongside neighbour merged since
@@ -516,7 +519,7 @@ class MergeMixin:
 
     # ---------------------------------------------------------------- land: a kept red branch
     def _landing_path(self, item_id: str) -> Path:
-        return self.cfg.state_dir / "landing" / f"{item_id.replace('/', '__')}.json"
+        return state.landing_path(self.cfg, item_id)
 
     def _land(self, ref: str, rel: str) -> None:
         """`land: <item>`: land a finished item's kept branch on main through the same

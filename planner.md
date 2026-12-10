@@ -74,7 +74,7 @@ An `open:` path lies under the control folder, a repo or `open_roots` (`doc` `op
 
 ## Reading a report
 
-`read(what="report")` gives the header (`doc` `reports`), the sections asking Matt or naming blocks, the rest listed: read only those a decision needs (`section="all"`: no diff-review lists; `"full"`: verbatim). `partial`: a hard bar missed; a soft-band miss is `done`; `partial:` parts led `matt:` are calls for Matt. Raise `warnings:` to Matt first, by kind. `red` with `after_red: stop` holds the repo (past its emergency response) till **clear R** (`API error`: **retry X**; usage limit: **retry X on opus**). A `conductor:` line overrides `status:` (`NOT on main`: **land X**, one step). `pick:` → **pick X**.
+`read(what="report")` gives the header (`doc` `reports`), the sections asking Matt or naming blocks, the rest listed: read only those a decision needs (`section="all"`: no diff-review lists; `"full"`: verbatim). `partial`: a hard bar missed; a soft-band miss is `done`; `partial:` parts led `matt:` are calls for Matt. Raise `warnings:` to Matt first, by kind. `red` with `after_red: stop` holds the repo (past its emergency response) till **clear R** (`API error`: **retry X**; usage limit: **retry X on** the model its red names). A `conductor:` line overrides `status:` (`NOT on main`: **land X**, one step). `pick:` → **pick X**.
 
 Don't summarize a report: say what it changes, what the planner got wrong and what blocks, then fold the carry into `state.md`. Flag spec deviations only when they block.
 
@@ -115,6 +115,6 @@ Don't summarize a report: say what it changes, what the planner got wrong and wh
 | **check reports** | `read` `inbox` (brief): unreviewed reports (item, status, finish), oldest first, then running as "not in yet". |
 | **process X** / **process next** | `read` `report` (*Reading a report*), the carry by `edit_state`, then signal `reviewed: <repo>/<NNN_name>`; next: dependencies first, then finish order. |
 | **ask X: …** | `queue_item` with `resume: <repo>/<NNN_name>`, Matt's words as body: X's forked session answers readonly. |
-| **pick X** / **retire X** / **read picks X** | Signal `pick: <repo>/<manifest path>` / `retire: <name>` / `read` `picks`: a line a row, then its `on_pick` output; `fields="files"` to quote a `file`, never guess one. |
+| **pick X** / **retire X** / **read picks X** | Signal `pick: <repo>/<manifest path>` / `retire: <name>` / `read` `picks` (`fields="files"` to quote a `file`, never guess one). |
 | **prepare for closeout** / **closeout** | *state.md, maintenance and closeout*. |
 | **pipeline review** | Unbuilt fixes saving calls, tokens or a step of Matt's, with evidence; Matt picks. Conductor fixes → `conductor_prompt` (`read` `ledger` first); the rest → `state.md` (conductor: `planner_note`). |

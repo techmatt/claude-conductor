@@ -235,7 +235,8 @@ class RestartMixin:
         lives in memory); or, for a code change, what it would run that is not committed
         (`checkout_blockers`: an asked restart runs the tree as it is, as a stop and start would)."""
         out = [] if self._restart_asked is not None else list(self.checkout_probe())
-        for path in sorted(self.cfg.path("running").glob("*/*.json")):
+        for path in [*sorted(self.cfg.path("running").glob("*/*.json")),        # 177: and `land:` records
+                     *sorted((self.cfg.state_dir / "landing").glob("*.json"))]:
             try:
                 rec = json.loads(path.read_text(encoding="utf-8"))
             except (OSError, ValueError):

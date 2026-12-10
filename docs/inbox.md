@@ -176,8 +176,9 @@ watches (a launch and a `done` report) are one count line; any other watch repor
 
 Then every event after the read mark that is not *settled* (`inbox.settled_why`), so
 the digest shows what is live. Settled: every `push`; conductor's routine (154,
-`inbox.routine`: `reaped`, `delivered`, `queue_empty`, `load_high`, `resolve`, `pick_open`,
-`run_open`, a `memory` short of critical, conductor's own tells); a checkpoint's still-unreviewed `warning` (*Unreviewed
+`inbox.routine`: `reaped`, `delivered`, `queue_empty`, `load_high`, `resolve`, `regenerate`,
+`pick_open`, `run_open`, a `memory` short of critical, conductor's own tells, `daemon_restart`
+and a `daemon_start` with no `previous_end` (177; a start after a crash still shows)); a checkpoint's still-unreviewed `warning` (*Unreviewed
 reports* lists the item); an event of an item whose report is reviewed (a red
 kind aside); anything before the newest request among them that rewrote `state.md` (a
 `closeout:` one whatever its targets), reds included, since the planner wrote down what

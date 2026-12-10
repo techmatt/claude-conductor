@@ -54,7 +54,8 @@ def test_routine_events_hide_behind_a_count_and_a_finish_shows_once(env):
     log.append("tell", item="code/001_a", text="Matt says hi", by="planner")
     log.append("finish", item="code/001_a", repo="code", status="done", carry="the long carry")
     text = inbox.render(env.d.cfg, log, scan(env))
-    assert "4 routine (process kills" in text and "node.exe" not in text and "is empty" not in text
+    assert "5 routine (process kills" in text   # 177: the env's own daemon_start too
+    assert "node.exe" not in text and "is empty" not in text
     assert "started beside you" not in text and "Matt says hi" in text
     assert text.count("the long carry") == 1 and "code/001_a finished **done**" in text   # its line stays, carry once
 

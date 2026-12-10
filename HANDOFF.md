@@ -1,11 +1,11 @@
 # HANDOFF — claude-conductor
 
-The one file that starts a claude.ai session for conductor work. Read it, then `planner.md` (how a planner session uses conductor, from its *Start* to the vocab) and `README.md` (how conductor works, with an index into `docs/`); `claude-ai-new-project.md` covers starting, parking and resuming a project. Every conductor prompt updates *Status* and *Open* before committing; nothing else in this file changes without a reason.
+The one file that starts a claude.ai session for conductor work. Read it, then `planner.md` (how a planner uses conductor) and `README.md` (how conductor works; it indexes `docs/`); `claude-ai-new-project.md` covers starting, parking and resuming a project. Every conductor prompt updates *Status* and *Open* before committing; nothing else in this file changes without a reason.
 
 ## How work on conductor flows
 
-- Matt discusses with a claude.ai session linked to the box. The session reads and writes `C:\Code\claude-conductor` over the bridge. It writes each prompt to `prompts/inbox/<YYYYMMDD-HHMMSS>-<project>-<slug>.md` (git-ignored), unnumbered: running it numbers it (`tools/prompts.py`), so planners writing at once never collide.
-- Matt says "run the next prompt" (the oldest waiting) or names one in a Claude Code session in this repo. Conductor never runs its own queue: its prompts always go this way, by hand.
+- Matt discusses with a claude.ai session linked to the box, which reads and writes this repo over the bridge and writes each prompt to `prompts/inbox/<YYYYMMDD-HHMMSS>-<project>-<slug>.md` (git-ignored, unnumbered: running it numbers it).
+- Matt says "run the next prompt" (or names one) in a Claude Code session here; conductor never runs its own queue.
 - CC writes `reports/NN_name_report.md` (git-ignored) and ends with `Report written to <path>`. Matt says "report's in", and the session reads it. These reports have no `reviewed` event: the planner keeps `Last report reviewed by the planner: NN_name` in `planner-notes.md` (git-ignored, its own), with lines for *Open* the next prompt or cleanup merges here; it never edits this file. Ideas not yet planned: `planner-ideas.md` (likewise).
 - **Cleanup conductor** is a standing maintenance pass (`CLEANUP.md`) Matt runs in a Claude Code session here. A planner recommends it in one line with the reason, never runs it unasked: after ~10 prompts since *Status*'s `Last cleanup:` line, or when a doc breaks its size budget (`uv run python tools/sizes.py`).
 - Testing uses the sandbox only: `C:\Code\conductor-sandbox` and `C:\Code\conductor-sandbox-control`.
@@ -23,16 +23,11 @@ The one file that starts a claude.ai session for conductor work. Read it, then `
 - **Staging is a resumable session:** a read-only orient phase first, then the same session resumes when it holds the lock.
 - **Concurrency within a repo is declared, not judged.** It uses disjoint `paths:` plus per-item worktrees, with serial merges.
 
-## Phases
-
-1–4. **Done**: the core (queues, executors, event log, inbox, tamper guard, requests, restart rule), the ask tool and toasts, worktrees and staging, the PySide6 tray app (`reports/01`–`04_*_report.md`).
-5. The first real project, a roguelike deckbuilder, started from a fresh claude.ai session with `claude-ai-new-project.md` alone. Its first sessions are the test of that file. Gaps it finds come back here as *Open* lines and become conductor prompts.
-
 ## Status
 
 Last cleanup: 2026-12-09, after prompt 176
 
-Phases 1–4 are done; phase 5 runs live with corelight, wordwarriors, aicomplete, fractals, workbench (small unrelated scripts, a subfolder each; 92) and helium-hustle (each `C:\Code\<name>-control`). Each prompt's report in `reports/` says what it changed; `README.md` and `docs/` hold how it works.
+Phases 1–4 (`reports/01`–`04`) are done; phase 5 (real projects, started from `claude-ai-new-project.md` alone) runs live with corelight, wordwarriors, aicomplete, fractals, workbench (small unrelated scripts, a subfolder each; 92) and helium-hustle (each `C:\Code\<name>-control`). Each prompt's report in `reports/` says what it changed; `README.md` and `docs/` hold how it works.
 
 Live, by area (the doc named holds the detail):
 
@@ -56,13 +51,13 @@ Live, by area (the doc named holds the detail):
 - **143–146**: `memory_note`; API-red stubs; `locks: [quiet]`; one thread budget; `retry: X model:`; usage-limit waits; design asks toast; readonly `out/keep/`.
 - **147–150**: hourly disk sweep (`retention.md`); farm jobs oldest first, `--native-only`, `--shard-seeds N`; scripts by Write; retros queued unasked when they fit; picker `label`s; Ctrl-Break stops farm-seeds; `needs_pick: [a, b]`; readonly kept files at kept paths.
 - **151–153**: per-repo `results`; `wait_for` `agent`; *Doc budget*; `.steps.md`; "accumulate" = `park`; fresh seeds; `&` jobs refused; `slow:` `use`/`needs`; **trim habits** over 15; `memory_note` `read`; "Landed beside you"; picker-round defaults.
-- **154–160**: inbox folds read staging and resolved questions, hides routine events; lean receipts, `status`, report reads; MCP servers' private stdin, `hung_wait`; a question ends with its item's report (158); a reorder is one write; `read` `repo` `fields`; `early_partial`; watch tells off design (159). 160: executors' control-folder writes hooked; `remote: true` waits for `[remote]`; tamper reds name the command. 161: same-box tab cap, lone-launch toast, `range = "cases"`, cold-bundle wait, flag edits keep a stage. 163: brief `read` `inbox`, `read` `match` (one bullet), `edit_state` `bullets`, state warning once. 164: order-free report header; no `blocks`/`carry` is a `header:` warning. 165: no `max_hours`: no limit (8 h backstop); `append`; `match` rows; quiet 15 min. 166: `shrink` guard; picks' `file`. 167: index races (`guard.md`); failed requests' receipts; landed commits named at launch; run targets restart. 168: `_to_delete/`; `needs_pick` on retired rounds; outline per step; `out/` heredocs. 169: lax status line; a red first gets `E<n>_emergency` (land/release/hold: `emergency.md`). 170: undeclared `MAX_AGENTS` is 10; edit refusals name what works; `start` `cwd`; `fail`; new `.md`. 171: JSON `match`; `no warnings`; bold leads. 172: paragraph `match`; `read` `progress`/`item`/`file`; `extend:`; prompt after compaction; `$K` paths. 173: `worktree_skip`. 174: compact `read` `picks`; `on_pick` (`read-picks.md`); `read` `kept`; **fold state**, **trim habits**, **doc trim** rows; `fields` names missing ones; `edit_state` ops as JSON strings. 175: `[remote] build_inputs`; dead-contract warning; one-line edit refusals. 176: `regenerate` (`merge-conflicts.md`); shared links self-ignored; ETAs by steps.
+- **154–160**: inbox folds read staging and resolved questions, hides routine events; lean receipts, `status`, report reads; MCP servers' private stdin, `hung_wait`; a question ends with its item's report (158); a reorder is one write; `read` `repo` `fields`; `early_partial`; watch tells off design (159). 160: executors' control-folder writes hooked; `remote: true` waits for `[remote]`; tamper reds name the command. 161: same-box tab cap, lone-launch toast, `range = "cases"`, cold-bundle wait, flag edits keep a stage. 163: brief `read` `inbox`, `read` `match` (one bullet), `edit_state` `bullets`, state warning once. 164: order-free report header; no `blocks`/`carry` is a `header:` warning. 165: no `max_hours`: no limit (8 h backstop); `append`; `match` rows; quiet 15 min. 166: `shrink` guard; picks' `file`. 167: index races (`guard.md`); failed requests' receipts; landed commits named at launch; run targets restart. 168: `_to_delete/`; `needs_pick` on retired rounds; outline per step; `out/` heredocs. 169: lax status line; a red first gets `E<n>_emergency` (land/release/hold: `emergency.md`). 170: undeclared `MAX_AGENTS` is 10; edit refusals name what works; `start` `cwd`; `fail`; new `.md`. 171: JSON `match`; `no warnings`; bold leads. 172: paragraph `match`; `read` `progress`/`item`/`file`; `extend:`; prompt after compaction; `$K` paths. 173: `worktree_skip`. 174: compact `read` `picks`; `on_pick` (`read-picks.md`); `read` `kept`; **fold state**, **trim habits**, **doc trim** rows; `fields` names missing ones; `edit_state` ops as JSON strings. 175: `[remote] build_inputs`; dead-contract warning; one-line edit refusals. 176: `regenerate` (`merge-conflicts.md`); shared links self-ignored; ETAs by steps. 177 (review): ref-busy commits retried (`guard.md`); `[defaults]` validated; restarts routine in the digest.
 
 Planner docs: `planner.md` (`start_session` returns it whole), `planner-bridge.md`, `planner-vocab.md` (rare ops, 125), `claude-ai-new-project.md`.
 
 A next prompt should know:
 - A behaviour change updates `planner.md` (and `claude-ai-new-project.md` where it covers the topic) and the matching `docs/` file, not README's body.
-- Every doc and code file has a size budget (`CLEANUP.md`, *Size budgets*; `uv run python tools/sizes.py`, 1 KB = 1,000 bytes). `planner.md` and `CLAUDE.md` hold theirs: an addition to `planner.md` or this file trims first, in the same item, e.g. folding a rule `docs/` already holds into a pointer; other splits wait until a prompt would pass budget. `Daemon` is `daemon.py` plus one `daemon_*` mixin per concern; the app's tabs are one `app/*_panel.py` each.
+- Every doc and code file has a size budget (`CLEANUP.md`, *Size budgets*; `uv run python tools/sizes.py`, 1 KB = 1,000 bytes). An addition to `planner.md`, `CLAUDE.md` or this file trims first, in the same item (e.g. a rule `docs/` holds folds to a pointer); other splits wait until a prompt would pass budget. `Daemon` is `daemon.py` plus one `daemon_*` mixin per concern; the app's tabs are one `app/*_panel.py` each.
 - Tests wait up to `WAIT_SECONDS` (180s, `tests/conftest.py`) for the daemon, so the full lane passes while a project's executor holds the CPU (`docs/development.md`).
 
 ## Open
@@ -81,7 +76,6 @@ Chores:
 - **Needs a human**: a toast click doesn't open the app (try a `conductor-app:` URI + `launch_action`); an app-started daemon's windows may open behind.
 - Staging `Questions:` deciding a rule's shape could block launch (156's Q1 cost a rework); since 120, open rulings. (aicomplete 164, #7341, as are the next three)
 - Remind an executor whose outline ETA trails its `eta` by ⅓ (156).
-- Aicomplete's headless Edge `--user-data-dir` sits in `%TEMP%` (170): its planner's.
 - 116's OOM fix (`index.html`'s recycle, reload) is unrun in a browser: check aicomplete's laptop tab (`coresReplaced`, no `load failed` gate).
 - paged.md grows unwarned (helium s30: ~56 KB, cut to ~10 by hand): a "trim paged" line like state.md's; maybe drop an item's "defaults stand" calls at review. #8849.
 - An item-file edit that only appends answers to the stage's own questions should keep the stage and deliver once (177 restaged, got two copies). (aicomplete 193, due from #8636, as are the next two)
@@ -97,36 +91,44 @@ Chores:
 - aicomplete 290 (#13203): `recover` lists the cut session's background commands; the `remote` hook advises farming only on seeded `aic-sim experiment`/`farm`; a self-audit names its merge.
 
 - `review: all` bundles whole reports (s17: ~25k tokens): header, blocks, For Matt, Deferred inline, the rest by name. #5038.
-- Promote **process all** / **review all** into planner.md once a cleanup frees room.
-- fractals s7 (#2150), own prompts: 1-5 scores in pickers; idle repos' old parked edits draw an item; `read` image contact sheets.
+- Promote **process all** / **review all** into planner.md when room frees.
+- fractals s7 (#2150): 1-5 scores in pickers; idle repos' old parked edits draw an item; `read` image contact sheets.
 - One cleanup template with a scope knob (notes | + repo audit), both due → the broad one (fractals s8: 069 + 070). Matt agreed 11-22; #2582.
-- ETAs run ~2–3× long (helium 049, 052); Matt: fix only if trivial.
 - fractals (#2582): kill strays by tree or by `out/` in their command line (015's Chrome held a port 1.5 h); a cut's resume names its running subagents (076).
 - `Path.write_text` CRLF broke helium-hustle 062, 063: normalize executor writes, or refuse naming the fix (helium s8).
 - Executor self-kill (fractals 094: `Stop-Process` by CommandLine killed its own Claude Code): a stop tool for a `start`ed pid tree; stop jobs only by pid.
 - A `pick:` after a save reopens the picker (helium 118, #3421): no-op it.
 - No resume for a red item in a `worktrees = false` repo (fractals 094, #3669): a main-checkout `retry:`.
-- Matt (11-24, #2582): `locks: [quiet]` only when his request allows it ("quiet okay"); planner.md *Front-matter* says so, and 143's timing-step text defers to him (suggest, never require).
+- Matt (11-24, #2582): `locks: [quiet]` only when his request allows it ("quiet okay"): say so in planner.md *Front-matter*; 143's timing-step text suggests, never requires.
 - Fractals s8 (#2582): picker keeps strand with no serial item to ride (079, 084): offer a carrier item.
 
 - **`external_data` landing mid-run** (105, not built): its branch lands only at the end or by `land:`. If it bites: a `land_now` progress field fast-forwarding main to the branch head between steps, refused while another item holds the repo.
 
+**From 177's review** (ranked; detail: its report):
+
+1. A merge waiting on a dirty main runs ~12 git calls a tick (`restore_main` each time); `state._hold` spawns `git.is_repo` per head a tick.
+2. A `regenerate` child outlives a crash or `--force` restart (plain `Popen`): record its pid, kill its tree on cut-off.
+3. `_fast_forward`'s retries wrap `git.run`'s: 16 tries, ~7 s blocking. `retry=False` there.
+4. `self.holds` keeps lifted holds: a stale `next (held)` toast; a repeat hold unlogged.
+5. `habits.md` is capped by count only (helium: 15 bullets, 7.5 KB): add a KB budget.
+6. When room is needed: `inbox.describe()` (~500 lines) to `event_text.py`; `remote/client.py`'s bundle code to `remote/bundle.py`.
+7. Emergency facts lack `regenerate` and `regen_log`; `{report}` paths `.as_posix()` (fractals W216); `stats` counts emergency lands as corrections; one `util.tree_size`.
+
 Still not live:
 
 - **105**: a cut run's resume, the update-restart warning, `external_data`'s red line.
-
 - Unseen live: `◐ 1 running` on a cut taskbar button (127); `matt:` only on real hand-offs (131–132); the revisit nudge, `--at` old sides (133); aicomplete's cause in a sim's last 20 lines (134).
 - **119–124**: the worker test with the laptop joined; the farm reminder only on real direct runs (124); anything lost in *Dropped in 123*, diff reviews' worth; unseen: **Run game** (119), `UNCHANGED_RE` over-catching (121), legit denials (122).
 - **172**, unseen live: does `SessionStart` `compact` fire in `-p`?
 - **174**, unseen live: an `on_pick` on a real save (fractals' next blind test), a busy-repo wait.
 - Unseen live: a two-picker `needs_pick`, `kept/` carry paths (150); SubagentStop's `agent_id` = the Agent call's id? (151); `( … ) &` refusals, fresh seeds after review, `use`/`needs` slow lines (152); a cut's time, landed lines (153); a `hung_wait` interrupt or kill (155); a crash's app restart (162); a watch's design conflict as a `notify:` (159); a review on the brief inbox, `bullets` on a live state.md (163); a `header:` warning, `land`'s parked (164).
-- **149**: the app's daemon restart is sandbox-proven (toast 12 s after a kill); autostart off till Matt turns it on. `stats`' corrections rule right (139)?
+- **149**: the app's daemon restart is sandbox-proven (toast 12 s after a kill); autostart off till Matt turns it on. `stats`' corrections: 177 TODO 7.
 - **143**, unseen live: a `[rules]` edit carried; a `memory_note`; a stub report; `quiet` holding another project. **148**: do executors stop writing heredoc scripts?
-- **147**, unseen live: the hourly sweep in a daemon; job order on a multi-row farm; `--native-only`; aicomplete's `[remote] header` is its planner's; 2 days / 5 GB of jobs right?
+- **147**, unseen live: the hourly sweep in a daemon; job order on a multi-row farm; `--native-only`; 2 days / 5 GB of jobs right?
 - **144**, fake-tested only: check the usage-limit wait (box's zone) and `retry: … model:` on the first live limit red; build nothing till then.
 - TO VERIFY (11-19): habits.md pruned against `docs/tuning-items.md` (seen: fractals s7 did nine reports, 0 bridge writes).
 - `farm-seeds` keeps no per-worker offered/overtaken tally in `job.json`. (aicomplete 37)
-- **142**: the launcher's 75 s limit takes at the next app restart; two chats on one project are only counted (if it bites: a session token).
+- **142**: two chats on one project are only counted (if it bites: a session token).
 - **MCP step 2 of 3** (11-19): sessions MCP-first, bridge writes noted. Step 3 (bridge → emergency doc; daemon flags writes without `via: mcp`) once `stats` shows 5 sessions running, 2 projects, `bridge` 0, no lost write. Later: a Fable preamble trim trial, `friction: none` reports.
 - **137**: fractals is split (19.6 KB, still over 15); wordwarriors, workbench, helium next: is 15 KB right? Does a diff review cite `docs/rulings.md`; do hunts stop on yield (two thin rounds) without dropping real bugs?
 - **114–115**, unseen live: `--cancel` freeing `aic-sim.exe`, a killed `native_build` finishing; toast settle times, a renumbered item's `depends_on`.

@@ -44,6 +44,26 @@ def test_a_git_call_waits_out_a_briefly_held_index(env):
     assert "state.md" in git.run(env.control, "diff", "--cached", "--name-only")
 
 
+def test_a_commit_waits_out_a_briefly_held_ref(env):
+    # 177: a reader holding refs/heads/main as the commit renames main.lock over it (Windows:
+    # "couldn't set 'refs/heads/main'"), or another git holding main.lock, is waited out.
+    ref = env.control / ".git" / "refs" / "heads" / git.run(env.control, "branch", "--show-current").strip()
+    before = git.head(env.control)
+    for n, hold in enumerate(("reader", "lock")):
+        if hold == "reader":
+            fh = open(ref, "rb")
+            t = threading.Thread(target=lambda: (time.sleep(0.3), fh.close()))
+            t.start()
+        else:
+            held = ref.with_name(ref.name + ".lock")
+            held.write_text("", encoding="utf-8")
+            t = release_after(held, 0.3)
+        (env.control / "state.md").write_text(f"# state\n\nref {n}\n", encoding="utf-8", newline="\n")
+        git.run(env.control, "commit", "-q", "-m", f"ref {n}", "--", "state.md")
+        t.join()
+    assert git.run(env.control, "rev-list", "--count", f"{before}..HEAD").strip() == "2"
+
+
 def test_children_and_conductor_never_take_optional_locks():
     assert procs.child_env()["GIT_OPTIONAL_LOCKS"] == "0" and git.ENV["GIT_OPTIONAL_LOCKS"] == "0"
 
