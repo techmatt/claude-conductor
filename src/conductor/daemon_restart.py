@@ -245,6 +245,8 @@ class RestartMixin:
             item = rec.get("item") or path.name
             if (rec.get("resolve") or {}).get("state") == "running":
                 out.append(f"{item}: a merge executor is resolving a prose conflict")
+            if (rec.get("regen") or {}).get("state") == "running":
+                out.append(f"{item}: its generated files are being regenerated and tested before it lands")
             if rec.get("phase") == "setup" or (rec.get("setup") or {}).get("state") == "running":
                 out.append(f"{item}: its setup is running")
         if where := self._reorder_pending():

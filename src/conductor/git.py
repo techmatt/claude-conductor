@@ -161,19 +161,24 @@ def ignores(repo: Path, rel: str) -> bool:
                           capture_output=True, **QUIET).returncode == 0
 
 
-def ignore_locally(repo: Path, folder: str) -> bool:
+def ignored(repo: Path, path: str) -> bool:
+    return subprocess.run(["git", "-C", str(repo), "check-ignore", "-q", path], capture_output=True,
+                          **QUIET).returncode == 0
+
+
+def ignore_locally(repo: Path, folder: str, link: bool = False) -> bool:
     """Make sure git ignores `folder/` in `repo`: unless a rule already does, add it to the
-    clone's `info/exclude` (never committed, shared by every worktree). True when added."""
-    probe = subprocess.run(["git", "-C", str(repo), "check-ignore", "-q", f"{folder}/x"],
-                           capture_output=True, **QUIET)
-    if probe.returncode == 0:
+    clone's `info/exclude` (never committed, shared by every worktree). True when added.
+    `link`: `folder` is a link to a folder (a worktree's `shared` junction), which git sees
+    as no folder, so the rule is `/<folder>`, no trailing slash (workbench #835)."""
+    if ignored(repo, folder if link else f"{folder}/x"):
         return False
     common = repo / run(repo, "rev-parse", "--git-common-dir").strip()   # relative in a main checkout
     exclude = common / "info" / "exclude"
     exclude.parent.mkdir(parents=True, exist_ok=True)
     text = exclude.read_text(encoding="utf-8") if exclude.is_file() else ""
     with exclude.open("a", encoding="utf-8", newline="\n") as f:
-        f.write(("" if not text or text.endswith("\n") else "\n") + f"/{folder}/\n")
+        f.write(("" if not text or text.endswith("\n") else "\n") + f"/{folder}{'' if link else '/'}\n")
     return True
 
 

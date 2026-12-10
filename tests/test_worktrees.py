@@ -301,7 +301,11 @@ def test_missing_shared_folder_is_created_in_the_main_checkout(env):
     assert (env.repo / "data" / "cache" / "x.bin").is_file()            # written through the link
     created = env.d.log.query(kinds=["worktree"])[0]
     assert "created in the main checkout" in created.detail["note"]
-    assert any("not git-ignored" in e.detail["note"] for e in env.events("warning"))
+    # 176 (#835): not ignored, conductor ignores the link itself (no trailing slash: git sees no folder).
+    assert "`/data/cache` added to its .git/info/exclude" in created.detail["note"]
+    assert "/data/cache\n" in (env.repo / ".git" / "info" / "exclude").read_text(encoding="utf-8")
+    assert not any("not git-ignored" in e.detail["note"] for e in env.events("warning"))
+    assert "data/cache" not in git(env.repo, "show", "--stat", "--format=", "HEAD")
 
 
 @pytest.mark.slow

@@ -22,7 +22,7 @@ def test_the_preamble_carries_the_new_lines(env):
     full = " ".join(render(env, SHORT * 3).split())
     assert "`run_in_background` and a `timeout` sized to its estimate with margin" in full
     assert "the gap in SE and the rule applied" in " ".join(render(env, SHORT * 3, rules=True).split())
-    assert "`5:40pm (by rate)`" in full
+    assert "`5:40pm (by steps)`" in full and "`(by rate)`" in full     # 176: steps first, then rate
     assert "10 agents in any fan-out" in full
 
 

@@ -160,6 +160,7 @@ class Daemon(SignalsMixin, ReorderMixin, MessagesMixin, ReapMixin, MergeMixin, S
         self.tools = targets.ToolRunner(cfg, self.log)
         self.picker = picker.Server(cfg, self.log)  # no socket until the first `pick:`
         self.on_pick = on_pick.Runner(cfg.control, cfg.repos)   # a saved picker's command (174)
+        self.regen_jobs: dict = {}              # item → regen.Job: generated files rewritten on landing (176)
         self.opener = desktop.Opener(cfg, self.log)
         self.blocked: set[str] = set()          # items waiting on a blocking question
         self.invalid_seen: dict[str, str] = {}

@@ -102,7 +102,8 @@ PROGRESS_TOOL = {
         "properties": {
             "note": {"type": "string", "description": "What is happening, one line."},
             "eta": {"type": "string", "description": ("When you expect to finish: a clock time (5:40pm) or a duration "
-                                                      "(25m), its source in brackets after it: 5:40pm (by rate) once you have a plan; "
+                                                      "(25m), its source in brackets after it: first 5:40pm (by steps), your outline's "
+                                                      "steps summed, revised per step, (by rate) once a few are done; "
                                                       "(to the cap) only when you expect to use the whole time limit.")},
             "done": {"type": "number", "description": "Units done so far, when the work has countable units."},
             "remaining": {"type": "number", "description": "Units still to do."},

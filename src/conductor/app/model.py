@@ -328,7 +328,7 @@ def earlier_items(view: state.View, repo: str, recent: int = FINISHED_SHOWN,
 # or an invalid event is always activity, whatever its kind.
 ACTIVITY_KINDS = {"start", "finish", "reviewed", "audit_used", "checkpoint", "ask", "answer", "default", "late", "question_closed",
                   "approve", "cancel", "reorder", "clear", "edited", "request", "request_failed", "daemon_restart",
-                  "daemon_start", "daemon_stop", "progress", "tell", "amended", "delivered", "resolve",
+                  "daemon_start", "daemon_stop", "progress", "tell", "amended", "delivered", "resolve", "regenerate",
                   "run_start", "run_ready", "run_open", "run_stop", "run_failed",
                   "pick_open", "pick_saved", "pick_failed", "opened", "open_refused", "notify", "closeout_push",
                   "pause", "resume", "watch_answer", "api_retry"}

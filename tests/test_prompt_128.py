@@ -113,8 +113,8 @@ def test_the_preambles_say_how_to_wait_estimate_and_write(env):
             "other subagents finishing (a Workflow's) don't end it. Never a path nothing will write,") in full
     assert "nor a line in Claude Code's task output file" in full and "read `journal.jsonl`" in full   # 168
     assert "a subagent: `agent` its id, `minutes` near its length; never a path nothing writes" in light
-    assert ("once you have a plan, an estimate by rate (`5:40pm (by rate)`); `(to the cap)` only when you expect "
-            "to use the whole time limit") in full
+    assert ("An `eta` names its source: first your outline's last row (`5:40pm (by steps)`), redone per step, "
+            "`(by rate)` after a few; `(to the cap)` only for the whole time limit") in full   # 176: padded by-rate ETAs
     assert "Write every file with Write or Edit" in full and "a writing `-c`/`-e`, a heredoc into a file outside `out/`." in full
     assert ("for a scripted change, one script for the whole change (every edit checked before any is "
             "written) in `out/001_a/`") in full and "run alone, never mid-chain." in full   # 133, 142, 146, 147

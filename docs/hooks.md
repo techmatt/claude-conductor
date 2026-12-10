@@ -89,7 +89,7 @@ and not enforced.
 | Messages and amendments outrank the prompt; answer by `progress`; helpers pass them up; `resume`/`answered` | —, 110 | full; light one line |
 | *Short calls*: under `foreground_seconds`, background longer, `wait_for`, never end the turn to wait | — (wordwarriors 034), 82 | both (`CALLS` / `CALLS_LIGHT`) |
 | A background subagent: `wait_for` with `agent` (its id) and `minutes` near its length, never a path nothing writes | 128 (helium-hustle 027, 030); 151 (fractals 086, 022: any subagent ending a wait cost ~10 calls a fan-out) | both (*Short calls*); since 151 only the named subagent ends a `wait_for`, others are counted in its return (`executors.md`) |
-| ETA: by rate once there is a plan; `(to the cap)` only for the whole limit | 68, 128 (helium-hustle 028) | full; the `eta` field's description |
+| ETA: the outline's steps summed, revised per step, then by rate; `(to the cap)` only for the whole limit | 68, 128, 176 | full; the `eta` field |
 | Worktree: commit to the branch, never touch `main` or the main checkout | — | both (`WORKDIR_TREE` / `_LIGHT`); hooking it needs the shared-link list |
 | `paths:` only | — | both; the merge's branch check enforces it |
 | `write_roots` writable | 114 (fractals 050) | both |

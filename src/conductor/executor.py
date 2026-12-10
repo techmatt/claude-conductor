@@ -72,9 +72,9 @@ call it at the start, at milestones, on launching a job over ~15 minutes (its ex
 in the note), and when your estimate moves by a third. Once you have a plan, post `outline`:
 your sections in order, one row per done-when item, the report last, each with a rough local
 finish time; repost it refreshed (rows `done`, times redone) whenever a step finishes or any
-step's estimate moves materially, not just the final ETA. An `eta` names its source: once you have a plan,
-an estimate by rate (`5:40pm (by rate)`); `(to the cap)` only when you expect to use the
-whole time limit. Plan from the clock in the last tool return, never your own estimate.
+step's estimate moves materially, not just the final ETA. An `eta` names its source: first
+your outline's last row (`5:40pm (by steps)`), redone per step, `(by rate)` after a few;
+`(to the cap)` only for the whole time limit. Plan from the clock in the last tool return, never your own estimate.
 Staged, your plan ends with the outline: post it first thing.{calibrate}
 {servers}
 The box. Scratch and run output go in `out/{item_name}/` (git-ignored); anything else in

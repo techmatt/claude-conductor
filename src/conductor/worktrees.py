@@ -132,10 +132,17 @@ def link_shared(cfg: Config, repo: str, path: Path) -> tuple[list[str], list[str
         if link.exists() or procs.is_link_dir(link):
             warnings.append(f"shared {rel!r}: already present in the worktree (tracked?); not linked")
             continue
-        if subprocess.run(["git", "-C", str(repo_path), "check-ignore", "-q", rel], **git.NO_WINDOW).returncode:
-            warnings.append(f"shared {rel!r} is not git-ignored in {repo}; an executor could commit it")
         procs.link_dir(target, link)
         linked.append(rel)
+        # The link as git sees it in the worktree: not ignored, conductor ignores it (#835).
+        rel_posix = Path(rel).as_posix().strip("/")
+        try:
+            if git.ignore_locally(path, rel_posix, link=True):
+                notes.append(f"shared {rel!r} was not git-ignored in {repo}: `/{rel_posix}` added to its "
+                             f".git/info/exclude")
+        except (git.GitError, OSError) as exc:
+            warnings.append(f"shared {rel!r} is not git-ignored in {repo} and could not be ({exc}); "
+                            f"an executor could commit it")
     return linked, warnings, notes
 
 
@@ -189,7 +196,7 @@ def move_to(cfg: Config, repo: str, path: Path) -> str:
 
 @dataclass
 class Merge:
-    outcome: str                 # merged | hold | conflict | resolve (ready: `_main_ready` only)
+    outcome: str                 # merged | hold | conflict | resolve | regenerate (ready: `_main_ready` only)
     sha: str | None = None       # main after the merge
     reason: str = ""
     files: list[str] = field(default_factory=list)
@@ -386,6 +393,8 @@ def _rebase(cfg: Config, repo: str, path: Path, branch: str, args: list[str]) ->
         reason = str(exc).strip()[:300]
         if files and all(opts.is_prose(f) for f in files):
             return Merge("resolve", reason=reason.splitlines()[0], files=files)
+        if files and opts.regenerate and all(opts.regenerate.covers(f) for f in files):
+            return Merge("regenerate", reason=reason.splitlines()[0], files=files)   # 176: regen.py
         git.run(path, "rebase", "--abort", check=False)
         if not files:
             # Not a content conflict (a stale lock, an untracked file in the way, a file

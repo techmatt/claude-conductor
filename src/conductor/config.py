@@ -6,7 +6,7 @@ import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import globs, portblocks
+from . import globs, portblocks, regen
 
 CONFIG_NAME = "conductor.toml"
 
@@ -19,7 +19,7 @@ RUNTIME = (
 )
 
 REPO_KEYS = {"path", "worktrees", "stage", "main", "shared", "setup", "prose", "background", "push", "append_only",
-             "doc_budget_exempt", "warning_checks", "rebuildable", "results", "worktree_skip"}
+             "doc_budget_exempt", "warning_checks", "rebuildable", "results", "worktree_skip", "regenerate"}
 DEFAULT_RESULTS = "experiments/results"     # where the full preamble files working papers (151)
 DEFAULT_REBUILDABLE = ["target", "node_modules"]   # build output a kept worktree loses once reviewed (disk.py)
 
@@ -49,6 +49,7 @@ class RepoOptions:
     rebuildable: list[str] = field(default_factory=lambda: list(DEFAULT_REBUILDABLE))  # folder names trimmed from a reviewed kept worktree ([] off)
     worktree_skip: list[str] = field(default_factory=list)      # tracked-file globs new worktrees leave out (sparse)
     results: str = DEFAULT_RESULTS   # committed working papers' folder; git-ignored or "out/keep": papers kept, not committed
+    regenerate: regen.Regenerate | None = None   # generated files a rebase conflict in is regenerated, not red (176)
 
     def is_prose(self, path: str) -> bool:
         return any(globs.matches(path, g) for g in self.prose)
@@ -217,6 +218,11 @@ def _repo_options(name: str, table: dict) -> RepoOptions:
     for name in opts.rebuildable:
         if any(c in name for c in "/\\:*?") or name in (".", "..", ".git", "out"):
             raise ConfigError(f"{where}.rebuildable: {name!r} must be a folder name (like \"target\"), not a path")
+    if "regenerate" in table:
+        try:
+            opts.regenerate = regen.parse(f"{where}.regenerate", table["regenerate"])
+        except ValueError as exc:
+            raise ConfigError(str(exc)) from None
     opts.worktree_skip = [g.replace("\\", "/").lstrip("/") for g in opts.worktree_skip]
     for glob in opts.worktree_skip:
         if glob.startswith(("!", "#")) or glob.endswith("/"):

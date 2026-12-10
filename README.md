@@ -40,7 +40,8 @@ command (`docs/restart.md`).
 | `docs/retention.md` | Disk retention: a reviewed kept worktree's build output, old farm jobs, bundles, trees; `conductor prune` |
 | `docs/items.md` | Queue items: front-matter, rewriting, `depends_on`, max_hours; legacy `paths:` concurrency and prose files |
 | `docs/scheduling.md` | When an item starts: NNN order, holds, readonly and `alongside` items, exclusive templates |
-| `docs/worktrees.md` | Per-item worktrees, merges, prose conflicts and the merge executor, leftover worktrees; staging |
+| `docs/worktrees.md` | Per-item worktrees, merges, leftovers; staging |
+| `docs/merge-conflicts.md` | Conflicts settled on landing |
 | `docs/push.md` | Pushing main and the control folder, `push:`, closeout; failures |
 | `docs/executors.md` | Launching an executor: MCP and settings files, `wait_for`, delivery, long calls, setup |
 | `docs/preambles.md` | What it is told: the full, light or watch preamble, its optional blocks (the diff review among them), port and scratch |

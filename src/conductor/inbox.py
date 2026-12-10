@@ -326,12 +326,17 @@ def describe(ev: Event) -> str:
         case "resolve":
             text = (f"{who} prose conflict in {', '.join(d.get('files', [])[:5])}; merge executor resolving "
                     f"(pid {d.get('pid')})")
+        case "regenerate":
+            text = (f"{who} rebase stopped on generated files {', '.join(d.get('files', [])[:5])}; regenerating "
+                    f"(`{d.get('command')}`) and testing before it lands")
         case "conflict":
             files = f" in {', '.join(d['files'][:5])}" if d.get("files") else ""
             text = (f"{who} {'`land:` ' if d.get('land') else ''}rebase conflicted{files}; `{d.get('branch')}` kept, "
                     "main untouched")
             if d.get("resolver"):
                 text += f"; merge executor failed: {d.get('error')}"
+            if d.get("regen_log"):
+                text += f"; regenerating failed: {d.get('error')}"
         case "checkout_dirty":
             text = (f"{who} merge of `{d.get('branch')}` stopped part-way and left the main checkout dirty in "
                     f"{', '.join(d.get('files', [])[:5])} (not the branch's); the merge waits until it is clean")
@@ -643,7 +648,7 @@ def passed_over_id(events: list[Event]) -> int:
 
 # 154: helium session 16's *Other* carried these on every read; none needs the planner. A
 # critical memory event is `memory_critical` (Red), an undelivered tell is no `delivered`.
-ROUTINE_KINDS = ("reaped", "delivered", "queue_empty", "load_high", "resolve", "pick_open", "run_open")
+ROUTINE_KINDS = ("reaped", "delivered", "queue_empty", "load_high", "resolve", "regenerate", "pick_open", "run_open")
 
 
 def routine(ev: Event) -> bool:

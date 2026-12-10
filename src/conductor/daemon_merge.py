@@ -10,7 +10,7 @@ from datetime import timedelta
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from . import audits, executor, git, items, models, parked, procs, state, talk, worktrees
+from . import audits, executor, git, items, models, parked, procs, regen, state, talk, worktrees
 from .util import file_hash, now, parse_stamp, read_text, stamp, write_text
 
 if TYPE_CHECKING:
@@ -125,9 +125,14 @@ class MergeMixin:
         wt = Path(rec["worktree"])
         res = rec.get("resolve")
         repo_path = self.cfg.repos[rec["repo"]]
+        m: worktrees.Merge | None = None
         try:
             before = git.rev(repo_path, self.cfg.opts(rec["repo"]).main)   # pre-merge main
-            if res and res["state"] == "running":
+            if rec.get("regen"):
+                m = self._regen_poll(run)
+                if isinstance(m, bool):
+                    return m
+            elif res and res["state"] == "running":
                 if not self._resolver_exited(run):
                     return False
                 if problem := self._judge_resolver(run):
@@ -139,7 +144,9 @@ class MergeMixin:
                 res["state"] = "resolved"
                 rec["resolved"] = sorted(set(rec.get("resolved", [])) | set(res["files"]))
                 self._save(run)
-            if res:
+            if m is not None:
+                pass                                # continued by `_regen_poll`
+            elif res:
                 m = worktrees.continue_rebase(self.cfg, rec["repo"], wt, rec["branch"], res["files"])
                 if not (m.outcome == "hold" and git.rebase_in_progress(wt)):
                     rec.pop("resolve")              # the stopped rebase is over, one way or another
@@ -148,6 +155,8 @@ class MergeMixin:
                 m = worktrees.merge(self.cfg, rec["repo"], wt, rec["branch"], self._squash_subject(run))
         except git.GitError as exc:
             m = worktrees.Merge("hold", reason=f"git failed: {str(exc)[:300]}")
+        if m.outcome == "regenerate":
+            return self._start_regen(run, m)
         if m.restored:
             self.log.append("warning", item=run.item_id, branch=rec["branch"], files=m.restored,
                             note=f"main checkout restored to its HEAD: a fast-forward of {rec['branch']} stopped "
@@ -169,6 +178,8 @@ class MergeMixin:
         since = before if before and before != m.sha else rec["base"]
         commits = git.commits_between(repo_path, since, m.sha) if m.sha else []
         extra = {"resolved": rec["resolved"]} if rec.get("resolved") else {}
+        if rec.get("regenerated"):
+            extra["regenerated"] = rec["regenerated"]       # 176: generated files rewritten over a conflict
         if m.squashed:
             extra["squashed"] = m.squashed
         if rec["phase"] == "land":
@@ -198,6 +209,7 @@ class MergeMixin:
         rec, out = run.rec, run.rec["outcome"]
         worktrees.abort_rebase(Path(rec["worktree"]))
         rec.pop("resolve", None)
+        rec.pop("regen", None)
         if rec["phase"] == "land":
             self._land_failed(run, files, error, reason, note, **extra)
             return
@@ -209,6 +221,75 @@ class MergeMixin:
         self._save(run)
         self._worktree_op(rec, "kept", "conflict: branch and worktree kept for inspection")
         self._conclude(run)
+
+    # ---------------------------------------------------------------- generated files (176, regen.py)
+    REGEN_STEPS = 3         # stops regenerated in one landing before it is a conflict
+
+    def _start_regen(self, run: Run, m: worktrees.Merge) -> bool:
+        """The rebase stopped on declared generated files only: main's side, then the repo's
+        `regenerate` command and tests on a thread. False while they run (later merges wait)."""
+        cfg, rec = self.cfg, run.rec
+        wt, repo, spec = Path(rec["worktree"]), rec["repo"], cfg.opts(rec["repo"]).regenerate
+        main = cfg.opts(repo).main
+        step = rec["regen_steps"] = rec.get("regen_steps", 0) + 1
+        why = f"it stopped {step} times" if step > self.REGEN_STEPS else regen.take_main(wt, m.files)
+        if why:
+            self._conflict(run, m.files, why, f"rebase onto {main} conflicted in generated files "
+                           f"{', '.join(m.files)}; not regenerated: {why}", note="branch kept; main untouched")
+            return True
+        log = cfg.path("reports", f"{repo}__{rec['name']}.regen.log")
+        self.regen_jobs[run.item_id] = regen.Job(spec, wt, log).start()
+        rec["regen"] = {"state": "running", "files": m.files, "head": git.head(wt), "log": str(log), "started": stamp()}
+        self._save(run)
+        self.log.append("regenerate", item=rec["item"], branch=rec["branch"], files=m.files, paths=[cfg.rel(log)],
+                        command=spec.command, test=spec.test, step=step,
+                        note=f"rebase onto {main} stopped on generated files only: main's side, then the command "
+                             f"and tests, before it lands")
+        return False
+
+    def _regen_poll(self, run: Run) -> worktrees.Merge | bool:
+        """A regenerate job: False while it runs, True once it failed (red, rebase aborted), else
+        the continued rebase. One the daemon lost (a restart) starts the landing over."""
+        rec, g = run.rec, run.rec["regen"]
+        wt, spec = Path(rec["worktree"]), self.cfg.opts(rec["repo"]).regenerate
+        if g["state"] == "running":
+            job = self.regen_jobs.get(run.item_id)
+            if job is None or spec is None:
+                worktrees.abort_rebase(wt)
+                rec.pop("regen")
+                self._save(run)
+                return self._merge_hold(run, "regenerating was cut off (a restart or a config change); "
+                                             "landing again from the branch")
+            if not job.done:
+                return False
+            del self.regen_jobs[run.item_id]
+            why = None
+            moved = not job.result["ok"] or not wt.is_dir() or not git.rebase_in_progress(wt) \
+                or git.head(wt) != g["head"]
+            touched = [] if moved else regen.changed(wt)
+            if not job.result["ok"]:
+                why = regen.failure(spec, job.result)
+            elif moved:
+                why = "the stopped rebase moved while it ran"
+            elif other := [f for f in touched if not spec.covers(f)]:
+                why = f"it changed {other[:5]}, which are not declared generated files"
+            elif marked := [f for f in g["files"] if (wt / f).is_file() and any(
+                    ln.startswith(("<<<<<<<", ">>>>>>>")) for ln in (wt / f).read_text("utf-8", "replace").splitlines())]:
+                why = f"conflict markers remain in {marked}"
+            if why:
+                self._conflict(run, g["files"], why, f"rebase onto {self.cfg.opts(rec['repo']).main} conflicted in "
+                               f"generated files {', '.join(g['files'])}; regenerating failed: {why}",
+                               regen_log=g["log"], note="rebase aborted: branch kept, main untouched; worktree kept")
+                return True
+            g.update(state="regenerated", stage=sorted(set(g["files"]) | set(touched)),
+                     seconds=job.result.get("seconds"))
+            rec["regenerated"] = sorted(set(rec.get("regenerated", [])) | set(g["stage"]))
+            self._save(run)
+        m = worktrees.continue_rebase(self.cfg, rec["repo"], wt, rec["branch"], g["stage"])
+        if not (m.outcome == "hold" and git.rebase_in_progress(wt)):
+            rec.pop("regen")
+            self._save(run)
+        return m
 
     # ---------------------------------------------------------------- merge executors
     def _start_resolver(self, run: Run, m: worktrees.Merge) -> bool:
@@ -423,6 +504,10 @@ class MergeMixin:
         if out.get("merged") and out.get("conductor"):
             return (f"landed on main as {out['merged'][:10]} despite a red of conductor's own making "
                     f"({'; '.join(out['conductor'])}); the work is on main")
+        if out.get("merged") and rec.get("regenerated"):
+            return (f"landed on main as {out['merged'][:10]} after regenerating {', '.join(rec['regenerated'])}: "
+                    f"the rebase onto main conflicted only there, so conductor took main's side, ran the repo's "
+                    f"`regenerate` command and tests (passed) and landed")
         if out["status"] == "red" and out.get("report_status") in ("done", "partial"):
             kept = rec.get("branch") and not rec.get("readonly") and not out.get("launch_failed")
             where = f"branch `{rec['branch']}` kept; `land: {rec['item']}` lands it" if kept else "nothing landed"

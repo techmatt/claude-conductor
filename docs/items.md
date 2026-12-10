@@ -132,5 +132,5 @@ everything under a folder it matches (`docs` = `docs/**`); case is ignored.
   of the disjointness check, so an item whose `paths` are all prose shares with
   anything that declared `paths`. A wildcard like `*.md` or a folder like `docs` is
   not prose-only and still counts. At merge, prose merges textually through the
-  rebase; a real conflict there goes to a merge executor (`worktrees.md`,
+  rebase; a real conflict there goes to a merge executor (`merge-conflicts.md`,
   *Prose conflict*). The preamble tells a `paths` item its prose files are exempt.

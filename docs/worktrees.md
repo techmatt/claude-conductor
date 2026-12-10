@@ -14,8 +14,10 @@ tells the executor to commit to its branch, leave nothing uncommitted, and never
   there is a change everywhere. A shared folder that does not exist yet in the main
   checkout is created there first (noted on the `worktree` event), so every worktree
   links the same one; a *file* at that path is a `warning` and is not linked. A shared
-  folder should be git-ignored in the repo —
-  conductor logs a `warning` if it is not, since an executor could commit it. Then the
+  link git does not ignore in the worktree is ignored by conductor (176, workbench #835):
+  `/<path>` goes into the clone's `.git/info/exclude` (never committed; no trailing slash,
+  since git sees a link, not a folder), noted on the `worktree` event; only a failure to
+  write it is a `warning`, since an executor could commit the link. Then the
   `setup` commands run in the worktree, off the daemon loop (`executors.md`, *Setup*);
   a failing or timed-out command is a launch failure (red). Links are always removed before a worktree is deleted, so
   removing a worktree never reaches into a shared folder.
@@ -38,35 +40,9 @@ tells the executor to commit to its branch, leave nothing uncommitted, and never
   branch already is that commit, so a restart mid-merge repeats nothing; a branch whose
   changes net to none lands nothing. A worktree removed meanwhile is made again from
   the branch.
-  - *Prose conflict:* when every conflicted file is prose (the repo's `prose` globs,
-    see `items.md`), the rebase is left stopped and a short **merge executor** (headless
-    Claude Code, no ask tool, no messages, at most `merge_minutes`) runs in the item's
-    worktree, logged `resolve`. Its prompt names the files, says which side of the
-    markers is `main` and which is the item, lists the commits that landed on `main`
-    and the item's commit and prompt (for intent only), and tells it to keep both
-    sides' intent, touch nothing else and run no git command. When it exits, conductor
-    checks its work: a result, no conflict marker (`<<<<<<<`/`>>>>>>>` lines) left,
-    the stopped rebase where it was, no other tracked or untracked file changed, no
-    control-folder change. Then conductor stages the files and continues the rebase
-    (`--skip` if the resolution leaves the replayed commit empty); a later stop does
-    the same again, and the merge goes on as usual. The `merge` event lists
-    `resolved` files. Output: `reports/<repo>__NNN_name.merge.log` (and
-    `.merge.prompt.md`, `.merge.stderr.log`). A merge executor that fails any check
-    is a *rebase conflict* below: the rebase is aborted, so the branch keeps the
-    item's version and `main` its own, and the `conflict` event carries `resolver`
-    (its log) and the failed check as `error`. While it runs, later merges in that
-    repo wait, and the tamper guard counts it as a running executor. A restart adopts
-    it by pid. A conflict touching any non-prose file is never handed to it.
-  - *Append-only files* (79): a repo's `append_only` globs (`control-folder.md`) name logs
-    that items only add rows to (aicomplete's `experiments/history.md`). Each rebase runs with
-    `-c core.attributesFile=` a file in `.conductor/merge-attributes/` giving those files,
-    by exact path from `main`'s and the branch's trees, git's `merge=union` driver: both
-    sides' added rows are kept (main's first) and the file never stops the rebase. Nothing is
-    written into the repo, so Matt's own merges are unchanged; a repo `.gitattributes` setting
-    `merge` for the path wins. A conflict in any other file stops it as before (prose to a
-    merge executor, anything else red). Aicomplete 112 and 114 both appended a row; 112's
-    rebase conflicted, was held red and needed a third item (115) to land. Union suits rows
-    only: a file whose lines are edited in place belongs in `prose`, not here.
+  - *Conflicts conductor settles itself* (`merge-conflicts.md`): prose files only go to a
+    merge executor; `append_only` logs merge by union; a repo's declared generated files
+    are regenerated and tested (176). Anything else is a *rebase conflict*.
   - *Rebase conflict:* the rebase is aborted, a `conflict` event names the files, the
     item ends red; branch and worktree are kept, `main` is untouched. A rebase that
     fails with no conflicted file (a stale lock, an untracked file in the way, a file
