@@ -48,7 +48,7 @@ an item's detail in `trail.py`.
   `claude --resume`, see `progress.md`), beside **Mark reviewed** while
   unreviewed. A finished row whose report named a picker has **Pick…** (`pick: <ref>`,
   `by: app`; amber until saved) and its note adds ` · pick: saved 4:52pm (6 changed, 2
-  notes)`, ` · pick: opened, not saved` or ` · pick: waiting for Matt` (see `picks.md`,
+  notes)`, ` · pick: opened, not saved` or ` · pick: waiting for Matt` (see `picks-after.md`,
   *Pending*); the tab label adds `N to pick` while any is unsaved. A report with several
   `pick:` lines (82; fractals 022 had three) gets one **Pick…** whose menu lists each picker by
   name with its state, the note ` · picks: <name> <state>; …`, and amber while any waits;

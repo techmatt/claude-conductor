@@ -6,9 +6,9 @@ merge and staging paths are covered without spending Claude runs. It runs in two
 in parallel (`pytest-xdist`, up to 8 workers):
 
 ```
-uv run pytest            # the fast lane, after every change (~120s; 884 tests; 2026-12-03)
+uv run pytest            # the fast lane, after every change (~120s quiet, ~200s with project items running; 955 tests; 2026-12-09)
 uv run pytest -m slow    # the slow lane alone
-uv run pytest -m ""      # everything (~300-340s; 1083 tests); run this before committing
+uv run pytest -m ""      # everything (~300-340s quiet, ~530s loaded; 1165 tests); run this before committing
 uv run pytest -n0 tests/test_x.py::test_y    # one test, no workers (startup ~3s otherwise)
 ```
 

@@ -10,7 +10,6 @@ interrupted by a daemon restart is simply run again.
 from __future__ import annotations
 
 import re
-import subprocess
 import time
 from dataclasses import dataclass, field
 from pathlib import Path

@@ -10,7 +10,7 @@ from datetime import timedelta
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from . import audits, executor, git, items, models, parked, procs, regen, state, talk, worktrees
+from . import audits, executor, git, items, merge_prompt, models, parked, procs, regen, state, talk, worktrees
 from .util import file_hash, now, parse_stamp, read_text, stamp, write_text
 
 if TYPE_CHECKING:
@@ -307,7 +307,7 @@ class MergeMixin:
         main_sha = git.rev(cfg.repos[repo], cfg.opts(repo).main)
         upstream = git.commits_between(cfg.repos[repo], rec["base"], main_sha)
         body = executor.body(cfg, items.parse(run.md_path, repo)) if run.md_path.is_file() else ""
-        write_text(paths.merge_prompt, executor.build_merge_prompt(cfg, rec["item"], rec, m.files, upstream,
+        write_text(paths.merge_prompt, merge_prompt.build_merge_prompt(cfg, rec["item"], rec, m.files, upstream,
                                                                    stopped, body))
         for stale in (paths.merge_log, paths.merge_stderr):
             stale.unlink(missing_ok=True)

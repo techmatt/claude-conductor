@@ -15,7 +15,7 @@ runs when all of these hold:
 - the repo is not held after a red (below) and no `needs_planner` report is unread;
 - every named lock is declared in `conductor.toml` and free (`quiet` needs no declaration);
 - no item of any project holds `quiet` (below; a watch is exempt);
-- any `needs_pick` picker's choices are saved (a wait, no stage: `picks.md`);
+- any `needs_pick` picker's choices are saved (a wait, no stage: `picks-after.md`);
 - every `depends_on` item finished with status `done` (a dependency still queued
   or running elsewhere means *wait*; one that ended `partial`/`red`, is unknown,
   or sits later in the same queue means *hold*; one that was cancelled sets the item
@@ -101,7 +101,7 @@ also gains each item that starts later beside it, so the inbox's *Now* line read
 reads `running · alongside` with `beside …` and the line in its note.
 
 **Exclusive templates** (`cleanup`, `general_cleanup`, `test_cleanup`, `disk_cleanup`,
-`claude_md_cleanup`, `content_cleanup`; not `bug_hunt`, `self_audit` (serial, 113) or `watch`, which starts beside anything) run alone in their repo: one at the head waits for
+`claude_md_cleanup`, `content_cleanup`; not `bug_hunt`, `self_audit` (serial, 113) or `watch` / `emergency` (`items.LOOKERS`), which start beside anything) run alone in their repo: one at the head waits for
 every running item, readonly and `alongside` ones included; nothing, readonly items
 included, starts beside one running; and nothing behind one in the queue starts early,
 so a stream of small items never starves it. Readonly yields here because a perf or

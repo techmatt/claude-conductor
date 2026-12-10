@@ -163,7 +163,7 @@ unreviewed again: `report_changed` (`reports.md`, *Reviewing*) puts it back in
 (the files changed since the review; the opened part when a `session_opened` came
 after the item finished), until a new `reviewed:`. A file that can't be read (held,
 mid-save) is looked at again next scan, never taken as a change. Then **Picks**, also
-standing (see `picks.md`, *Pending*): each pending picker (a saved one only until its
+standing (see `picks-after.md`, *Pending*): each pending picker (a saved one only until its
 item's report is reviewed, which processed the save: 154), then any picker saved since the
 checkpoint (any time without one) that no pending item names, as the saved line
 without the item, then each picker retired in the last day (`` `art_r1` retired 4:52pm:

@@ -28,7 +28,7 @@ session: start               # a checkpoint, then session.md, then the read mark
 run: game                    # start run target `game` if needed, open its URL (`run: game stop`)
 tool: cards                  # start project tool `cards` if needed, open its URL (`tool: cards stop`; app.md, Project tools)
 pick: code/picks/art_alts_009.json   # serve that picker manifest and open it in the browser
-retire: art_alts_009         # delete that picker's manifest and images (picks.md, Retiring)
+retire: art_alts_009         # retire that picker: picked images stay, the rest to _to_delete/ (picks-after.md)
 open: reveal C:\Code\x\out.png   # a desktop action on a checked path (below)
 open: file C:\Code\x\page.html?missing   # a local page in the browser, its query kept (open.md)
 notify: ready when you are   # a desktop toast
@@ -127,7 +127,7 @@ value is ignored, except in `tell`, `checkpoint`, `session`, `notify`, `park` an
   or the file is rejected at parse time; a manifest that fails validation rejects it
   when applied, with the reason.
 - **retire** — `retire: <picker name>`: deletes that picker's manifest and images; see
-  `picks.md`, *Retiring*. An unknown name is refused; an already retired one is a no-op.
+  `picks-after.md`, *Retiring*. An unknown name is refused; an already retired one is a no-op.
 - **open** — `open: <verb> <path or URL>`: one named desktop action on a checked path
   (`folder`, `reveal`, `file`, `text`, `url`); see `open.md`.
 - **notify** — `notify: <text>`: a desktop toast; see `open.md`.

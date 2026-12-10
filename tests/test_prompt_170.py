@@ -10,6 +10,8 @@ import sys
 import time
 from pathlib import Path
 
+import pytest
+
 sys.path.insert(0, str(Path(__file__).parent))
 from conftest import git  # noqa: E402
 from test_planner_mcp import alive, call  # noqa: E402
@@ -55,10 +57,11 @@ def test_start_runs_in_a_cwd_under_the_working_directory_and_logs_beside_it(tmp_
     assert "inside it" in server.start({"command": "pwd", "cwd": "../elsewhere"})[0]
     text, err = server.start({"command": "pwd > here.txt", "cwd": "web", "log": "out/web.log"})
     assert not err and text.startswith("Started in web/, pid "), text
-    end = time.time() + 30
-    while not (tmp_path / "web" / "here.txt").exists() and time.time() < end:
+    here, end = tmp_path / "web" / "here.txt", time.time() + 30
+    # `>` creates the file before pwd writes to it: wait for the line, not the file (176's load flake)
+    while not (here.exists() and read_text(here).endswith("\n")) and time.time() < end:
         time.sleep(0.2)
-    assert read_text(tmp_path / "web" / "here.txt").strip().endswith("/web")
+    assert read_text(here).strip().endswith("/web")
     assert (tmp_path / "out" / "web.log").exists() and not (tmp_path / "web" / "out").exists()
 
 
@@ -76,6 +79,7 @@ def test_the_default_fail_matches_failure_lines_not_test_names():
     assert [f for f in failing if not fail.search(f)] == []
 
 
+@pytest.mark.slow
 def test_edit_state_content_creates_a_new_top_level_md(env):
     alive(env)
     text, is_error = call(env, "edit_state", {"file": "balance-study.md", "content": "# Balance study\n\n- r1\n"})

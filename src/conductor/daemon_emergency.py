@@ -25,7 +25,6 @@ EMERGENCY = "emergency"
 EMERGENCY_FRONT = ("---\nrepo: {repo}\nreadonly: true\ntemplate: emergency\nmax_hours: {hours:g}\n"
                    "after_red: continue\nstage: false\n---\n")
 EMERGENCY_BODY = "{facts}\n"        # tests add FAKE lines here
-VERDICTS = ("land", "release", "hold")
 VERDICT_RE = re.compile(r"^[*`\s]*(land|release|hold)\b[*`]*[\s;,:.\-–—]*(.*)$", re.IGNORECASE | re.DOTALL)
 MACHINE = ("interrupted", "launch failed")      # reds of the box, not the item: no emergency response
 

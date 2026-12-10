@@ -3,7 +3,7 @@
 What conductor tells an executor before the item body (`executor.py`); how it is launched,
 its MCP and settings files, `wait_for` and message delivery: `executors.md`. **Every rule a
 preamble carries, its origin and where it lives now (text, hook or dropped) is in the rule
-ledger, `hooks.md`.** This file is the structure.
+ledger, `hooks.md` and `preamble-rules.md`.** This file is the structure.
 
 Since 123 the preambles are short general guidance, not one rule per incident (Anthropic's
 Claude Code team found frontier models do better that way, and so did Matt's executors).

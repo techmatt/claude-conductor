@@ -85,4 +85,4 @@ project findings to `state.md`, then prune the planner habits (`habits.md`, or a
 unsplit `state.md`'s *Planner habits*) to 15 or fewer; past that the digest marks
 `**due** trim habits` (152). Never offer **post-audit** for
 a retro conductor queues. A retro or `friction:` line showing a failure the rule ledger
-(`hooks.md`) lists as dropped brings that rule back, preferably as a hook: a conductor prompt.
+(`preamble-rules.md`) lists as dropped brings that rule back, preferably as a hook: a conductor prompt.

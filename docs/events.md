@@ -67,8 +67,8 @@ Any event of a write the planner's MCP server made (a signal file and all its li
 | `pick_saved` | Matt saved a picker; paths: its choices file; no `by` (the page has no identity) | name, manifest, changed, notes, rows |
 | `pick_command` | a saved picker's `on_pick` ended (`read-picks.md`); paths: its output file | name, repo, command, exit, timed_out, error, seconds, lines, cut |
 | `pick_failed` | the browser raised, `conductor pick` refused the manifest, or its server could not start (red; holds no queue) | manifest, name, url, error; by |
-| `pick_retired` | a picker's files were moved to its repo's `_to_delete/` (`picks.md`, *Retiring*) | name, manifest, moved, to (its `_to_delete/<date>/<name>`, when any moved), kept (picked, tracked, or another live picker's); later (the round saved) or by. Before 168: `deleted` |
-| `to_delete_purged` | dated folders past `to_delete_days` deleted from a repo's `_to_delete/` (`picks.md`, *Retiring*) | removed (repo-relative folders), days, at (`daemon start` or `disk cleanup`) |
+| `pick_retired` | a picker's files were moved to its repo's `_to_delete/` (`picks-after.md`) | name, manifest, moved, to (its `_to_delete/<date>/<name>`, when any moved), kept (picked, tracked, or another live picker's); later (the round saved) or by. Before 168: `deleted` |
+| `to_delete_purged` | dated folders past `to_delete_days` deleted from a repo's `_to_delete/` (`picks-after.md`) | removed (repo-relative folders), days, at (`daemon start` or `disk cleanup`) |
 | `opened` | an `open:` signal (or `conductor open-path`) launched its action | verb, path or url; by |
 | `open_refused` | an `open:` target failed its check (not red; the signal file goes on) | verb, target (as given), reason; by |
 | `notify` | a `notify:` signal or a watch's action raised a toast | text, by; item (a watch's) |

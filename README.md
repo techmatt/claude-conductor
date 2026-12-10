@@ -45,7 +45,8 @@ command (`docs/restart.md`).
 | `docs/push.md` | Pushing main and the control folder, `push:`, closeout; failures |
 | `docs/executors.md` | Launching an executor: MCP and settings files, `wait_for`, delivery, long calls, setup |
 | `docs/preambles.md` | What it is told: the full, light or watch preamble, its optional blocks (the diff review among them), port and scratch |
-| `docs/hooks.md` | The rule ledger: each executor rule, its origin, and its home: the hook, the preamble, or dropped |
+| `docs/hooks.md` | The PreToolUse hook; the rule ledger's legend and its hooked rules, each with its origin |
+| `docs/preamble-rules.md` | The rule ledger's rules left as preamble text, and those dropped in 123 |
 | `docs/reports.md` | The report's header, an item's outcome, and reviewing it (`reviewed:`, `review:`) |
 | `docs/logs.md` | Run logs: compaction and gzip |
 | `docs/ultracode.md` | `ultracode: true`: how it turns on |
@@ -65,6 +66,7 @@ command (`docs/restart.md`).
 | `docs/toasts.md` | Desktop toasts: what toasts, what is panel only, coalescing |
 | `docs/run-targets.md` | `[run.<name>]` targets: start, open, stop |
 | `docs/picks.md` | Picker manifests, picker server and page, saved choices |
+| `docs/picks-after.md` | After a save: pending pickers, retiring a round, `needs_pick` items |
 | `docs/remote-workers.md` | Remote workers: `[remote]`, `farm-seeds`, local-remote worker, removal |
 | `docs/remote-trust.md` | Remote workers' trust gate, bundles and provenance |
 | `docs/farm-seeds.md` | `farm-seeds`: the commit it runs from, its dirty-tree warning, a failed shard's cause, `--cancel` and stop signals |

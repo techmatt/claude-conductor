@@ -69,6 +69,7 @@ def test_a_warnings_value_saying_none_is_no_warning(said):
     assert ";" not in daemon._with_header_warning({"warnings": said, "missing": ["carry"]})
 
 
+@pytest.mark.slow
 def test_no_warnings_shows_no_warning_and_no_repeat(env):
     assert not warns.says_none("no warnings in perf") and inbox.warnings_text({"warnings": "nope"}) == "nope"
     env.queue("001_a", "FAKE warnings no warnings\nFAKE report done")

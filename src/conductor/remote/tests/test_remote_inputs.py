@@ -7,7 +7,7 @@ import sys
 
 import pytest
 
-from conductor.remote import client, contract, inputs, settings, tree
+from conductor.remote import contract, inputs, settings, tree
 
 from .conftest import git
 from .test_remote_tree import pinned_project

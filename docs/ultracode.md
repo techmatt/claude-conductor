@@ -29,7 +29,7 @@ the Workflow tool is present in every `-p` session; only the opt-in differs.
 
 **Fan-out.** The preamble's subagent rule wins over Workflow's and Ultracode's own notes: at most
 2 heavy subagents at once, light reviewers batched, and at most 10 agents per Workflow, finders and
-verifiers both, unless the prompt gives another number (`hooks.md`, the ledger). "Every
+verifiers both, unless the prompt gives another number (`hooks.md`, `preamble-rules.md`). "Every
 substantive task" decides when to use a workflow, never how big one is (aicomplete 068 ran 22
 agents against "about 10", ~800k tokens). A diff review of a rename or term change is a grep
 for the old term, not a workflow (157, `REVIEW_ULTRA`: fractal-website 037's 7 agents and 378k

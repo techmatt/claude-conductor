@@ -26,7 +26,7 @@ record carrying an old one still counts (maintenance facts, exclusivity, notes).
 `state.md` *Maintenance* may still say "disk space audit": the planner's own file, renamed at
 its next write.
 
-Every template but `bug_hunt`, `self_audit` and `watch` is
+Every template but `bug_hunt`, `self_audit`, `watch` and `emergency` is
 *exclusive* (`audits.EXCLUSIVE`): it runs alone in its repo, and a template item with
 `alongside` is invalid (`scheduling.md`, *Exclusive templates*).
 
@@ -79,7 +79,7 @@ Every template but `bug_hunt`, `self_audit` and `watch` is
   deleting untracked, cheaply rebuilt files there, and requires links (Drive junctions,
   `shared` links) to be removed as links before any recursive delete. At launch,
   conductor retries the repo's leftover worktree removals and purges every repo's
-  `_to_delete/` of dated folders past `to_delete_days` (`picks.md`, *Retiring*; the text says
+  `_to_delete/` of dated folders past `to_delete_days` (`picks-after.md`, *Retiring*; the text says
   to leave the younger ones), then inlines what only it
   sees (the `{{usage}}` placeholder): the main checkout and its `shared` folders; the
   control folder's sizes by location (run logs, with the repo's share and the five
