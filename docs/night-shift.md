@@ -82,7 +82,9 @@ to …` line, which sits under `## Actions` as the last heading, are not actions
   an amendment), naming it; the answer file says so, and `watch_answer` (question, text,
   source, watch) logs it. Refused without `(source: …)`, or for a question not open or
   already answered. Conductor can't check the source: the template forbids anything new;
-- `notify: <line>`: a toast (`notify` event);
+- `notify: <line>`: a line for Matt in the panel (`notify` event), no toast; `notify!: <line>`
+  is the urgent form (`urgent: true`), the only watch notify that toasts: red or stuck, a
+  decision blocking work, a check past its cap (179, `toasts.md`). A held tell is urgent too;
 - `draw: <repo>`: a backlog draw (the rules below still apply).
 
 Anything else there (cancel, kill, amend) is never carried out: a `warning` says so. It

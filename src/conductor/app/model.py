@@ -457,7 +457,8 @@ def activity_text(ev: Event) -> str:
         case "open_refused":
             return f"open {d.get('verb')} refused: {d.get('reason')}{by}"
         case "notify":
-            return f"toast: {d.get('text')}{by}"
+            panel_only = d.get("by") == "watch" and not d.get("urgent")     # 179
+            return f"{'note' if panel_only else 'toast'}: {d.get('text')}{by}"
     return describe(ev)
 
 

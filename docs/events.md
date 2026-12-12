@@ -71,7 +71,7 @@ Any event of a write the planner's MCP server made (a signal file and all its li
 | `to_delete_purged` | dated folders past `to_delete_days` deleted from a repo's `_to_delete/` (`picks-after.md`) | removed (repo-relative folders), days, at (`daemon start` or `disk cleanup`) |
 | `opened` | an `open:` signal (or `conductor open-path`) launched its action | verb, path or url; by |
 | `open_refused` | an `open:` target failed its check (not red; the signal file goes on) | verb, target (as given), reason; by |
-| `notify` | a `notify:` signal or a watch's action raised a toast | text, by; item (a watch's) |
+| `notify` | a `notify:` signal or a watch's (toasts unless a watch's without `urgent`) | text, by; item, urgent, held_tell |
 | `approve` | a `proposed/` item moved into its queue | item, from |
 | `cancel` | a queued or proposed item set aside in `.conductor/cancelled/` | from (`queue`/`proposed`), kept; dependents and warning (queued items that depend on it); retro_of (a retro conductor queued: never queued again, `retros.md`) |
 | `reorder` | items of a queue (repo) or of `proposed` renumbered | before, after (names in queue order); note (finished after a restart) |

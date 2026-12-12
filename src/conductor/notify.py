@@ -61,7 +61,7 @@ def note(kind: str, item: str | None, repo: str | None, detail: dict, ev_id: int
          short: bool = False) -> Note | None:
     """The toast an event raises, or None: panel only (report warnings, questions with a
     default unless `design`, progress, ETA overruns, load and memory warnings, retros queued, parked edits,
-    watch reports, an empty queue, conductor's own maintenance)."""
+    watch reports and a watch's non-urgent `notify:`, an empty queue, conductor's own maintenance)."""
     who = _name(item, repo, short)
 
     def err(line: str, body: str = "") -> Note:
@@ -91,7 +91,8 @@ def note(kind: str, item: str | None, repo: str | None, detail: dict, ev_id: int
         case "pick_open" if detail.get("by") not in ("app", "cli"):     # Matt opened it himself
             what = detail.get("name") or detail.get("manifest") or "a picker"
             return Note(ev_id, "picker", item, repo, f"picker `{what}` is open", str(detail.get("url") or ""))
-        case "notify":
+        case "notify" if detail.get("by") != "watch" or detail.get("urgent"):
+            # 179: a watch's plain `notify:` is status, panel only; its `notify!:` (or a held tell) toasts.
             return Note(ev_id, "message", item, repo, f"from the {detail.get('by') or 'planner'}",
                         str(detail.get("text", ""))[:BODY_CHARS])
         case "tamper":

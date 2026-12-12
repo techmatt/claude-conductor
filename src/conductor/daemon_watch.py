@@ -315,19 +315,25 @@ class WatchMixin:
             try:
                 if n >= MAX_ACTIONS:
                     raise ValueError(f"more than {MAX_ACTIONS} actions")
+                urgent = verb == "notify!"                    # 179: only this one toasts
+                if urgent:
+                    verb = "notify"
                 if verb not in ACTIONS or not value:
-                    raise ValueError("a watch may only tell, answer, notify or draw; it recommends the rest in its report")
+                    raise ValueError("a watch may only tell, answer, notify (notify!) or draw; "
+                                     "it recommends the rest in its report")
                 if verb == "draw" and (hold := nightshift.autopilot_holds(self.cfg, self.log)):
                     raise ValueError(f"{hold}: recommended only")
                 with self._attributed("watch"):
                     if verb == "tell" and (held := self._tell_held(value)):
-                        self.log.append("notify", item=item_id, paths=[rel], text=held, held_tell=True)
+                        # A check past its cap: Matt has to look, so it toasts.
+                        self.log.append("notify", item=item_id, paths=[rel], text=held, held_tell=True, urgent=True)
                     elif verb == "tell":
                         self._tell(value, rel)
                     elif verb == "answer":
                         self._watch_answer(value, item_id, rel)
                     elif verb == "notify":
-                        self.log.append("notify", item=item_id, paths=[rel], text=value)
+                        self.log.append("notify", item=item_id, paths=[rel], text=value,
+                                        **({"urgent": True} if urgent else {}))
                     elif value not in self.cfg.repos:
                         raise ValueError(f"{value!r} is not a repo")
                     elif why := self._draw(state.scan(self.cfg, self.log), value, by="watch"):

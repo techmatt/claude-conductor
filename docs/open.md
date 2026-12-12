@@ -44,3 +44,5 @@ from a shell, with `by: cli`, no daemon needed.
 
 `notify: <text>` raises a desktop toast titled `<project>: from the <by>`,
 the text as its body (cut at 250 characters; a ` # ` is part of it). Logs `notify`.
+A watch's `notify:` is the exception: panel only unless it wrote `notify!:` (179,
+`night-shift.md`, `toasts.md`).

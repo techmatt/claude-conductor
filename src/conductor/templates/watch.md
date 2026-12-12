@@ -34,7 +34,12 @@ What you may do, as action lines that conductor carries out after you exit:
   but **only** with an answer Matt or the planner already gave: a message to the item (its
   events), a ruling in its prompt, or an amendment. Name that source. A question nobody has
   answered yet is Matt's: never decide anything new, and never answer from your own judgement.
-- `notify: <one line>`: a desktop toast for Matt, for what he should see when he is back.
+- `notify: <one line>`: a line for Matt in the app's panel, for what he should see when he
+  is back (a look at odds, a pattern worth a planner's judgement). No toast.
+- `notify!: <one line>`: the same, as a desktop toast, **only** when Matt has to act now:
+  something red or stuck that a tell won't fix, a decision that blocks work, or a check past
+  its cap with no way to recover. Never for status, progress or "the item is healthy" (that
+  goes in **Items**); when in doubt, plain `notify:`.
 - `draw: <repo>`: draw that repo's next backlog item into its empty queue (conductor's own
   rules still apply, autopilot among them, and it says in its events if it refused).
 What you never do: cancel, kill or amend. Recommend those in the report, for Matt or the

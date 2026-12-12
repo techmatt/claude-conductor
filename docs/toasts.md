@@ -14,7 +14,9 @@ what Matt acts on (115, `notify.note`); everything else is panel only:
   `queue_empty` (logged when nothing is queued or running in the repo) no longer toasts.
 - **What waits on Matt**: an `ask` that blocks (`block`) or has no default, a `design: true` ask (146),
   and a picker opened by
-  someone else (`pick_open` not `by: app` / `cli`); a `notify:` signal or a watch's action.
+  someone else (`pick_open` not `by: app` / `cli`); a `notify:` signal from the planner or Matt
+  (**ping me**); a watch's `notify!:` (urgent: red or stuck, a blocking decision, a check past
+  its cap) and its held tell (`held_tell`, the round cap) (179).
 - **Errors (something stopped)**: a `finish` red (the `red` event itself does not toast),
   `tamper`, `hold`, `checkout_dirty`, `run_failed`, `pick_failed`, `amend_refused`,
   `request_failed`, `invalid`, `push_failed`, `memory_critical`, `daemon_died`, a
@@ -25,7 +27,8 @@ what Matt acts on (115, `notify.note`); everything else is panel only:
 
 Panel only: report `warnings:`, non-blocking questions with a default (not `design` ones), progress
 and outlines, ETA overruns, `memory` pressure and `load_high`, retros queued, parked
-edits applied, watch reports, the empty queue, conductor's own maintenance.
+edits applied, watch reports and a watch's plain `notify:` (`by: watch`, no `urgent`: status
+for when Matt is back; helium-hustle W313's "the item is healthy" toasted before 179), the empty queue, conductor's own maintenance.
 
 **Coalescing** (`notify.Toasts`): a finish waits `SETTLE_SECONDS` (10) so its repo's next
 launch can be named; anything else goes at once; and nothing shows within
