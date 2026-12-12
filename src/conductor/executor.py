@@ -280,15 +280,16 @@ SERVERS = """
 Servers. Any server you start uses port {port} (`CONDUCTOR_PORT`), never the repo's usual
 one: pass it through where the repo hard-codes a port (a second binds port 0). Start a
 long-lived one with `start` (mcp__conductor__start) or a repo script that detaches, and stop
-it before you finish. A fresh worktree has no `node_modules`: `npm ci` before a package's checks.
+it before you finish (a started one with `stop`, its pid). A fresh worktree has no `node_modules`: `npm ci` before a package's checks.
 """
 
 # The calibration line, for an item that names a gate, band, target or seed count, or bumps the rules.
 CALIBRATE = (" A calibration or tuning item posts a freeze line as progress before its gate:\n"
              "each done-when line, met or unmet, its frozen number against the prompt's, and for a\n"
              "missed band the gap in SE and the rule applied before any change.")
-# Only where farmed ranges are seeds: a `[remote] range = "cases"` project farms case indices (161).
-CALIBRATE_LEDGER = (" Seeds you farm are\nspent: take them in the repo's seed ledger (`seeds.py --take` "
+# Only where farmed ranges are seeds (a `[remote] range = "cases"` project farms case indices,
+# 161) and the repo has a seed ledger (`kept.seed_ledger`, 180: geodes 004, 005).
+CALIBRATE_LEDGER = (" Seeds you farm are\nspent: take them in the repo's seed ledger (`{ledger}`: `--take` "
                     "or its like) before the report.")
 CALIBRATE_RE = re.compile(r"\b(gates?|gated|bands?|targets?|seeds?|seed count)\b", re.IGNORECASE)
 
@@ -340,7 +341,8 @@ Short calls. A message only gets in between tool calls, so keep a foreground she
 under ~{cap:g} seconds (`timeout` ≤ {cap_ms}); conductor moves one still running past that to
 the background{bg}. Run longer work with `run_in_background` and a `timeout` sized to its
 estimate with margin; a job that may outlast 10 minutes goes through `start`
-(mcp__conductor__start, detached), then `wait_for` its pid. Wait with `wait_for`
+(mcp__conductor__start, detached), then `wait_for` its pid; end one early with `stop` (its pid:
+a `kill` ends only its shell, and what it ran goes on). Wait with `wait_for`
 (mcp__conductor__wait_for: a path, a pid exiting, a log line, or `agent`, a subagent's id; a
 message returns it early), never by ending your turn: a message cannot reach you idle.
 For a background subagent, `wait_for` with `agent` (its id) and `minutes` near its expected
@@ -398,7 +400,7 @@ checkout ({repo_path}).{shared}"""
 READONLY = ("\nThis item is readonly: commit nothing and change no tracked file. "
             "Conductor checks the repo afterwards and marks a change red.")
 # Not for a watch: an item doing real work, which may be told to record or commit something (aicomplete 109).
-READONLY_CARRY = (" Nothing merges, so seed-ledger entries and anything the prompt says to commit go "
+READONLY_CARRY = (" Nothing merges, so {ledger}anything the prompt says to commit go{es} "
                   "in `carry:` for the planner.")
 
 READONLY_TREE = READONLY.lstrip()      # says all a worktree item needs: it never commits or merges
@@ -565,7 +567,9 @@ def _where(cfg: Config, item: Item, run: dict, light: bool = False, watch: bool 
     readonly line: the commit and merge rules are for work that lands."""
     if not item.readonly or item.template == EMERGENCY_TEMPLATE:     # 169: its template says where
         return "" if item.readonly else _workdir(cfg, item, run, light)
-    carry = "" if watch else READONLY_CARRY + (READONLY_LIGHT.format(item_name=item.name, papers=kept.papers(cfg, item, run).as_posix())
+    ledger = not watch and kept.seed_ledger(cfg, item.repo)
+    carry = "" if watch else READONLY_CARRY.format(ledger="seed-ledger entries and " if ledger else "",
+                                                   es="" if ledger else "es") + (READONLY_LIGHT.format(item_name=item.name, papers=kept.papers(cfg, item, run).as_posix())
                                               if light else "")
     if not run.get("worktree"):
         return _workdir(cfg, item, run, light) + READONLY + carry
@@ -657,7 +661,8 @@ def build_prompt(cfg: Config, item: Item, paths: RunPaths, max_hours: float, dea
         if item.paths else "",
         writes=writes,
         port=PORT_LIGHT.format(port=run["port"]) if light and serves else "",
-        calibrate=CALIBRATE + ("" if kept.farms_cases(cfg) else CALIBRATE_LEDGER) if wants_calibrate(item) else "",
+        calibrate=CALIBRATE + ("" if kept.farms_cases(cfg) or not (ledger := kept.seed_ledger(cfg, item.repo))
+                               else CALIBRATE_LEDGER.format(ledger=ledger)) if wants_calibrate(item) else "",
         now=RUNNING_NOW.format(items=", ".join(running) or "nothing") if running is not None else "",
         leftover="" if item.readonly or item.template == HUNT_TEMPLATE else LEFTOVER_LIGHT if light else LEFTOVER_FULL,
         beside=BESIDE.format(items="\n".join(f"- {i}: {g}" for i, g in beside)) if beside else "",

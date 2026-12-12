@@ -3,7 +3,7 @@
 
     python -m conductor.ask_server --control <folder> --item <repo/NNN_name> --default-minutes 10
 
-Five tools. `ask(question, options?, default?, block?)` writes the question file, then
+Six tools. `ask(question, options?, default?, block?)` writes the question file, then
 holds the tool call open until the question resolves: an answer file appears, or (with
 a default and `block` false) the default deadline passes; a message for the item hands
 the call back early with the question still open, and `ask(resume=<id>)` waits on. `progress(note, eta?, done?,
@@ -16,7 +16,8 @@ target changes, a message waits, the subagent `agent` names finishes (the Subage
 `talk.note_subagent`, 128; since 151 only one it names, others counted in the return), or the
 minutes pass, saying what changed. `start(command, log?)`
 starts a long job detached (`procs.spawn_detached`), so it outlives the shell call, and
-returns its pid at once (106). JSON-RPC 2.0 over
+returns its pid at once (106), its own job or process group holding all it starts; `stop(pid)`
+ends that whole group, and `wait_for(pid)` on it waits for the group (180). JSON-RPC 2.0 over
 newline-delimited stdin/stdout; calls run on their own threads so `ping` and
 `notifications/cancelled` are still served while one waits.
 """
@@ -52,6 +53,7 @@ WAIT_FOR_EVERY = 50             # seconds between `wait_for`'s checks of its tar
 HARD_GRACE = 60                 # seconds past a wait's minutes before the supervisor answers for it (155)
 STUCK_SECONDS = 10              # a message waiting this long, the wait not handing back: answered for it
 START_NAME = "start"
+STOP_NAME = "stop"
 SCRATCH = "out"                 # executor.SCRATCH: `start`'s default log folder
 
 TOOL = {
@@ -196,8 +198,9 @@ START_TOOL = {
         "conductor (no parent, own process group), at below-normal priority, in your working "
         "directory (or `cwd`, a folder under it: a `vite preview` for `web/` gives `cwd: \"web\"`; your shell's "
         "own `cd` does not carry over), stdin closed, output to `log` (a fresh file: one already there moves aside). Returns its Windows pid: wait with "
-        "`wait_for` (`pid`, plus `log` and `line` for its done line). Stop it before you finish; "
-        "what an item leaves running in its worktree is stopped when it ends."
+        "`wait_for` (`pid`, plus `log` and `line` for its done line), which counts it running while anything "
+        "it started runs. Stop it with `stop` (its pid) before you finish, never `kill` or `taskkill`: those end "
+        "only its shell, and what it ran goes on. What an item leaves running in its worktree is stopped when it ends."
     ),
     "inputSchema": {
         "type": "object",
@@ -211,6 +214,22 @@ START_TOOL = {
                                                       "(default: that directory).")},
         },
         "required": ["command"],
+    },
+}
+
+
+# 180, geodes 001: a `kill` of a started job's pid ended only its bash wrapper; Blender ran on for ~4 minutes.
+STOP_TOOL = {
+    "name": STOP_NAME,
+    "description": (
+        "Stop a job you started with `start`: everything it runs, what its shell started included (its own "
+        "job on Windows, its process group elsewhere), and return once nothing of it is left, or name what "
+        "survived. Use it, never `kill`/`taskkill` on the pid, which ends only the shell wrapper."
+    ),
+    "inputSchema": {
+        "type": "object",
+        "properties": {"pid": {"type": "integer", "description": "The pid `start` returned."}},
+        "required": ["pid"],
     },
 }
 
@@ -263,6 +282,7 @@ class Server:
         self._amend_checked: set[tuple] = set() # (question, default) already refused once (`_amendment_check`)
         self._log_read: dict[Path, int] = {}    # log → bytes its last `wait_for` read (`fresh`)
         self._siblings = self._sibling_heads()  # companion repos' HEADs at launch (`_landed`)
+        self._started: dict[int, procs.Detached] = {}   # pid → what `start` started (`stop`, `wait_for`)
 
     def send(self, obj: dict) -> None:
         with self._lock:
@@ -285,9 +305,9 @@ class Server:
                 "serverInfo": {"name": SERVER_NAME, "version": "1"},
             })
         elif method == "tools/list":
-            self.reply(mid, {"tools": [TOOL, PROGRESS_TOOL, WAIT_TOOL, WAIT_FOR_TOOL, START_TOOL]})
-        elif method == "tools/call" and params.get("name") in (PROGRESS_NAME, START_NAME):
-            fn = self.progress if params["name"] == PROGRESS_NAME else self.start
+            self.reply(mid, {"tools": [TOOL, PROGRESS_TOOL, WAIT_TOOL, WAIT_FOR_TOOL, START_TOOL, STOP_TOOL]})
+        elif method == "tools/call" and params.get("name") in (PROGRESS_NAME, START_NAME, STOP_NAME):
+            fn = {PROGRESS_NAME: self.progress, START_NAME: self.start, STOP_NAME: self.stop}[params["name"]]
             try:
                 text, is_error = fn(params.get("arguments") or {})
             except Exception as exc:      # never leave a call hanging on a bug
@@ -426,13 +446,40 @@ class Server:
         path = Path(log) if Path(log).is_absolute() else self.workdir / log
         moved = fresh_log(path)
         try:
-            job = procs.spawn_detached(procs.shell_argv(command), run_in, path, below_normal=True)
+            job = procs.spawn_detached(procs.shell_argv(command), run_in, path, below_normal=True, group=True)
         except OSError as exc:
             return f"could not start it: {exc}", True
+        self._started[job.pid] = job
         aside = f" An older log there moved to {moved.name}." if moved else ""
         where = f" in {cwd}/" if run_in != self.workdir else ""
         return (f"Started{where}, pid {job.pid}, detached: it outlives your shell. Output: {log} (fresh).{aside} Wait with "
-                f"`wait_for` (pid {job.pid}, log {log!r}, line <its done line>)." + self._running_now()), False
+                f"`wait_for` (pid {job.pid}, log {log!r}, line <its done line>); stop it with `stop` (pid {job.pid})."
+                + self._running_now()), False
+
+    def stop(self, args: dict) -> tuple[str, bool]:
+        """Stop a job `start` started, its whole group (`procs.stop_group`), and say whether
+        anything survived. A pid it did not start gets a tree kill, said to reach less."""
+        pid = args.get("pid")
+        if isinstance(pid, bool) or not isinstance(pid, int) or pid <= 0:
+            return "`pid` must be the positive whole number `start` returned", True
+        job = self._started.get(pid)
+        if job is None:
+            if not procs.alive(pid, None):
+                return f"pid {pid} is not running, and it is not one `start` started in this session.", False
+            procs.kill_tree(pid)
+            left = procs.tree(pid)
+            return ((f"pid {pid} was not started by `start` in this session: it and its descendants were killed"
+                     + (f", but {len(left)} still run." if left else ".")
+                     + " What it started that already left its tree is out of reach; check for it."), bool(left))
+        before = procs.group_pids(job)
+        left = procs.stop_group(job)
+        if left:
+            names = ", ".join(sorted(f"{procs.name(p)} ({p})" for p in left))
+            return f"pid {pid}: {len(left)} process(es) still run after the stop: {names}.", True
+        procs.release_group(job)
+        self._started.pop(pid, None)
+        return (f"Stopped pid {pid}: {len(before)} process(es) ended; nothing it started still runs."
+                if before else f"pid {pid} had already ended, and nothing it started still runs.") + self._clock(), False
 
     def _open_question(self, ref) -> tuple[questions.Question | None, str | None]:
         q = questions.load(questions.qdir(self.control) / f"{ref.strip()}.md") if isinstance(ref, str) else None
@@ -621,7 +668,7 @@ class Server:
     def wait_for(self, args: dict, cancel: threading.Event, token=None) -> tuple[str | None, bool]:
         """Return when the target changes, a message waits (once per mail file, as `ask`: a
         helper's call must not spin on mail the hook won't give it), or after `minutes`."""
-        target, why = waitfor.target(args, self.workdir, self._log_read)
+        target, why = waitfor.target(args, self.workdir, self._log_read, self._started)
         if why:
             return why, True
         try:

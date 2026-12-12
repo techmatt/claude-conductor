@@ -82,7 +82,8 @@ Chosen by conductor, never by front-matter:
   gets `PORT_LIGHT` instead.
 - *Calibrate* (`CALIBRATE`) for `rules: true` or a body naming a gate, band, target or
   seed count (`executor.wants_calibrate`): the freeze line, the SE gap, seeds taken in the
-  ledger. (Its "diff review before fresh seeds" moved into *Diff review* in 144.)
+  ledger, named, only where the repo tracks one (180: `kept.seed_ledger`, a `seeds.py` or a
+  `*seed_ledger*` / `*seed-ledger*` file, the shortest path; not for `range = "cases"`). (Its "diff review before fresh seeds" moved into *Diff review* in 144.)
 - *Pickers* (`PICK`) and the header's `pick:` line when the body could produce
   candidates (`executor.PICK_RE`; schema: `picks.md`).
 - *Audit notes* (`templates/audit.md`) for `audit` items, note-keeping templates and (146)
@@ -115,7 +116,7 @@ Template texts follow the preamble unchanged; a template item but a watch always
 full one, as do `audit` items and resume items (with *Resumed*). A **readonly** item in a
 worktree, light or full, gets the readonly line in place of the worktree's commit and merge
 paragraph and no leftover step; not a watch, the line adds that nothing merges, so ledger
-entries and anything the prompt says to commit go in `carry:`. Since 146 (helium-hustle 045)
+entries (where the repo has a seed ledger) and anything the prompt says to commit go in `carry:`. Since 146 (helium-hustle 045)
 a readonly item's working papers go in `out/keep/<item>/` (its report and `carry:` lines name
 them at their kept path, `kept.papers`, since 150), not the
 committed results folder (full: `PAPERS_READONLY` in *The box*; light: `READONLY_LIGHT` on

@@ -64,6 +64,9 @@ def _preamble(env) -> str:
 
 
 def test_a_case_range_project_drops_the_seed_ledger_line_and_its_kept_reads_say_cases(env):
+    assert "seed ledger" not in _preamble(env)                                 # 180: the repo has none
+    from conftest import add_seed_ledger
+    add_seed_ledger(env.repo)
     assert "take them in the repo's seed ledger" in _preamble(env)             # no [remote]: seeds
     _remote(env, 'range = "cases"\n')
     text = _preamble(env)

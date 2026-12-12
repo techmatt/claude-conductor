@@ -253,6 +253,16 @@ class Daemon(SignalsMixin, ReorderMixin, MessagesMixin, ReapMixin, MergeMixin, S
                 pass
         self.log.close()
 
+    def _check_shared(self) -> None:
+        """A `shared` folder missing from its main checkout, flagged before any item links
+        it (180, geodes 002): at start and on each config reload."""
+        try:
+            missing = worktrees.missing_shared(self.cfg)
+        except OSError:
+            return
+        for note in missing:
+            self.log.append("warning", note=note)
+
     def startup(self) -> None:
         for d in ("queue", "proposed", "running", "done", "reports", "questions", "picks", "requests", "signals"):
             self.cfg.path(d).mkdir(parents=True, exist_ok=True)
@@ -272,6 +282,7 @@ class Daemon(SignalsMixin, ReorderMixin, MessagesMixin, ReapMixin, MergeMixin, S
                                             "session ends or reaps its background commands, the daemon and every "
                                             "executor it started die with it. Start it from the app or a terminal.")
         self._check_ignores()
+        self._check_shared()
         # Items left in running/ are judged against the snapshot they launched under.
         self.snapshot = guard.load(self.cfg.state_dir)
         self._recover_reorder()
@@ -564,6 +575,7 @@ class Daemon(SignalsMixin, ReorderMixin, MessagesMixin, ReapMixin, MergeMixin, S
                         self.cfg = self.runner.cfg = self.tools.cfg = self.picker.cfg = self.opener.cfg = new
                         self.on_pick.repos = new.repos
                         self.log.append("config_reload", paths=["conductor.toml"])
+                        self._check_shared()
                     except config_mod.ConfigError as exc:
                         self.log.append("invalid", paths=["conductor.toml"], path="conductor.toml",
                                         error=f"{exc}; still using the previous config")
@@ -664,6 +676,8 @@ class Daemon(SignalsMixin, ReorderMixin, MessagesMixin, ReapMixin, MergeMixin, S
             return f"worktree: {exc}"
         rec.update(worktree=str(made.path), branch=made.branch, base=made.base, shared=made.linked,
                    skipped=made.skipped)
+        if made.deferred:
+            rec["shared_later"] = made.deferred          # linked once setup is done (daemon_setup)
         skipped = [f"left out: {', '.join(made.skipped)}"] if made.skipped else []
         self._worktree_event(rec, "created", "; ".join(made.notes + skipped + made.warnings))
         for w in made.warnings:

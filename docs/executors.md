@@ -83,11 +83,21 @@ is always fresh (116): a file already at that path (fractals 008's `out/browser.
 007's rows) moves aside to `<stem>.<MMDD-HHMMSS of its mtime><suffix>`, and the return says so.
 It returns at once with the Windows pid for `wait_for`. Its cwd is the worktree and its
 parent is gone, so the end-of-item reap (`procs.strays`) and the memory scan both count it.
+Its whole group is held (180, geodes 001: an executor's `kill` of the pid ended only its bash
+wrapper, and Blender wrote to the same scratch for ~4 min): on Windows it starts suspended and
+joins a job of its own (nested in the executor's) before it runs, the server holding the job;
+elsewhere its own session is its process group. **`stop(pid)`** (`mcp__conductor__stop`) ends
+that group (the job terminated; elsewhere SIGTERM, then SIGKILL after 5 s), orphans included,
+and returns once nothing is left, or names what survived (an error). A pid `start` didn't start
+this session gets a tree kill, and the return says orphans are out of reach. `wait_for(pid)` on
+a started pid counts it running while anything in its group runs ("pid N has exited but 2
+process(es) it started still run (blender.exe); `stop` ends them"). The tool text and the
+preamble (*Short calls*, *Servers*) say to stop it with `stop`, never `kill`/`taskkill`.
 
 The `--mcp-config` names one stdio server, `conductor`, run by the daemon's own Python
 (`python -m conductor.ask_server --control … --item … --default-minutes … --session-id …
 --workdir …`); its tools are `ask` (`questions.md`), `progress` (`progress.md`), `wait` (a
-paused item), `wait_for` and `start`. The
+paused item), `wait_for`, `start` and `stop`. The
 `--settings` file holds the PostToolUse message hook and the PreToolUse hook (*Short calls*, `progress.md`; the agent cap and preamble-rule denials, `hooks.md`), the `SessionStart` hook on `compact` (172,
 `talk.compacted`: after a compaction it names the prompt file to read again, `.stage.prompt.md`
 first for a staged item, and the delivered amendments' `.amend.md`; fractal-wallpapers 138
@@ -150,6 +160,12 @@ without a result, or setup still running past `max_hours` (`stage_minutes` for a
 stage) is a red launch error for a run (`setup 'npm ci' exited 1 (see
 code__001_x.setup.log)`, worktree discarded) and discards a stage. Setup time counts
 toward those deadlines. Code: `daemon_setup.py` (`SetupMixin`), `setup_run.py`.
+In a repo with setup, a `shared` folder missing from the main checkout is linked only after
+setup (180, geodes 002: an empty `tools/blender` linked in first, and setup's rename of its
+unpacked folder onto that path failed, red at launch); one setup made is kept in the worktree,
+unshared, with a `warning` (`worktrees.md`, *Untracked state*). So a folder setup creates is
+shared only once it exists in the main checkout (run setup there once), and then setup must
+tolerate an existing folder or link at that path.
 
 ## Model
 

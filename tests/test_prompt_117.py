@@ -57,12 +57,14 @@ def test_init_names_the_control_folder_with_no_remote(tmp_path):
 
 
 def test_preamble_lines_for_baselines_status_fanout_and_seeds(env):
+    from conftest import add_seed_ledger
+    add_seed_ledger(env.repo)
     full = flat(render(env, SHORT * 3 + " Tune to the target band with fresh seeds."))
     assert "re-base a speed baseline only when the last" in full
     assert "or a hard bar missed, even within ~1 SE" in full
     assert "10 agents in any fan-out" in full
     assert "gets it before its fresh seeds, so its fixes need no second set; a self-check of the config diff is not it" in full  # 144, 152
-    assert "`seeds.py --take` or its like" in full
+    assert "`scripts/seeds.py`: `--take` or its like" in full
     assert len(render(env, SHORT).split()) <= 400
 
 

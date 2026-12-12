@@ -29,6 +29,10 @@ def test_helper_briefs_quote_rulings_word_for_word(env):
 
 
 def test_a_readonly_item_puts_its_records_in_carry_but_a_watch_is_not_told(env):
+    bare = "Nothing merges, so anything the prompt says to commit goes in `carry:` for the planner"
+    assert bare in flat(render(env, SHORT * 3, readonly=True))      # 180: no seed ledger, none named
+    from conftest import add_seed_ledger
+    add_seed_ledger(env.repo)
     line = "seed-ledger entries and anything the prompt says to commit go in `carry:` for the planner"
     assert line in flat(render(env, SHORT * 3, readonly=True))
     assert line in flat(render(env, SHORT, readonly=True))

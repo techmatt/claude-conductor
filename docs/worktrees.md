@@ -13,7 +13,13 @@ tells the executor to commit to its branch, leave nothing uncommitted, and never
   a symlink elsewhere), so data, a venv or build output is shared, not copied; a change
   there is a change everywhere. A shared folder that does not exist yet in the main
   checkout is created there first (noted on the `worktree` event), so every worktree
-  links the same one; a *file* at that path is a `warning` and is not linked. A shared
+  links the same one; a *file* at that path is a `warning` and is not linked. In a repo
+  with `setup` (180, geodes 002) a missing one waits for setup (`Created.deferred`, the run
+  record's `shared_later`): then, if setup made it in the worktree, it stays there unshared
+  (a `warning`: run setup once in the main checkout to share it), else it is created and
+  linked as above; a `worktree` event with `action: linked` says which. A watch, which skips
+  setup, links them at once. At daemon start and on each config reload, every `shared` folder
+  missing from its main checkout is a `warning` (`worktrees.missing_shared`). A shared
   link git does not ignore in the worktree is ignored by conductor (176, workbench #835):
   `/<path>` goes into the clone's `.git/info/exclude` (never committed; no trailing slash,
   since git sees a link, not a folder), noted on the `worktree` event; only a failure to

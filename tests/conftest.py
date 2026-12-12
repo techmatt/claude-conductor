@@ -33,6 +33,15 @@ events.db*
 """
 
 
+def add_seed_ledger(repo: Path) -> None:
+    """Commit a seed ledger (`scripts/seeds.py`) to `repo`: the preamble's seed-ledger lines
+    appear only where one is (`kept.seed_ledger`, 180)."""
+    (repo / "scripts").mkdir(exist_ok=True)
+    (repo / "scripts" / "seeds.py").write_text("# seed ledger\n", encoding="utf-8", newline="\n")
+    git(repo, "add", "scripts/seeds.py")
+    git(repo, "commit", "-qm", "seed ledger")
+
+
 def git(cwd: Path, *args: str) -> str:
     return subprocess.run(["git", "-C", str(cwd), *args], check=True, capture_output=True, text=True).stdout
 

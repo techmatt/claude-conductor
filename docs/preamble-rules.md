@@ -35,8 +35,9 @@ hooked rules: `hooks.md`. The preambles' structure: `preambles.md`.
 | Re-read the prompt after a compaction | 172 (fractal-wallpapers 138 parsed its transcript) | `SessionStart` hook (`compact`): names the prompt file |
 | An `eta` names its source | 68 | full |
 | Plan from the last tool return's clock | 86, 114 (aicomplete 143, 213) | both |
-| Calibration freeze line, SE gap, seeds taken | 74, 86, 117 (aicomplete 223, 234) | *Calibrate* block |
-| Servers on `CONDUCTOR_PORT`, detached, stopped; `npm ci` first | 74, 84 (aicomplete 135-138) | *Servers* block; light a port line |
+| Calibration freeze line, SE gap, seeds taken (the last only where the repo has a seed ledger, `kept.seed_ledger`) | 74, 86, 117, 180 (aicomplete 223, 234; geodes 004, 005) | *Calibrate* block |
+| Servers on `CONDUCTOR_PORT`, detached, stopped (a started one with `stop`); `npm ci` first | 74, 84, 180 (aicomplete 135-138; geodes 001) | *Servers* block; light a port line |
+| End a started job with `stop`, never `kill` (ends only its shell) | 180 (geodes 001) | full *Short calls*; the `start` tool text |
 | Scratch in `out/<item>/`; the rest of `out/` is not fresh | 61, 116 (fractals 008, 010) | both |
 | Working papers under the results folder, committed; readonly: in `out/keep/<item>/`, named at its kept path in report and carry lines (150) | 73 (aicomplete 079), 146 (helium-hustle 045: "committed" beside "commit nothing") | full (`PAPERS` / `PAPERS_READONLY`); light readonly the readonly line |
 | Reusable reads in `out/keep/`, named in the report | 110, 117 | full |

@@ -155,6 +155,9 @@ def _kernel32():
     k.DuplicateHandle.argtypes = [wintypes.HANDLE, wintypes.HANDLE, wintypes.HANDLE,
                                   ctypes.POINTER(wintypes.HANDLE), wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
     k.CloseHandle.argtypes = [wintypes.HANDLE]
+    k.OpenProcess.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
+    k.OpenProcess.restype = wintypes.HANDLE
+    k.TerminateJobObject.argtypes = [wintypes.HANDLE, wintypes.UINT]
     return k
 
 
@@ -233,8 +236,6 @@ def job_members(pid: int | None, created: float | None) -> set[int]:
     job found by name (an executor adopted after a restart) is held from then on."""
     if not (WINDOWS and pid and created is not None):
         return set()
-    import ctypes
-    from ctypes import wintypes
     k = _kernel32()
     name = _job_name(pid, created)
     job = _JOBS.get(name)
@@ -243,6 +244,14 @@ def job_members(pid: int | None, created: float | None) -> set[int]:
         if not job:
             return set()
         _JOBS[name] = job
+    return _job_pids(job)
+
+
+def _job_pids(job) -> set[int]:
+    """The live processes in a job this process holds a handle on."""
+    import ctypes
+    from ctypes import wintypes
+    k = _kernel32()
     skip = 8 // ctypes.sizeof(ctypes.c_size_t)     # two DWORD counts, then ULONG_PTR pids
     n = 1024
     while True:
@@ -282,6 +291,7 @@ class Detached:
     code is never known: `poll()` is None while it runs, else -1."""
     pid: int
     create_time: float | None
+    job: int | None = None      # `group`: the job handle this process holds (Windows)
 
     def poll(self) -> int | None:
         return None if alive(self.pid, self.create_time) else -1
@@ -311,17 +321,23 @@ print(p.pid, flush=True)
 """
 
 
-def spawn_detached(cmd: list[str] | str, cwd: Path, log: Path, below_normal: bool = False) -> Detached:
+def spawn_detached(cmd: list[str] | str, cwd: Path, log: Path, below_normal: bool = False,
+                   group: bool = False) -> Detached:
     """Start a long-running process detached from the caller: through a launcher that
     exits at once (so the process has no live parent), no console window, its own
     process group, out of the caller's job object when that is allowed, stdin closed,
     stdout and stderr appended to `log`. A string runs through the platform shell.
-    `below_normal`: it and everything it starts run below normal priority."""
+    `below_normal`: it and everything it starts run below normal priority. `group`: on
+    Windows it starts suspended and joins a job of its own, which this process holds
+    (`Detached.job`), before it runs, so `group_pids` and `stop_group` reach everything
+    it starts, orphans included; elsewhere its own session is that group already."""
     log.parent.mkdir(parents=True, exist_ok=True)
     if WINDOWS:
         base = subprocess.CREATE_NEW_PROCESS_GROUP | subprocess.CREATE_NO_WINDOW
         if below_normal:
             base |= subprocess.BELOW_NORMAL_PRIORITY_CLASS
+        if group:
+            base |= _CREATE_SUSPENDED
         flags = [base | subprocess.CREATE_BREAKAWAY_FROM_JOB, base]   # a job may refuse breakaway
     else:
         flags = [0]
@@ -333,7 +349,96 @@ def spawn_detached(cmd: list[str] | str, cwd: Path, log: Path, below_normal: boo
     if out.returncode != 0 or not out.stdout.strip().isdigit():
         raise OSError(f"could not start {cmd!r}: {out.stderr.strip().splitlines()[-1:] or out.returncode}")
     pid = int(out.stdout.strip())
-    return Detached(pid, create_time(pid))
+    if not (WINDOWS and group):
+        return Detached(pid, create_time(pid))
+    job = None
+    try:
+        job = _own_job(pid)
+    finally:
+        try:
+            psutil.Process(pid).resume()
+        except psutil.Error as exc:
+            kill_tree(pid)
+            raise OSError(f"could not resume {cmd!r}: {exc!r}") from exc
+    return Detached(pid, create_time(pid), job)
+
+
+def _own_job(pid: int) -> int | None:
+    """A new job holding the (suspended) process `pid`, nested in any job it is in; its
+    handle, kept by this process. None when the job can't be made or joined: then the
+    tree walk is all `group_pids` has."""
+    k = _kernel32()
+    proc = k.OpenProcess(0x0100 | 0x0001, False, pid)      # PROCESS_SET_QUOTA | PROCESS_TERMINATE
+    if not proc:
+        return None
+    try:
+        job = k.CreateJobObjectW(None, None)
+        if not job:
+            return None
+        if not k.AssignProcessToJobObject(job, proc):
+            k.CloseHandle(job)
+            return None
+        return job
+    finally:
+        k.CloseHandle(proc)
+
+
+def group_pids(d: Detached) -> set[int]:
+    """Every live process of a `spawn_detached(group=True)` start: its job's members on
+    Windows, its process group elsewhere, orphans included either way (geodes 001: the
+    shell wrapper stopped, Blender ran on for ~4 minutes), plus the root's descendants."""
+    out = tree(d.pid, d.create_time)
+    if WINDOWS:
+        if d.job:
+            out |= _job_pids(d.job)
+    else:
+        since = (d.create_time or 0) - 1.0      # a reused group id is never older than its leader
+        for p in psutil.process_iter(["pid", "create_time"]):
+            try:
+                if os.getpgid(p.pid) == d.pid and (p.info["create_time"] or 0) >= since:
+                    out.add(p.pid)
+            except OSError:
+                continue
+    out.discard(os.getpid())
+    return out
+
+
+def stop_group(d: Detached, grace: float = 5.0, wait: float = 10.0) -> set[int]:
+    """Stop everything a `group` start runs: elsewhere SIGTERM to its process group,
+    then after `grace` SIGKILL; on Windows its job is terminated outright (no console to
+    signal); anything outside the group still under the root is killed too. Returns
+    once none is left, or after `wait` with the pids still alive."""
+    if not WINDOWS:
+        import signal
+        try:
+            os.killpg(d.pid, signal.SIGTERM)
+        except OSError:
+            pass
+        end = time.time() + grace
+        while group_pids(d) and time.time() < end:
+            time.sleep(0.1)
+        try:
+            os.killpg(d.pid, signal.SIGKILL)
+        except OSError:
+            pass
+    elif d.job:
+        _kernel32().TerminateJobObject(d.job, 1)
+    for pid in group_pids(d):
+        try:
+            psutil.Process(pid).kill()
+        except psutil.Error:
+            pass
+    end = time.time() + wait
+    while (left := group_pids(d)) and time.time() < end:
+        time.sleep(0.2)
+    return left
+
+
+def release_group(d: Detached) -> None:
+    """Close this process's handle on a `group` start's job (its processes go on)."""
+    if WINDOWS and d.job:
+        _kernel32().CloseHandle(d.job)
+        d.job = None
 
 
 def open_console(argv: list[str], cwd: Path) -> subprocess.Popen:

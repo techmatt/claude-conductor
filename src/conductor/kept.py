@@ -132,6 +132,22 @@ def seeds(cfg: Config, repo: str) -> dict[str, list[str]] | None:
     return out
 
 
+# 180 (geodes 004, 005): a repo with no seed ledger got the "take them in the repo's seed
+# ledger" step, and each report said none existed. A ledger is a tracked `seeds.py` (its
+# `--take`: aicomplete, helium-hustle) or a file named for one.
+LEDGER_GLOBS = (":(glob)**/seeds.py", ":(glob)**/*seed_ledger*", ":(glob)**/*seed-ledger*")
+
+
+def seed_ledger(cfg: Config, repo: str) -> str | None:
+    """The repo's seed ledger, as a path in its main checkout (the shortest found), or None
+    when it has none, or git can't say."""
+    try:
+        found = [p for p in git.run(cfg.repos[repo], "ls-files", "-z", "--", *LEDGER_GLOBS).split("\0") if p]
+    except (git.GitError, OSError, KeyError):
+        return None
+    return min(found, key=lambda p: (p.count("/"), len(p))) if found else None
+
+
 def farms_cases(cfg: Config) -> bool:
     """`[remote] range = "cases"`: farmed ranges are case indices, so the preamble's
     calibration line names no seed ledger (161)."""

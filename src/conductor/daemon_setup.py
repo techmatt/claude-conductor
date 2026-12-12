@@ -132,6 +132,21 @@ class SetupMixin:
             return
         self._start_exec(run, items.parse(run.md_path, rec["repo"]))
 
+    def _link_later(self, rec: dict) -> None:
+        """The shared folders missing from the main checkout at creation, linked now that
+        setup ran (`worktrees.link_after_setup`, 180)."""
+        rels = rec.pop("shared_later", None)
+        if not rels or not rec.get("worktree"):
+            return
+        try:
+            linked, warnings, notes = worktrees.link_after_setup(self.cfg, rec["repo"], Path(rec["worktree"]), rels)
+        except OSError as exc:
+            linked, warnings, notes = [], [f"shared {rels}: not linked after setup ({exc})"], []
+        rec["shared"] = [*(rec.get("shared") or []), *linked]
+        self._worktree_event(rec, "linked", "; ".join(notes + warnings) or f"linked after setup: {', '.join(linked)}")
+        for w in warnings:
+            self.log.append("warning", item=rec["item"], note=w)
+
     def _poll_stage_setup(self, run: Run) -> None:
         """A stage in setup: on success the staging executor starts; anything else
         discards the stage (the item launches fresh)."""
@@ -202,6 +217,7 @@ class SetupMixin:
         """The second half of a launch, once the worktree and its setup are ready: the
         prompt (with any amendments written meanwhile), then the executor."""
         cfg, rec = self.cfg, run.rec
+        self._link_later(rec)                    # after setup, or at once where it was skipped (a watch)
         paths = executor.RunPaths.for_item(cfg, item)
         stage, resume = rec.get("staged"), rec.get("resume")
         cwd = Path(rec["worktree"]) if rec["worktree"] else cfg.repos[item.repo]
@@ -320,6 +336,7 @@ class SetupMixin:
     def _start_stage(self, run: Run, item: items.Item) -> None:
         """The second half of staging, once the worktree and its setup are ready."""
         cfg, rec = self.cfg, run.rec
+        self._link_later(rec)
         paths = executor.RunPaths.for_item(cfg, item)
         rec["untracked"] = worktrees.untracked(Path(rec["worktree"]))      # setup's output is allowed
         self._save(run)

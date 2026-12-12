@@ -40,14 +40,24 @@ class PathTarget:
 
 
 class PidTarget:
-    def __init__(self, pid: int):
-        self.pid = pid
-        self.created = procs.create_time(pid)   # so a reused pid is not mistaken for it
+    """`group`: the `start` that made this pid (`procs.spawn_detached(group=True)`): it has
+    exited only once its whole group has (180, geodes 001: the wrapper gone, Blender ran on)."""
+
+    def __init__(self, pid: int, group: procs.Detached | None = None):
+        self.pid, self.group = pid, group
+        self.created = group.create_time if group else procs.create_time(pid)   # a reused pid is not it
 
     def check(self) -> str | None:
-        return None if procs.alive(self.pid, self.created) else f"pid {self.pid} has exited"
+        if procs.alive(self.pid, self.created):
+            return None
+        if self.group and procs.group_pids(self.group):
+            return None
+        return f"pid {self.pid} has exited" + (", and nothing it started still runs" if self.group else "")
 
     def state(self) -> str:
+        if self.group and not procs.alive(self.pid, self.created) and (left := procs.group_pids(self.group)):
+            return (f"pid {self.pid} has exited but {len(left)} process(es) it started still run "
+                    f"({', '.join(sorted({procs.name(p) for p in left}))}); `stop` ends them")
         return f"pid {self.pid} is still running"
 
 
@@ -147,10 +157,10 @@ def named(agent: str | None, rec: dict) -> bool:
     return bool(got) and (got == agent or (min(len(got), len(agent)) >= 6 and (got.startswith(agent) or agent.startswith(got))))
 
 
-def _pid(value) -> tuple[PidTarget | None, str | None]:
+def _pid(value, groups: dict | None = None) -> tuple[PidTarget | None, str | None]:
     if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
         return None, "`pid` must be a positive whole number"
-    return PidTarget(value), None
+    return PidTarget(value, (groups or {}).get(value)), None
 
 
 def log_of(target) -> LogTarget | None:
@@ -169,9 +179,10 @@ def fresh_start(path: Path, read: dict[Path, int]) -> int:
     return size if done is None else done if done <= size else 0
 
 
-def target(args: dict, cwd: Path, read: dict[Path, int] | None = None):
+def target(args: dict, cwd: Path, read: dict[Path, int] | None = None, groups: dict | None = None):
     """The target `wait_for`'s arguments name, and None; or None and what is wrong with them.
-    `read`: per log, how far this session's earlier waits read it (for `fresh`)."""
+    `read`: per log, how far this session's earlier waits read it (for `fresh`); `groups`:
+    pid → the `start` that made it (`PidTarget`)."""
     named = [k for k in ("path", "log") if args.get(k) not in (None, "")]
     worker = args.get("pid") not in (None, "")
     agent = args.get("agent")
@@ -182,7 +193,7 @@ def target(args: dict, cwd: Path, read: dict[Path, int] | None = None):
                       "the work), or `agent` alone")
     if agent and not (named or worker):
         return AgentTarget(agent.strip()), None
-    pid, why = _pid(args["pid"]) if worker else (None, None)
+    pid, why = _pid(args["pid"], groups) if worker else (None, None)
     if why or not named:
         return pid, why
     value = args[named[0]]

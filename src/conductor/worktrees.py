@@ -42,6 +42,7 @@ class Created:
     linked: list[str] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)       # for the `worktree` event, not warnings
     skipped: list[str] = field(default_factory=list)     # `worktree_skip` globs left out (sparse)
+    deferred: list[str] = field(default_factory=list)    # shared folders linked after setup (`link_after_setup`)
 
 
 def create(cfg: Config, repo: str, name: str, setup_log: Path, setup: bool = True) -> Created:
@@ -62,12 +63,15 @@ def create(cfg: Config, repo: str, name: str, setup_log: Path, setup: bool = Tru
         raise WorktreeError(str(exc)) from exc
     if error:
         made.warnings.append(f"worktree_skip not applied, full checkout instead: {error}")
-    made.linked, warnings, made.notes = link_shared(cfg, repo, path)
+    made.linked, warnings, made.notes, made.deferred = link_shared(cfg, repo, path)
     made.warnings += warnings
     error = run_setup(cfg, repo, path, setup_log) if setup else None
     if error:
         discard(cfg, repo, path, branch)
         raise WorktreeError(error)
+    if setup and made.deferred:
+        linked, warnings, notes = link_after_setup(cfg, repo, path, made.deferred)
+        made.linked, made.warnings, made.notes, made.deferred = made.linked + linked, made.warnings + warnings, made.notes + notes, []
     return made
 
 
@@ -115,34 +119,73 @@ def add(repo_path: Path, path: Path, skip: list[str], args: list[str]) -> tuple[
     return [], error
 
 
-def link_shared(cfg: Config, repo: str, path: Path) -> tuple[list[str], list[str], list[str]]:
-    """(linked, warnings, notes)."""
-    repo_path = cfg.repos[repo]
-    linked, warnings, notes = [], [], []
+def link_shared(cfg: Config, repo: str, path: Path) -> tuple[list[str], list[str], list[str], list[str]]:
+    """(linked, warnings, notes, deferred). In a repo with `setup`, a shared folder missing
+    from the main checkout is deferred (`link_after_setup`): setup may be what makes it
+    (180, geodes 002: an empty `tools/blender` linked in first, its setup's rename onto that
+    path failed and the item went red at launch)."""
+    linked, warnings, notes, deferred = [], [], [], []
     for rel in cfg.opts(repo).shared:
-        target, link = repo_path / rel, path / rel
-        if target.exists() and not target.is_dir():
-            warnings.append(f"shared {rel!r}: a file, not a folder, in the main checkout; not linked")
+        if cfg.opts(repo).setup and not (cfg.repos[repo] / rel).exists():
+            deferred.append(rel)
             continue
-        if not target.is_dir():
-            # Not made yet (nothing has written it): make it, so every worktree shares one.
-            target.mkdir(parents=True)
-            notes.append(f"shared {rel!r} created in the main checkout")
-        if link.exists() or procs.is_link_dir(link):
-            warnings.append(f"shared {rel!r}: already present in the worktree (tracked?); not linked")
+        _link_one(cfg, repo, path, rel, linked, warnings, notes)
+    return linked, warnings, notes, deferred
+
+
+def link_after_setup(cfg: Config, repo: str, path: Path, rels: list[str]) -> tuple[list[str], list[str], list[str]]:
+    """The deferred shared folders, once setup has run in the worktree: one setup made is
+    kept there, unshared (a warning says how to share it); the rest link as usual."""
+    linked, warnings, notes = [], [], []
+    for rel in rels:
+        if (path / rel).exists() or procs.is_link_dir(path / rel):
+            warnings.append(f"shared {rel!r}: setup made it in the worktree and it is not in the main checkout, "
+                            f"so it is kept here, not shared; run setup once in the main checkout to share it")
             continue
-        procs.link_dir(target, link)
-        linked.append(rel)
-        # The link as git sees it in the worktree: not ignored, conductor ignores it (#835).
-        rel_posix = Path(rel).as_posix().strip("/")
-        try:
-            if git.ignore_locally(path, rel_posix, link=True):
-                notes.append(f"shared {rel!r} was not git-ignored in {repo}: `/{rel_posix}` added to its "
-                             f".git/info/exclude")
-        except (git.GitError, OSError) as exc:
-            warnings.append(f"shared {rel!r} is not git-ignored in {repo} and could not be ({exc}); "
-                            f"an executor could commit it")
+        _link_one(cfg, repo, path, rel, linked, warnings, notes)
     return linked, warnings, notes
+
+
+def missing_shared(cfg: Config) -> list[str]:
+    """One line per `shared` folder missing from its repo's main checkout (a config warning,
+    at start and on reload): with `setup`, linking it waits for setup (`link_shared`)."""
+    out = []
+    for repo, repo_path in cfg.repos.items():
+        opts = cfg.opts(repo)
+        if not opts.worktrees:
+            continue
+        for rel in opts.shared:
+            if not (repo_path / rel).exists():
+                out.append(f"{repo}: shared {rel!r} does not exist in the main checkout; "
+                           + ("each item links it after setup, unless setup makes it there (then it is "
+                              "not shared): run setup once in the main checkout, or create the folder"
+                              if opts.setup else "the first item creates it there, empty"))
+    return out
+
+
+def _link_one(cfg: Config, repo: str, path: Path, rel: str, linked: list, warnings: list, notes: list) -> None:
+    target, link = cfg.repos[repo] / rel, path / rel
+    if target.exists() and not target.is_dir():
+        warnings.append(f"shared {rel!r}: a file, not a folder, in the main checkout; not linked")
+        return
+    if not target.is_dir():
+        # Not made yet (nothing has written it): make it, so every worktree shares one.
+        target.mkdir(parents=True)
+        notes.append(f"shared {rel!r} created in the main checkout")
+    if link.exists() or procs.is_link_dir(link):
+        warnings.append(f"shared {rel!r}: already present in the worktree (tracked?); not linked")
+        return
+    procs.link_dir(target, link)
+    linked.append(rel)
+    # The link as git sees it in the worktree: not ignored, conductor ignores it (#835).
+    rel_posix = Path(rel).as_posix().strip("/")
+    try:
+        if git.ignore_locally(path, rel_posix, link=True):
+            notes.append(f"shared {rel!r} was not git-ignored in {repo}: `/{rel_posix}` added to its "
+                         f".git/info/exclude")
+    except (git.GitError, OSError) as exc:
+        warnings.append(f"shared {rel!r} is not git-ignored in {repo} and could not be ({exc}); "
+                        f"an executor could commit it")
 
 
 def unlink_shared(path: Path) -> None:

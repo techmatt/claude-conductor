@@ -75,7 +75,7 @@ def stuck(env, monkeypatch):
     monkeypatch.setattr(ask_server, "HARD_GRACE", 0.3)
     monkeypatch.setattr(ask_server, "STUCK_SECONDS", 0.2)
     target = _Stuck()
-    monkeypatch.setattr(waitfor, "target", lambda args, workdir, read: (target, None))
+    monkeypatch.setattr(waitfor, "target", lambda args, workdir, read, groups=None: (target, None))
     out = io.StringIO()
     yield ask_server.Server(env.control, "code/009_p", 10, None, out=out), out
     target.gate.set()
