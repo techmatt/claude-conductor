@@ -3,6 +3,7 @@
 import pytest
 
 from conductor import inbox, state
+from conductor.util import read_text
 
 from conftest import git
 
@@ -38,12 +39,46 @@ def test_a_merge_pushes_main_and_only_main(env):
     assert "pushed code main to origin" in inbox.describe(push)
 
 
-def test_push_is_off_by_default(env):
-    remote(env)
+@pytest.mark.slow
+def test_push_is_on_by_default(env):
+    bare = remote(env)
+    assert env.d.cfg.opts("code").push                     # the short form `code = "../code"`
+    env.queue("001_a", "FAKE commit a.txt a")
+    env.tick_until(lambda: env.events("push"))
+    assert git(bare, "rev-parse", "main").strip() == git(env.repo, "rev-parse", "main").strip()
+
+
+@pytest.mark.slow
+def test_a_repo_without_a_remote_is_skipped_quietly_until_asked(env):
     env.queue("001_a", "FAKE commit a.txt a")
     env.tick_until(lambda: env.finished("code/001_a"))
     env.d.tick()
     assert not env.d.pushes and not env.events("push") and not env.events("push_failed")
+    env.signal("p.signal", "push: code\n")                 # asked by name, it says why
+    env.tick_until(lambda: env.events("push_failed"))
+    assert "no remote" in env.events("push_failed")[0].detail["error"]
+
+
+@pytest.mark.slow
+def test_push_false_pushes_nothing_and_every_digest_says_so(env):
+    remote(env)
+    env.configure('[repos.code]\npath = "../code"\npush = false\n')
+    env.queue("001_a", "FAKE commit a.txt a")
+    env.tick_until(lambda: env.finished("code/001_a"))
+    env.d.tick()
+    assert not env.d.pushes and not env.events("push") and not env.events("push_failed")
+    env.signal("s.signal", "by: planner\nsession: start")
+    env.tick_until(lambda: env.events("checkpoint"))
+    line = "**code has `push = false`: its merged work reaches no remote."
+    assert line in read_text(env.control / "session.md")
+    toml = env.control / "conductor.toml"
+    toml.write_text(read_text(toml).replace("push = false\n", ""), encoding="utf-8", newline="\n")
+    git(env.control, "commit", "-qam", "push back on")
+    env.d.log.close()
+    env.d = env.new_daemon()
+    env.signal("s2.signal", "by: planner\nsession: again")
+    env.tick_until(lambda: len(env.events("checkpoint")) == 2)
+    assert "push = false" not in read_text(env.control / "session.md")
 
 
 @pytest.mark.slow
@@ -90,6 +125,7 @@ def test_a_rejected_push_is_reported_never_forced(env):
     assert git(bare, "rev-parse", "main").strip() == theirs           # the remote kept its commit
 
 
+@pytest.mark.slow
 def test_closeout_pushes_the_control_folder_and_every_push_repo(env):
     bare = remote(env)
     pushing(env)

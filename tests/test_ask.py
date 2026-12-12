@@ -186,7 +186,7 @@ def test_init_creates_folder_that_runs_an_item(env, tmp_path, capsys):
     cfg = config.load(control)
     assert cfg.project == "fresh" and cfg.repos["code"] == env.repo.resolve()
     assert '"../code"' in (control / "conductor.toml").read_text(encoding="utf-8")
-    assert "push = false" in (control / "conductor.toml").read_text(encoding="utf-8") and not cfg.opts("code").push
+    assert "push = true" in (control / "conductor.toml").read_text(encoding="utf-8") and cfg.opts("code").push
     assert git(control, "ls-files").split() == [".gitattributes", ".gitignore", "conductor.toml", "habits.md",
                                                 "paged.md", "state.md"]      # 137: split from the start
     assert len(git(control, "log", "--format=%H").split()) == 1

@@ -85,7 +85,10 @@ class PushMixin:
         return remote_for(self.cfg.control, self._push_where(CONTROL)[1])
 
     def want_push(self, target: str, why: str) -> None:
-        """Push `target` when its current push (if any) is done."""
+        """Push `target` when its current push (if any) is done. A repo with no remote is
+        skipped quietly unless asked by name (`push:`): the digest's no-remote line covers it."""
+        if target != CONTROL and why != "signal" and remote_for(*self._push_where(target)) is None:
+            return
         if target == CONTROL or self.cfg.opts(target).push or why in ("signal", "closeout"):
             self.push_wanted.setdefault(target, set()).add(why)
 
@@ -108,9 +111,9 @@ class PushMixin:
                 self.want_push(CONTROL, "start")
 
     def closeout_pushes(self, request: str) -> None:
-        """A `closeout:` request: the control folder (when it has a remote) and every
-        `push = true` repo; `closeout_push` reports them once all are done."""
-        targets = [r for r in self.cfg.repos if self.cfg.opts(r).push]
+        """A `closeout:` request: the control folder and every `push = true` repo, each when it
+        has a remote; `closeout_push` reports them once all are done."""
+        targets = [r for r in self.cfg.repos if self.cfg.opts(r).push and remote_for(*self._push_where(r))]
         branch = self._push_where(CONTROL)[1]
         if remote_for(self.cfg.control, branch):
             targets.insert(0, CONTROL)

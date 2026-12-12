@@ -688,6 +688,8 @@ def render(cfg: Config, log: EventLog, view: View, cp: Event, rel: str, top: int
             f"Repos: {', '.join(f'`{p}`' for p in cfg.repos.values()) or 'none'}"
             # Until a repo has a remote, every digest says so (91); nothing about push or sync.
             + "".join(f"\n\n**{git.NO_REMOTE.format(repo=r)}**" for r in git.remote_missing(cfg.repos, ttl=0))
+            # Pushing is on by default; a repo with it off says so every session until it is on.
+            + "".join(f"\n\n**{git.PUSH_OFF.format(repo=r)}**" for r in cfg.repos if not cfg.opts(r).push)
             + (f"\n\n**{git.CONTROL_NO_REMOTE.format(name=cfg.control.name)}**"
                if git.has_remote(cfg.control) is False else "")
             # 162: a crash went unseen 90 minutes; the planner found it by hand.

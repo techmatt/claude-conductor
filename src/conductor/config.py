@@ -38,7 +38,7 @@ class RepoOptions:
     worktrees: bool = True       # false: run in the main checkout, one item at a time
     stage: bool = True           # stage the queue head while the repo is busy (needs worktrees)
     main: str = "main"           # the branch items are cut from and merged into
-    push: bool = False           # push `main` to the remote after each merge (daemon_push)
+    push: bool = True            # push `main` to the remote after each merge (daemon_push); no remote: skipped quietly
     shared: list[str] = field(default_factory=list)      # untracked dirs junctioned into worktrees
     setup: list[str] = field(default_factory=list)       # shell commands run in a new worktree
     prose: list[str] = field(default_factory=lambda: list(DEFAULT_PROSE))   # globs outside `paths`

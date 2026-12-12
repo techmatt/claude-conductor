@@ -122,7 +122,7 @@ path = "../app"
 worktrees = true              # false: run in the main checkout, one item at a time (phase 1)
 stage = true                  # stage the queue head while the repo is busy (needs worktrees)
 main = "main"                 # the branch items are cut from and merged into
-push = false                  # true: push main to the remote after each merge (see push.md)
+push = true                   # the default: push main to the remote after each merge; false: digests flag it (push.md)
 shared = ["data", ".venv"]    # untracked folders linked into every worktree (junctions)
 setup = ["uv sync"]           # shell commands run in a new worktree before launch
 prose = ["CLAUDE.md", "README.md", "docs/**/*.md"]   # the default: exempt from `paths`, merged textually
@@ -179,7 +179,7 @@ conductor init C:\Code\<project>-control --project <project> --repo app=C:\Code\
 
 creates the folder: `conductor.toml` (the project; `ports`, the next free port block,
 claimed in the registry and named in a printed line; per repo a `[repos.<name>]` table, its
-path (relative, `../app`, beside it), `push = false`; `max_hours = 2`,
+path (relative, `../app`, beside it), `push = true`; `max_hours = 2`,
 `ask_default_minutes = 10`), a stub `state.md` (every section `planner.md` expects, in
 order; *Maintenance* `never` per template and repo; already split, 137: no *Paged* or
 *Planner habits*), `paged.md` and `habits.md` (a title line each), `.gitignore`,

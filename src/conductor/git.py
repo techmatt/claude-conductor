@@ -96,6 +96,9 @@ def has_remote(repo: Path) -> bool | None:
 
 
 NO_REMOTE = "{repo} has no remote: create its GitHub repo"
+# geodes: `push = false` (init's old default) left five merged rounds on one machine, unseen.
+PUSH_OFF = ("{repo} has `push = false`: its merged work reaches no remote. Unless that is deliberate, "
+            "set `push = true` in conductor.toml (a request)")
 # helium-hustle 003: every other project's control folder has a private remote; init said nothing.
 CONTROL_NO_REMOTE = ("the control folder has no remote: in it, `gh repo create {name} --private "
                      "--source . --push`")

@@ -45,7 +45,7 @@ def conductor_toml(project: str, repos: dict[str, str], mains: dict[str, str] | 
     lines += ["", "[defaults]",
              "max_hours = 2", "ask_default_minutes = 10"]
     for name, value in repos.items():       # `push = true`: main goes to the remote after each merge
-        lines += ["", f"[repos.{name}]", f"path = {_toml_str(value)}", "push = false"]
+        lines += ["", f"[repos.{name}]", f"path = {_toml_str(value)}", "push = true"]
         if branch := (mains or {}).get(name):
             lines.append(f"main = {_toml_str(branch)}")
     return "\n".join(lines) + "\n"

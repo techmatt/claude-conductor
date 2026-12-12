@@ -1,12 +1,17 @@
 # Pushing to a remote
 
-Merged work goes to the repo's remote without a hand push. Per repo, off by default:
+Merged work goes to the repo's remote without a hand push. Per repo, on by default
+(`conductor init` writes it out):
 
 ```toml
 [repos.app]
 path = "../app"
-push = true                   # push main to the remote after each merge (conductor init writes false)
+push = true                   # the default: push main to the remote after each merge
 ```
+
+`push = false` turns it off, and every session digest then says so in bold
+(`<repo> has push = false: its merged work reaches no remote …`) until it is on again:
+geodes ran five merged rounds on init's old `false` with nothing on its remote.
 
 ## When conductor pushes
 
@@ -14,8 +19,8 @@ push = true                   # push main to the remote after each merge (conduc
 - **At daemon start**, when main is ahead of its remote-tracking ref (`refs/remotes/<remote>/main`):
   a push lost to a restart, or merges made while pushing was off.
 - **On `push: <repo>`** (a signal; any configured repo, `push = true` or not): a retry after a failure.
-- **On a `closeout:` request**: the control folder (only when it has a remote) and every
-  `push = true` repo, after the closeout's own commit. `closeout_push` reports the lot once
+- **On a `closeout:` request**: the control folder and every `push = true` repo, each only
+  when it has a remote, after the closeout's own commit. `closeout_push` reports the lot once
   every one is done: what was pushed, what failed.
 
 ## The control folder
@@ -36,7 +41,8 @@ the remote: receipts, `session.md`, `review.md`, `inbox.md`, `events.db` and `.c
 are git-ignored (the startup check warns when one is not).
 
 The remote is main's upstream (`branch.main.remote`), else `origin`, else the only remote.
-A `push = true` repo with none fails with "no remote".
+A repo with none is skipped quietly, like the control folder (the digest's no-remote line
+covers it); only `push: <repo>` fails, with "no remote".
 
 ## What a push is
 

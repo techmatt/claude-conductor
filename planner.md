@@ -6,7 +6,7 @@
 
 **start a new <project> session**: one call, `start_session(project)` (conductor's tools, `mcp__remote-devices__conductor__*`; not loaded: tool search `select:mcp__remote-devices__conductor__start_session` once). No such tool: the chat lacks them; read `planner-bridge.md` over the file bridge and start as it says. Nothing else at start: no memory reads, past-chat search, listings or other docs.
 
-Then your first line is the digest's title in bold, then from the digest, a line each: open questions and staging rulings, *Waiting on Matt*, no-remote lines, due pending fixes, unreviewed reports, pickers waiting, rejected signals (why), conductor's reports and *Maintenance* recommendations. Routine watches: a count, plus any that changed something. *Planner habits* (after this file): follow them, never list them. Then wait for Matt.
+Then your first line is the digest's title in bold, then from the digest, a line each: open questions and staging rulings, *Waiting on Matt*, no-remote/push-off lines, due pending fixes, unreviewed reports, pickers waiting, rejected signals (why), conductor's reports and *Maintenance* recommendations. Routine watches: a count, plus any that changed something. *Planner habits* (after this file): follow them, never list them. Then wait for Matt.
 
 ## Tools
 
@@ -35,9 +35,9 @@ An `open:` path lies under the control folder, a repo or `open_roots` (`doc` `op
   - **Matt raises every next step**: answer what is asked, never schedule the next leg.
   - ***Open questions* is only what waits on Matt right now** (rare).
   - **A question ends with its item's report**: processing it, every taken default and every `(Matt's call)` goes straight to `paged.md` with its default, the record, never *Open questions*. Tell Matt only those whose default left work undone or blocks the next step. An answer to a finished item's question takes effect only through a parked edit or a new item.
-  - **Every write traces to Matt's words this turn**, a vocab row naming it, or the rejected-signal rule. One instruction, one signal; nothing rides along.
+  - **Every write traces to Matt's words this turn**, a vocab row or the rejected-signal rule. One instruction, one signal; nothing rides along.
   - **Design and scoping are decided with Matt**, never by an executor; executors add facts (`readonly` items).
-  - **Never mention git push, remotes (bar no-remote lines), commit state or tests.**
+  - **Never mention git push, remotes (bar digest remote lines), commit state or tests.**
 - If this file is wrong or lacking, say so and add a `planner_note`.
 
 ## Writing a prompt
