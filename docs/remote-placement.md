@@ -48,6 +48,32 @@ shards or fewer never reached a worker. Sandbox walk (100): the main box slowed 
 a 25-seed shard, a headless Chrome tab ~4.0 s; a 4-shard job went to the tab entirely
 (5.6 s, against 7.2 s on the main box alone).
 
+## Remote first while the box is loaded (181)
+
+While the main box is under sustained load (the stretch that sends `load_high`: fewer than
+`load_warn_free_threads` free for `load_warn_seconds`, `memory.md`; the broker reads it from the
+daemon's latest fresh sample every 2 s, `broker.main_load`) and a remote worker **will** take a
+job, the main box takes none of that job's free shards (`Board._remote_first`): it is left out
+of the deal, so they queue for the workers, a second job's too, however fast the main box
+measured. A worker will take a job when it is heard from, has cores, has not failed a shard of
+it, its gate for the key has not failed (pending counts), a browser's bundle is not failed or
+building past `BUILD_STUCK_SECONDS` (still building counts) and the job is not `native_only`,
+and it is not draining, paused or in error. With none (the worker gone, gated out, or the load
+over), the deal is as above. Of the tail, only a stalled shard (past 1.5× its holder's expected
+time) is copied on the main box; the "main box would finish in under half" copy waits for the
+load to clear. Helium-hustle 339-346 (Dec 12): the laptop sat joined all day while farms ran
+on the main box at 1-3 threads beside another project's renders (~7 of 12 threads); Matt had
+to tell 339 to farm on the remote. Sandbox (`test_remote_first.py`): two 4-shard jobs, box
+loaded, the laptop's 2 cores ran all 8 and the main box none.
+
+**The split on the report.** At its finish each item's report gets a `farm:` header line,
+`farm: 18 remote, 2 local shards (3 jobs; 1 run whole on the main box)`, also on the `finish`
+event (`farm`), the inbox finish line and the *Unreviewed reports* digest
+(`daemon_merge.farm_split`, `record.split`). It counts the kept shards of every job folder
+still held that names the item (a shard's `.who.json`; none, as after the broker went away:
+the main box), plus each run `farm-seeds` made whole on the main box (no broker, a small job:
+`local-runs.jsonl` in the remote state). No farm, no line.
+
 ## `main_slots` is over every job (100)
 
 The main box runs at most `main_slots` shards at once over **all** open jobs: a claim

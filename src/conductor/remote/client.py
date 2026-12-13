@@ -358,6 +358,7 @@ def split(first: int, count: int, size: int) -> list[tuple[int, int]]:
 
 def run_local(r: settings.Remote, cwd: Path, first: int, count: int, out: Path, args: list[str], why: str) -> int:
     say(f"running locally ({why})")
+    record.note_local(r.state, os.environ.get(settings.ITEM_VAR, ""), first, count)
     code, tail = run_shard(r.native, cwd, first, count, out, args)
     if CANCEL.is_set():
         say("cancelled")

@@ -41,7 +41,9 @@ PARAGRAPH = """
 `farm-seeds <first seed> <count> <out file> [args…]` is on your PATH for this item. It runs this
 project's seeded job ({native}, in `{folder}`) for that seed range and leaves at `<out file>`
 exactly what that command would, spread over any remote workers that are connected (locally when
-none is). Run seeded batches through it, not the native command. Its last stderr line says where
+none is). Run seeded batches through it, not the native command. While this box is loaded the
+broker gives a joined worker every shard it can take, two farms at once included: leave placement
+to it. Its last stderr line says where
 the shards ran; its first, the commit the native exe is built from. Commit before you farm a change:
 a project's build may take only committed code (aicomplete 204 ran every read natively); on a dirty
 tree it warns (`farm-seeds: warning: uncommitted changes`). `farm-seeds --at <commit> <first seed> …`

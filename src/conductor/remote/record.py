@@ -29,9 +29,7 @@ def shard_path(folder: Path, first: int) -> Path:
 
 
 def write_json(path: Path, data: dict) -> None:
-    tmp = path.with_name(path.name + f".{os.getpid()}.tmp")
-    tmp.write_text(json.dumps(data, indent=1) + "\n", encoding="utf-8", newline="\n")
-    os.replace(tmp, path)
+    write_text_lf(path, json.dumps(data, indent=1) + "\n")
 
 
 def start(folder: Path, **fields) -> None:
@@ -46,6 +44,73 @@ def mark(folder: Path, state: str) -> None:
         write_json(folder / "job.json", {**data, "state": state})
     except (OSError, ValueError, TypeError):
         pass
+
+
+LOCAL_RUNS = "local-runs.jsonl"     # in the remote state dir: farms run whole on the main box, by item
+LOCAL_RUNS_KEPT = 500
+
+
+def note_local(state: Path, item: str, first: int, count: int) -> None:
+    """A farm run whole on the main box (`client.run_local`: no broker, a small job), for the
+    item's remote/local split (`split`). Never fatal."""
+    if not item:
+        return
+    path = state / LOCAL_RUNS
+    try:
+        lines = path.read_text(encoding="utf-8").splitlines()[-(LOCAL_RUNS_KEPT - 1):] if path.exists() else []
+        lines.append(json.dumps({"item": item, "first": first, "count": count}))
+        state.mkdir(parents=True, exist_ok=True)
+        write_text_lf(path, "\n".join(lines) + "\n")
+    except OSError:
+        pass
+
+
+def write_text_lf(path: Path, text: str) -> None:
+    tmp = path.with_name(path.name + f".{os.getpid()}.tmp")
+    tmp.write_text(text, encoding="utf-8", newline="\n")
+    os.replace(tmp, path)
+
+
+def split(state: Path, item: str) -> dict | None:
+    """Where an item's farm shards ran (181): `{remote, local, jobs, whole}` over its job folders
+    still kept (`jobs/*/job.json` naming the item; each kept shard's `.who.json`, none: the main
+    box) and its runs whole on the main box (`whole`, each one local). None when it farmed nothing."""
+    remote = local = jobs = whole = 0
+    for job in (state / "jobs").glob("*/job.json"):
+        try:
+            if json.loads(job.read_text(encoding="utf-8")).get("item") != item:
+                continue
+        except (OSError, ValueError, AttributeError):
+            continue
+        jobs += 1
+        for out in (job.parent / "shards").glob("*.out"):
+            try:
+                who = json.loads(who_path(out).read_text(encoding="utf-8")).get("worker")
+            except (OSError, ValueError, AttributeError):
+                who = "main"
+            if who == "main":
+                local += 1
+            else:
+                remote += 1
+    try:
+        for ln in (state / LOCAL_RUNS).read_text(encoding="utf-8").splitlines():
+            try:
+                whole += json.loads(ln).get("item") == item
+            except (ValueError, AttributeError):
+                continue
+    except OSError:
+        pass
+    if not (jobs or whole):
+        return None
+    return {"remote": remote, "local": local + whole, "jobs": jobs, "whole": whole}
+
+
+def split_text(s: dict) -> str:
+    """`18 remote, 2 local shards (3 jobs; 1 run whole on the main box)`."""
+    extra = [f"{s['jobs']} job{'s' * (s['jobs'] != 1)}"] if s["jobs"] else []
+    if s["whole"]:
+        extra.append(f"{s['whole']} run{'s' * (s['whole'] != 1)} whole on the main box")
+    return f"{s['remote']} remote, {s['local']} local shards" + (f" ({'; '.join(extra)})" if extra else "")
 
 
 def write_header(r: settings.Remote, cmd: list[str], cwd: Path, folder: Path) -> None:

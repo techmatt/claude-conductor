@@ -143,6 +143,8 @@ def conversation(events: list[Event]) -> list[Turn]:
                 for key in ("blocks", "carry"):
                     lines.append(f"{key}: {d.get(key) or 'none'}")
                 lines.append(f"slow: {slow_text(d) or 'none'}")
+                if d.get("farm"):
+                    lines.append(f"farm: {d['farm']}")
                 lines += [f"pick: {ref}" for ref in picks.refs(d)]
                 if resumed := resume_label(d):
                     lines.append(resumed)

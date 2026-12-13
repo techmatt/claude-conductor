@@ -84,6 +84,9 @@ How a planner reads the header (`planner.md`, *Reading a report*, points here):
   hold). Kept work Matt wants lands with **land X**.
 - `model: <id>` (135), stamped by conductor after the whole header at the finish: the model
   the item ran on (`executors.md`, *Model*). None on a run from before 135.
+- `farm: <N> remote, <M> local shards (<jobs>…)` (181), stamped the same way when the item
+  farmed: where its shards ran (`remote-placement.md`, *Remote first*). Local shards beside a
+  joined worker while the box was loaded are worth a line.
 - A non-`none` `slow:` or `friction:`: mention it in a line only if it points at a fix; it
   counts toward *Maintenance*.
 - `warnings:`: raise it to Matt first, kind by kind, with the item's own judgement of

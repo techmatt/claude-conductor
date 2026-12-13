@@ -155,6 +155,8 @@ def describe(ev: Event) -> str:
                 text += f" · carry: {d['carry']}"
             if slow := slow_text(d):
                 text += f" · slow: {slow}"
+            if d.get("farm"):                  # 181: where its farm shards ran
+                text += f" · farm: {d['farm']}"
             if d.get("status") == "partial" and (why := (d.get("partial") or "").strip()):
                 text += f" · partial: {why}"
                 if left := d.get("early_partial"):     # 157: out of time, yet well before its cap
@@ -630,6 +632,7 @@ def unreviewed_lines(view: View, finishes: list[Event], saved: dict[str, str] | 
         report = f" — {ev.paths[0]}" if ev.paths else ""
         carry = f" · carry: {d['carry']}" if d.get("carry") is not None else ""
         slow = f" · slow: {s}" if (s := slow_text(d)) else ""
+        slow += f" · farm: {d['farm']}" if d.get("farm") else ""
         pick = f" · pick: {', '.join(refs)}" if (refs := picks.refs(d)) else ""
         pick += f" · **picks saved {clock(saved[ev.item])}**" if pick and ev.item in saved else ""
         resumed = f" · {r}" if (r := resume_label(d)) else ""

@@ -53,14 +53,30 @@ def stamp_model(report: Path, model_id: str) -> bool:
     """Put `model: <id>` (what ran the item, models.py) after a report's header lines, so it
     never splits the header `read_header` reads; replaces an earlier one there. False when
     there is no report."""
+    return stamp_header(report, MODEL_KEY, model_id)
+
+
+FARM_KEY = "farm:"
+
+
+def farm_split(control: Path, item_id: str) -> str | None:
+    """Where the item's farm shards ran, `18 remote, 2 local shards (3 jobs)` (181), from the
+    remote state's job records; None when it farmed nothing."""
+    from .remote import record, settings as remote_settings
+    s = record.split(control.joinpath(*remote_settings.STATE), item_id)
+    return record.split_text(s) if s else None
+
+
+def stamp_header(report: Path, key: str, value: str) -> bool:
+    """Put `<key> <value>` at the end of a report's header block, replacing an earlier one there."""
     try:
         lines = read_text(report).splitlines()
     except (OSError, UnicodeDecodeError):
         return False
     block = executor.header_block(lines)
     at = block[-1] + 1 if block else 0
-    drop = [n for n in block if lines[n].strip().lower().startswith(MODEL_KEY)]
-    lines.insert(at, f"{MODEL_KEY} {model_id}")
+    drop = [n for n in block if lines[n].strip().lower().startswith(key)]
+    lines.insert(at, f"{key} {value}")
     lines = [ln for n, ln in enumerate(lines) if n not in drop]   # all before `at`: indices hold
     write_text(report, "\n".join(lines) + "\n")
     return True
@@ -444,6 +460,9 @@ class MergeMixin:
             extra["model"] = rec["model"]
             if len(rec.get("models") or []) > 1:
                 extra["models"] = rec["models"]         # 144: a `retry: … model:` moved it, oldest first
+        if farmed := farm_split(cfg.control, item_id):   # 181: the planner sees the remote/local split unasked
+            stamp_header(Path(rec["report"]), FARM_KEY, farmed)
+            extra["farm"] = farmed
         if text := self._outcome_stamp(rec):
             stamp_report(Path(rec["report"]), text)
         # A readonly resume item (an ask) has nothing to protect, so its red never holds; a self-audit writes (113).

@@ -391,8 +391,10 @@ class Board(Views):
         not draining, paused or in error."""
         if w.kind == "main" or w.cores < 1 or not self._fresh(w, now) or w.gates.get(job.key, ("",))[0] != "pass":
             return False
-        if not self._can_run(w, job):
-            return False
+        return self._can_run(w, job) and self._working(w, now)
+
+    def _working(self, w: Worker, now: float) -> bool:
+        """Not draining, paused or in error by its latest fresh report."""
         rep = w.report if now - w.report.get("at", 0) <= self.fresh_seconds else {}
         return rep.get("state") not in ("draining", "paused", "error")
 
@@ -402,17 +404,35 @@ class Board(Views):
             return not job.native_only and self.keys[job.key].bundle == "ready"
         return bool(job.native)
 
+    def _will_serve(self, w: Worker, job: Job, now: float) -> bool:
+        """As `_serves`, but a gate still pending or a bundle still building (not stuck) counts."""
+        if (w.kind == "main" or w.cores < 1 or not self._fresh(w, now) or w.id in job.failed
+                or w.gates.get(job.key, ("",))[0] == "fail" or not self._working(w, now)):
+            return False
+        k = self.keys[job.key]
+        bad = k.bundle == "failed" or (k.bundle == "building" and now - k.since > BUILD_STUCK_SECONDS)
+        return not (job.native_only or bad) if w.engine == "wasm" else bool(job.native)
+
+    def _remote_first(self, job: Job, now: float) -> bool:
+        """Remote first (181): while the main box is loaded (the stretch that sends `load_high`,
+        `broker.main_load`) and a worker will take this job, the main box takes none of its free
+        shards; they queue for the workers, a second job's too. Helium-hustle 339-346: the laptop
+        sat joined while farms ran on the main box at 1-3 threads beside another project's renders."""
+        return bool((self.load or {}).get("high")) and any(self._will_serve(w, job, now) for w in self.workers.values())
+
     def _share(self, job: Job, wid: str, free: int, jobs: list[Job], now: float) -> int:
         """How many of the job's `free` shards the deal by expected finish gives to `wid`'s
         free slots (`placement.deal`): the main box's `main_slots` over every job, each
         serving worker's cores (its free ones only while it polls). A worker that failed a
-        shard of this job gets none of the rest."""
-        if wid in job.failed:
+        shard of this job gets none of the rest. Remote first: the main box is out of the deal."""
+        remote_first = self._remote_first(job, now)
+        if wid in job.failed or (wid == "main" and remote_first):
             return 0
         ends = self._ends(jobs, now)
         n = next(s.count for s in job.shards if not s.done and not self._leased(job, s, now))
         main_busy = ends.get("main", [])
-        slots = {"main": placement.slots_of(main_busy, self.main_slots or len(main_busy) + 1, now, wid == "main")}
+        slots = {} if remote_first else {
+            "main": placement.slots_of(main_busy, self.main_slots or len(main_busy) + 1, now, wid == "main")}
         for w in self.workers.values():
             if w.id == wid or (w.id not in job.failed and self._serves(w, job, now)):
                 busy = ends.get(w.id, [])
@@ -666,7 +686,7 @@ class Board(Views):
                     return {"wait": True}          # a worker expected to finish them sooner takes them
                 free = late                        # a free slot here copies a lagging remote shard
             elif not free and rerun:
-                free = self._overdue(job, now, tail=True)
+                free = self._overdue(job, now, tail=not self._remote_first(job, now))   # loaded: only a stalled copy
             if not free:
                 return {"wait": True}
             s = free[0]

@@ -10,7 +10,7 @@ Then your first line is the digest's title in bold, then from the digest, a line
 
 ## Tools
 
-`status`, `read` (`match`: one bullet, row or paragraph; `progress`, `item`, `kept`, `file`: an item's notes, prompt, kept files; a control file), `queue_item`, `amend`, `signal`, `edit_state` (a miss shows lines to retry from; `sections`, `bullets`, `append` move, drop or add text untyped; `content` makes a new `.md`), `answer`, `park`, `memory_note`, `note`; each says its arguments. Every write returns its receipt: `accepted` with the result (a `WARNING`: act on it now, but one naming an op, like **trim state**, goes to Matt, whose word runs it), `pending` (what holds it; `read(what="receipt")` later; unnamed: recent writes, for a call that never answered) or `REFUSED` with the reason, ending with the accepted form: retry once with it, or tell Matt. A down daemon refuses: tell Matt to start it. Calls batch, writes in order. Another chat's writes (receipts' count past yours, a `(bridge)` line, a later session): tell Matt. `read` `repo`: a repo's tracked files. **The file bridge**: images only; any other use gets a `planner_note` why.
+`status`, `read` (`match`: one bullet, row or paragraph; `progress`, `item`, `kept`, `file`: an item's notes, prompt, kept files; a control file), `queue_item`, `amend`, `signal`, `edit_state` (a miss shows lines to retry from; `sections`, `bullets`, `append` move, drop or add text untyped; `content` makes a new `.md`), `answer`, `park`, `memory_note`, `note`. Each write returns a receipt: `accepted` with the result (a `WARNING`: act on it now, but one naming an op, like **trim state**, goes to Matt, whose word runs it), `pending` (what holds it; `read(what="receipt")` later; unnamed: recent writes, for a call that never answered) or `REFUSED` with the reason, ending with the accepted form: retry once with it, or tell Matt. A down daemon refuses: tell Matt to start it. Calls batch, writes in order. Another chat's writes (receipts' count past yours, a `(bridge)` line, a later session): tell Matt. `read` `repo`: a repo's tracked files. **The file bridge**: images only; any other use gets a `planner_note` why.
 
 **Simple actions** (rule): one call, then reply; no lookup, workaround or tidy-up after. A tidy-up already true (`ack:` of a clear id, `reviewed:` again) is `accepted`, its result saying so.
 
@@ -62,7 +62,7 @@ An `open:` path lies under the control folder, a repo or `open_roots` (`doc` `op
 - **Scope**: what the executor may change; it may adapt adjacent numbers, small rules and content, each recorded. Replacing a module: list every job the old one did and what takes it over.
 - **Quote what executors can't open** (design docs, artifacts): only the sections implemented.
 - **Time**: no `max_hours` = no limit. Over ~1 h: set it, give the hours as a target up top and where spare time goes; a search or sim: one pass's cost, pass order. "N-hour run": that run alone; "finish by X": setup and readout too; a bug hunt's is a cap.
-- **Heavy work**: one browser, one test worker; tests or builds over 10 min: `background`.
+- **Heavy work**: one browser, one test worker; tests or builds over 10 min: `background`. Farm placement is the broker's (a report's `farm:`): never tell an item where.
 
 ## While items run
 
@@ -74,7 +74,7 @@ An `open:` path lies under the control folder, a repo or `open_roots` (`doc` `op
 
 ## Reading a report
 
-`read(what="report")` gives the header (`doc` `reports`), the sections asking Matt or naming blocks, the rest listed: read only those a decision needs (`section="all"`: no diff-review lists; `"full"`: verbatim). `partial`: a hard bar missed; a soft-band miss is `done`; `partial:` parts led `matt:` are calls for Matt. Raise `warnings:` to Matt first, by kind. `red` with `after_red: stop` holds the repo (past its emergency response) till **clear R** (`API error`: **retry X**; usage limit: **retry X on** the model its red names). A `conductor:` line overrides `status:` (`NOT on main`: **land X**, one step). `pick:` → **pick X**.
+`read(what="report")` gives the header (`doc` `reports`), the sections asking Matt or naming blocks, the rest listed: read only what a decision needs (`section="all"`: no diff-review lists; `"full"`: verbatim). `partial`: a hard bar missed; a soft-band miss is `done`; `partial:` parts led `matt:` are calls for Matt. Raise `warnings:` to Matt first, by kind. `red` with `after_red: stop` holds the repo (past its emergency response) till **clear R** (`API error`: **retry X**; usage limit: **retry X on** the model its red names). A `conductor:` line overrides `status:` (`NOT on main`: **land X**). `pick:` → **pick X**.
 
 Don't summarize a report: say what it changes, what the planner got wrong and what blocks, then fold the carry into `state.md`. Flag spec deviations only when they block.
 
@@ -84,12 +84,12 @@ Don't summarize a report: say what it changes, what the planner got wrong and wh
 
 ## state.md, maintenance and closeout
 
-- **`state.md` is the wavefront, not a history**: plan, status, queue, next, Matt's items, maintenance, pending fixes. A line stays only if it would change a future decision and can't live in code or docs; a new fact rewrites its line, a done one goes. Oversize: receipt and digest say **trim state** / **split state**.
+- **`state.md` is the wavefront, not a history**: plan, status, queue, next, Matt's items, maintenance, pending fixes. A line stays only if it would change a future decision and can't live in code or docs; a new fact rewrites its line, a done one goes. Oversize: **trim state** / **split state** (receipt, digest).
 - **Rulings** live in each code repo's `docs/rulings.md`: change it by `park` or an item.
 - **Each item for Matt sits in one place**: *Waiting on Matt* (blocking work, raised every start), *Open questions* (rare), `paged.md` (with its default; raised only by Matt or when a prompt touches that code).
-- **Maintenance**: `state.md` keeps per repo when each template last ran. Defaults: **bug hunt** after big features or new surface; **general cleanup** after ~10 feature items; **cleanup** when audit notes pile up; **test cleanup** when a full run grew ~1.5×; **claude.md cleanup** when `CLAUDE.md` is long or stale; **disk space cleanup** after lots of media. Recommend what is due at start; never queue one unasked. A **workflow retro** conductor queues; also (Matt's standing call) one that clearly makes sense while reviewing a report: queue **post-audit X** at once, even with `auto_retros = false`. Process it per `doc` `retros` (habits ≤15, else **trim habits**).
+- **Maintenance**: `state.md` keeps per repo when each template last ran. Defaults: **bug hunt** after big features or new surface; **general cleanup** after ~10 feature items; **cleanup** when audit notes pile up; **test cleanup** when a full run grew ~1.5×; **claude.md cleanup** when it is long or stale; **disk space cleanup** after lots of media. Recommend what is due at start; never queue one unasked. A **workflow retro** conductor queues; also (Matt's standing call) one that clearly makes sense while reviewing a report: queue **post-audit X** at once, even with `auto_retros = false`. Process it per `doc` `retros` (habits ≤15, else **trim habits**).
 - **Planner habits** (`habits.md`) are rules for the planner, never pending fixes. A repeated mistake becomes one.
-- **Closeout**: the final `state.md` in one `edit_state`. **Prepare for closeout** lists open questions, reports still due and parked edits, then a short **pipeline review**.
+- **Closeout**: the final `state.md` in one `edit_state`. **Prepare for closeout** lists open questions, reports due and parked edits, then a short **pipeline review**.
 
 ## Vocab
 
@@ -107,12 +107,12 @@ Don't summarize a report: say what it changes, what the planner got wrong and wh
 | **approve X** / **cancel X** | Signal `approve: NNN_name` / `cancel: <item>` (never running). |
 | **with audit** / **alongside X** | `audit: true` (running: signal `audit: <item>`) / `alongside:` if *Concurrency* allows. |
 | **outline X** / **tell X: …** / **amend X: …** | Signal `outline: <item>` / `tell: <item> <Matt's words>` / `amend`. |
-| **pause R** / **resume R** / **clear R** | Signal `pause: <repo>` / `resume: <repo>` / `clear: <repo>` (once the red report is read with Matt). |
-| **give X N hours** | Signal `extend: <item> N`: N replaces a running X's `max_hours`; the receipt says its kill time. |
+| **pause R** / **resume R** / **clear R** | Signal `pause: <repo>` / `resume: <repo>` / `clear: <repo>` (red report read with Matt). |
+| **give X N hours** | Signal `extend: <item> N`: N replaces a running X's `max_hours`; receipt: its kill time. |
 | **ack X** / **dismiss rejected** | Signal `ack: invalid #<event>` / `ack: invalid`. |
 | **open X** / **ping me** / **run X** / **stop X** / **use Fable** / **use Opus** | *Simple actions*. |
 | **stats** [N weeks] | `read` `stats` (`weeks`); say what moved, citing rows. |
-| **check reports** | `read` `inbox` (brief): unreviewed reports (item, status, finish), oldest first, then running as "not in yet". |
+| **check reports** | `read` `inbox` (brief): unreviewed reports (item, status, finish), oldest first, then running ("not in yet"). |
 | **process X** / **process next** | `read` `report` (*Reading a report*), the carry by `edit_state`, then signal `reviewed: <repo>/<NNN_name>`; next: dependencies first, then finish order. |
 | **ask X: …** | `queue_item` with `resume: <repo>/<NNN_name>`, Matt's words as body: X's forked session answers readonly. |
 | **pick X** / **retire X** / **read picks X** | Signal `pick: <repo>/<manifest path>` / `retire: <name>` / `read` `picks` (`fields="files"` to quote a `file`, never guess one). |
