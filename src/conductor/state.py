@@ -273,17 +273,22 @@ def pick_wait(cfg: Config, view: View, item: Item) -> str:
 def can_share(cfg: Config, head: Item, rec: dict) -> bool:
     """May `head` run beside the running item `rec` in the same repo, as far as the repo
     lock goes? Only in worktrees, and never when either is an exclusive template
-    (`audits.EXCLUSIVE`). A readonly item (either one) never merges, so it neither holds
-    the repo lock nor waits for it; an `alongside` item (either one) is the planner's word
-    that they are unrelated. Their named locks are `decide`'s. Otherwise (legacy `paths`)
-    both declared `paths`, the globs are disjoint (prose aside) and they share no named lock."""
+    (`audits.EXCLUSIVE`), save that a readonly item starts beside a running one that
+    measures nothing (`audits.MEASURES`): it touches no checkout and never merges
+    (helium-hustle 364 sat behind 362_general_cleanup). A readonly item (either one) never
+    merges, so it neither holds the repo lock nor waits for it; an `alongside` item (either
+    one) is the planner's word that they are unrelated. Their named locks are `decide`'s.
+    Otherwise (legacy `paths`) both declared `paths`, the globs are disjoint (prose aside)
+    and they share no named lock."""
     opts = cfg.opts(head.repo)
     if head.template in items.LOOKERS or rec.get("template") in items.LOOKERS:
         return True                 # a looker reads (or fixes a red's own branch), for minutes
     if not (opts.worktrees and rec.get("worktree")):
         return False
-    if head.template in audits.EXCLUSIVE or rec.get("template") in audits.EXCLUSIVE:
+    if head.template in audits.EXCLUSIVE:
         return False
+    if rec.get("template") in audits.EXCLUSIVE:
+        return head.readonly and rec.get("template") not in audits.MEASURES
     if head.readonly or rec.get("readonly") or head.alongside or rec.get("alongside"):
         return True
     return (globs.disjoint(head.paths, rec.get("paths") or [], opts.prose)

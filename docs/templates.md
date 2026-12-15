@@ -27,7 +27,8 @@ record carrying an old one still counts (maintenance facts, exclusivity, notes).
 its next write.
 
 Every template but `bug_hunt`, `self_audit`, `watch` and `emergency` is
-*exclusive* (`audits.EXCLUSIVE`): it runs alone in its repo, and a template item with
+*exclusive* (`audits.EXCLUSIVE`): it runs alone in its repo (a readonly item may start beside a
+running one that measures nothing, 183), and a template item with
 `alongside` is invalid (`scheduling.md`, *Exclusive templates*).
 
 - **`audit: true`** (any item; explicit, never automatic). The preamble gains an

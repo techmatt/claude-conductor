@@ -348,7 +348,8 @@ estimate with margin; a job that may outlast 10 minutes goes through `start`
 a `kill` ends only its shell, and what it ran goes on). Wait with `wait_for`
 (mcp__conductor__wait_for: a path, a pid exiting, a log line, or `agent`, a subagent's id; a
 message returns it early), never by ending your turn: a message cannot reach you idle.
-For a background subagent, `wait_for` with `agent` (its id) and `minutes` near its expected
+For a job's end wait on the process itself (`pid`), never on a line it may write elsewhere:
+a log line is progress, not completion. For a background subagent, `wait_for` with `agent` (its id) and `minutes` near its expected
 length; other subagents finishing (a Workflow's) don't end it. Never a path nothing will write,
 nor a line in Claude Code's task output file (it may hold only `[exited with code N]`): give `pid`,
 or redirect into `out/` and wait on that. A Workflow's output isn't pure JSON: read `journal.jsonl`.
@@ -357,7 +358,7 @@ or redirect into `out/` and wait on that. A Workflow's output isn't pure JSON: r
 CALLS_LIGHT = """
 Short calls. Nothing foreground over ~{cap:g} s (`timeout` ≤ {cap_ms}): background longer
 work (`run_in_background` with a `timeout`; over 10m: mcp__conductor__start), wait with
-mcp__conductor__wait_for (a subagent: `agent` its id, `minutes` near its length; never a path nothing writes),
+mcp__conductor__wait_for (a job: `pid`, not a log line; a subagent: `agent`, `minutes` near its length),
 never by ending your turn.
 """
 

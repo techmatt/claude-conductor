@@ -112,7 +112,8 @@ def test_the_preambles_say_how_to_wait_estimate_and_write(env):
     assert ("For a background subagent, `wait_for` with `agent` (its id) and `minutes` near its expected length; "
             "other subagents finishing (a Workflow's) don't end it. Never a path nothing will write,") in full
     assert "nor a line in Claude Code's task output file" in full and "read `journal.jsonl`" in full   # 168
-    assert "a subagent: `agent` its id, `minutes` near its length; never a path nothing writes" in light
+    assert "(a job: `pid`, not a log line; a subagent: `agent`, `minutes` near its length)" in light    # 183
+    assert "For a job's end wait on the process itself (`pid`), never on a line it may write elsewhere" in full
     assert ("An `eta` names its source: first your outline's last row (`5:40pm (by steps)`), redone per step, "
             "`(by rate)` after a few; `(to the cap)` only for the whole time limit") in full   # 176: padded by-rate ETAs
     assert "Write every file with Write or Edit" in full and "a writing `-c`/`-e`, a heredoc into a file outside `out/`." in full

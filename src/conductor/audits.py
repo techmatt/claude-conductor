@@ -42,11 +42,14 @@ NOTE_TEMPLATES = _named("general_cleanup", "self_audit")   # keep audit notes wi
 USES_NOTES = _named("cleanup", "general_cleanup")          # take unused notes; a finish not red logs `audit_used`
 # What they are handed is fixed at launch, so they never stage.
 NO_STAGE = _named("cleanup", "general_cleanup", "disk_cleanup", "watch", "emergency")
-# Repo-wide templates that run alone in their repo: never beside another item, readonly ones
-# included (a perf or disk measurement is skewed by anything else running), and nothing
-# behind one in its queue starts early (`state.early_starts`), so they are never starved.
+# Repo-wide templates that run alone in their repo: nothing starts beside one save a readonly
+# item once it runs (183: it touches no checkout and never merges), and nothing behind one in
+# its queue starts early (`state.early_starts`), so they are never starved.
 EXCLUSIVE = _named("cleanup", "general_cleanup", "test_cleanup", "disk_cleanup", "claude_md_cleanup",
                    "content_cleanup")
+# Exclusive templates that measure (test times, disk use): anything beside them skews the
+# numbers, so not even a readonly item starts beside one.
+MEASURES = _named("test_cleanup", "disk_cleanup")
 
 
 def template_text(name: str) -> str:
@@ -141,7 +144,25 @@ def decisions(path: Path) -> list[str]:
             inside = False
         elif inside and (m := re.match(r"^\s*[-*]\s+(.*\S)", line)):
             out.append(m.group(1))
+        elif inside and out and line.strip():
+            out[-1] += " " + line.strip()   # a bullet wrapped onto the next line (helium-hustle 362)
     return [n for n in out if not NOTHING.fullmatch(n)]
+
+
+SENTENCE_END = re.compile(r"(?<=[.!?])\s+(?=[A-Z`(\"'*])")
+PICK_RE = re.compile(r"\bpick\b\s*[:(]?", re.IGNORECASE)
+
+
+def decision_gist(note: str) -> str:
+    """A *Needs a decision* note as the brief inbox shows it: its first sentence whole, then
+    the sentence giving its default (`Pick: …`) when that is a later one; never a cut-off
+    fragment (helium-hustle 362, 364 were cut at 160 characters, mid-sentence, defaults lost)."""
+    sentences = SENTENCE_END.split(note.strip())
+    first = sentences[0]
+    if PICK_RE.search(first):
+        return first
+    pick = next((s for s in sentences[1:] if PICK_RE.search(s)), None)
+    return f"{first} {pick}" if pick else first
 
 
 BULLET_RE = re.compile(r"^\s{0,3}[-*]\s+(.*\S)")

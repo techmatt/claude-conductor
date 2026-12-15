@@ -139,7 +139,9 @@ the choices instead of asking); ` · resume of <orig>` for a resume
 item, `resume.md`); since 84, after the report path, ` · **commit rests on open design default:
 `<id>`**` for a `done`/`partial` item whose `design: true` question is still unanswered,
 and ` · **N audit note(s) need a decision**: …`, the bullets
-under its notes' *Needs a decision* heading (`audits.decisions`), for the planner to rule
+under its notes' *Needs a decision* heading (`audits.decisions`, a wrapped bullet joined),
+each as its first sentence whole plus the sentence naming its default (`Pick: …`;
+`audits.decision_gist`, 183: a 160-character cut lost helium-hustle 362's and 364's picks), for the planner to rule
 on at review; it shows on every inbox, read mark or not, until a `reviewed:`
 signal names the item. After them, **conductor's own reports** past the planner's
 marker (*Conductor reports* below), one line each: ``- conductor's <name> **<status>** —

@@ -627,7 +627,7 @@ def unreviewed_lines(view: View, finishes: list[Event], saved: dict[str, str] | 
             rests = f" · **{DESIGN_DEFAULT_NOTE}: {', '.join(f'`{i}`' for i in ids)}** (into `paged.md` with its default; tell Matt only if it left work undone or blocks)"
         if cfg and ev.repo in cfg.repos and audits.writes_notes(d) and (
                 calls := audits.decisions(audits.note_path(cfg, ev.repo, ev.item.split("/", 1)[1]))):
-            rests += f" · **{len(calls)} audit note(s) need a decision**: " + "; ".join(c[:160] for c in calls)
+            rests += f" · **{len(calls)} audit note(s) need a decision**: " + "; ".join(audits.decision_gist(c) for c in calls)
         why = f" ({'; '.join(d['reasons'])})" if d.get("status") == "red" and d.get("reasons") else ""
         report = f" — {ev.paths[0]}" if ev.paths else ""
         carry = f" · carry: {d['carry']}" if d.get("carry") is not None else ""

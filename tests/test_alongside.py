@@ -109,6 +109,28 @@ def test_exclusive_templates_run_alone_both_ways(env):
                            rec(env, "001_hunt", template="bug_hunt"))
 
 
+def test_a_readonly_item_starts_beside_a_running_template_that_measures_nothing(env):
+    # helium-hustle 364 (readonly) sat behind a running 362_general_cleanup: it touches no
+    # checkout and never merges. Everything else still waits; a measuring template stays alone.
+    clean = rec(env, "001_clean", template="general_cleanup")
+    env.queue("002_plain", "x", stage="false")
+    env.queue("003_ro", "x", readonly="true")
+    env.queue("004_side", "x", alongside="a")
+    d, early = decide(env, [clean])
+    assert d.action == "wait" and early == ["code/003_ro"]
+    (env.control / "queue" / "code" / "002_plain.md").unlink()
+    d, early = decide(env, [clean])
+    assert d.action == "run" and d.item.id == "code/003_ro" and early == []
+    view = state.scan(env.cfg, env.d.log)
+    view.running = {clean["item"]: clean}
+    assert state.start_estimate(env.cfg, view, view.queued["code"][0]) == "starts now, beside 001_clean (readonly)"
+    d, early = decide(env, [rec(env, "001_disk", template="disk_cleanup")])
+    assert d.action in ("wait", "stage") and d.reason == "repo busy: code/001_disk running" and early == []
+    # A readonly exclusive template is still exclusive.
+    ro_tpl = items.parse(env.queue("005_c", "", template="claude_md_cleanup", readonly="true"), "code")
+    assert not state.can_share(env.cfg, ro_tpl, clean)
+
+
 def test_without_worktrees_alongside_waits(env):
     env.configure('[repos.code]\npath = "../code"\nworktrees = false\n')
     env.queue("002_side", "x", alongside="a", stage="false")

@@ -102,8 +102,9 @@ reads `running · alongside` with `beside …` and the line in its note.
 
 **Exclusive templates** (`cleanup`, `general_cleanup`, `test_cleanup`, `disk_cleanup`,
 `claude_md_cleanup`, `content_cleanup`; not `bug_hunt`, `self_audit` (serial, 113) or `watch` / `emergency` (`items.LOOKERS`), which start beside anything) run alone in their repo: one at the head waits for
-every running item, readonly and `alongside` ones included; nothing, readonly items
-included, starts beside one running; and nothing behind one in the queue starts early,
-so a stream of small items never starves it. Readonly yields here because a perf or
-disk measurement is skewed by anything else running, and a repo-wide pass should see
-the repo still.
+every running item, readonly and `alongside` ones included; nothing starts beside one
+running save a readonly item (183: it touches no checkout and never merges; helium-hustle
+364 sat behind a running 362_general_cleanup), and not even that beside `test_cleanup` or
+`disk_cleanup` (`audits.MEASURES`: a perf or disk measurement is skewed by anything else
+running); and nothing behind one in the queue starts early, so a stream of small items
+never starves it. A readonly item that is itself an exclusive template stays alone.

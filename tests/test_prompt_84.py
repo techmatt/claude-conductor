@@ -248,6 +248,17 @@ def test_decision_notes_are_read_however_the_heading_is_marked(tmp_path, notes, 
     assert audits.decisions(p) == want
 
 
+def test_a_decision_note_shows_its_first_sentence_and_its_default_whole(tmp_path):
+    """helium-hustle 362, 364: notes cut at 160 characters, mid-sentence, the pick lost."""
+    p = tmp_path / "n.audit.md"
+    p.write_text("## Needs a decision\n- Thresholds 3.1/3.2 (`a.json`, \"x\") were set before 255 scaled\n"
+                 "  them up. In 361's read they are trivial. Options: rescale, or leave. Pick: leave\n"
+                 "  until Act 3 (note it).\n- One line only\n- Keep A or B (pick A). More.\n", encoding="utf-8")
+    assert [audits.decision_gist(n) for n in audits.decisions(p)] == [
+        "Thresholds 3.1/3.2 (`a.json`, \"x\") were set before 255 scaled them up. Pick: leave until Act 3 (note it).",
+        "One line only", "Keep A or B (pick A)."]
+
+
 # ------------------------------------------------------------------ the taskbar
 def test_the_taskbar_shows_running_work_whatever_else_holds():
     """fractals 033 ran under "● Conductor · pick · 1 to review" and a plain taskbar icon."""
