@@ -30,6 +30,10 @@ external_data: true      # changes data outside git: told to commit before each 
 Prompt body.
 ```
 
+A body's top-level numbered parts (`1.`, `2.` at column 0) are each owed a line in the report,
+done / partly / not done with why, as is each amendment; one missing is a `parts:` warning
+(182, `reports.md`, *Parts*).
+
 Unknown fields, a mismatched `repo`, bad values or an empty body (allowed with
 `template:`, whose text is the prompt) make the item **invalid**: logged once (and again whenever the file changes) and its queue holds
 until the file is fixed — an item not yet started may be rewritten freely.

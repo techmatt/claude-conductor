@@ -77,6 +77,17 @@ Options:
   report, `planner.md`); answering it works as before. Before 83, aicomplete 128's two read as blocking with 128 done.
   Matt's ruling given in chat still goes to `<id>.answer.md` (planner.md, *Questions*): it
   records the ruling and clears the question (aicomplete 271's lingered ~2 h on "no action needed").
+- **Design grace** (182: helium-hustle 349 took its design default, finished at 8:36am, and
+  Matt's answer came at 8:44; a parked edit undid the default's work). An item that stops with a
+  design question of this run still open on its default holds its finish, never its work: its
+  `Stop` hook (`grace.stop_hook`, `talk.hook_settings`) waits up to `design_grace_minutes` (10;
+  0 off, `[defaults]`), ending 2 min before its kill at the latest. Only while the planner chat is
+  active: a planner MCP call or a planner write or request within `planner_active_minutes` (5),
+  marked by `.conductor/planner_seen`. Never in the night hours, nor for a watch or emergency
+  response. An answer landing in the window (its `tell` with `answers: <id>`) is handed back
+  through the hook (`delivered` via `stop`) with a note to apply it in-item and say in the report
+  that it landed inside the window; otherwise the finish goes ahead on the default as before.
+  Each question holds once. Progress lines mark it (`grace`: `held`, then `landed` or `passed`).
 - **Settled by review** (158: helium-hustle 170's sat in the inbox after 170 was processed
   until answered by hand). A `reviewed:` of a finished item closes each of its questions still
   open (`questions.settled_by_review`): outcome `reviewed`, its default as the `text`, reason

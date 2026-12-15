@@ -133,7 +133,9 @@ Matt` heading; one missed on the work, skipped, out of time or naming neither is
 {pick}
 The report leads with what changes for the planner: findings and decisions, under ~60
 lines, long tables linked from the item's results folder (a bug hunt's or test cleanup's
-required tables stay). It answers every amendment and message by number, flags a conclusion
+required tables stay). It answers every amendment and message by number, gives each numbered
+part of the prompt and each amendment a line, `<n>: done | partly | not done — <why>` (`A<id>:`
+for an amendment; one missing is a `parts:` warning), flags a conclusion
 resting on a comparison that changed two things at once, mentions tests only for a red you
 could not fix, and narrates no process. Your final message ends with `Report written to {report}`.
 
@@ -208,9 +210,9 @@ Write/Edit files, never bypass mode's shell edits; hooks refuse `sed -i`,
 heredoc-fed Python, `-c`/`-e` writes, heredocs outside `out/` (scripts: Write to
 `out/{item_name}/`, run alone; heredocs mangle backslashes), %TEMP%, `&` jobs, conductor commands.
 
-Asking. If a wrong guess wastes work, `ask` (mcp__conductor__ask) Matt with a
+Asking. If a wrong guess wastes work, `ask` (mcp__conductor__ask) with a
 default (unanswered after {ask_minutes:g} min; it holds the session: background work
-first). Block (`block: true`) only if every default is worse. A ruling splitting a pass
+first). `block: true` only if every default is worse. A ruling splitting a pass
 (over ~30% of items one way) or a fix changing play beyond its bug: ask `design: true` (never waits).
 
 Progress: a `progress` (mcp__conductor__progress) line at start and on launching a job over ~15m.
@@ -223,7 +225,7 @@ Latitude. Conflicts: locked rulings{rulings_light}, goal, done-when bars, method
 don't ask. Score bars strictly; check a numeric target is reachable before chasing it. Three
 failed fixes for one failure: change approach. Unless readonly, fix small obvious things.
 
-MESSAGE #n / AMENDMENT #n hook context: Matt's, outranking the prompt.
+MESSAGE #n / AMENDMENT #n hook context: Matt's, outranking prompt.
 {calls}
 {workdir}{paths}{writes}{port}{now}{beside}
 {audit}
@@ -236,10 +238,11 @@ blocks: <what this blocks, or none>
 carry: <what state.md should change, or none>
 slow: none | <part> ~<time>, <why>, <`use <flag>`|`needs <work>`>
 friction: none | <what slowed you>
-warnings: none | <kind>: <what CLAUDE.md's *Warning checks*{checks} (run alone, to a file) or you caught>; …
+warnings: none | <kind>: <what CLAUDE.md's *Warning checks*{checks} (run alone) or you caught>; …
 `done`: goal met (a reported soft-band miss is done). `partial`: planned work undelivered
 or any hard bar missed (ruling, required check, working feature). `red`: broken or unsafe; queue
-stops. Answer messages, amendments by number. End with `Report written to {report}`.
+stops. Line each message, amendment (`A<id>:`), numbered part (`<n>:`): done/partly/not
+done, why. End with `Report written to {report}`.
 
 {tail}"""
 
@@ -842,7 +845,11 @@ def hook_settings(cfg: Config, item: Item) -> str:
         pass
     data = json.loads(settings(console_python(), cfg.control, item.id, cfg.foreground_seconds,
                                cfg.opts(item.repo).background, native=names, flags=flags,  # 169: it commits a fix
-                               readonly=item.readonly and item.template != EMERGENCY_TEMPLATE))
+                               readonly=item.readonly and item.template != EMERGENCY_TEMPLATE,
+                               # 182: never for a watch or an emergency response (they never ask)
+                               grace=None if item.template in ("watch", EMERGENCY_TEMPLATE) else
+                               (cfg.design_grace_minutes, cfg.planner_active_minutes,
+                                cfg.night_start_hour, cfg.night_end_hour)))
     if item.ultracode:
         data["ultracode"] = True
     return json.dumps(data, indent=1)

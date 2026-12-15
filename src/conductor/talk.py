@@ -291,12 +291,13 @@ PRE_TOOLS = (*SHELL_TOOLS, "Workflow", "Agent", "Task", "Write", "Edit", "MultiE
 
 def hook_settings(python: str, control: Path, item: str, cap_seconds: float = 0,
                   background: list[str] = (), readonly: bool = False, native: list[str] = (),
-                  flags: list[str] = ()) -> str:
+                  flags: list[str] = (), grace: tuple[float, float, float, float] | None = None) -> str:
     """The executor's `--settings`: a PostToolUse hook on every tool, and the PreToolUse
     hook on the shell, file, Agent and Workflow tools: the rules it denies (`rules.py`,
     the agent cap in `fanout.py`) and the shell cap and `background` globs. `native` and
     `flags` (a `remote` item, 124): the message hook reminds it once to farm instead
-    (`rules.native_run`)."""
+    (`rules.native_run`). `grace` (minutes, planner-active minutes, night start and end
+    hours): the `Stop` hook that holds a finish for a design answer (`grace.py`, 182)."""
     hooks = {"PostToolUse": [{"matcher": "", "hooks": [{
         "type": "command", "command": python, "timeout": HOOK_TIMEOUT_SECONDS,
         "args": ["-m", "conductor.talk", "hook", "--control", str(control), "--item", item,
@@ -316,6 +317,12 @@ def hook_settings(python: str, control: Path, item: str, cap_seconds: float = 0,
         "type": "command", "command": python, "timeout": HOOK_TIMEOUT_SECONDS,
         "args": ["-m", "conductor.talk", "compact", "--control", str(control), "--item", item],
     }]}]
+    if grace and grace[0] > 0:
+        hooks["Stop"] = [{"matcher": "", "hooks": [{
+            "type": "command", "command": python, "timeout": int(grace[0] * 60 + 60),
+            "args": ["-m", "conductor.talk", "stop", "--control", str(control), "--item", item,
+                     *(f"--grace={g:g}" for g in grace)],
+        }]}]
     return json.dumps({"hooks": hooks}, indent=1)
 
 
@@ -617,10 +624,11 @@ def main(argv: list[str] | None = None) -> int:
     h.add_argument("--item", required=True)
     h.add_argument("--native", action="append", default=[])
     h.add_argument("--native-flag", action="append", default=[])
-    for kind in ("subagent", "compact"):
+    for kind in ("subagent", "compact", "stop"):
         sa = sub.add_parser(kind)
         sa.add_argument("--control", required=True)
         sa.add_argument("--item", required=True)
+        sa.add_argument("--grace", action="append", type=float, default=[])
     pre = sub.add_parser("pre")
     pre.add_argument("--cap", type=float, default=0)
     pre.add_argument("--background", action="append", default=[])
@@ -643,6 +651,11 @@ def main(argv: list[str] | None = None) -> int:
                            args.readonly, args.item) if event else None
         elif args.cmd == "compact":
             out = compacted(Path(args.control), args.item)
+        elif args.cmd == "stop":
+            from . import grace
+            g = [*args.grace, 0, 0, 0, 0][:4]
+            out = grace.stop_hook(Path(args.control), args.item, g[0], g[1],
+                                  (g[2], g[3]) if len(args.grace) >= 4 else None)
         elif args.cmd == "subagent":
             out = note_subagent(Path(args.control), args.item, event)
         else:

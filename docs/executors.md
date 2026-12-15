@@ -100,8 +100,8 @@ The `--mcp-config` names one stdio server, `conductor`, run by the daemon's own 
 paused item), `wait_for`, `start` and `stop`. The
 `--settings` file holds the PostToolUse message hook and the PreToolUse hook (*Short calls*, `progress.md`; the agent cap and preamble-rule denials, `hooks.md`), the `SessionStart` hook on `compact` (172,
 `talk.compacted`: after a compaction it names the prompt file to read again, `.stage.prompt.md`
-first for a staged item, and the delivered amendments' `.amend.md`; fractal-wallpapers 138
-parsed its transcript for the prompt's rulings), and
+first for a staged item, and the delivered amendments' `.amend.md`), the `Stop` hook (182, design
+grace: `questions.md`), and
 `"ultracode": true` for an `ultracode` item. A stage gets neither file.
 
 **Delivery.** The message hook (`progress.md`) runs after every tool call, a

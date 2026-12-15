@@ -68,6 +68,19 @@ event carries it, with `matt_on` (what each part names, or null), and the inbox'
 asks for it (the light one is at its word cap), and a report without it is treated as
 before: its `partial` queues a retro.
 
+## Parts
+
+A report accounts for every top-level numbered part of its prompt and every amendment (182:
+helium-hustle 351's part 2 was never built nor mentioned after an amendment widened part 1;
+the planner took three reads to notice): one line each, `<n>: done | partly | not done — <why>`,
+`A<id>: …` for an amendment (`Part 2:`, `**2.**`, `amendment #<id>:`, a table row read too).
+Both preambles ask for it. At the finish conductor reads the item's body (`parts.prompt_parts`:
+lines `1.` / `2)` at column 0, outside code fences, two or more from 1; template items are
+skipped) and the item's `amended` events, and adds a `parts:` part to the finish's `warnings`
+for each one the report has no such line for (`parts.missing`): "parts: report has no line for
+prompt part 2 (one each: done / partly / not done + why)". It shows under *Warnings* in the inbox,
+its brief form and the digests like any kind (`warnings.md`); it never changes the status.
+
 ## For the planner
 
 How a planner reads the header (`planner.md`, *Reading a report*, points here):

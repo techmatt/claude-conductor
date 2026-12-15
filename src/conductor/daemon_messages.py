@@ -23,7 +23,7 @@ AMEND_DELIVERY = {
     "staged": "added to the resume message; the stage is kept",
     "running": "delivered after its next tool call",
 }
-REPLY_VIAS = ("hook", "progress")       # deliveries into a running session, which replies with `progress`
+REPLY_VIAS = ("hook", "progress", "stop")       # deliveries into a running session, which replies with `progress`
 PAUSE_TEXT = ("From conductor: PAUSE. Matt has paused work in `{repo}`. Commit what you have now, stop every "
               "browser, test worker and server you started, then call `wait` (mcp__conductor__wait) again and "
               "again, doing nothing else, until a message from conductor says RESUME. Don't ask a question to "
@@ -127,7 +127,7 @@ class MessagesMixin:
                     extra["reply_to"] = replied[0] if len(replied) == 1 else replied
                     self.awaiting_reply[item_id] = [w for w in waiting if w[0] not in replied]
                 self.log.append("progress", item=item_id, paths=[self.cfg.rel(path)],
-                                **{k: v for k, v in line.items() if k in ("seq", "at", "note", "eta", "done", "remaining", "outline")},
+                                **{k: v for k, v in line.items() if k in ("seq", "at", "note", "eta", "done", "remaining", "outline", "grace")},
                                 **extra)
 
     def _awaiting_reply(self) -> dict[str, list[tuple[int, int]]]:

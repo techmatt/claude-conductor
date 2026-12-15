@@ -84,6 +84,8 @@ max_hours = 2                 # night-shift size of an item setting none (165)
 backstop_hours = 8            # kill of an item with no max_hours
 poll_seconds = 2              # daemon loop interval
 ask_default_minutes = 10      # an unanswered non-blocking ask returns its default after this
+design_grace_minutes = 10     # an item with an open design question holds its finish this long for the answer; 0 = off (questions.md)
+planner_active_minutes = 5    # ... only if the planner read or wrote within this (182)
 stage_minutes = 30            # a stage running longer is killed and discarded
 setup_minutes = 10            # per setup command
 merge_minutes = 10            # a merge executor resolving prose is killed after this

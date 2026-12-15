@@ -21,7 +21,9 @@ helium-hustle 285 and 288's `no warnings` showed as an `other` warning, then as 
 readonly item's `as on main` (146: it skips the checks, `preambles.md`). The kind is
 one word (`design`, `data`, `perf`, `docs`, `security`, or anything a project defines);
 a part without `<kind>:` counts as `other` (`warns.warning_parts`). Conductor adds a
-`header:` part when the header lacked `blocks` or `carry` (164: no longer a red). Every preamble (full,
+`header:` part when the header lacked `blocks` or `carry` (164: no longer a red), and a `parts:`
+part for a numbered prompt part or amendment the report has no line for (182, `reports.md`,
+*Parts*). Every preamble (full,
 light and watch) asks for it: the executor runs its repo's checks and reports what
 trips, and may raise any other warning it notices.
 

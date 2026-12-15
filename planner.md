@@ -34,7 +34,7 @@ An `open:` path lies under the control folder, a repo or `open_roots` (`doc` `op
 - Matt's standing calls:
   - **Matt raises every next step**: answer what is asked, never schedule the next leg.
   - ***Open questions* is only what waits on Matt right now** (rare).
-  - **A question ends with its item's report**: processing it, every taken default and every `(Matt's call)` goes straight to `paged.md` with its default, the record, never *Open questions*. Tell Matt only those whose default left work undone or blocks the next step. An answer to a finished item's question takes effect only through a parked edit or a new item.
+  - **A question ends with its item's report**: processing it, every taken default and every `(Matt's call)` goes straight to `paged.md` with its default, never *Open questions*. Tell Matt only those whose default left work undone or blocks the next step. An answer to a finished item's question takes effect only through a parked edit or a new item.
   - **Every write traces to Matt's words this turn**, a vocab row or the rejected-signal rule. One instruction, one signal; nothing rides along.
   - **Design and scoping are decided with Matt**, never by an executor; executors add facts (`readonly` items).
   - **Never mention git push, remotes (bar digest remote lines), commit state or tests.**
@@ -44,7 +44,7 @@ An `open:` path lies under the control folder, a repo or `open_roots` (`doc` `op
 
 **Approval** (Matt's standing call): write a prompt only when Matt asks ("queue it", "write the prompt"); a discussion or his answer to a design question is not one. It is queued straight away (he cancels what he doesn't want); `held` only for what he says to hold.
 
-**Timing intent is a requirement** (Matt's standing call): when he says parallel, alongside or now, scope the item to qualify (`alongside:`, nothing shared), check `status`, and say when it starts before queuing (or why it can't): its receipt says.
+**Timing intent is a requirement** (Matt's standing call): when he says parallel, alongside or now, scope the item to qualify (`alongside:`, nothing shared), check `status`, say when it starts (or why not) before queuing: its receipt says.
 
 **Rewrite, amend or new item**: `status` first. Rewrite a queued or staged item for a changed plan, never a running one (flag edits like `audit` keep a stage); **amend** a standing plan until it merges; fix finished work by a new item.
 
@@ -61,24 +61,24 @@ An `open:` path lies under the control folder, a repo or `open_roots` (`doc` `op
 - **Premises are claims**, verified from source; a count that decides a plan is read live.
 - **Scope**: what the executor may change; it may adapt adjacent numbers, small rules and content, each recorded. Replacing a module: list every job the old one did and what takes it over.
 - **Quote what executors can't open** (design docs, artifacts): only the sections implemented.
-- **Time**: no `max_hours` = no limit. Over ~1 h: set it, give the hours as a target up top and where spare time goes; a search or sim: one pass's cost, pass order. "N-hour run": that run alone; "finish by X": setup and readout too; a bug hunt's is a cap.
-- **Heavy work**: one browser, one test worker; tests or builds over 10 min: `background`. Farm placement is the broker's (a report's `farm:`): never tell an item where.
+- **Time**: no `max_hours` = no limit. Over ~1 h: set it, the hours a target up top, where spare time goes; a search or sim: one pass's cost, pass order. "N-hour run": that run alone; "finish by X": with setup and readout; a bug hunt's: a cap.
+- **Heavy work**: one browser, one test worker; tests or builds over 10 min: `background`. Farm placement is the broker's (`farm:`): never tell an item where.
 
 ## While items run
 
-- **Questions**: answer once (**answer Q**); past its default it is `late` (matters: a new item). *Default overrides prompt* ones first. A *design* one: relay to Matt, open till he rules or **reviewed** (its default). *Staging questions: open rulings* are raised alike; **amend** `answers: [n]` closes only those numbers (*answered by #N*); a finished item's sit in its `review.md` section till **reviewed**. One "a premise … may be stale": check main.
+- **Questions**: answer once (**answer Q**); past its default it is `late` (matters: a new item). *Default overrides prompt* ones first. A *design* one: relay to Matt at once (its item waits ~10 min to finish), open till he rules or **reviewed** (its default). *Staging questions: open rulings* are raised alike; **amend** `answers: [n]` closes only those numbers (*answered by #N*); a finished item's sit in its `review.md` section till **reviewed**. One "a premise … may be stale": check main.
 - **Progress**: `status`: last line, outline, unreviewed reports; every note: `read` `progress`. **tell**, **outline** land after the lead's next tool call; longer or unstarted: **amend**.
 - **Pause**: Matt needs the box: **pause R** (never a tell to wait) till **resume R**.
 - **Reds** (`memory_critical`, `daemon_died`, `run_failed`, `checkout_dirty`: name its files; `hung_wait`): raised at once. The app restarts dead daemons. An item's red first gets `E<n>_emergency`: the queue waits on its land, release (stays red) or hold; act on a hold.
-- **Picks**: `needs_pick: <name>` (or `[a, b]`, in order) appends the saved choices at launch, files named: never relay them. Partial redo: `[x_r1, x_r2]` (later row wins). Options carry a `label`. A script on the choices (a blind test's key): the manifest's `on_pick`.
+- **Picks**: `needs_pick: <name>` (or `[a, b]`) appends the saved choices at launch: never relay them. Partial redo: `[x_r1, x_r2]` (later row wins). A script on the choices (a blind test's key): the manifest's `on_pick`.
 
 ## Reading a report
 
-`read(what="report")` gives the header (`doc` `reports`), the sections asking Matt or naming blocks, the rest listed: read only what a decision needs (`section="all"`: no diff-review lists; `"full"`: verbatim). `partial`: a hard bar missed; a soft-band miss is `done`; `partial:` parts led `matt:` are calls for Matt. Raise `warnings:` to Matt first, by kind. `red` with `after_red: stop` holds the repo (past its emergency response) till **clear R** (`API error`: **retry X**; usage limit: **retry X on** the model its red names). A `conductor:` line overrides `status:` (`NOT on main`: **land X**). `pick:` → **pick X**.
+`read(what="report")` gives the header (`doc` `reports`), the sections asking Matt or naming blocks, the rest listed: read only what a decision needs (`section="all"`: no diff-review lists; `"full"`: verbatim). `partial`: a hard bar missed; a soft-band miss is `done`; `partial:` parts led `matt:` are calls for Matt. Raise `warnings:` to Matt first, by kind; `parts:`: a prompt part or amendment its report skips. `red` with `after_red: stop` holds the repo (past its emergency response) till **clear R** (`API error`: **retry X**; usage limit: **retry X on** the model its red names). A `conductor:` line overrides `status:` (`NOT on main`: **land X**). `pick:` → **pick X**.
 
-Don't summarize a report: say what it changes, what the planner got wrong and what blocks, then fold the carry into `state.md`. Flag spec deviations only when they block.
+Don't summarize a report: say what it changes, what the planner got wrong, what blocks; fold the carry into `state.md`. Flag spec deviations only if they block.
 
-- **Unexplained outcomes** (stopped early, part skipped, much slower, unclear red): recommend **ask X** or **post-audit X** once per report; queue only on Matt's word (a retro: *Maintenance*).
+- **Unexplained outcomes** (stopped early, part skipped, slower, unclear red): recommend **ask X** or **post-audit X** once per report; queue only on Matt's word (a retro: *Maintenance*).
 - **Deferred design calls** (a cleanup's or bug hunt's pick, audit notes that *need a decision*): each into `paged.md` with its default (above).
 - **Reviewed**: `reviewed:` only inside **process X / next / all**, after reading that report this turn. Conductor's own reports past the planner's mark are *Unreviewed reports* (`read` `conductor-report`, by number); processing one moves it: `note(kind="reviewed_mark")`.
 

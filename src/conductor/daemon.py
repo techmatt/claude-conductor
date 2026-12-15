@@ -29,7 +29,7 @@ from pathlib import Path
 
 import psutil
 
-from . import (audits, desktop, executor, git, globs, guard, inbox, items, load, memory_notes, models, notify, on_pick, quiet, parked, picker, picks, procs, questions,
+from . import (audits, desktop, executor, git, globs, grace, guard, inbox, items, load, memory_notes, models, notify, on_pick, quiet, parked, parts, picker, picks, procs, questions,
                request, runlog, session, state, talk, targets, warns, worktrees)
 from . import resume as resume_items
 from . import config as config_mod
@@ -56,7 +56,7 @@ from .daemon_crash import CrashMixin
 from .daemon_emergency import EmergencyMixin
 from .daemon_guard import GuardMixin
 from .events import QUESTION_KINDS, Event, EventLog
-from .util import clock, file_hash, now, parse_stamp, retry_io, stamp, write_text
+from .util import clock, file_hash, now, parse_stamp, read_text, retry_io, stamp, write_text
 
 INBOX_REFRESH_SECONDS = 30
 TICK_FAILURES_BEFORE_EXIT = 3     # consecutive ticks failing on an OSError
@@ -113,14 +113,25 @@ def kill_what(rec: dict) -> str:
             else f"max_hours {rec['max_hours']:g}")
 
 
-def _with_header_warning(header: dict | None) -> str | None:
+def _with_header_warning(header: dict | None, more: str | None = None) -> str | None:
     """The report's `warnings:` plus a `header:` part when its header lacked `blocks` or
-    `carry` (164: no longer a red; shown in the inbox's *Warnings* by that kind)."""
+    `carry` (164: no longer a red; shown in the inbox's *Warnings* by that kind), and `more`
+    (182: a `parts:` part, `parts.missing`)."""
     said = (header or {}).get("warnings")
-    if not (header or {}).get("missing"):
+    ours = [p for p in (executor.header_warning(header["missing"]) if (header or {}).get("missing") else None,
+                        more) if p]
+    if not ours:
         return said
-    part = executor.header_warning(header["missing"])
-    return part if warns.says_none(said) else f"{part}; {said}"
+    return "; ".join(ours + ([] if warns.says_none(said) else [said]))
+
+
+def _parts_warning(log, run: "Run", header: dict | None) -> str | None:
+    """182: a report that skips a numbered part of its prompt or an amendment (`parts.py`)."""
+    rec = run.rec
+    if not header or rec.get("template") or not run.md_path.is_file():
+        return None
+    amends = [e.id for e in log.query(item=rec["item"], kinds=["amended"]) if e.detail.get("state") != "finished"]
+    return parts.missing(items.parse(run.md_path, rec["repo"]).body, read_text(Path(rec["report"])), amends)
 
 
 def _pick_ref(repo: str, value: str | None) -> str | None:
@@ -218,6 +229,8 @@ class Daemon(SignalsMixin, ReorderMixin, MessagesMixin, ReapMixin, MergeMixin, S
     # ---------------------------------------------------------------- lifecycle
     def _on_event(self, ev: Event) -> None:
         self._receipt_event(ev)
+        if ev.kind == "request" or ev.detail.get("by") == "planner":
+            grace.touch_planner(self.cfg.control)       # 182: the planner chat is active
         if self.echo:
             self.echo(f"{clock(ev.ts)} #{ev.id} {inbox.describe(ev)}")
         self._toast_event(ev)                # daemon_toasts
@@ -1004,7 +1017,7 @@ class Daemon(SignalsMixin, ReorderMixin, MessagesMixin, ReapMixin, MergeMixin, S
             "blocks": (header or {}).get("blocks"), "carry": (header or {}).get("carry"),
             "slow": (header or {}).get("slow"), "pick": _pick_ref(repo, (header or {}).get("pick")),
             "picks": [r for v in (header or {}).get("picks", []) if (r := _pick_ref(repo, v))],
-            "friction": (header or {}).get("friction"), "warnings": _with_header_warning(header),
+            "friction": (header or {}).get("friction"), "warnings": _with_header_warning(header, _parts_warning(self.log, run, header)),
             "partial": (header or {}).get("partial"), "status_note": (header or {}).get("status_note"),
             "resolve": (header or {}).get("resolve"),
             "matt_on": session.finish_matt_on(self.log, item_id, (header or {}).get("partial"), Path(rec["report"])),

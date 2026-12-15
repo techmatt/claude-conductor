@@ -76,12 +76,13 @@ MEMORY_KEYS = ("memory_sample_seconds", "memory_keep_hours", "memory_pressure_pe
                "memory_calm_seconds", "load_warn_free_threads", "load_warn_seconds", "load_tell_minutes")
 NIGHT_KEYS = ("watch_check_minutes", "watch_quiet_minutes", "watch_every_minutes", "watch_planner_minutes",
               "watch_blocked_minutes", "watch_max_hours", "backlog_night_hours", "night_start_hour", "night_end_hour")
+GRACE_KEYS = ("design_grace_minutes", "planner_active_minutes")     # 182: `grace.py`
 
 # 177: `[defaults]` refuses an unknown key (a typo such as `auto_retro` was silently ignored).
 DEFAULT_KEYS = {"max_hours", "backstop_hours", "poll_seconds", "ask_default_minutes", "stage_minutes",
                 "setup_minutes", "merge_minutes", "foreground_seconds", "toasts", "auto_retros",
                 "emergency_response", "emergency_minutes", "api_retry_minutes", "api_retry_night_minutes",
-                "doc_budget_kb", "state_budget_kb", "to_delete_days", *MEMORY_KEYS, *NIGHT_KEYS}
+                "doc_budget_kb", "state_budget_kb", "to_delete_days", *MEMORY_KEYS, *NIGHT_KEYS, *GRACE_KEYS}
 
 
 @dataclass
@@ -135,6 +136,10 @@ class Config:
     backlog_night_hours: float = 6.0     # executor-hours of backlog work drawn per night
     night_start_hour: float = 18.0       # the night: from this local hour ...
     night_end_hour: float = 8.0          # ... to this one (the next morning when it is smaller)
+    # Design grace (182, `grace.py`): an item with an open design question holds its finish up to
+    # this long for the answer (0: off), only while the planner read or wrote within the second.
+    design_grace_minutes: float = 10.0
+    planner_active_minutes: float = 5.0
     command: list[str] = field(default_factory=lambda: ["claude"])
     args: list[str] = field(default_factory=list)
     targets: dict[str, RunTarget] = field(default_factory=dict)
@@ -469,7 +474,7 @@ def parse(control: Path, text: str, claim: bool = False) -> Config:
         doc_budget_kb=_num(defaults, "doc_budget_kb", 15.0),
         state_budget_kb=_num(defaults, "state_budget_kb", 15.0),
         to_delete_days=_num(defaults, "to_delete_days", 7.0),
-        **{k: _num(defaults, k, getattr(Config, k)) for k in MEMORY_KEYS + NIGHT_KEYS},
+        **{k: _num(defaults, k, getattr(Config, k)) for k in MEMORY_KEYS + NIGHT_KEYS + GRACE_KEYS},
         command=[str(x) for x in command],
         args=[str(x) for x in executor.get("args", [])],
         targets=_targets(control, repos, data.get("run")),

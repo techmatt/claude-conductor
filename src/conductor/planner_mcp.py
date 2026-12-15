@@ -29,7 +29,7 @@ import yaml
 
 from . import config as config_mod
 from . import daemon_receipts as receipts
-from . import git, items, memory_notes, questions, request, session, state
+from . import git, grace, items, memory_notes, questions, request, session, state
 from . import planner_read as rd
 from .app import actions
 from .daemon_receipts import rel_for
@@ -404,7 +404,18 @@ class PlannerServer:
         return lambda path: self.mark(cfg, path)
 
     # ------------------------------------------------------------- dispatch
+    def seen(self, a: dict) -> None:
+        """Mark the planner chat active in the project a call names, or every one (182, `grace.py`)."""
+        try:
+            cfgs, _ = rd.configs(self.controls)
+            one = rd.find_project(cfgs, a.get("project") or "") if a.get("project") else None
+            for cfg in [one] if one else cfgs:
+                grace.touch_planner(cfg.control)
+        except Exception:                   # a marker, never a failed call
+            pass
+
     def call(self, name: str, a: dict) -> str:
+        self.seen(a)
         if name == "status":
             return rd.status(self.controls, a.get("project"))
         if name == "read":
