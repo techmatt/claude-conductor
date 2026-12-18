@@ -43,7 +43,8 @@ command (`docs/restart.md`).
 | `docs/worktrees.md` | Per-item worktrees, merges, leftovers; staging |
 | `docs/merge-conflicts.md` | Conflicts settled on landing |
 | `docs/push.md` | Pushing main and the control folder, `push:`, closeout; failures |
-| `docs/executors.md` | Launching an executor: MCP and settings files, `wait_for`, delivery, long calls, setup |
+| `docs/executors.md` | Launching an executor: MCP and settings files, `wait_for`, delivery, long calls, setup, subagents' model and cache |
+| `docs/hung-wait.md` | A `wait`/`wait_for` that never returns: its cause, the supervisor, interrupt and kill |
 | `docs/preambles.md` | What it is told: the full, light or watch preamble, its optional blocks (the diff review among them), port and scratch |
 | `docs/hooks.md` | The PreToolUse hook; the rule ledger's legend and its hooked rules, each with its origin |
 | `docs/preamble-rules.md` | The rule ledger's rules left as preamble text, and those dropped in 123 |

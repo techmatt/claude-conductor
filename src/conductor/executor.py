@@ -367,13 +367,15 @@ a log line is progress, not completion. For a background subagent, `wait_for` wi
 length; other subagents finishing (a Workflow's) don't end it. Never a path nothing will write,
 nor a line in Claude Code's task output file (it may hold only `[exited with code N]`): give `pid`,
 or redirect into `out/` and wait on that. A Workflow's output isn't pure JSON: read `journal.jsonl`.
+A wait over a few minutes is yours, never a subagent's (its cache lapses while it waits): a
+helper that starts a long job hands back its pid or log for your `wait_for`.
 """
 
 CALLS_LIGHT = """
-Short calls. Nothing foreground over ~{cap:g} s (`timeout` ≤ {cap_ms}): background longer
-work (`run_in_background` with a `timeout`; over 10m: mcp__conductor__start), wait with
+Short calls. Foreground under ~{cap:g} s (`timeout` ≤ {cap_ms}); longer: `run_in_background`
+with a `timeout`, over 10m mcp__conductor__start. Wait yourself, never in a helper:
 mcp__conductor__wait_for (a job: `pid`, not a log line; a subagent: `agent`, `minutes` near its length),
-never by ending your turn.
+never ending your turn.
 """
 
 CALLS_BG = (", and commands matching {globs} always run in the background (a pytest call naming test "
@@ -454,6 +456,16 @@ WRITES = ("\nWritable outside the repo: {roots} (the project's `write_roots`). W
 WRITES_LIGHT = "\nWritable outside the repo: {roots}."
 
 PORT_VAR = "CONDUCTOR_PORT"
+
+# 188: subagents on Opus (forced) and the 1-hour cache, by env since a stage and a merge
+# executor get no --settings (docs/executors.md, *Subagents*).
+SUBAGENT_ENV = {"CLAUDE_CODE_SUBAGENT_MODEL": "opus", "CLAUDE_CODE_SUBAGENT_MODEL_FORCE": "1",
+                "CLAUDE_CODE_SUBAGENT_PROMPT_CACHE_TTL": "1h"}
+
+
+def launch_env(port: str | None = None) -> dict[str, str]:
+    """A launched session's variables over `procs.child_env`: `SUBAGENT_ENV`, `PORT_VAR` if given."""
+    return {**SUBAGENT_ENV, **({PORT_VAR: port} if port is not None else {})}
 
 PORT_LIGHT = ("\nPort. A server you start uses port {port} (`" + PORT_VAR + "`), passed through where a "
               "script hard-codes one.")

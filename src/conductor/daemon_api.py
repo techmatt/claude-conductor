@@ -299,7 +299,7 @@ class ApiMixin:
         write_text(prompt, text)
         write_text(paths.mcp, executor.mcp_config(cfg, item, rec["session_id"], rec.get("worktree") or cfg.repos[item.repo]))
         write_text(paths.settings, executor.hook_settings(cfg, item))
-        env = {executor.PORT_VAR: str(rec.get("port", ""))}
+        env = executor.launch_env(str(rec.get("port", "")))
         if rec.get("remote"):
             from . import remote
             env |= remote.item_launch(cfg.control, prompt, item.id)

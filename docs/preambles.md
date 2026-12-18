@@ -84,7 +84,9 @@ Chosen by conductor, never by front-matter:
   `[exited with code N]`, and a Workflow's output file isn't pure JSON, read `journal.jsonl`;
   helium-hustle 250; 183, both (light: in place of "never a path nothing writes", within its cap): a job's end is its `pid`, never a line it may write elsewhere,
   a log line being progress, not completion: helium-hustle 366 waited ~15 min on a log for a
-  "done" printed to stdout), unless the cap is 0 (`progress.md`, *Short calls*).
+  "done" printed to stdout); 188, both: a wait over a few minutes is the lead's, a helper
+  handing back the pid or log (a subagent's cache lapses while it waits: `executors.md`,
+  *Subagents*), unless the cap is 0 (`progress.md`, *Short calls*).
 - *Servers* (`SERVERS`) where the repo can serve (`executor.has_servers`: a run target's
   `cwd` in the repo, or a `package.json` at its root or one folder down with a `dev…` or
   `preview…` script): the port, `start`, and `npm ci` before a package's checks. Light

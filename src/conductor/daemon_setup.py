@@ -250,7 +250,7 @@ class SetupMixin:
         write_text(paths.mcp, executor.mcp_config(cfg, item, rec["session_id"], rec.get("worktree") or cfg.repos[item.repo]))
         write_text(paths.settings, executor.hook_settings(cfg, item))
         md_path = run.md_path
-        env = {executor.PORT_VAR: str(rec["port"])}
+        env = executor.launch_env(str(rec["port"]))
         from . import remote   # remote workers: `farm-seeds` (docs/remote-workers.md); off without [remote]
         if remote.wants(cfg.control, item) and (farm := remote.item_launch(cfg.control, paths.prompt, item.id)):
             env |= farm
@@ -350,7 +350,8 @@ class SetupMixin:
         try:
             run.popen = procs.spawn(executor.command(cfg, rec["session_id"], None, model=rec.get("model")),
                                     Path(rec["worktree"]),
-                                    paths.stage_prompt, paths.stage_log, paths.stage_stderr)
+                                    paths.stage_prompt, paths.stage_log, paths.stage_stderr,
+                                    env=executor.launch_env())
         except OSError as exc:
             self._discard_stage(run, f"stage launch failed: {exc}")
             return

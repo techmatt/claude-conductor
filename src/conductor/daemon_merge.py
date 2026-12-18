@@ -342,7 +342,7 @@ class MergeMixin:
         self._save(run)
         try:
             run.resolver = procs.spawn(executor.command(cfg, session, None, model=model), wt, paths.merge_prompt,
-                                       paths.merge_log, paths.merge_stderr)
+                                       paths.merge_log, paths.merge_stderr, env=executor.launch_env())
         except OSError as exc:
             # Conductor's machinery, not the item's content: abort and land again next tick.
             worktrees.abort_rebase(wt)

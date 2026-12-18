@@ -25,8 +25,7 @@ nor a paused repo's items or questions.
 
 A flag only informs; a watch's tell reaches an executor after its next tool call, so it can't
 reach one stuck inside a call. An executor stuck in a `wait`/`wait_for` for 30 min is the
-daemon's to end, every minute: interrupted, then killed red (`hung_wait`, `executors.md`,
-*A hung wait*; fractals 124 and 125). An item a watch called stuck is the stuck
+daemon's to end, every minute: interrupted, then killed red (`hung_wait`, `hung-wait.md`; fractals 124 and 125). An item a watch called stuck is the stuck
 escalation's (below).
 
 ## The watch item

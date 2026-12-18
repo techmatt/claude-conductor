@@ -52,23 +52,7 @@ during it are named in its return (`Meanwhile N subagent(s) finished: …`). Cla
 so a bash job waits on a `log` line or a marker `path`, or is launched with `start`. A `wait_for` counts as one tool call
 and pings as `ask` does (*Long tool calls*). Code: `waitfor.py`, `ask_server.py`.
 
-**A hung wait** (155: fractals 124 and 125 each sat two hours in `wait_for` after their work
-finished, killed at max_hours with nothing committed). The cause: a `git` started from a call's
-thread (153's *Landed beside you* line) inherited the server's stdin pipe, and on Windows a
-child holding a pipe that another thread is blocked reading stalls at startup until a line
-arrives; Claude Code sends none while it waits for the reply. `serve_stdio` (both MCP servers)
-now reads a private copy of stdin with fd 0 on the null device, and `git.py` passes
-`stdin=DEVNULL`. Three guards stand on top. **Supervisor** (`Server._supervised`): a `wait` or
-`wait_for` body runs on its own thread; if it hasn't handed back by its `minutes` plus 60 s
-(`HARD_GRACE`), or 10 s (`STUCK_SECONDS`) after a message lands, the supervisor replies for it:
-*conductor ended it*, or the message line. **Escalation** (`daemon_hung.py`, every minute): a
-lead's `wait`/`wait_for` still open after 30 min (`runlog.open_wait`, from Claude Code's
-heartbeats in the run log) is hung, since no healthy wait passes ~21. The daemon stops the item's
-conductor MCP server, which ends the call at once with `Error: Connection closed` (probed), and
-posts it a message saying its conductor tools are gone, to check with short commands and
-finish. If the same call is still open 5 min later, it kills the executor, which finishes red
-(`killed: hung in `wait_for` for N min; …`). Each step is a `hung_wait` event (`action`
-`interrupt` or `kill`).
+**A hung wait** (155), one open 30+ min, is interrupted, then killed: `hung-wait.md`.
 
 **`start`** (`mcp__conductor__start`, 106) launches a long job that must outlive its shell:
 a Git Bash `&` (or `nohup`, or a `run_in_background` command) dies when Claude Code ends or
@@ -183,7 +167,7 @@ every later launch of that session passes it again: a staged item resumed at lau
 would re-bill the stage's context uncached), an API-wait or `retry:` resume (`api-retry.md`),
 a machine-restart resume (`restart.md`). A fork (an `ask`, a post-audit, a workflow retro:
 `resume.md`) takes its source session's model (the source's `finish` or `start` event). A run or stage from before 135 recorded none and
-passes no `--model`, as before. Subagents and Workflow agents inherit their lead's. Two
+passes no `--model`, as before. Subagents and Workflow agents run on Opus (*Subagents*). Two
 overrides (144), for a session stopped by its model's usage limit: `retry: <item> model: opus`
 (`api-retry.md`) and a resume item's `model:` front-matter (`resume.md`).
 
@@ -192,5 +176,16 @@ signal to any project (`signals.md`; its receipt says what it is now). The `star
 `resolve` and `finish` events carry `model`, the report gets a `model: <id>` line after its
 header (`reports.md`), and *Now* in the inbox, `session.md` and `review.md` names the setting;
 a running item on another model says `(on <Model>)` there.
+
+## Subagents
+
+Every session conductor launches gets `executor.SUBAGENT_ENV` (188), by environment since a
+stage and a merge executor get no `--settings`. `CLAUDE_CODE_SUBAGENT_MODEL=opus` with
+`CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1` (2.1.257+): every subagent and Workflow agent runs on Opus,
+not the lead's model (a Fable price doubles), and a per-call `model` is ignored; a fork keeps
+the lead's, sharing its cache. `CLAUDE_CODE_SUBAGENT_PROMPT_CACHE_TTL=1h` (2.1.242+): a helper's
+cache otherwise lapses after 5 idle minutes and each gap rewrites its context; the lead has 1 hour
+already. So a wait over a few minutes belongs to the lead (both preambles, *Short calls*).
+Probed (2.1.349, Fable lead): general-purpose, Explore and a Workflow agent on Opus, every write 1-hour.
 
 The report it ends with, its header and the outcome: `reports.md`.

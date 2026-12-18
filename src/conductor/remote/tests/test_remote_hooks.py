@@ -11,7 +11,7 @@ import time
 import psutil
 import pytest
 
-from conductor import procs, remote
+from conductor import executor, procs, remote
 from conductor.remote import settings
 
 from .conftest import remote_section
@@ -64,7 +64,7 @@ def run_one(p, launches, **meta) -> dict:
 def test_without_both_opt_ins_nothing_changes(project, launches, no_broker):
     plain, flagged = project("plain"), project("flagged")
     base = run_one(plain, launches)
-    assert base["env"] == {"CONDUCTOR_PORT": "<PORT>"}
+    assert base["env"] == {"CONDUCTOR_PORT": "<PORT>", **executor.SUBAGENT_ENV}   # 188
     flagged.queue("001_job", "FAKE note hi", remote="true")             # the item opts in, the project not:
     flagged.tick_until(lambda: flagged.d.log.last("hold", item="code/001_job"))   # it holds (160)
     assert not no_broker
