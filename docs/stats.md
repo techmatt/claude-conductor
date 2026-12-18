@@ -32,6 +32,11 @@ or a control folder; with none, `$CONDUCTOR_CONTROL`, then the current folder. `
   (`*_cleanup` but `disk_cleanup`): found, fixed and dollars per fix from their `findings:`
   header, `unrecorded` without it; and the diff review over the items whose report has a
   `Diff review:` line: found / fixed / rejected totals and the share where it found nothing.
+- **Friction over the bar** (187): per week, the share of finished items whose `friction:`
+  cost passed the bar (`friction_over`: 15 minutes and 10% of the item's time,
+  `reports.md`), then those items' `friction_min` summed, labelled rough: the minutes are
+  the executor's own estimate. Items whose `friction:` names something with no minutes
+  (reports before 187) are counted apart as `N without minutes`.
 - **Conductor's own prompts**: dollars and runs per week from the `[$12.34, <date>]` that
   `tools/prompts.py done` puts on the ledger's `done` and `stopped` lines (*Conductor's own
   prompts* below); `unrecorded` without one. The same line in every project's stats;

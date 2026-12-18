@@ -30,7 +30,7 @@ from pathlib import Path
 import psutil
 
 from . import (audits, desktop, executor, git, globs, grace, guard, inbox, items, load, memory_notes, models, notify, on_pick, quiet, parked, parts, picker, picks, procs, questions,
-               request, runlog, session, state, talk, targets, warns, worktrees)
+               report_header, request, runlog, session, state, talk, targets, warns, worktrees)
 from . import resume as resume_items
 from . import config as config_mod
 from .config import RUNTIME, Config
@@ -138,6 +138,11 @@ def _pick_ref(repo: str, value: str | None) -> str | None:
     """A report's `pick:` (a manifest path in its repo) as the ref the `pick:` signal takes."""
     value = (value or "").strip().replace("\\", "/").lstrip("/")
     return f"{repo}/{picks.normal(value)}" if value and value.lower() != "none" else None
+
+
+def _minutes_since(started: str | None) -> float | None:
+    """An item's minutes so far, for `friction:`'s 10% bar (187)."""
+    return (now() - parse_stamp(started)).total_seconds() / 60 if started else None
 
 
 class Daemon(SignalsMixin, ReorderMixin, MessagesMixin, ReapMixin, MergeMixin, SetupMixin, RestartMixin, ReceiptsMixin,
@@ -1016,7 +1021,8 @@ class Daemon(SignalsMixin, ReorderMixin, MessagesMixin, ReapMixin, MergeMixin, S
             "blocks": (header or {}).get("blocks"), "carry": (header or {}).get("carry"),
             "slow": (header or {}).get("slow"), "pick": _pick_ref(repo, (header or {}).get("pick")),
             "picks": [r for v in (header or {}).get("picks", []) if (r := _pick_ref(repo, v))],
-            "friction": (header or {}).get("friction"), "warnings": _with_header_warning(header, _parts_warning(self.log, run, header)),
+            **report_header.judge_friction((header or {}).get("friction"), _minutes_since(rec.get("started"))),
+            "warnings": _with_header_warning(header, _parts_warning(self.log, run, header)),
             "partial": (header or {}).get("partial"), "status_note": (header or {}).get("status_note"),
             "resolve": (header or {}).get("resolve"),
             "matt_on": session.finish_matt_on(self.log, item_id, (header or {}).get("partial"), Path(rec["report"])),

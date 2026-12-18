@@ -117,6 +117,47 @@ COUNT_RE = {k: re.compile(rf"(\d+)\s+(?:\w+\s+){{0,2}}?{w}", re.IGNORECASE)
             for k, w in (("found", "found"), ("fixed", "fixed"), ("rejected", r"(?:rejected|not fixed)"))}
 
 
+# 187: `friction: <what> ~<N> min[; <another> ~<N> min]` carries what it cost. A loss under
+# FRICTION_BAR_MIN minutes or under FRICTION_BAR_SHARE of the item's time reads `none`: 186
+# found a `friction:` line on 65-92% of reports, mostly routine noise. Old lines without
+# minutes read as written.
+FRICTION_BAR_MIN = 15
+FRICTION_BAR_SHARE = 0.10
+FRICTION_COST_RE = re.compile(r"~\s*(\d+(?:\.\d+)?)\s*(hours?|hrs?|h|minutes?|mins?|m)\b", re.IGNORECASE)
+
+
+def friction_minutes(text: str | None) -> tuple[float, bool] | None:
+    """(minutes summed over its `;` parts, every part carried minutes), or None when no part
+    names a cost (`~20 min`, `~1.5 h`)."""
+    if not text:
+        return None
+    total, every, any_ = 0.0, True, False
+    for part in (p for p in text.split(";") if p.strip()):
+        if m := FRICTION_COST_RE.search(part):
+            total += float(m[1]) * (60 if m[2].lower().startswith("h") else 1)
+            any_ = True
+        else:
+            every = False
+    return (total, every) if any_ else None
+
+
+def judge_friction(text: str | None, item_minutes: float | None) -> dict:
+    """A finish's friction fields: `friction` (`none` when every part carries minutes and
+    their sum is under the bar, the line kept in `friction_was`), `friction_min` (the sum,
+    the executor's own rough estimate) and `friction_over` (over the bar)."""
+    got = friction_minutes(text) if text and text.strip().lower().rstrip(".") != "none" else None
+    if got is None:
+        return {"friction": text}
+    total, every = got
+    over = total >= FRICTION_BAR_MIN and not (item_minutes and total < FRICTION_BAR_SHARE * item_minutes)
+    out = {"friction": text, "friction_min": round(total)}
+    if over:
+        out["friction_over"] = True
+    elif every:
+        out |= {"friction": "none", "friction_was": text}
+    return out
+
+
 def counts(report: Path) -> dict:
     """`{"findings": [found, fixed], "diff_review": [found, fixed, rejected]}`, each only when
     the report carries it (the first `findings:` header line; the first `Diff review:` line)."""

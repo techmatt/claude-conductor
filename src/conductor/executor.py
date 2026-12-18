@@ -112,13 +112,14 @@ status: done | partial | red
 blocks: <what this blocks, or none>
 carry: <what state.md should change, or none>
 slow: none | <component> ~<time>, <why>, <`use <flag>` | `needs <work>`>[; <another>]
-friction: none | <what cost you time or tokens>[; <another>]
+friction: none | <what cost you time or tokens> ~<N> min[; <another>]
 warnings: none | <kind>: <what tripped>[; <kind>: <another>]
 and, only when `partial`, one more:
 partial: <each unmet bar and why>[; <another>], `matt: ` leading one only Matt's call is left on
 {pick_line}`slow:` names only a part over ~15 minutes or twice your estimate (check flags before
 `needs`); `friction:`, one
-or two things (prompt, repo docs or tools, conductor) that cost time or tokens; `warnings:`,
+or two things (prompt, repo docs or tools, conductor) that cost time or tokens, each with the
+minutes it cost, and `none` when the loss is under 15 minutes or under 10% of your time; `warnings:`,
 what the repo's CLAUDE.md *Warning checks*{checks} trip ({run_checks}) and any other warning you notice, each led by a kind (`design`, `data`,
 `perf`, `docs`, `security` or the repo's own). A warning as on main, or from a check measuring
 nothing you touched, reads `<kind>: unchanged from main: <text>`. A warning never changes your status.
@@ -250,11 +251,11 @@ status: done | partial | red
 blocks: <what this blocks, or none>
 carry: <what state.md should change, or none>
 slow: none | <part> ~<time>, <why>, <`use <flag>`|`needs <work>`>
-friction: none | <what slowed you>
+friction: none | <what slowed you> ~<N>min (≥15min, ≥10%)
 warnings: none | <kind>: <what CLAUDE.md's *Warning checks*{checks} (run alone) or you caught>; …
 `done`: goal met (a reported soft-band miss is done). `partial`: planned work undelivered
-or any hard bar missed (ruling, required check, working feature). `red`: broken or unsafe; queue
-stops. Line each message, amendment, numbered part: `1: done — why` (`A<id>:`).
+or any hard bar missed (ruling, required check, working feature). `red`: broken; queue
+stops. Line each message, amendment, part: `1: done — why` (`A<id>:`).
 End with `Report written to {report}`.
 
 {tail}"""
@@ -283,8 +284,8 @@ Start it with:
 status: done | partial | red
 blocks: <what this blocks, or none>
 carry: <what state.md should change, or none>
-slow: none | <component> ~<time>, <why>, <`use <existing flag>` | `needs <new thing>`>
-friction: none | <what slowed you>
+slow: none | <component> ~<time>, <why>, <`use <flag>`|`needs <work>`>
+friction: none | <what slowed you> ~<N>min (≥15min, ≥10%)
 warnings: none | <kind>: <anything that looks wrong>[; …]
 Answer every message and amendment by number. End your final message with
 `Report written to {report}`.

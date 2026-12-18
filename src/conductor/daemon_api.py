@@ -141,7 +141,8 @@ def own_cost(rec: dict, result: dict | None) -> float | None:
     return round(max(0.0, float(cost) - float(rec.get("resume_cost") or 0)), 4)
 
 
-SPEND_KEYS = ("spend", "findings", "diff_review")      # 186: a finish's fields `stats` reads
+SPEND_KEYS = ("spend", "findings", "diff_review",      # 186: a finish's fields `stats` reads
+              "friction_min", "friction_over", "friction_was")     # 187 (`report_header.judge_friction`)
 
 
 def spend_fields(rec: dict, result: dict | None) -> dict:

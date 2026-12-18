@@ -11,7 +11,7 @@ status: done | partial | red
 blocks: <what this blocks, or none>
 carry: <what state.md should change, or none>
 slow: none | <component> ~<time>, <why>, <what would fix it>[; <another>]
-friction: none | <what cost the item time or tokens>[; <another>]
+friction: none | <what cost the item time or tokens> ~<N> min[; <another>]
 warnings: none | <kind>: <what tripped>[; <kind>: <another>]
 partial: <each unmet bar and why>[; <another>]      # optional: only when partial; `matt: ` leads a bar only his call is left on
 pick: <manifest path relative to the repo root>     # optional: only after writing a picker manifest
@@ -51,7 +51,14 @@ lines as a maintenance trigger (`planner.md`, *Maintenance*).
 `friction:` (59) is a free signal on every report: one or two things in the prompt, the
 repo's docs, its tools or conductor that cost the item time or tokens (`none` is fine).
 It is carried, shown and counted like `slow:`, and it feeds the digest's workflow-retro
-line (`inbox.md`, *Maintenance facts*).
+line (`inbox.md`, *Maintenance facts*). Since 187 each part carries what it cost (`~20 min`,
+`~1.5 h`), and the line stays `none` when the loss is under 15 minutes or under 10% of the
+item's time (186 found a real line on 65-92% of reports, mostly routine noise). Conductor
+applies the same bar at the finish (`report_header.judge_friction`, the item's time from its
+start): it records `friction_min` (the parts' minutes summed) and `friction_over` when the
+sum passes the bar; when every part carries minutes and the sum is under it, `friction`
+reads `none` and the line is kept as `friction_was`. A line with no minutes (older reports)
+reads as written. `stats` shows the share over the bar (`stats.md`).
 
 `warnings:` (109) is what the repo's warning checks tripped and any other warning the
 executor noticed, each part led by a kind: `design: capstone has a cheap source; perf:

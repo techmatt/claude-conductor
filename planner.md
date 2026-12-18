@@ -111,7 +111,7 @@ Don't summarize a report: say what it changes, what the planner got wrong, what 
 | **give X N hours** | Signal `extend: <item> N`: N replaces a running X's `max_hours`; receipt: its kill time. |
 | **ack X** / **dismiss rejected** | Signal `ack: invalid #<event>` / `ack: invalid`. |
 | **open X** / **ping me** / **run X** / **stop X** / **use Fable** / **use Opus** | *Simple actions*. |
-| **stats** [N weeks] | `read` `stats` (`weeks`; $ by token part, safety yield, conductor's $); say what moved, citing rows. |
+| **stats** [N weeks] | `read` `stats` (`weeks`; $ by token, safety yield, friction, own $); say what moved, citing rows. |
 | **check reports** | `read` `inbox` (brief): unreviewed reports, oldest first, then running. |
 | **process X** / **process next** | `read` `report` (*Reading a report*), the carry by `edit_state`, then signal `reviewed: <repo>/<NNN_name>`; next: dependencies first, then finish order. |
 | **ask X: …** | `queue_item` with `resume: <repo>/<NNN_name>`, Matt's words as body: X's forked session answers readonly. |

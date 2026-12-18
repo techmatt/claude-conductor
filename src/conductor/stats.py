@@ -185,6 +185,28 @@ def yield_lines(done: list[Run], week_keys: list[datetime], wk) -> list[str]:
     return out
 
 
+def friction_lines(done: list[Run], week_keys: list[datetime], wk) -> list[str]:
+    """Per week: the share of items whose `friction:` cost passed the bar (187:
+    `report_header.judge_friction`), then their minutes summed, the executors' own rough
+    estimates; lines naming friction with no minutes (older reports) are counted apart."""
+    out = []
+    for w in week_keys:
+        rs = [r for r in done if week_of(r.finish.ts) == w]
+        if not rs:
+            out.append(f"  {wk(w)}  nothing finished")
+            continue
+        over = [r for r in rs if r.finish.detail.get("friction_over")]
+        mins = sum(int(r.finish.detail.get("friction_min") or 0) for r in over)
+        bare = sum(1 for r in rs if _real(r.finish.detail.get("friction")) and r.finish.detail.get("friction_min") is None)
+        line = f"  {wk(w)}  {round(100 * len(over) / len(rs))}% over the bar ({len(over)} of {len(rs)})"
+        if over:
+            line += f", ~{mins} min summed (rough)"
+        if bare:
+            line += f"; {bare} without minutes"
+        out.append(line)
+    return out
+
+
 # Conductor's own prompts: `tools/prompts.py done` puts the session's dollars on the ledger's
 # `done` (or `stopped`) line (`[$12.34, 2026-12-17]`); the ledger is this checkout's, git-ignored,
 # or `$CONDUCTOR_LEDGER` (the test suite's) (186).
@@ -368,6 +390,9 @@ def report(log: EventLog, project: str, weeks: int = WEEKS, today: datetime | No
     lines.append("")
     lines.append("Yield of the safety work (`findings:` header, `Diff review:` line):")
     lines.extend(yield_lines(done, week_keys, wk))
+    lines.append("")
+    lines.append("Friction over the bar (`friction: … ~N min`, 15 min and 10% of the item's time; minutes are the executor's estimate):")
+    lines.extend(friction_lines(done, week_keys, wk))
     if own := conductor_lines(week_keys, wk):
         lines.append("")
         lines.append("Conductor's own prompts ($ and runs per week, this checkout's ledger):")
