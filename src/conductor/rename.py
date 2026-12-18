@@ -1,7 +1,7 @@
 """`conductor rename-repo`: give a repo a new key everywhere conductor keys by it, and
 optionally move its checkout, in one step with the daemon stopped (docs/rename-repo.md).
 
-Renamed: the `queue/ backlog/ running/ done/` folders and `receipts/` folders named for
+Renamed: the `queue/ running/ done/` folders and `receipts/` folders named for
 the repo; every file named `<old>__…` or `…__<old>__…` (reports, questions, picks and the
 `.conductor/` journals) and `.conductor/push/<old>.log`. Rewritten: run records, receipts,
 questions, journals, the generated digests, items' `repo:` front matter, every event's
@@ -25,7 +25,7 @@ from .config import CONFIG_NAME, ConfigError
 from .events import EventLog
 from .util import read_text, retry_io, stamp, write_text
 
-ITEM_DIRS = ("queue", "backlog", "running", "done")
+ITEM_DIRS = ("queue", "running", "done")
 TEXT_SUFFIXES = {".json", ".jsonl", ".md"}
 DIGESTS = ("inbox.md", "session.md", "review.md")
 
@@ -56,7 +56,7 @@ class Rekey:
             re.compile(rf"(?<![\w-]){o}(?=__)"),                            # a file named for one of its items
             re.compile(rf"(?<=__){o}(?=__)"),                               # a cancelled item's file
             re.compile(rf"(?<=`){o}(?=[`/])"),                              # `old` and `old/...` in the digests
-            re.compile(rf"(?<![\w.-])((?:queue|running|backlog|done|proposed|receipts){sep}){o}(?![\w-])"),
+            re.compile(rf"(?<![\w.-])((?:queue|running|done|proposed|receipts){sep}){o}(?![\w-])"),
         ]
 
     def text(self, s: str) -> str:

@@ -1,45 +1,40 @@
-"""The night shift in the daemon (docs/night-shift.md): backlog receipts and draws every tick,
-the stall check every `watch_check_minutes`, and the watch item it launches.
-
-A **draw** moves a repo's next eligible `backlog/<repo>/` item into its empty queue under the
-next item number. A full-length item is drawn only if Matt acted (`nightshift.matt_since`)
-since the repo's last full-length item started, and at night only while the backlog budget lasts.
+"""The night shift in the daemon (docs/night-shift.md): the stall check every
+`watch_check_minutes`, the watch item it launches, and the stuck escalation.
 
 The **check** costs no tokens: it flags (one `watch_flag` event per flag, de-duplicated by
 its key) a running item silent or past its ETA, a question left open (and a blocking one
-left unanswered `watch_blocked_minutes`), a repo whose empty queue leaves backlog waiting,
-memory pressure and a failed run target. A stall flag, or half an hour of running work since
-the last watch, launches a **watch item**: a short readonly run of the `watch` template, unless
-a planner session is active. When it finishes, its report's `## Actions` lines (tell, answer,
-notify, draw: nothing else) are carried out, attributed `by: watch`. A paused repo's items
-(`pause:`) are neither checked nor watched.
+left unanswered `watch_blocked_minutes`), memory pressure and a failed run target. A stall
+flag launches a **watch item**: a short readonly run of the `watch` template, unless a planner
+session is active (`watch_every_minutes`, 0 by default since 185, adds a routine one while
+items run). When it finishes, its report's `## Actions` lines (tell, stuck, answer, notify:
+nothing else) are carried out, attributed `by: watch`. A paused repo's items (`pause:`) are
+neither checked nor watched.
 
-**Autopilot** (`off`, `night`, `always`; the `autopilot:` signal) gates only what starts work
-on its own: draws, a watch's included. Repairs (a watch's tell and answer), the checks and the
-watch itself run at any setting.
+**Stuck** (185): an item a watch called stuck (its `stuck:` tell) that posts no progress line
+in the `watch_stuck_minutes` after it is killed red, branch kept, and the emergency response
+takes it (`finish`). Never on a flag alone.
 """
 
 from __future__ import annotations
 
-import os
 import re
 import time
 from datetime import datetime, timedelta
 from pathlib import Path
 
-from . import items, nightshift, questions, state
-from . import daemon_signals
-from .util import clock, duration, now, parse_stamp, read_text, retry_io, write_text
+from . import nightshift, procs, questions, state
+from .util import clock, duration, now, parse_stamp, read_text, write_text
 
 WATCH_BODY = "{reason}\n"           # the watch item's body: why conductor launched it
 STALL_FLAGS = ("quiet", "eta", "blocked")      # the flags that launch a watch; the rest are logged only
-ACTIONS = ("tell", "answer", "notify", "draw")
+ACTIONS = ("tell", "stuck", "answer", "notify")
 ANSWER_RE = re.compile(r"^(\S+)\s+(.+?)\s*\(source:\s*([^)]+)\)\s*$")    # `<question> <answer> (source: <where>)`
 FOOTER_RE = re.compile(r"^`?report written to\b", re.IGNORECASE)     # every report's last line, often under `## Actions`
 MAX_ACTIONS = 6
 WATCH_TELLS = 2         # watch tells one item may get; a further one becomes a notify (122)
 QUESTION_FLAG_MINUTES = 10              # an open question is flagged this long after it was asked (a check's period before 165)
 QUIET_GRACE = timedelta(minutes=5)      # past a promised time, how long a silent item still has
+STUCK_EVERY = 30                        # seconds between looks for a stuck item past its time
 WATCH_FRONT = ("---\nrepo: {repo}\nreadonly: true\ntemplate: watch\nmax_hours: {hours:g}\n"
                "after_red: continue\nstage: false\n---\n")
 
@@ -48,18 +43,10 @@ class WatchMixin:
     def _init_watch(self) -> None:
         self._watch_at: float | None = None         # monotonic time of the last check
         self._watch_seen = self.log.max_id()        # a `run_failed` newer than this is a flag
-        self.watch_keys = {e.detail.get("key") for e in self.log.query(kinds=["watch_flag", "backlog_sleep"])}
-        self.backlog_seen: dict[str, int] = {}      # backlog file → the mtime its receipt covers
+        self.watch_keys = {e.detail.get("key") for e in self.log.query(kinds=["watch_flag"])}
         self._night_error: str | None = None        # the last failure logged, so a stuck one logs once
-        self._draw_key: tuple | None = None         # what the last draw attempt saw (`_night_shift`)
         self._unwatched: set[str] = set()           # stall flags no watch was launched for: retried
-
-    def _prepare_backlog(self) -> None:
-        root = self.cfg.path("backlog")
-        for repo in self.cfg.repos:
-            root.joinpath(repo).mkdir(parents=True, exist_ok=True)
-        if not (root / ".gitignore").is_file():     # ignored without a request, as receipts/ is
-            write_text(root / ".gitignore", "*\n")
+        self._stuck_at: float | None = None         # monotonic time of the last stuck look
 
     def night_shift(self) -> None:
         try:
@@ -72,95 +59,13 @@ class WatchMixin:
                 self.log.append("warning", note=f"the night shift failed: {exc!r}; the rest of the tick goes on")
 
     def _night_shift(self) -> None:
-        self.process_backlog()
-        # A draw depends on the log, the settled backlog and the night; unchanged, it is not retried.
-        settled = sum(map(self._settled, self.backlog_seen))
-        key = (self.log.max_id(), tuple(sorted(self.backlog_seen.items())), settled, bool(nightshift.night(self.cfg)))
-        if self.backlog_seen and key != self._draw_key:
-            self._draw_key = key
-            view = state.scan(self.cfg, self.log)
-            for repo in self.cfg.repos:
-                self._draw(view, repo)
         every = self.cfg.watch_check_minutes
         if every and (self._watch_at is None or time.monotonic() - self._watch_at >= every * 60):
             self._watch_at = time.monotonic()
             self.watch_check(state.scan(self.cfg, self.log))
-
-    # ---------------------------------------------------------------- backlog
-    def process_backlog(self) -> None:
-        """A receipt for each new or rewritten backlog file: waiting to be drawn, or refused
-        for what would make it invalid in the queue. No event (a backlog write changes nothing)
-        but the MCP server's `planner_write`."""
-        files = [p for repo in self.cfg.repos for p in items.item_files(self.cfg.path("backlog", repo))]
-        fresh, self.backlog_seen = self._new_versions(files, self.backlog_seen)
-        for p, rel in fresh:
-            repo = p.parent.name
-            item = nightshift.parse(p, repo)
-            evs = self._planner_write(rel, "backlog", repo)
-            if item.errors:
-                self._write_receipt(rel, evs, reason="; ".join(item.errors))
-            else:
-                full = " (full-length: drawn only after Matt acts)" if nightshift.full_length(item.meta()) else ""
-                self._write_receipt(rel, evs, result=f"in the backlog for {repo}: drawn when its queue is empty{full}")
-
-    def _settled(self, rel: str) -> bool:
-        """A receipted backlog file old enough to draw: its receipt comes as soon as it reads,
-        a draw only once it can't still be being written."""
-        mtime = self.backlog_seen.get(rel)
-        return mtime is not None and mtime / 1e9 < time.time() - daemon_signals.SIGNAL_SETTLE_SECONDS
-
-    def _eligible(self, view: state.View, repo: str) -> tuple[items.Item | None, str]:
-        """The backlog item a draw would take now, or None and why none."""
-        if view.queued.get(repo):
-            return None, "its queue is not empty"
-        if busy := [i for i, r in view.running.items() if r["repo"] == repo and not nightshift.is_watch(r)]:
-            return None, f"{busy[0]} is running"
-        if ev := view.red_hold.get(repo):
-            return None, f"its queue is held after red {ev.item}"
-        if ev := view.planner_hold.get(repo):
-            return None, f"its queue is held for the planner ({ev.item})"
-        if self._reorder_pending() == repo:
-            return None, "a reorder is being finished"
-        # Only files settled and receipted (`process_backlog`): never one still being written.
-        queue = [i for i in nightshift.backlog(self.cfg)[repo] if self._settled(self.cfg.rel(i.path))]
-        if not queue:
-            return None, "the backlog is empty"
-        if hold := nightshift.autopilot_holds(self.cfg, self.log):
-            return None, hold
-        item, why, done = nightshift.pick(self.cfg, self.log, view, repo, queue)
-        if done:
-            self._sleep(nightshift.night(self.cfg), "budget", done)
-        return item, "" if item else "; ".join(w for _, w in why)
-
-    def _draw(self, view: state.View, repo: str, by: str | None = None) -> str | None:
-        """Draw `repo`'s next eligible backlog item into its queue; None, or why not."""
-        item, why = self._eligible(view, repo)
-        if item is None:
-            return why
-        name = nightshift.queue_name(self.cfg, view, repo, item.name)
-        dest = self.cfg.path("queue", repo, f"{name}.md")
-        src = self.cfg.rel(item.path)
-        if not items.NAME_RE.match(name) or dest.exists():
-            return f"{item.name} can't be queued as {name}"
-        retry_io(os.replace, item.path, dest)
-        ev = self.log.append("backlog_draw", item=f"{repo}/{name}", paths=[self.cfg.rel(dest), src],
-                             full_length=nightshift.full_length(item.meta()), night=bool(nightshift.night(self.cfg)),
-                             by=by or "conductor", **{"from": src})
-        self._write_receipt(src, [ev], result=f"drawn into the queue as {repo}/{name} (#{ev.id})")
-        self.backlog_seen.pop(src, None)
-        view.queued[repo] = [items.parse(dest, repo)]       # this tick sees it queued
-        return None
-
-    def _sleep(self, window, kind: str, reason: str) -> None:
-        """Logged once a night per kind. `budget`: no more draws tonight (`_eligible` refuses
-        them); `idle`: nothing queued anywhere and nothing eligible, a note only (a backlog
-        item written later is still drawn)."""
-        key = f"sleep:{window[0].date()}:{kind}"
-        if key not in self.watch_keys:
-            self.watch_keys.add(key)
-            self.log.append("backlog_sleep", key=key, reason=reason, until=clock(window[1]),
-                            spent_hours=round(nightshift.spent_hours(self.log, window), 2),
-                            budget_hours=self.cfg.backlog_night_hours)
+        if self._stuck_at is None or time.monotonic() - self._stuck_at >= STUCK_EVERY:
+            self._stuck_at = time.monotonic()
+            self.check_stuck()
 
     # ---------------------------------------------------------------- the check
     def watch_check(self, view: state.View) -> None:
@@ -196,11 +101,6 @@ class WatchMixin:
             if q.block and self.cfg.watch_blocked_minutes and waited >= self.cfg.watch_blocked_minutes * 60:
                 flags.append((f"blocked:{q.id}", "blocked", q.item,
                               f"{q.item} blocked on question `{q.id}` since {clock(q.asked)}, unanswered"))
-        for repo, queue in nightshift.backlog(self.cfg).items():
-            idle = not view.queued.get(repo) and not any(r["repo"] == repo for r in view.running.values())
-            if queue and idle and (why := self._eligible(view, repo)[1]) != "the backlog is empty":   # unsettled
-                flags.append((f"backlog:{repo}:{why}", "backlog", None,
-                              f"queue `{repo}` is empty and its backlog waits: {why}"))
         if self.mem_level != "ok" and (mev := self.log.last("memory_critical") or self.log.last("memory")):
             flags.append((f"memory:{mev.id}", "memory", None, f"memory {self.mem_level} since {clock(mev.ts)}"))
         for ev in self.log.query(since_id=self._watch_seen, kinds=["run_failed"]):
@@ -209,10 +109,6 @@ class WatchMixin:
             flags.append((f"run_failed:{ev.id}", "run_failed", None,
                           f"run target `{ev.detail.get('target')}` failed: {ev.detail.get('error')}"))
         self._watch_seen = self.log.max_id()
-        settling = not all(map(self._settled, self.backlog_seen))
-        if (window := nightshift.night(self.cfg)) and not settling and all(
-                not view.queued.get(r) and not any(x["repo"] == r for x in view.running.values()) for r in self.cfg.repos):
-            self._sleep(window, "idle", "nothing in any queue and nothing eligible in the backlog")
         new = [f for f in flags if f[0] not in self.watch_keys]
         # A stall a refused launch skipped (planner active, memory, a watch live) is tried again.
         stalls = [f for f in flags if f[1] in STALL_FLAGS and (f[0] not in self.watch_keys or f[0] in self._unwatched)]
@@ -250,7 +146,7 @@ class WatchMixin:
         return (e.detail.get("eta"), e) if e else (None, None)
 
     def _watch_due(self, at) -> bool:
-        """Half an hour (`watch_every_minutes`) of running work since the later of the last
+        """`watch_every_minutes` (0, off, by default: 185) of running work since the later of the last
         watch and the earliest start among the items executing now, paused ones aside."""
         every = self.cfg.watch_every_minutes
         starts = [parse_stamp(r.rec["started"]) for r in self.runs.values()
@@ -294,8 +190,9 @@ class WatchMixin:
     # ---------------------------------------------------------------- its actions
     def _watch_actions(self, rec: dict) -> None:
         """A finished watch's `## Actions` lines, carried out `by: watch`; anything else
-        it wrote there is refused with a warning (it recommends those in its report).
-        Autopilot holds back only a draw: a tell or an answer repairs, it starts nothing."""
+        it wrote there is refused with a warning (it recommends those in its report). A
+        `stuck:` is a tell that arms the stuck escalation (`check_stuck`); the round cap never
+        holds it, though it counts toward the cap for later tells."""
         item_id, report = rec["item"], Path(rec["report"])
         rel = self.cfg.rel(report)
         try:
@@ -319,25 +216,21 @@ class WatchMixin:
                 if urgent:
                     verb = "notify"
                 if verb not in ACTIONS or not value:
-                    raise ValueError("a watch may only tell, answer, notify (notify!) or draw; "
+                    raise ValueError("a watch may only tell, stuck, answer or notify (notify!); "
                                      "it recommends the rest in its report")
-                if verb == "draw" and (hold := nightshift.autopilot_holds(self.cfg, self.log)):
-                    raise ValueError(f"{hold}: recommended only")
                 with self._attributed("watch"):
                     if verb == "tell" and (held := self._tell_held(value)):
                         # A check past its cap: Matt has to look, so it toasts.
                         self.log.append("notify", item=item_id, paths=[rel], text=held, held_tell=True, urgent=True)
                     elif verb == "tell":
                         self._tell(value, rel)
+                    elif verb == "stuck":
+                        self._tell(value, rel, stuck=True)
                     elif verb == "answer":
                         self._watch_answer(value, item_id, rel)
-                    elif verb == "notify":
+                    else:
                         self.log.append("notify", item=item_id, paths=[rel], text=value,
                                         **({"urgent": True} if urgent else {}))
-                    elif value not in self.cfg.repos:
-                        raise ValueError(f"{value!r} is not a repo")
-                    elif why := self._draw(state.scan(self.cfg, self.log), value, by="watch"):
-                        raise ValueError(why)
             except Exception as exc:        # noqa: BLE001 - a bad action never stops its item concluding
                 self.log.append("warning", item=item_id, paths=[rel], action=s,
                                 note=f"watch action `{s}` not carried out: {exc}")
@@ -354,6 +247,49 @@ class WatchMixin:
             return None
         ids = ", ".join(f"#{e.id}" for e in told)
         return f"{run.item_id} already had {len(told)} watch tells ({ids}); the watch's next, held for you: {text.strip()}"
+
+    # ---------------------------------------------------------------- a stuck item
+    def check_stuck(self) -> None:
+        """185: an item a watch called stuck (`stuck:`, a tell marked `stuck`) that has posted no
+        progress line in the `watch_stuck_minutes` since is killed red, its branch kept; its
+        finish queues the emergency response (land, retry, hold). Never on a flag alone, never
+        while a process of its own still writes, while it waits on a blocking question, is
+        paused or waits on the API; the clock starts again after a pause's `resume` or an API
+        resume."""
+        limit = self.cfg.watch_stuck_minutes * 60
+        if not limit:
+            return
+        at = now()
+        for item_id, run in list(self.runs.items()):
+            rec = run.rec
+            if (rec.get("phase", "exec") != "exec" or run.exited() or rec.get("api_wait") or rec.get("paused_at")
+                    or item_id in self.blocked or nightshift.is_watch(rec)):
+                continue
+            if (tell := self._stuck_tell(item_id, rec)) is None:
+                continue
+            since = [parse_stamp(tell.ts), parse_stamp(rec.get("api_resumed") or rec["started"])]
+            if (res := self.log.last("resume", repo=rec["repo"])) and item_id in (res.detail.get("items") or []):
+                since.append(parse_stamp(res.ts))
+            waited = (at - max(since)).total_seconds()
+            if waited < limit or self.still_writing(item_id):
+                continue
+            minutes = round((at - parse_stamp(tell.ts)).total_seconds() / 60)
+            why = (f"stuck: a watch called it stuck and told it so (#{tell.id}); no progress line in the "
+                   f"{minutes} min since")
+            pid = run.pid()
+            procs.kill_tree(pid)
+            self.log.append("stuck_kill", item=item_id, tell=tell.id, minutes=minutes, note=why)
+            self.log.append("kill", item=item_id, pid=pid, reason=why)
+            run.rec["killed_why"] = f"killed: {why}"
+            self.finish(run, killed=True)
+
+    def _stuck_tell(self, item_id: str, rec: dict):
+        """The first `stuck:` tell to this run since its last progress line, or None."""
+        p = self.log.last("progress", item=item_id)
+        floor = p.id if p else 0
+        started = parse_stamp(rec["started"]).replace(microsecond=0)     # events are stamped to the second
+        return next((e for e in self.log.query(item=item_id, kinds=["tell"])
+                     if e.detail.get("stuck") and e.id > floor and parse_stamp(e.ts) >= started), None)
 
     def _watch_answer(self, value: str, watch_id: str, rel: str) -> None:
         """`answer: <question> <answer> (source: <where>)`: an open question answered only with

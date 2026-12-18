@@ -62,7 +62,7 @@ Each tick after a `finish`, `pause`, `resume` or `retro` event, for each repo:
   222_post_audit_215, which shared 222 with 222_sim_players; a new item no longer takes a
   number in use either: `items.md`.)
 
-It is not a night-shift draw: autopilot does not gate it, nor does the time of day.
+The time of day does not gate it.
 `[defaults] auto_retros = false` in `conductor.toml` turns it off; then the digest marks
 it **due** and the planner offers **post-audit X** as before. Either way, a planner
 reviewing a report may queue **post-audit X** at once, unasked, when a retro clearly makes

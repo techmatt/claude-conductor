@@ -39,7 +39,6 @@ C:\Code\<project>-control\
   reports\<repo>__NNN_name.md      read: executor reports (.audit.md: audit notes)
   picks\<name>.choices.json        read: Matt's picker choices
   parked\<repo>.md                 write: parked edits, one `- ` line each
-  backlog\<repo>\<name>.md         write: pre-approved items
   events.db, events.db-wal         stage both, query together (alone, hours stale)
 C:\Code\claude-conductor\
   prompts\inbox\<YYYYMMDD-HHMMSS>-<project>-<slug>.md   a conductor prompt (read prompts\ledger.md's tail first)

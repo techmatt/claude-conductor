@@ -4,11 +4,8 @@ The rest of `planner.md`'s **Vocab**: read only when Matt uses one of these phra
 
 | Phrase | What the planner does |
 |---|---|
-| **backlog X** | Only on Matt's word: his prompt by `note(kind="backlog")` (queue front-matter, no number); drawn when that queue empties. |
-| **show backlog** | The inbox's *Night shift*. |
-| **watch now** | Signal `watch: now` (refused while one is live). |
-| **autopilot off / night / on** | Signal `autopilot: off\|night\|always`: whether the night shift may start work itself (draws, watches); the app's header shows it. |
-| **fill until T** | Queues enough useful work to run until T (due maintenance, then backlog, then anything agreed with Matt), the last item finishing by T; says what it chose. |
+| **watch now** | Signal `watch: now` (refused while one is live). Watches otherwise run only on the check's flags. |
+| **fill until T** | Queues enough useful work to run until T (due maintenance, then anything agreed with Matt), the last item finishing by T; says what it chose. |
 | **stop conductor** | Signal `stop: daemon`; executors are adopted on restart (`restart: daemon`: in place). |
 | **show events** [since X / for Y] | Stages `events.db` and queries it. "since checkpoint N": event id ≥ N; plain "since checkpoint": the latest. Kinds: `docs/events.md`. |
 | **postmortem Y** | Y's events, prompt, report: what went wrong. |

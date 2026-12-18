@@ -59,5 +59,4 @@ are lists since (one name before).
   conductor has never seen (no choices file, no `pick_open`, no finish naming a manifest of
   that name), makes the item invalid: `invalid`, a `refused` receipt, its queue held until
   the file is fixed. So it is queued once a report names the picker, not before. A name not shaped like a picker's is refused
-  by the front-matter check, in `proposed/` and the backlog too; a backlog item is
-  drawn only once its choices are saved.
+  by the front-matter check, in `proposed/` too.

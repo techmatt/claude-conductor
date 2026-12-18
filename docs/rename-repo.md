@@ -10,7 +10,7 @@ holds anything, or while a worktree is left under `<worktree_root>/<old>`. With
 `--path`, a checkout still at the old folder is moved there; either way its worktrees are
 repaired and pruned. Then:
 
-- **Renamed:** `queue/ backlog/ running/ done/<old>`, any `receipts/` folder named
+- **Renamed:** `queue/ running/ done/<old>`, any `receipts/` folder named
   `<old>`, `<worktree_root>/<old>`, every file or folder named `<old>__…` or `…__<old>__…`
   in `reports/`, `questions/`, `picks/` and `.conductor/` (mail, progress, touch,
   landing, setup, cancelled), and `.conductor/push/<old>.log`. Reports keep no old

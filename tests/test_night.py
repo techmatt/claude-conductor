@@ -1,28 +1,20 @@
-"""The night shift: the stall check, the watch item, backlog draws and their rules."""
+"""The night shift: the stall check, the watch item and the stuck escalation."""
 
 import json
-import os
 import re
-import time
-from datetime import datetime
+from datetime import datetime, timedelta
 
 import pytest
 
-from conductor import daemon_watch, items, nightshift, questions, state
+from conductor import config, daemon_watch, items, nightshift, questions, state
 from conductor import session as session_mod
-from conductor.util import read_text
+from conductor.util import now, read_text
 
 
 def night_cfg(env, **values) -> None:
     """Checks every tick and a tiny silence threshold, unless a test says otherwise."""
     for k, v in {"watch_check_minutes": 0.0001, "watch_quiet_minutes": 0.0001, **values}.items():
         setattr(env.d.cfg, k, v)
-
-
-def backlog(env, name: str, body: str, **meta) -> None:
-    fm = "\n".join(f"{k}: {v}" for k, v in {"repo": "code", **meta}.items())
-    p = env.control / "backlog" / "code" / f"{name}.md"
-    p.write_text(f"---\n{fm}\n---\n{body}\n", encoding="utf-8")
 
 
 def watch_prompt(env, ev) -> str:
@@ -89,17 +81,6 @@ def test_no_watch_while_the_planner_is_active_until_asked(env):
     env.tick_until(lambda: env.finished("code/001_long"))
 
 
-def test_a_backlog_item_is_drawn_into_an_empty_queue(env):
-    backlog(env, "07_feature", "FAKE report done")
-    env.tick_until(lambda: env.finished("code/001_feature"))
-    [draw] = env.events("backlog_draw")
-    assert draw.item == "code/001_feature" and draw.detail["from"] == "backlog/code/07_feature.md"
-    receipt = read_text(env.control / "receipts" / "backlog" / "code" / "07_feature.md")
-    assert "drawn into the queue as code/001_feature" in receipt
-    assert not list((env.control / "backlog" / "code").glob("*.md"))
-    assert (env.control / "backlog" / ".gitignore").read_text() == "*\n"
-
-
 def assert_each_once(text: str) -> None:
     """No section heading and no event line (`- <clock> #<id> …`) appears twice."""
     heads = [ln for ln in text.splitlines() if ln.startswith("#")]
@@ -115,11 +96,12 @@ def test_inbox_and_digests_print_each_section_once(env, tmp_path, monkeypatch):
     monkeypatch.setattr(session_mod, "CONDUCTOR_ROOT", tmp_path / "no-conductor")
     env.queue("001_first", "FAKE report done")
     env.tick_until(lambda: env.finished("code/001_first"))
-    backlog(env, "07_ask", "FAKE ask " + json.dumps({"question": "Which?", "block": True}) + "\nFAKE report done")
+    env.queue("002_ask", "FAKE ask " + json.dumps({"question": "Which?", "block": True}) + "\nFAKE report done")
     env.tick_until(lambda: questions.scan(env.control))
     [q] = questions.scan(env.control)
     q.answer_path.write_text("This one.\n", encoding="utf-8")
     env.tick_until(lambda: env.finished("code/002_ask"))
+    env.d.log.append("watch_flag", key="memory:1", flag="memory", text="memory pressure")   # a *Night shift* line
     env.d.write_inbox(force=True)
     inbox = read_text(env.control / "inbox.md")
     for title in ("## Night shift", "## Finished", "## Questions resolved", "## Now"):
@@ -133,51 +115,6 @@ def test_inbox_and_digests_print_each_section_once(env, tmp_path, monkeypatch):
     session = read_text(env.control / "session.md")
     assert "## Night shift" in session and "## Questions resolved" in session
     assert_each_once(session)
-
-
-@pytest.mark.slow
-def test_two_full_length_items_never_run_back_to_back(env):
-    night_cfg(env, watch_quiet_minutes=20)
-    env.queue("001_big", "FAKE report done", max_hours=3)
-    env.tick_until(lambda: env.finished("code/001_big"))
-    backlog(env, "a_big2", "FAKE report done", max_hours=3)
-    backlog(env, "b_small", "FAKE report done")
-    old = time.time() - 3600                # written before 001_big started: a backlog write since counts as Matt
-    for p in (env.control / "backlog" / "code").glob("*.md"):
-        os.utime(p, (old, old))
-    env.signal("planner-1.signal", "by: planner\nreviewed: code/001_big")     # bookkeeping: not Matt
-    env.tick_until(lambda: env.finished("code/002_b_small"))      # the short one goes past it
-    for _ in range(5):
-        env.d.tick()
-    assert [e.item for e in env.events("backlog_draw")] == ["code/002_b_small"]
-    flags = [e.detail["text"] for e in env.events("watch_flag") if e.detail["flag"] == "backlog"]
-    assert any("a_big2 is full-length and nothing came from Matt since code/001_big" in t for t in flags)
-    env.signal("app-1.signal", "by: app\ncheckpoint: back")         # Matt in between
-    env.tick_until(lambda: env.finished("code/003_a_big2"))
-
-
-def test_only_matt_counts_between_full_length_items(env):
-    log, cfg = env.d.log, env.d.cfg
-    start = log.append("start", item="code/079_bug_hunt")
-    # Bookkeeping (Word Warriors 080): a planner request, a planner `reviewed:`; conductor's own queue writes.
-    log.append("request", paths=["state.md"], request="20261021-1227-state")
-    log.append("reviewed", item="code/078_x", paths=["signals/planner-1.signal"], by="planner")
-    log.append("backlog_draw", item="code/080_hunt", paths=["queue/code/080_hunt.md"])
-    log.append("enqueue", item="code/080_hunt", paths=["queue/code/080_hunt.md"])
-    log.append("enqueue", item="code/081_watch", paths=["queue/code/081_watch.md"], template="watch")
-    assert nightshift.matt_since(cfg, log, start) is None
-    for write in [lambda: log.append("checkpoint", paths=["signals/app-1.signal"], by="app"),
-                  lambda: log.append("approve", item="code/082_y", paths=["signals/planner-2.signal"], by="planner"),
-                  lambda: log.append("answer", item="code/079_bug_hunt", paths=["questions/q.answer.md"]),
-                  lambda: log.append("enqueue", item="code/083_z", paths=["queue/code/083_z.md"])]:
-        assert nightshift.matt_since(cfg, log, start) is None
-        ev = write()
-        assert nightshift.matt_since(cfg, log, start) == f"{ev.kind} #{ev.id}"
-        start = ev
-    backlog(env, "later", "FAKE report done")
-    later = time.time() + 5
-    os.utime(env.control / "backlog" / "code" / "later.md", (later, later))
-    assert nightshift.matt_since(cfg, log, start) == "backlog backlog/code/later.md"
 
 
 def test_routine_watches_are_one_line(env):
@@ -207,54 +144,6 @@ def test_routine_watches_are_one_line(env):
     assert "from the planner" in other and "post where you are" not in other and "answered" not in other
 
 
-def test_the_night_budget_stops_draws(env):
-    night_cfg(env, watch_check_minutes=10, night_start_hour=0, night_end_hour=24, backlog_night_hours=1)
-    backlog(env, "1_first", "FAKE sleep 0.3")
-    backlog(env, "2_second", "FAKE report done")
-    env.tick_until(lambda: env.finished("code/001_first"))
-    env.tick_until(lambda: env.events("backlog_sleep"))
-    assert [e.item for e in env.events("backlog_draw")] == ["code/001_first"]
-    # Each item may run its max_hours (1h here): the second no longer fits once the first used any.
-    assert "fits tonight's budget" in env.events("backlog_sleep")[0].detail["reason"]
-    assert (env.control / "backlog" / "code" / "2_second.md").is_file()
-    assert "backlog budget used; sleeping since" in read_text(env.control / "inbox.md")
-
-
-@pytest.mark.slow
-def test_autopilot_holds_draws_and_watch_tells(env, monkeypatch):
-    from conductor.app import model
-    night_cfg(env, watch_check_minutes=10)
-    monkeypatch.setattr(nightshift, "night", lambda cfg, at=None: None)        # always day
-    env.signal("app-1.signal", "by: app\nautopilot: night")
-    env.tick_until(lambda: env.events("autopilot"))
-    assert env.events("autopilot")[0].detail == {"mode": "night", "was": "always", "by": "app"}
-    backlog(env, "07_feature", "FAKE report done")
-    env.tick_until(lambda: (env.control / "receipts" / "backlog" / "code" / "07_feature.md").is_file())
-    for _ in range(3):
-        env.d.tick()
-    assert not env.events("backlog_draw") and nightshift.autopilot(env.d.log) == "night"
-    snap = model.Project(env.control).snapshot()
-    assert snap.autopilot == ("night", "next: 07_feature from 6pm")
-    assert "autopilot: **night** (autopilot is night only (from 6pm)" in read_text(env.control / "inbox.md")
-    # Off: the watch still runs and repairs (its tell goes out), but its draw is only recommended.
-    monkeypatch.setattr(daemon_watch, "WATCH_BODY", "{reason}\nFAKE note ## Actions\\n- tell: code/001_long hi"
-                                                    "\\n- draw: code\n")
-    env.signal("cli-1.signal", "by: cli\nautopilot: off")
-    env.queue("001_long", env.hold())
-    env.signal("cli-2.signal", "by: cli\nwatch: now")
-    env.tick_until(lambda: env.finished("code/W1_watch"))
-    assert env.events("tell")[0].detail["by"] == "watch"
-    assert any("autopilot is off: recommended only" in w.detail["note"] for w in env.events("warning"))
-    env.release()
-    env.tick_until(lambda: env.finished("code/001_long"))
-    assert not env.events("backlog_draw")
-    env.signal("cli-3.signal", "by: cli\nautopilot: on")        # on is always
-    env.tick_until(lambda: env.events("backlog_draw"))
-    assert [e.detail["mode"] for e in env.events("autopilot")] == ["night", "off", "always"]
-    env.signal("cli-4.signal", "by: cli\nautopilot: sometimes")
-    env.tick_until(lambda: list((env.control / "signals").glob("cli-4.signal.bad")))
-
-
 def test_the_report_footer_under_actions_is_no_action(env):
     """Word Warriors W10-W17: `## Actions` is a watch report's last heading, so the footer every
     report ends with sat under it and was refused as an action, a warning each run."""
@@ -269,17 +158,66 @@ def test_the_report_footer_under_actions_is_no_action(env):
     assert w.detail["action"] == "cancel: code/001_x"       # a real unknown action still warns
 
 
-def test_eta_night_and_full_length_rules():
+def test_eta_and_night_rules():
     posted = datetime(2026, 10, 21, 23, 30).astimezone()
     assert nightshift.parse_eta("~12:10am", posted).day == 22                  # past midnight
     assert nightshift.parse_eta("5:40 pm", posted).hour == 17 and nightshift.parse_eta("5:40 pm", posted).day == 22
     assert nightshift.parse_eta("25m", posted).minute == 55 and nightshift.parse_eta("1h30m", posted).hour == 1
     assert nightshift.parse_eta("soon", posted) is None and nightshift.parse_eta("", posted) is None
-    assert nightshift.full_length({"template": "bug_hunt"}) and nightshift.full_length({"max_hours": 2})
-    assert not nightshift.full_length({"template": "watch"}) and not nightshift.full_length({"max_hours": 1.5})
 
     class Cfg:
         night_start_hour, night_end_hour = 18.0, 8.0
     assert nightshift.night(Cfg, datetime(2026, 10, 21, 12, 0).astimezone()) is None
     start, end = nightshift.night(Cfg, datetime(2026, 10, 22, 3, 0).astimezone())
     assert (start.day, start.hour, end.day, end.hour) == (21, 18, 22, 8)
+
+
+def test_watches_run_only_on_flags_by_default(env):
+    """185: no routine watch unless `watch_every_minutes` is set; old `[defaults]` keys of
+    the backlog are ignored, not refused."""
+    assert config.Config.watch_every_minutes == 0 and env.d.cfg.watch_every_minutes == 0
+    toml = env.control / "conductor.toml"
+    toml.write_text(toml.read_text(encoding="utf-8").replace("[defaults]", "[defaults]\nbacklog_night_hours = 6", 1),
+                    encoding="utf-8")
+    assert not hasattr(config.load(env.control, claim=False), "backlog_night_hours")
+    env.queue("001_long", env.hold())
+    env.tick_until(lambda: env.events("start"))
+    assert not env.d._watch_due(now() + timedelta(hours=3))
+    env.release()
+    env.tick_until(lambda: env.finished("code/001_long"))
+
+
+@pytest.mark.slow
+def test_a_stuck_item_is_killed_red_and_the_emergency_takes_it(env, monkeypatch):
+    """185: a watch says `stuck:`; the item, holding in a call (no tool call, so never told),
+    posts nothing for `watch_stuck_minutes` and is killed red, emergency response queued."""
+    monkeypatch.setattr(daemon_watch, "WATCH_BODY", "{reason}\nFAKE note ## Actions\\n- stuck: code/001_long "
+                        "no progress for a while: post a progress line within the stuck time\n")
+    monkeypatch.setattr(daemon_watch, "STUCK_EVERY", 0)
+    night_cfg(env, watch_stuck_minutes=0.002, emergency_response=True)
+    env.queue("001_long", env.hold())
+    env.tick_until(lambda: env.events("stuck_kill"))
+    [tell] = env.events("tell")
+    assert tell.item == "code/001_long" and tell.detail["stuck"] is True and tell.detail["by"] == "watch"
+    [kill] = env.events("stuck_kill")
+    assert kill.item == "code/001_long" and kill.detail["tell"] == tell.id
+    env.tick_until(lambda: env.events("red"))
+    [red] = env.events("red")
+    assert red.item == "code/001_long" and red.detail.get("emergency", "").startswith("code/E1_emergency")
+    assert any(r.startswith("killed: stuck: a watch called it stuck") for r in red.detail["reasons"])
+    assert "killed red, stuck" in read_text(env.control / "inbox.md")
+    env.release()
+
+
+def test_a_progress_line_after_the_stuck_tell_disarms_it(env):
+    log = env.d.log
+    rec = {"started": now().isoformat()}
+    tell = log.append("tell", item="code/001_x", text="post", by="watch", stuck=True)
+    assert env.d._stuck_tell("code/001_x", rec).id == tell.id
+    log.append("tell", item="code/001_x", text="again", by="watch", stuck=True)
+    assert env.d._stuck_tell("code/001_x", rec).id == tell.id       # the first one's clock, not reset
+    log.append("progress", item="code/001_x", note="here")
+    assert env.d._stuck_tell("code/001_x", rec) is None
+    old = {"started": (now() + timedelta(minutes=1)).isoformat()}    # a later run (a retry) of the item
+    log.append("tell", item="code/001_x", text="post", by="watch", stuck=True)
+    assert env.d._stuck_tell("code/001_x", old) is None

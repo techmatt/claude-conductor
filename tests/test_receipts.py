@@ -192,7 +192,7 @@ def test_any_planner_write_cuts_the_nap_short(env, monkeypatch):
     for rel, text in [("proposed/012_idea.md", "---\nrepo: code\n---\n\nan idea\n"),
                       ("requests/20261022-1000/request.md", "---\ntargets: [state.md]\nmessage: x\n---\n"),
                       ("signals/planner-1.signal", "by: planner\ncheckpoint: x\n"),
-                      ("backlog/code/later.md", "---\nrepo: code\n---\n\nlater\n")]:
+                      ("queue/code/002_later.md", "---\nrepo: code\n---\n\nlater\n")]:
         path = env.control / rel
         path.parent.mkdir(parents=True, exist_ok=True)
         timer = threading.Timer(0.1, path.write_text, (text,), {"encoding": "utf-8"})

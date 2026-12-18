@@ -13,7 +13,7 @@ from pathlib import Path
 
 from typing import TYPE_CHECKING
 
-from . import audits, daemon_api, desktop, executor, items, models, nightshift, parked, picks, procs, questions, state, talk
+from . import audits, daemon_api, desktop, executor, items, models, parked, picks, procs, questions, state, talk
 from .daemon_push import CONTROL
 from . import review as review_mod
 from . import session as session_mod
@@ -67,7 +67,6 @@ FORMS = {
     "restart": "`restart: daemon`",
     "watch": "`watch: now`",
     "push": "`push: <repo>` or `push: control`",
-    "autopilot": "`autopilot: off|night|always`",
     "model": "`model: opus|fable`",
     "ack": "`ack: invalid` or `ack: invalid #<event> ...`",
     "pause": "`pause: <repo>`",
@@ -314,10 +313,6 @@ class SignalsMixin:
                 what, *ids = value.split() or [""]
                 if what.lower() != "invalid" or not all(i.lstrip("#").isdigit() for i in ids):
                     raise ValueError(f"line {n}: ack: expects `invalid` or `invalid #<event> ...`, got {value!r}")
-            elif key == "autopilot":
-                value = {"on": "always"}.get(value.lower(), value.lower())
-                if value not in nightshift.AUTOPILOT:
-                    raise ValueError(f"line {n}: autopilot: expects `off`, `night` or `always`, got {value!r}")
             elif key == "model":
                 value = value.lower()
                 if value not in models.MODELS:
@@ -410,9 +405,6 @@ class SignalsMixin:
                 raise ValueError(f"watch: {why}")
         elif key == "ack":
             self._ack([int(i.lstrip("#")) for i in value.split()[1:]], rel)
-        elif key == "autopilot":
-            self.log.append("autopilot", paths=[rel], mode=value, was=nightshift.autopilot(self.log),
-                            by=self._by or "unknown")
         elif key == "model":
             # Machine-wide (models.py): every project's next new session, nothing running.
             if models.current() == value:

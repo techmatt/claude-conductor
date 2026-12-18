@@ -818,7 +818,8 @@ def body(cfg: Config, item: Item, notes: str = "", usage: str = "") -> str:
     if not item.template:
         return item.body
     text = audits.fill(audits.template_text(item.template), repo=item.repo, project=cfg.project,
-                       notes=notes.strip(), usage=usage.strip(), original=item.resume_of or "").rstrip() + "\n"
+                       notes=notes.strip(), usage=usage.strip(), original=item.resume_of or "",
+                       stuck_minutes=f"{cfg.watch_stuck_minutes:g}").rstrip() + "\n"
     if item.template == "self_audit":
         text += LEFTOVER_AUDIT
     elif item.template not in (WATCH_TEMPLATE, HUNT_TEMPLATE, EMERGENCY_TEMPLATE) and not item.readonly:

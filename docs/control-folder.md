@@ -25,7 +25,6 @@ requests/<stamp>/              planner → conductor: request.md (+ replacement 
 signals/                       planner/app → conductor: the verbs in signals.md
 receipts/                      conductor → planner: what became of each write (see receipts.md)
 memory-edits/<stamp>.md        planner → daemon: executor memory-note requests (memory-notes.md); ignores itself
-backlog/<repo>/<name>.md       pre-approved items, drawn into an empty queue (see night-shift.md); ignores itself
 parked/<repo>[.done].md        parked edits for the next serial item (parked.md); ignores itself
 questions/                     executor asks: <id>.md, .answer.md, .result.json, .away
 picks/                         Matt's saved picker choices: <name>.choices.json (see picks.md)
@@ -58,7 +57,6 @@ picks/
 requests/
 signals/
 receipts/
-backlog/
 inbox.md
 session.md
 review.md

@@ -171,7 +171,7 @@ def sessions(events: list[Event], since: datetime, conductor_items: set[str]) ->
         elif ev.kind in ("amended", "answer") and ev.detail.get("by") == "planner":
             c["amends" if ev.kind == "amended" else "answers"] += 1
             c[route] += 1
-        elif ev.kind in ("planner_write", "memory_note"):   # proposed, parked, backlog (the server's only); memory notes
+        elif ev.kind in ("planner_write", "memory_note"):   # proposed, parked (the server's only; backlog before 185); memory notes
             c["other"] += 1
             c[route] += 1
     return [s for s in out if parse_stamp(s.ts) >= since]
@@ -199,6 +199,7 @@ def report(log: EventLog, project: str, weeks: int = WEEKS, today: datetime | No
     since = this_week - timedelta(weeks=weeks - 1)
     events = log.query()
     done = runs(events, since)
+    # `backlog_draw`: old logs only (the backlog went in 185); weeks back still count its items as conductor's.
     conductor_items = {e.item for e in events if e.kind in ("watch", "retro", "backlog_draw")}
     lines = [f"{project}: stats, {weeks} week{'s' * (weeks > 1)} from Monday {since:%b} {since.day}"]
     week_keys = [since + timedelta(weeks=i) for i in range(weeks)]

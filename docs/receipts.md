@@ -16,7 +16,6 @@ The write's path under `receipts/`, with `.signal` or `.md` changed to `.md`:
 | `queue/<repo>/012_x.amend.<tag>.md` | `receipts/queue/<repo>/012_x.amend.<tag>.md` |
 | `questions/<id>.answer.md` | `receipts/questions/<id>.answer.md` |
 | `proposed/012_x.md` | `receipts/proposed/012_x.md` |
-| `backlog/<repo>/bug_sweep.md` | `receipts/backlog/<repo>/bug_sweep.md` (`night-shift.md`; a draw rewrites it) |
 | `parked/<repo>.md` | `receipts/parked/<repo>.md` (72; conductor's own take or put-back rewrites it) |
 
 An amend file is deleted once the daemon takes it, so its name is free again; a writer names
@@ -108,9 +107,9 @@ Every kind lands about a second after its write, so one combined stage of severa
 receipts finds them all (Word Warriors session 11 saw a proposal's and a request's
 take ~6s). Between ticks (`poll_seconds`, 2) the daemon looks every 0.25s
 (`WRITE_WAKE_SECONDS`) at the folders the planner writes into (`requests/`, `signals/`,
-`proposed/`, `questions/`, `queue/<repo>/`, `backlog/<repo>/`) and ticks at once when
+`proposed/`, `questions/`, `queue/<repo>/`) and ticks at once when
 anything there is new or rewritten, or when a file still settling comes of age. A
-queue item, proposal, backlog file or request is taken as soon as it reads (a file its
+queue item, proposal or request is taken as soon as it reads (a file its
 writer holds open does not); a signal or amend file, applied exactly once, also waits
 until it has stopped changing: a `planner-*` signal 0.25s (`PLANNER_SIGNAL_SETTLE_SECONDS`;
 the bridge writes it whole in one call), any other 1s (`SIGNAL_SETTLE_SECONDS`). The nap

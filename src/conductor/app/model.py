@@ -18,7 +18,7 @@ from datetime import datetime
 from pathlib import Path
 
 from .. import config as config_mod
-from .. import git, items, memory, nightshift, picks, questions, state, targets
+from .. import git, items, memory, picks, questions, state, targets
 from ..daemon_restart import code_version
 from ..events import RED_KINDS, Event, EventLog, live_invalids
 from ..inbox import checkpoint_name, describe, eta_drift, outline_line, progress_line, reply_to, slow_text
@@ -210,7 +210,6 @@ class Snapshot:
     checkpoint: Event | None = None                            # the latest `checkpoint` event
     picks: dict[str, list[picks.PickInfo]] = field(default_factory=dict)  # finished item → its pickers (`picks.pending`)
     memory: tuple[str, str] = ("", "ok")                       # `memory.line`: text, level
-    autopilot: tuple[str, str] = ("always", "")                # mode, what it starts next (`nightshift.plan`)
     rejected: list[Event] = field(default_factory=list)        # `events.live_invalids`: the header's "N rejected"
     repo_names: list[str] = field(default_factory=list)        # every configured repo, for Pause/Resume
     paused: dict[str, Event] = field(default_factory=dict)     # repo → its `pause` event (`View.paused`)
@@ -619,12 +618,8 @@ class Project:
             mem = memory.line(cfg)
         except OSError as exc:
             mem = (f"memory: could not read ({exc})", "ok")
-        try:
-            pilot = (nightshift.autopilot(self.log), nightshift.plan(cfg, self.log, view))
-        except (OSError, ValueError) as exc:
-            pilot = (nightshift.autopilot(self.log), f"could not read the backlog: {exc}")
         return Snapshot(cfg.project, cfg.control, daemon, repos, open_qs, resolved, proposed, st, why, error, run,
-                        view.checkpoint, pending, mem, pilot, live_invalids(self.log), list(cfg.repos), view.paused,
+                        view.checkpoint, pending, mem, live_invalids(self.log), list(cfg.repos), view.paused,
                         {name: targets.tool_status(cfg, name) for name in cfg.tools},
                         daemon.alive and self._daemon_code() not in (None, app_code()),
                         questions.item_done(open_qs, view.finishes))

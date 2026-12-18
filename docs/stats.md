@@ -27,8 +27,9 @@ or a control folder; with none, `$CONDUCTOR_CONTROL`, then the current folder. `
 - **Planner writes per session**: a session runs from its `session:` checkpoint to the
   next. Each week's mean, then the latest six sessions: requests (and how many were
   refused), planner signal files, items queued and rewritten (`enqueue` / `edited`, not
-  conductor's own watches, retros and backlog draws), amendments and answers `by: planner`,
-  `other` (the server's proposed, parked and backlog writes, `planner_write`), then each of
+  conductor's own watches, retros and, in logs before 185, backlog draws), amendments and
+  answers `by: planner`, `other` (the server's proposed and parked writes, and backlog
+  writes before 185, `planner_write`), then each of
   those writes by route: `mcp` (through the MCP tools) and `bridge` (the rest).
 
 ## The corrections rule
@@ -54,5 +55,5 @@ Every write through the MCP server carries `via: mcp` in its events (140, `mcp.m
 *Attribution*): a write is `mcp` when its event says so (before 140, only signal files
 named `planner-<stamp>-<nnnnnn>.signal` and requests named `…-mcp…` could be told), else
 `bridge`. An item `approve:` moved into the queue counts as queued but on neither route:
-the approve signal was the write. Reads (`status`, `read`) leave no trace. Proposed,
-parked and backlog writes over the bridge log no event, so `bridge` misses them.
+the approve signal was the write. Reads (`status`, `read`) leave no trace. Proposed
+and parked writes over the bridge log no event, so `bridge` misses them.

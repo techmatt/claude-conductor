@@ -1,5 +1,5 @@
 """Messages that reach an item blocked on its own question, `pause:` / `resume:`, and the
-watch's repairs (tell, answer) at any autopilot setting."""
+watch's repairs (tell, answer)."""
 
 import json
 import time
@@ -95,14 +95,11 @@ def test_pause_and_resume_stop_the_queue_and_the_clock(env):
 
 
 @pytest.mark.slow
-def test_the_watch_repairs_with_autopilot_off_but_never_draws(env, monkeypatch):
+def test_the_watch_repairs_and_never_draws(env, monkeypatch):
     for k, v in {"watch_check_minutes": 10, "watch_blocked_minutes": 0}.items():
         setattr(env.d.cfg, k, v)
-    env.signal("cli-1.signal", "by: cli\nautopilot: off")
     env.queue("001_ask", ask_line(question="Which store?", block=True) + "\nFAKE report done")
     env.tick_until(lambda: env.events("ask"))
-    (env.control / "backlog" / "code" / "later.md").write_text("---\nrepo: code\n---\nFAKE report done\n",
-                                                               encoding="utf-8")
     monkeypatch.setattr(daemon_watch, "WATCH_BODY", (
         "{reason}\nFAKE note ## Actions\\n- answer: code__001_ask__1 sqlite (source: Matt's message #7)"
         "\\n- tell: code/001_ask the answer came from Matt's ruling\\n- draw: code\\n"
@@ -117,9 +114,8 @@ def test_the_watch_repairs_with_autopilot_off_but_never_draws(env, monkeypatch):
     [tell] = env.events("tell")
     assert tell.detail["by"] == "watch" and "answers" not in tell.detail       # the question had its answer
     notes = [w.detail["note"] for w in env.events("warning") if w.detail.get("action")]
-    assert any("`draw: code` not carried out: autopilot is off: recommended only" in n for n in notes)
+    assert any("`draw: code` not carried out: a watch may only tell, stuck, answer" in n for n in notes)   # 185
     assert any("`answer: code__001_ask__1 postgres` not carried out: an answer is" in n for n in notes)
-    assert not env.events("backlog_draw")
 
 
 @pytest.mark.slow

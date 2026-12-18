@@ -14,7 +14,7 @@ CONFIG_NAME = "conductor.toml"
 # committed. A request may not target anything under these.
 RUNTIME = (
     "queue", "proposed", "running", "done", "reports", "questions", "picks", "requests",
-    "signals", "receipts", "backlog", "inbox.md", "session.md", "review.md", "events.db", ".conductor",
+    "signals", "receipts", "inbox.md", "session.md", "review.md", "events.db", ".conductor",
     "remote-diag.md",          # remote workers' digest (docs/remote-diag.md); checked only where they run
 )
 
@@ -75,14 +75,16 @@ MEMORY_KEYS = ("memory_sample_seconds", "memory_keep_hours", "memory_pressure_pe
                "memory_pressure_free_gb", "memory_critical_percent", "memory_critical_free_gb",
                "memory_calm_seconds", "load_warn_free_threads", "load_warn_seconds", "load_tell_minutes")
 NIGHT_KEYS = ("watch_check_minutes", "watch_quiet_minutes", "watch_every_minutes", "watch_planner_minutes",
-              "watch_blocked_minutes", "watch_max_hours", "backlog_night_hours", "night_start_hour", "night_end_hour")
+              "watch_blocked_minutes", "watch_max_hours", "watch_stuck_minutes", "night_start_hour", "night_end_hour")
+RETIRED_KEYS = {"backlog_night_hours"}     # 185: the backlog is gone; an old `[defaults]` line is ignored
 GRACE_KEYS = ("design_grace_minutes", "planner_active_minutes")     # 182: `grace.py`
 
 # 177: `[defaults]` refuses an unknown key (a typo such as `auto_retro` was silently ignored).
 DEFAULT_KEYS = {"max_hours", "backstop_hours", "poll_seconds", "ask_default_minutes", "stage_minutes",
                 "setup_minutes", "merge_minutes", "foreground_seconds", "toasts", "auto_retros",
                 "emergency_response", "emergency_minutes", "api_retry_minutes", "api_retry_night_minutes",
-                "doc_budget_kb", "state_budget_kb", "to_delete_days", *MEMORY_KEYS, *NIGHT_KEYS, *GRACE_KEYS}
+                "doc_budget_kb", "state_budget_kb", "to_delete_days", *MEMORY_KEYS, *NIGHT_KEYS, *GRACE_KEYS,
+                *RETIRED_KEYS}
 
 
 @dataclass
@@ -129,11 +131,11 @@ class Config:
     # The night shift (`daemon_watch.py`, docs/night-shift.md).
     watch_check_minutes: float = 5.0     # the daemon's stall check (no tokens; 0: off)
     watch_quiet_minutes: float = 15.0    # a running item with no progress line this long is flagged (165: was 20)
-    watch_every_minutes: float = 30.0    # a watch item about this often while any item runs (0: only on flags)
+    watch_every_minutes: float = 0.0     # a routine watch this often while any item runs (185: 0, only on flags)
     watch_planner_minutes: float = 30.0  # no watch item within this long of a planner signal or request
     watch_blocked_minutes: float = 15.0  # a blocking question unanswered this long launches a watch (0: never)
     watch_max_hours: float = 0.5         # a watch item's max_hours
-    backlog_night_hours: float = 6.0     # executor-hours of backlog work drawn per night
+    watch_stuck_minutes: float = 15.0    # silent this long after a watch's `stuck:` tell: killed red (0: never)
     night_start_hour: float = 18.0       # the night: from this local hour ...
     night_end_hour: float = 8.0          # ... to this one (the next morning when it is smaller)
     # Design grace (182, `grace.py`): an item with an open design question holds its finish up to

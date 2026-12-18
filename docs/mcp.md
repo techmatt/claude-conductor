@@ -10,13 +10,12 @@ bridge's stage / commit / receipt round with typed calls that return their resul
 ## The rule for every write
 
 A tool that changes something writes the very file the planner wrote over the bridge (a
-signal, request, queue or proposed item, amendment, answer file, parked line, backlog item),
+signal, request, queue or proposed item, amendment, answer file, parked line),
 `by: planner`, as `.tmp` then renamed, LF endings, local-time stamps; then waits up to 30s
 (`RECEIPT_SECONDS`) for its receipt (`receipts.md`) and returns it, lean: `accepted: <result>`
 (and `WARNING: …`), `pending (<write>): <what holds it>` or `REFUSED: <reason>` (ending with
 the accepted form), then up to four event lines (once accepted, each cut at 120 characters:
-the planner wrote that text, 154). A rewritable file (queue, proposed, parked,
-backlog) waits for a receipt whose `written_ms` is at least the write's. No receipt in time:
+the planner wrote that text, 154). A rewritable file (queue, proposed, parked) waits for a receipt whose `written_ms` is at least the write's. No receipt in time:
 it says so and names `read(what="receipt")` for later. The daemon tells its writes apart
 (*Attribution*). `read(what="receipt", name=…)` takes the path as the unnamed listing
 prints it (`requests/<stamp>`), the receipt's own path or a failed request's `.failed`
@@ -31,8 +30,8 @@ Before each write lands the server writes a mark, `receipts/.mcp/<the write's pa
 `EventLog.before_append` hook adds `via: mcp` to every event of a marked write: one whose
 paths hold it, every event of a marked signal file or request (`_receipt` context), and an
 item renumbered from the marked name. The write's receipt says `via: "mcp"` and takes the
-mark away; a mark no receipt took is pruned with the receipts (3 days). Proposed, parked
-and backlog writes, which log no event of their own, log `planner_write` (`what`, the path)
+mark away; a mark no receipt took is pruned with the receipts (3 days). Proposed and
+parked writes, which log no event of their own, log `planner_write` (`what`, the path)
 when marked, so they show too. A bridge write is one without `via`; `conductor stats`
 counts both per session (`stats.md`).
 
@@ -146,8 +145,7 @@ content, which only the client's own check stopped). `sections` and `bullets` tr
   (`name`: `139`, a name or its start: header and sections first, as `report`; none: what is
   past the planner's *Last report reviewed* mark, the line every such read ends with).
 
-**`note`** kinds: `backlog` (`backlog/<repo>/<name>.md`, receipt) and, in conductor's own
-folder (no receipt): `conductor_prompt` (`prompts/inbox/<YYYYMMDD-HHMMSS>-<project>-<name>.md`;
+**`note`** kinds, all in conductor's own folder (no receipt; `backlog` is gone, 185): `conductor_prompt` (`prompts/inbox/<YYYYMMDD-HHMMSS>-<project>-<name>.md`;
 `project` is the real name, its other characters `_` in the file name: `helium-hustle` →
 `helium_hustle`, 163),
 `prompt_support` (`prompts/support/<name>`), `planner_note` (a line under *For HANDOFF Open*

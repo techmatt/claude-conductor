@@ -34,7 +34,8 @@ Any event of a write the planner's MCP server made (a signal file and all its li
 | `adopt` | restart found the executor (or stage: `stage: true`) alive | pid, session_id |
 | `recover` | restart found it finished while the daemon was down, a merge to resume, or a cut-off run resumed (`restart.md`) | note; continued, pid, cut, why, deadline |
 | `requeue` | restart found it never launched, or mid-setup | reason |
-| `kill` | max_hours reached, or with none set the backstop (`backstop_hours`, 165), or a hung wait the interrupt didn't end (red) | pid, reason (`daemon.kill_what`) |
+| `kill` | max_hours reached, or with none set the backstop (`backstop_hours`, 165), a hung wait the interrupt didn't end, or a stuck item (red) | pid, reason (`daemon.kill_what`) |
+| `stuck_kill` | a watch's `stuck:` tell, no progress line in `watch_stuck_minutes`: killed red (`night-shift.md`, *Stuck*) | tell, minutes, note |
 | `hung_wait` | a lead's `wait`/`wait_for` open 30+ min (`executors.md`, *A hung wait*) | action (`interrupt`: its MCP server stopped; `kill`), tool, minutes, servers, note |
 | `finish` | item done (after its merge, when it had one) | status, report_status, reasons, blocks, carry, slow, friction, warnings and partial (as written, or null), matt_on (132: what each `partial:` part names; null with no `matt:` part), pick (`<repo>/<path>` or null; picks: all if several), parked_done, parked_back (its parked edits), session_id, exit_code, cost_usd (a resume item's: its fork's), api_tries, retried (`api-retry.md`), model (models: each in order, after a `retry: … model:`), farm (181: remote/local shards), turns, branch, merged, needs_planner, after_red; status_note (169: its status line's rest); emergency (its response); conductor (own red, landed); early_partial (157: minutes left at an early `partial:` for time); audit (kept notes), template, resume_of |
 | `audit_used` | a cleanup (or general cleanup) concluded, not red: the audit notes it acted on; or an `audit_used:` signal (no item, `by`) | notes (item ids); paths (their files) |
@@ -53,10 +54,10 @@ Any event of a write the planner's MCP server made (a signal file and all its li
 | `review` | a `review:` signal wrote `review.md`; paths: the signal, `review.md`; item: the ref's (none for `all`) | which (`all` or the item id), items (inlined, oldest first), conductor (conductor reports inlined), by |
 | `checkpoint` | a `checkpoint:` (or `session:`) signal started a new session view (its id is its number) | label, by; session (`session.md`, from a `session:` signal) |
 | `progress` | the executor called `progress` | seq, at, note (absent on an outline-only line), eta, done, remaining, outline ([{title, eta, done}]); grace (182: held, landed, passed); reply_to (the tell or running amendment it answers) |
-| `tell` | a `tell:` (or `outline:`) signal queued a message for a running executor (event id = message id); `by: conductor` for a memory, load or started-beside message | text, by; outline_request (an `outline:` signal's fixed request); beside; waiting_on (the open question its `ask` hands back for: `questions.md`; `answers` before 58); pause, resume, extend |
+| `tell` | a `tell:` (or `outline:`) signal queued a message for a running executor (event id = message id); `by: conductor` for a memory, load or started-beside message | text, by; outline_request (an `outline:` signal's fixed request); beside; waiting_on (the open question its `ask` hands back for: `questions.md`; `answers` before 58); pause, resume, extend; stuck (a watch's `stuck:`, `night-shift.md`) |
 | `delivered` | the message or amendment reached the executor | tell or amend, via (`hook`, `stop`; an amendment also `prompt`/`resume`; `progress` in older logs), text, waited_seconds, after_seq (progress lines by then); kept (an amendment's `.amend.md`) |
 | `amended` | an amend file was taken (the event id is the amendment's number) | text, by, state (`queued`/`staging`/`staged`/`running`), delivery, answers (staging questions it closed; `questions.md`), stage_questions, open_numbers, open_questions |
-| `planner_write` | the MCP server wrote a proposed item, parked file or backlog item (which log no event of their own); not in the inbox | what (`proposed`, `parked`, `backlog`), via; paths: the file |
+| `planner_write` | the MCP server wrote a proposed item or parked file (which log no event of their own); not in the inbox | what (`proposed`, `parked`; `backlog` in logs before 185), via; paths: the file |
 | `memory_note` | the daemon changed an executor memory note on the planner's `memory_note` request (143, `memory-notes.md`) | repo, note, op (`write`, `edit`, `delete`), path, result, via; paths: the request |
 | `memory_refused` | a `memory_note` request not carried out (nothing written) | reason; paths: the request |
 | `parked_edit` | a `park:` line added, removed or replaced a parked edit (144, `parked.md`) | repo, op (`add`, `remove`, `replace`), was, line, waiting (every line after), by; paths: the signal |
@@ -82,18 +83,16 @@ Any event of a write the planner's MCP server made (a signal file and all its li
 | `late` | an answer file after a default or close | question, text, outcome, note; by |
 | `question_closed` | resolved with no answer: item finished, the tool call cancelled, a message answered it (`by_message`), or its finished item's report was reviewed (`reviewed`, its default as text, 158) | question, text, outcome, reason, waited_seconds |
 | `queue_empty` | an item finished and its repo has nothing queued or running (no toast since 115: the finish's says it) | last |
-| `watch_flag` | the night shift's check flagged something (`night-shift.md`) | flag (`quiet`, `eta`, `question`, `blocked`, `backlog`, `memory`, `run_failed`), key, text; watch (`skipped: <why>` for a stall no watch looked at) |
+| `watch_flag` | the night shift's check flagged something (`night-shift.md`) | flag (`quiet`, `eta`, `question`, `blocked`, `memory`, `run_failed`; `backlog` in logs before 185), key, text; watch (`skipped: <why>` for a stall no watch looked at) |
 | `watch_answer` | a watch's `answer:` action answered a question | question, text, source, watch |
 | `pause` / `resume` | a `pause:` / `resume:` signal (`night-shift.md`, *Pause*) | repo; items, by; paused_seconds (resume) |
 | `extend` | an `extend:` signal gave a running item a new time limit (`signals.md`) | max_hours, was_hours, deadline, was, by |
 | `watch` | conductor queued a watch item | reason, flags (their keys), file, by |
 | `retro` | a self-audit queued (`retros.md`) | of, why, file, by |
 | `retro_skip` | a `partial` whose every unmet bar waits on Matt queued no retro (`retros.md`, 131) | waits (each `matt:` part with `(on <what it names>)`, 132), by |
-| `backlog_draw` | a backlog item moved into its repo's empty queue; paths: the queue file, the backlog file | from, full_length, night, by |
-| `autopilot` | an `autopilot:` signal set the mode (`night-shift.md`); the last one holds | mode (`off`, `night`, `always`), was, by |
+| `backlog_draw`, `backlog_sleep`, `autopilot` | old logs only (gone in 185; `stats` reads `backlog_draw`) | from, full_length, night, by; key, reason, until, spent_hours, budget_hours; mode, was, by |
 | `model` | a `model:` signal set the machine-wide model (`executors.md`, *Model*); the file holds it, not this log | model (`opus`, `fable`), model_id, was, by |
 | `ack` | `ack: invalid` (`signals.md`) | what, events (`invalid` ids), by |
-| `backlog_sleep` | at night, draws stop: the budget is spent, or nothing is eligible (once a night per reason) | key, reason, until, spent_hours, budget_hours |
 | `push` | main was pushed to the remote (`push.md`); repo: none for the control folder | target (repo or `.control`), remote, branch, sha, why (`merge`, `start`, `signal`, `closeout`, `commit`), up_to_date, recovered (the first success after a failure) |
 | `push_failed` | a push failed, once per failure (an automatic retry of the same one logs nothing) | target, remote, branch, why, error, signature, output (git's last lines), rejected (the remote moved on: never forced) |
 | `closeout_push` | every push a `closeout:` request started is done | request, pushed, failed |

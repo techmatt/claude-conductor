@@ -4,7 +4,7 @@ chat linked to this machine through the Claude desktop app.
     conductor mcp [--control <folder> ...]
 
 Every tool that changes something writes the file the planner wrote over the file bridge
-(a signal, request, queue item, amendment, answer, parked line or backlog item, `by:
+(a signal, request, queue item, amendment, answer or parked line, `by:
 planner`), marked first as the server's (`daemon_receipts.mark`: its events carry `via:
 mcp`), waits for its receipt and returns it. A project whose daemon is down is said before
 anything is written. Reads are in `planner_read`, `edit_state`'s text work in `planner_edit`. The projects are `--control` folders, else
@@ -52,6 +52,7 @@ RECEIPT_LINES = 4           # event lines a write returns
 EVENT_CHARS = 120           # each cut to this once accepted (154); a refusal or a wait keeps them whole
 EDITABLE = ("state.md", "paged.md", "habits.md")    # creatable even before they are tracked
 SLUG_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]*$")
+NOTE_KINDS = ("conductor_prompt", "prompt_support", "planner_note", "reviewed_mark", "planner_idea")
 READ_TOOLS = ("status", "read")     # run at once; every other tool is a write, in its project's lane
 READERS = 8
 _counter = iter(range(1, 10**9))
@@ -182,13 +183,13 @@ TOOLS = [
              "old": {"type": "string"}, "new": {"type": "string"}}, "required": ["old", "new"]}}},
          "required": ["project", "repo", "note", "op"]}},
     {"name": "note", "description": (
-        "The rarer writes. kind: backlog (project, repo, name, body, meta: a pre-approved item) | conductor_prompt "
+        "The rarer writes. kind: conductor_prompt "
         "(name = slug, body: into conductor's prompts/inbox) | prompt_support (name = file name, body: "
         "prompts/support) | planner_note (text: a *For HANDOFF Open* line) | reviewed_mark (text: the last "
         "conductor report reviewed) | planner_idea (text: a planner-ideas.md line)."),
      "inputSchema": {"type": "object", "properties": {
-         "kind": {"type": "string"}, "project": P, "repo": {"type": "string"}, "name": {"type": "string"},
-         "body": {"type": "string"}, "text": {"type": "string"}, "meta": {"type": "object"}}, "required": ["kind"]}},
+         "kind": {"type": "string"}, "project": P, "name": {"type": "string"},
+         "body": {"type": "string"}, "text": {"type": "string"}}, "required": ["kind"]}},
 ]
 TOOL_NAMES = [t["name"] for t in TOOLS]
 
@@ -291,8 +292,7 @@ class PlannerServer:
         args = params.get("arguments") or {}
         if params.get("name") in READ_TOOLS:
             return self.pool
-        name = ("conductor" if params.get("name") == "note" and args.get("kind") != "backlog"
-                else str(args.get("project") or "").strip().lower())
+        name = ("conductor" if params.get("name") == "note" else str(args.get("project") or "").strip().lower())
         with self.lanes_lock:
             if name not in self.lanes:
                 self.lanes[name] = ThreadPoolExecutor(1, thread_name_prefix=f"mcp-write-{name or 'default'}")
@@ -427,8 +427,9 @@ class PlannerServer:
             if err:
                 raise Refused(text)
             return text
-        if name == "note" and a.get("kind") in ("conductor_prompt", "prompt_support", "planner_note",
-                                                "reviewed_mark", "planner_idea"):
+        if name == "note":
+            if a.get("kind") not in NOTE_KINDS:
+                raise Refused(f"unknown kind {a.get('kind')!r}: {', '.join(NOTE_KINDS)}")
             return self.conductor_note(a)
         return getattr(self, name)(self.project(a), a)
 
@@ -556,20 +557,6 @@ class PlannerServer:
         self.mark(cfg, path)
         write_file(path, item_text(meta, a.get("body") or ""))
         return self.wait(cfg, cfg.rel(path))
-
-    def note(self, cfg: config_mod.Config, a: dict) -> str:
-        if a.get("kind") != "backlog":
-            raise Refused(f"unknown kind {a.get('kind')!r}: backlog, conductor_prompt, prompt_support, "
-                          "planner_note, reviewed_mark, planner_idea")
-        repo = self.repo(cfg, a.get("repo") or "")
-        name = (a.get("name") or "").removesuffix(".md")
-        if not SLUG_RE.match(name):
-            raise Refused(f"name {name!r}: a slug")
-        meta = {"repo": repo, **{k: v for k, v in (a.get("meta") or {}).items() if k != "repo"}}
-        path = cfg.path("backlog", repo, f"{name}.md")
-        self.mark(cfg, path)
-        ms = write_file(path, item_text(meta, a.get("body") or ""))
-        return self.wait(cfg, cfg.rel(path), ms)
 
     def tracked_file(self, cfg: config_mod.Config, rel: str, tracked: set[str], new_ok: bool = False) -> str:
         """`rel` checked: a tracked control file (or one of `EDITABLE`); with `new_ok`, also a

@@ -486,14 +486,12 @@ def describe(ev: Event) -> str:
                     f"{d.get('by')} marked {len(d.get('notes', []))} audit note(s) used: ") + ", ".join(d.get("notes", []))
         case "queue_empty":
             text = f"queue `{ev.repo}` is empty (last: {d.get('last')})"
-        case "backlog_draw":
-            text = f"{who} drawn from the backlog ({d.get('from')})" + (" · full-length" if d.get("full_length") else "")
-        case "backlog_sleep":
-            text = f"backlog sleeps until {d.get('until')}: {d.get('reason')}"
         case "watch_flag":
             text = f"watch flag ({d.get('flag')}): {d.get('text')}" + (f" — watch {d['watch']}" if d.get("watch") else "")
         case "watch":
             text = f"watch {who} launched: {d.get('reason')}"
+        case "stuck_kill":
+            text = f"{who} killed red, stuck: {d.get('note')}"
         case "hung_wait":
             text = f"{who} hung wait, {d.get('action')}: {d.get('note')}"
         case "retro":
@@ -510,8 +508,6 @@ def describe(ev: Event) -> str:
         case "closeout_push":
             text = (f"closeout push: {', '.join(d.get('pushed', [])) or 'nothing'} pushed"
                     + (f"; FAILED: {', '.join(d['failed'])}" if d.get("failed") else ""))
-        case "autopilot":
-            text = f"autopilot **{d.get('mode')}** (was {d.get('was')})"
         case "model":
             text = (f"model **{models.describe(d.get('model'))}** for every project's new sessions "
                     f"(was {models.LABELS.get(d.get('was'), d.get('was'))})")

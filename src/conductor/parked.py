@@ -52,7 +52,7 @@ def path(control: Path, repo: str, done: bool = False) -> Path:
 def prepare(control: Path) -> None:
     root = Path(control) / ROOT
     root.mkdir(parents=True, exist_ok=True)
-    if not (root / ".gitignore").is_file():     # ignored without a request, as backlog/ is
+    if not (root / ".gitignore").is_file():     # ignored without a request, as receipts/ is
         write_text(root / ".gitignore", "*\n")
 
 

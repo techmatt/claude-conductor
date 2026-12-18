@@ -6,7 +6,7 @@ from datetime import timedelta
 from pathlib import Path
 
 from PySide6.QtCore import QSettings, Qt, QTimer
-from PySide6.QtGui import QAction, QActionGroup, QColor, QIcon
+from PySide6.QtGui import QAction, QColor, QIcon
 from PySide6.QtWidgets import (QApplication, QFileDialog, QHBoxLayout, QLabel, QMainWindow, QMenu,
                                QMessageBox, QPushButton, QSizePolicy, QSystemTrayIcon, QTabWidget, QToolBar,
                                QVBoxLayout, QWidget)
@@ -35,12 +35,6 @@ except ModuleNotFoundError as exc:      # the module removed (docs/remote-worker
 COLORS = {"red": theme.RED, "asking": theme.ICON_ASKING, "running": theme.ACCENT, "idle": theme.ICON_IDLE}
 SETTINGS_KEY = "controls"
 TOASTED_KEY = "daemon_toasted"  # the dead or hung daemons already toasted (`heartbeat`)
-AUTOPILOT = {                   # mode → menu label, what it means
-    "off": ("Off", "Nothing starts by itself: no backlog draws, a watch's included (its tells, answers and "
-                   "toasts still go)"),
-    "night": ("Night only", "Backlog draws, a watch's included, only at night ([defaults] night hours)"),
-    "always": ("Always", "Backlog draws day and night"),
-}
 HUBS = {"need": "red", "waiting": "orange", "running": "gold", "idle": "slate"}   # a project tab's icon (`status.tab_kind`)
 TAB_COLOURS = {"need": theme.RED, "waiting": theme.ORANGE}     # an unselected project tab's label; else MUTED
 TURN_MS = 1000                  # the running title's glyph, and the taskbar and tray badges' turn
@@ -88,22 +82,6 @@ class ProjectView(QWidget):
         self.daemon_btn.clicked.connect(self.toggle_daemon)
         # No checkpoint button: a checkpoint comes only from a planner's `session:` /
         # `checkpoint:` signal or the CLI, so a session's closeout can't be skipped (112).
-        # Autopilot: whether the night shift may start work on its own (an `autopilot:` signal),
-        # and beside it what it will start next.
-        self.autopilot_btn = QPushButton()
-        menu = QMenu(self.autopilot_btn)
-        group = QActionGroup(menu)
-        self.autopilot_actions: dict[str, QAction] = {}
-        for mode, (label, tip) in AUTOPILOT.items():
-            a = menu.addAction(label)
-            a.setCheckable(True)
-            a.setToolTip(tip)
-            group.addAction(a)
-            a.triggered.connect(lambda _=False, m=mode: self.set_autopilot(m))
-            self.autopilot_actions[mode] = a
-        menu.setToolTipsVisible(True)
-        self.autopilot_btn.setMenu(menu)
-        self.autopilot_label = muted(QLabel())
         self.tools = ToolsMenu(project, notify)         # `[tools.<name>]`: no menu in a project with none
         # Pause / Resume (`pause:` / `resume:` a repo): a plain button for one repo, a menu for several.
         self.pause_btn = QPushButton("Pause")
@@ -112,8 +90,8 @@ class ProjectView(QWidget):
         self.pause_label.setStyleSheet(f"color: {theme.AMBER}; font-weight: bold")
         self.pause_label.hide()
         self._pause_key: tuple | None = None
-        for w in (self.pending_label, self.autopilot_label):       # clipped when narrow; the tooltip has it all
-            w.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+        # Clipped when narrow; the tooltip has it all.
+        self.pending_label.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
         for w in (self.state_label, self.daemon_label):
             head.addWidget(w)
         head.addWidget(self.pending_label, 1)
@@ -139,8 +117,6 @@ class ProjectView(QWidget):
         head.addWidget(self.pause_btn)
         head.addWidget(self.tools.button)
         head.addWidget(self.tools.failure, 1)
-        head.addWidget(self.autopilot_btn)
-        head.addWidget(self.autopilot_label, 1)
         head.addWidget(self.daemon_btn)
         lay.addLayout(head)
         # Code that differs (`stale.banner`): its own wrapped line, so the whole sentence
@@ -250,13 +226,6 @@ class ProjectView(QWidget):
             self.daemon_btn.setToolTip("Stop the daemon; running executors keep running" if d.alive else
                                        "Start the daemon (`conductor run`), output in .conductor/daemon.out.log")
         self.daemon_btn.setEnabled(True)
-        mode, plan = snap.autopilot
-        self.autopilot_btn.setText(f"Autopilot: {AUTOPILOT.get(mode, (mode,))[0]}")
-        self.autopilot_btn.setToolTip(AUTOPILOT.get(mode, ("", "unknown mode"))[1])
-        for m, a in self.autopilot_actions.items():
-            a.setChecked(m == mode)
-        self.autopilot_label.setText(plan)
-        self.autopilot_label.setToolTip(plan)
         self._update_pause(snap)
         self._update_run_buttons(snap)
         guarded("tools", self.tools.update_snapshot, snap, new)
@@ -354,10 +323,6 @@ class ProjectView(QWidget):
     def set_pause(self, repo: str, on: bool) -> None:
         path = actions.pause(self.project.control, repo, on)
         self.notify(f"{'pause' if on else 'resume'} {repo}: wrote signals/{path.name}; the daemon applies it")
-
-    def set_autopilot(self, mode: str) -> None:
-        path = actions.autopilot(self.project.control, mode)
-        self.notify(f"autopilot {mode}: wrote signals/{path.name}; the daemon applies it and logs `autopilot`")
 
     def toggle_daemon(self) -> None:
         d = self.snap.daemon if self.snap else None

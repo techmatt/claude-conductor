@@ -1,7 +1,7 @@
 # Signals
 
 The verbs: read, clear, land, retry, approve, cancel, reorder, review, reviewed, session_opened, tell,
-outline, audit, audit_used, checkpoint, session, run, tool, pick, retire, open, notify, stop, restart, watch, push, autopilot, ack,
+outline, audit, audit_used, checkpoint, session, run, tool, pick, retire, open, notify, stop, restart, watch, push, ack,
 pause, resume, extend, model, park.
 
 Every change to the queue that is not a new item goes through `signals/`, so the daemon
@@ -37,7 +37,6 @@ restart: daemon              # the daemon restarts itself at its next safe point
 watch: now                   # queue a watch item now (night-shift.md); refused while one is queued or running
 push: sandbox                # push sandbox's main to its remote now (push.md); its push or push_failed follows
 push: control                # the same for the control folder (when no repo is named control)
-autopilot: night             # off | night | always (`on` = always): may the night shift start work itself (night-shift.md)
 ack: invalid #2712           # that rejected signal is dealt with (plain `ack: invalid`: every one still live)
 pause: sandbox               # its items commit, stop what they started and wait, clocks stopped; nothing new starts
 resume: sandbox              # they carry on, deadlines moved by the pause; the queue is released (night-shift.md)
@@ -137,8 +136,6 @@ value is ignored, except in `tell`, `checkpoint`, `session`, `notify`, `park` an
 - **restart: daemon** (71) — "restart all": the daemon restarts itself as on a code change
   (`restart.md`, *Asked restarts*), on the code on disk, so executors and stages are adopted
   and the tools keep running. A `stop: daemon` beside it wins.
-- **autopilot** — `autopilot: off|night|always` (`on` is `always`): logs `autopilot`
-  (mode, was), which every later decision reads (`night-shift.md`, *Autopilot*).
 - **ack** — `ack: invalid [#<event> …]` (none named: every live one) logs `ack`; those
   rejected signals leave the app's "N rejected" and the inbox (`inbox.md`), not Events.
   An id already clear (acknowledged, past a checkpoint, never a rejection), or a plain

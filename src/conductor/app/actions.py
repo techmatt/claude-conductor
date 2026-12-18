@@ -171,11 +171,6 @@ def ack_invalid(control: Path) -> Path:
     return write_signal(control, "ack: invalid")
 
 
-def autopilot(control: Path, mode: str) -> Path:
-    """`off`, `night` or `always`: whether the night shift may start work on its own."""
-    return write_signal(control, f"autopilot: {mode}")
-
-
 def pause(control: Path, repo: str, on: bool = True) -> Path:
     """`pause: <repo>` (its items wait, nothing new starts) or, `on` false, `resume: <repo>`."""
     return write_signal(control, f"{'pause' if on else 'resume'}: {repo}")

@@ -1,9 +1,9 @@
 # The night shift
 
-When Matt isn't watching (overnight above all), conductor notices stalls and drift and
-keeps doing work Matt approved ahead of time, then sleeps. It never invents work and never
-takes a decision that is Matt's. Code: `daemon_watch.py` (the daemon's side),
-`nightshift.py` (the facts the inbox shares), `templates/watch.md`.
+When Matt isn't watching (overnight above all), conductor notices stalls and drift, has a
+watch look at them, and kills an item a watch found stuck that stays silent. It never starts
+work of its own and never takes a decision that is Matt's. Code: `daemon_watch.py` (the
+daemon's side), `nightshift.py` (the facts the inbox shares), `templates/watch.md`.
 
 ## The check (no tokens)
 
@@ -16,7 +16,6 @@ daemon flags:
 | `eta` | it is past its newest ETA: a progress `eta` or its outline's last row, whichever is newer; a clock time (`5:40pm`, `17:40`; on the day it was posted, the next day if that is over an hour before the posting) or a duration from the posting (`25m`, `1h30m`) | item + the progress event that posted it |
 | `question` | a question open 10 minutes (`QUESTION_FLAG_MINUTES`; the check interval when that is longer) | question id |
 | `blocked` | a blocking question unanswered for `watch_blocked_minutes` (15): its item does nothing meanwhile | `blocked:` + question id |
-| `backlog` | a repo is idle (empty queue, nothing running) while its backlog has items that were not drawn; the text says why | repo + why |
 | `memory` | the memory level is not `ok` | the `memory` event that set it |
 | `run_failed` | a run target (not a tool) failed since the last check | that event |
 
@@ -26,8 +25,9 @@ nor a paused repo's items or questions.
 
 A flag only informs; a watch's tell reaches an executor after its next tool call, so it can't
 reach one stuck inside a call. An executor stuck in a `wait`/`wait_for` for 30 min is the
-daemon's to end, every minute and at any autopilot setting: interrupted, then killed red
-(`hung_wait`, `executors.md`, *A hung wait*; fractals 124 and 125).
+daemon's to end, every minute: interrupted, then killed red (`hung_wait`, `executors.md`,
+*A hung wait*; fractals 124 and 125). An item a watch called stuck is the stuck
+escalation's (below).
 
 ## The watch item
 
@@ -40,9 +40,9 @@ anything but a watch is invalid. It is `readonly`, `max_hours` = `watch_max_hour
 
 - when a check raises a new `quiet`, `eta` or `blocked` flag (the stall's repo); the other
   flags are logged only, and the next watch sees them;
-- every half hour (`watch_every_minutes`, 30; 0: only on flags) while any item executes:
-  that long after the later of the last watch and the earliest start among those running
-  (a paused item doesn't count). No item running, or only paused ones: no watch;
+- only if `watch_every_minutes` is set (0, the default since 185: watches run on flags
+  only), routinely while any item executes: that long after the later of the last watch and
+  the earliest start among those running (a paused item doesn't count);
 - by the `watch: now` signal (**watch now**; `signals.md`).
 
 Never two at once (one queued or running refuses another), nor during a reorder of its repo.
@@ -79,6 +79,11 @@ to …` line, which sits under `## Actions` as the last heading, are not actions
   for `notify:` instead. Conductor can't judge "the same issue", so its backstop counts: an
   item that already had `WATCH_TELLS` (2) watch tells gets none more, and the line becomes a
   `notify` (`held_tell: true`, naming the earlier tells' ids) for Matt;
+- `stuck: <repo>/<NNN_name> <line>`: a tell for an item the watch judged really stuck,
+  marked `stuck: true` on its `tell` event; it arms the stuck escalation (below). The round
+  cap never holds it (it is the step before a kill, not another nudge), though it counts
+  toward the cap for later tells. The template asks for it only on a real stall, `tell:` when
+  unsure;
 - `answer: <question id> <answer> (source: <where>)`: answers an open question **only** with
   an answer Matt or the planner already gave (a message, a ruling in the item's prompt or
   an amendment), naming it; the answer file says so, and `watch_answer` (question, text,
@@ -86,27 +91,25 @@ to …` line, which sits under `## Actions` as the last heading, are not actions
   already answered. Conductor can't check the source: the template forbids anything new;
 - `notify: <line>`: a line for Matt in the panel (`notify` event), no toast; `notify!: <line>`
   is the urgent form (`urgent: true`), the only watch notify that toasts: red or stuck, a
-  decision blocking work, a check past its cap (179, `toasts.md`). A held tell is urgent too;
-- `draw: <repo>`: a backlog draw (the rules below still apply).
+  decision blocking work, a check past its cap (179, `toasts.md`). A held tell is urgent too.
 
-Anything else there (cancel, kill, amend) is never carried out: a `warning` says so. It
-recommends those, and any answer nobody has given yet, in its report.
+Anything else there (cancel, kill, amend; `draw:` since 185) is never carried out: a
+`warning` says so. It recommends those, and any answer nobody has given yet, in its report.
 
-## Autopilot
+## Stuck: killed red (185)
 
-One switch per project for whether the night shift may start work on its own: **off**,
-**night** (only inside the night window, `night_start_hour` to `night_end_hour`) or
-**always** (the default, and the behaviour before it existed). The mode is the last
-`autopilot` event's (set by the `autopilot:` signal from the app's header or the planner),
-so it survives restarts and needs no tracked file. It gates only what starts work: outside
-what it allows there are no backlog draws, a watch's `draw:` included (refused with a
-`warning`: "recommended only"). Repair is not starting work: a watch's `tell:` and
-`answer:`, its `notify:`, the checks and the watch itself run at any setting (Word Warriors
-125, 2026-10-22: a correct diagnosis every hour from 7:20pm, its fix only recommended, the
-item idle until 11:55pm). A repo's `backlog` flag then says `autopilot is off` (or night only).
-`nightshift.plan` says in a few words what it will start next (`next: bug_sweep when the
-queue empties`, `next: bug_sweep from 6pm`, `held: back-to-back`, `held: budget`): the app's
-header shows it beside the mode, and the inbox's *Night shift* opens with the mode.
+An item a watch sent a `stuck:` tell to, that posts no progress line in the
+`watch_stuck_minutes` (15; 0: never) after it, is killed: its process tree ends, a
+`stuck_kill` event (item, tell, minutes, note) and a `kill` are logged, and it finishes red
+with `killed: stuck: …` among its reasons, its branch and worktree kept. Its finish queues
+the emergency response as for any item-level red (`emergency.md`: land, retry or hold).
+The daemon looks every 30 seconds (`STUCK_EVERY`). The clock runs from the first `stuck:`
+tell since the item's last progress line (a later one doesn't restart it; a progress line
+disarms it), and from a pause's `resume` or an API resume when later. Never on a flag alone,
+and not while: a process of the item's own is still writing (`memory.md`, *Writes*), it
+waits on a blocking question, it is paused, or it waits on the API. A watch is never killed
+this way. A `stuck:` reaches an executor only after its next tool call, so an item stuck
+inside one call never hears it: that is the case this is for.
 
 ## Pause
 
@@ -118,7 +121,7 @@ commit, stop every browser, test worker and server it started, then call `wait`
 (`mcp__conductor__wait`, which returns when a message waits for it or after up to 20
 minutes) again and again, never asking a question. Nothing in the repo launches or stages
 until `resume:` (the head's decision is a `wait`, `paused …`, never a toasted `hold`; no
-early start either), and no draw or watch starts for it. A paused item is never killed at
+early start either), and no watch starts for it. A paused item is never killed at
 its deadline, never flagged and never counted toward the routine look.
 
 `resume: <repo>` (**resume R**) logs `resume` (items, paused_seconds), moves each paused
@@ -129,52 +132,20 @@ hunt's) by as much. A pause outlives sessions and restarts (`View.paused`: the l
 the app's header shows it, until resumed. Pausing a paused repo, or resuming one that
 isn't, is refused.
 
-## The backlog
-
-`backlog/<repo>/<name>.md`: items Matt approved ahead of time, written only by the planner
-on his word, with normal front-matter (`items.md`). The name needs no number (`bug_sweep.md`;
-`2_bug_sweep.md` orders it); they are taken in name order, numbers as numbers. The folder
-ignores itself (`backlog/.gitignore`), as `receipts/` does. Each new or rewritten file gets a
-receipt, `receipts/backlog/<repo>/<name>.md`: accepted (waiting), or refused with what would
-make it invalid in the queue; a draw rewrites it (`drawn into the queue as <id>`).
-
-**Draw.** Every tick, a repo whose queue is empty, with nothing but a watch running, not held
-(red, `needs_planner`) and not mid-reorder, draws its first eligible item: moved to
-`queue/<repo>/NNN_<name>.md`, NNN one past every number queued, running, done or proposed there, with a
-`backlog_draw` event (from, full_length, night, by), then the usual `enqueue`. Day or night.
-Eligible: valid, every `depends_on` done, any `needs_pick` saved, and:
-
-- **Never two full-length items back to back without Matt in between.** Full-length: any
-  template run but a watch, or a declared `max_hours` of 2 or more (only a declared one: the
-  usual default `max_hours` is 2). A full-length item is drawn only if Matt acted since the
-  repo's last full-length item started (queued by hand or drawn): a signal file `by: app`
-  or `by: cli` (any line), or a planner write that carries his approval: `approve:`, a queue
-  write (`enqueue` or `edited`; never a draw's or a watch's), an answer, or a backlog file
-  written since. A request (`state.md` above all) and any other planner signal (`review:`,
-  `reviewed:`, `tell:`, `checkpoint:` …) are bookkeeping and don't count
-  (`nightshift.matt_since`). A short item behind it is drawn meanwhile.
-- **The nightly budget.** At night (`night_start_hour` 18 to `night_end_hour` 8, local
-  wall-clock time), backlog items' executor-hours inside the night (each drawn item's start
-  to its finish, or now) are capped at `backlog_night_hours` (6): an item is drawn only if
-  its whole `max_hours` (its own, else the default) fits in what is left, so a shorter one
-  behind it may still go. Once spent, or nothing fits, nothing more is drawn that night.
-
-At night the daemon logs `backlog_sleep` once per kind (key `sleep:<date>:<kind>`, reason,
-until, spent_hours, budget_hours): `budget`, no more draws tonight; `idle`, every queue empty
-with nothing eligible, a note only (a backlog item written later is still drawn).
-
-A draw takes only files settled and receipted, never one still being written; it is
-retried only when the log, the backlog or day/night changed since the last try.
-
 ## Where it shows
 
-The inbox and the session digest have a **Night shift** section: the autopilot mode, each repo's backlog
-(invalid and full-length marked), tonight's budget used and whether it sleeps, and since the
-read mark the draws, flags, the watch's tells and answers, and one count line for routine
-watches (launches and `done` reports; any other report is listed): `inbox.md`.
+The inbox and the session digest have a **Night shift** section: since the read mark the
+flags, the watch's tells and answers, stuck kills, and one count line for routine watches
+(launches and `done` reports; any other report is listed): `inbox.md`.
+
+The backlog, its draws and nightly budget, and autopilot are gone (185: nobody used them).
+An old `backlog/` folder is left alone and unread; old `backlog_draw`, `backlog_sleep` and
+`autopilot` events stay in the log (`stats` still counts a drawn item as conductor's own);
+`backlog_night_hours` in `[defaults]` is ignored.
 
 ## Settings
 
 `[defaults]` in `conductor.toml`: `watch_check_minutes` 5, `watch_quiet_minutes` 15,
-`watch_every_minutes` 30, `watch_planner_minutes` 30, `watch_blocked_minutes` 15, `watch_max_hours` 0.5,
-`backlog_night_hours` 6, `night_start_hour` 18, `night_end_hour` 8.
+`watch_every_minutes` 0, `watch_planner_minutes` 30, `watch_blocked_minutes` 15, `watch_max_hours` 0.5,
+`watch_stuck_minutes` 15, `night_start_hour` 18, `night_end_hour` 8 (the night window the
+API retry's last wait and the design grace read).

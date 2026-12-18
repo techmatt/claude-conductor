@@ -68,8 +68,8 @@ An `open:` path lies under the control folder, a repo or `open_roots` (`doc` `op
 
 - **Questions**: answer once (**answer Q**); past its default it is `late` (matters: a new item). *Default overrides prompt* ones first. A *design* one: relay to Matt at once (its item waits ~10 min to finish), open till he rules or **reviewed** (its default). *Staging questions: open rulings* are raised alike; **amend** `answers: [n]` closes only those numbers (*answered by #N*); a finished item's sit in its `review.md` section till **reviewed**. One "a premise … may be stale": check main.
 - **Progress**: `status`: last line, outline, unreviewed reports; every note: `read` `progress`. **tell**, **outline** land after the lead's next tool call; longer or unstarted: **amend**.
-- **Pause**: Matt needs the box: **pause R** (never a tell to wait) till **resume R**.
-- **Reds** (`memory_critical`, `daemon_died`, `run_failed`, `checkout_dirty`: name its files; `hung_wait`): raised at once. The app restarts dead daemons. An item's red first gets `E<n>_emergency`: the queue waits on its land, release (stays red) or hold; act on a hold.
+- **Pause**: Matt needs the box: **pause R** (not a tell to wait) till **resume R**.
+- **Reds** (`memory_critical`, `daemon_died`, `run_failed`, `checkout_dirty`: name its files; `hung_wait`; `stuck_kill`): raised at once. The app restarts dead daemons. An item's red first gets `E<n>_emergency`: the queue waits on its land, release (stays red) or hold; act on a hold.
 - **Picks**: `needs_pick: <name>` (or `[a, b]`) appends the saved choices at launch: never relay them. Partial redo: `[x_r1, x_r2]` (later row wins). A script on the choices (a blind test's key): the manifest's `on_pick`.
 
 ## Reading a report
@@ -93,7 +93,7 @@ Don't summarize a report: say what it changes, what the planner got wrong, what 
 
 ## Vocab
 
-`NNN_name` may be shortened to `NNN`; an item may carry its repo as `repo/NNN_name`. **Rare ops** (templates, state trims, backlog, night shift, reorder, land, retry, post-audit, park project…) are in `read(what="vocab")`; one row: `match`.
+`NNN_name` may be shortened to `NNN`; an item may carry its repo as `repo/NNN_name`. **Rare ops** (templates, state trims, night shift, reorder, land, retry, post-audit, park project…) are in `read(what="vocab")`; one row: `match`.
 
 | Phrase | What the planner does |
 |---|---|

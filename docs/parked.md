@@ -6,7 +6,7 @@ them. Before 59 the planner typed them into prompts by hand. That turned items t
 have run `alongside` into serial ones: aicomplete's 026 lost its parallel start that way.
 Code: `parked.py`.
 
-**Files.** `parked/<repo>.md` is the planner's, written over the bridge like `backlog/`:
+**Files.** `parked/<repo>.md` is the planner's, written over the bridge like a queue item:
 one edit per line starting `- `. `[rules]` first marks an edit that changes play. Any
 other line is ignored, so a heading or a note is fine. `parked/` is runtime and ignores
 itself (its `.gitignore` is `*`, written at daemon start), so no request is needed.

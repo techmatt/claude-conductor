@@ -64,9 +64,7 @@ header's **Tools** menu (*Project tools*, below).
 **Pause** / **Resume** writes `pause: <repo>` / `resume: <repo>` (`night-shift.md`, *Pause*):
 a plain button for a one-repo project, a menu of `Pause <repo>` / `Resume <repo>` for
 several; while any repo is paused an amber **PAUSED <repo> since <time>** sits beside it.
-**Autopilot: Off / Night only / Always** is a menu writing `autopilot: <mode>`
-(`night-shift.md`, *Autopilot*); beside it, muted, what autopilot starts next
-(`nightshift.plan`). Labels that don't fit a narrow window are clipped, their tooltips whole.
+Labels that don't fit a narrow window are clipped, their tooltips whole.
 The app has **no way to make a checkpoint** (112): a checkpoint comes only from a planner's `session:` / `checkpoint:` signal or the CLI
 (`conductor session` / `checkpoint`), so a session's closeout can't be skipped. The Events
 tab's *since checkpoint #N* still names the current one.
@@ -114,7 +112,7 @@ rewrites it. A tool's port is never handed to an executor, and lies in the proje
 block (`control-folder.md`, *Port blocks*): a script with a fixed port is given its block's
 one from `run` (`-- --port N`), not edited.
 
-The header's **Tools ▾**, beside **Autopilot ▾**, lists them; a project with none shows no
+The header's **Tools ▾** lists them; a project with none shows no
 menu. A running tool (from its record, with no probe) has a green dot, and **Stop** beside it
 writes `tool: <name> stop` (`run_stop`, its process tree killed). Choosing one writes
 `tool: <name>`, so the daemon must be running:

@@ -41,7 +41,7 @@ def mark_path(control: Path, write_rel: str) -> Path:
 
 
 def mark(control: Path, write_rel: str) -> None:
-    """Say that `write_rel` (a signal, request folder, queue / proposed / backlog item,
+    """Say that `write_rel` (a signal, request folder, queue / proposed item,
     amendment, answer or parked file) is about to be written by the planner's server."""
     write_text(mark_path(control, write_rel), f"{now().isoformat(timespec='seconds')}\n")
 
@@ -195,7 +195,7 @@ class ReceiptsMixin:
             detail["via"] = VIA
 
     def _planner_write(self, rel: str, what: str, repo: str | None = None) -> list[Event]:
-        """A `planner_write` event for a marked proposed, parked or backlog write, the kinds
+        """A `planner_write` event for a marked proposed or parked write, the kinds
         that otherwise log none, so the server's writes of them show in the log too."""
         if rel not in self._marked():
             return []
@@ -288,7 +288,7 @@ class ReceiptsMixin:
 
     def _nap(self) -> None:
         """One poll's sleep, cut short by any planner write (a request, signal, queue item or
-        amendment, proposal, answer or backlog file, new or rewritten), and by a file still
+        amendment, proposal or answer, new or rewritten), and by a file still
         settling (`daemon_signals.signal_settle`) coming of age: every kind's receipt is there
         about a second after the write, not a poll or two later (Word Warriors session 11).
         A settling file that came of age during the tick (a signal written with a request,
@@ -315,7 +315,7 @@ class ReceiptsMixin:
         folder's mtime moves as its files are added."""
         dirs = [self.cfg.path(d) for d in ("requests", "signals", "proposed", "questions", parked.ROOT,
                                            memory_notes.ROOT)]
-        dirs += [self.cfg.path(top, repo) for top in ("queue", "backlog") for repo in self.cfg.repos]
+        dirs += [self.cfg.path(top, repo) for top in ("queue",) for repo in self.cfg.repos]
         out = {}
         for d in dirs:
             try:

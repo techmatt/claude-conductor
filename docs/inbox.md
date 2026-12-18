@@ -171,9 +171,8 @@ checkpoint (any time without one) that no pending item names, as the saved line
 without the item, then each picker retired in the last day (`` `art_r1` retired 4:52pm:
 round `art_r2` saved; 2 files deleted ``).
 
-Then **Night shift** (`night-shift.md`): each repo's backlog, tonight's budget and whether
-it sleeps, and since the mark the draws, flags, the watch's tells and answers, and its
-reports (which never wait in *Unreviewed reports*); their events leave *Other*. Routine
+Then **Night shift** (`night-shift.md`): since the mark the flags, the watch's tells and
+answers, stuck kills, and its reports (which never wait in *Unreviewed reports*); their events leave *Other*. Routine
 watches (a launch and a `done` report) are one count line; any other watch report is listed.
 
 Then every event after the read mark that is not *settled* (`inbox.settled_why`), so

@@ -230,9 +230,9 @@ def session_writes(log: EventLog) -> tuple[str, list[str]] | None:
         return None
     lines = []
     evs = log.query(since_id=cp.id)
-    # Conductor's own queue writes (a retro, a watch, a backlog draw) and an `approve:`'s move
+    # Conductor's own queue writes (a retro, a watch) and an `approve:`'s move
     # are no planner's: 143, aicomplete read an auto-queued post-audit as another chat's.
-    conductor_queued = {e.item for e in evs if e.kind in ("retro", "watch", "backlog_draw", "approve")}
+    conductor_queued = {e.item for e in evs if e.kind in ("retro", "watch", "approve")}
     for ev in evs:
         via = "mcp" if ev.detail.get("via") == "mcp" else "bridge"
         d = ev.detail

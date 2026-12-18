@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from conductor import executor, items, nightshift, picks, state
+from conductor import executor, items, picks, state
 from conductor.daemon_receipts import rel_for
 from conductor.util import read_text, split_front_matter
 
@@ -108,13 +108,3 @@ def test_a_many_row_and_a_gone_manifest_still_read_whole(env):
     assert "- (`logo`): `2` — `code/art/d.png`, changed" in text
     assert picks.section(env.cfg, "other") == "" and picks.section(env.cfg, None) == ""
 
-
-def test_a_backlog_item_is_not_drawn_before_its_choices(env):
-    manifest = picker(env)
-    item = items.parse(env.queue("002_x", "x", needs_pick="art_alts"), "code")
-    log, cfg = env.d.log, env.cfg
-    view = state.scan(cfg, log)
-    got, why, _ = nightshift.pick(cfg, log, view, "code", [item])
-    assert got is None and why == [("waits on picker art_alts", "002_x waits on Matt's choices for picker art_alts (`needs_pick`)")]
-    save(env, manifest)
-    assert nightshift.pick(cfg, log, view, "code", [item])[0] is item

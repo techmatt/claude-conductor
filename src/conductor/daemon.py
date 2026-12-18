@@ -282,7 +282,6 @@ class Daemon(SignalsMixin, ReorderMixin, MessagesMixin, ReapMixin, MergeMixin, S
         for repo in self.cfg.repos:
             self.cfg.path("queue", repo).mkdir(exist_ok=True)
         self._prepare_receipts()
-        self._prepare_backlog()
         parked.prepare(self.cfg.control)
         memory_notes.prepare(self.cfg.control)
         self._read_code()
