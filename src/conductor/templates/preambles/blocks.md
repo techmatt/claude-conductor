@@ -46,9 +46,9 @@ helper that starts a long job hands back its pid or log for your `wait_for`.
 
 <!-- calls_light -->
 Short calls. Foreground under ~{{cap}} s (`timeout` ≤ {{cap_ms}}); longer: `run_in_background`
-with a `timeout`, over 10m mcp__conductor__start. Wait yourself, never in a helper:
-mcp__conductor__wait_for (a job: `pid`, not a log line; a subagent: `agent`, `minutes` near its length),
-never ending your turn.
+with a `timeout`, over 10m mcp__conductor__start. Wait yourself (a helper returns a job's pid or log),
+never ending your turn: mcp__conductor__wait_for (a job: `pid`, not a log line; a subagent: `agent`,
+`minutes` near its length).
 
 <!-- servers -->
 Servers. Any server you start uses port {{port}} (`CONDUCTOR_PORT`), never the repo's usual

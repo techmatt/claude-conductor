@@ -17,26 +17,13 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
+from . import preambles
 from .items import Item
 from .util import read_text, retry_io, stamp, write_text
 
 ROOT = "parked"
 TAG = "[rules]"
 ANSWER_RE = re.compile(r"^\W*parked\s+P(\d+)\W*:?\s*(done|skipped)\b\s*(.*)$", re.IGNORECASE)
-SECTION = """
-## Parked edits (also do these)
-
-Small edits the planner parked for this repo. Do each alongside the work above, unless it
-conflicts with it or can't be done safely. They are part of this item whatever the prompt's
-own file limits say ("touch no other files" included; only a declared `paths:` binds them).
-Your report answers each on its own line, right
-after the header: `parked P<n>: done` or `parked P<n>: skipped (why)`. A skipped one goes
-back to the list for a later item. An edit that changes play (a rule, a number) may turn a
-sim or loadout check red: patch the check when the red is the edit's intended effect (an
-expected value moving), else leave it red and report it; its `parked P<n>:` line says which.
-
-{lines}
-"""
 
 
 @dataclass(frozen=True)
@@ -253,7 +240,7 @@ def section(edits: list[dict]) -> str:
     """The prompt's section for the edits a launch took (`[{n, text}]`)."""
     if not edits:
         return ""
-    return SECTION.format(lines="\n".join(f"- P{e['n']}. {e['text']}" for e in edits))
+    return preambles.text("parked_edits", lead="\n", trail="\n", lines="\n".join(f"- P{e['n']}. {e['text']}" for e in edits))
 
 
 def answers(report_text: str) -> dict[int, tuple[str, str]]:

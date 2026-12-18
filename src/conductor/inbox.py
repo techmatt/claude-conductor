@@ -524,6 +524,14 @@ def describe(ev: Event) -> str:
             text = f"memory note refused: {d.get('reason')}"
         case "planner_write":
             text = f"planner wrote {', '.join(ev.paths)} ({d.get('what')}, via {d.get('via', 'the bridge')})"
+        case "pruned":          # the disk sweep (disk.py): a kept worktree's build output, or old farm files
+            n = d.get("bytes") or 0
+            size = f"{n / 1e9:.2f} GB" if n >= 1e8 else f"{n / 1e6:.1f} MB"
+            if "dirs" in d:
+                text = f"{who} {d.get('what', 'build output')} pruned: {_count(len(d['dirs']), 'dir')}, {size}"
+            else:
+                kept = f", {d['kept']} kept" if d.get("kept") else ""
+                text = f"{d.get('what')} pruned: {d.get('removed')} removed{kept}, {size}"
         case _:
             extras = ", ".join(f"{k}={v}" for k, v in d.items())
             text = f"{ev.kind} {who} {extras}".strip()

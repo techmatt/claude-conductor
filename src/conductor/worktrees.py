@@ -456,7 +456,7 @@ def _fast_forward(repo_path: Path, main: str, branch: str) -> Merge:
         if attempt:
             time.sleep(FF_BACKOFF * 2 ** (attempt - 1))
         try:
-            git.run(repo_path, "merge", "-q", "--ff-only", branch)
+            git.run(repo_path, "merge", "-q", "--ff-only", branch, retry=False)     # its own tries, below
             return Merge("merged", git.rev(repo_path, main), restored=restored)
         except git.GitError as exc:
             error = str(exc).strip()[:300]

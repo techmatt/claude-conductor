@@ -18,7 +18,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from . import executor, git, items, procs, runlog, talk, winupdate
+from . import executor, git, items, preambles, procs, runlog, talk, winupdate
 from . import resume as resume_items
 from .util import clock, now, parse_stamp, stamp, write_text
 
@@ -28,25 +28,6 @@ if TYPE_CHECKING:
 UPDATE_CHECK_SECONDS = 600
 CONTINUE_LIMIT = 1                   # resumes per item: a second cut is red
 
-CONTINUE = """\
-Conductor: this session was cut off at about {cut} and is resumed now, at {now}: {why}.
-Everything you had started is gone: background commands, servers, builds, test runs and
-browsers. Your worktree, branch and commits are as the cut left them, and a file being
-written then may be partial. Check the state first (`git status`, `git log`, the output a
-cut step was writing), redo the step that was cut, then carry on with the prompt from where
-you were. Your deadline is now {deadline}; everything else you were told stands. Post a
-progress line saying where you resume.{outside}
-
-Write your report to exactly this path:
-    {report}
-"""
-AMENDS = """
----
-
-Amendments sent while you were cut off: each amends the prompt and wins where they conflict.
-"""
-OUTSIDE = (" This item changes data outside git: check that data against the step you were in "
-           "before you redo anything, and commit before you change it again.")
 
 
 def cut_time(rec: dict) -> datetime:
@@ -113,10 +94,12 @@ class MachineMixin:
         cut = cut_time(rec)
         deadline = parse_stamp(rec["deadline"]) + max(now() - cut, timedelta(0))
         prompt = paths.prompt.with_name(paths.prompt.name.replace(".prompt.md", f".continue{n}.md"))
-        text = CONTINUE.format(cut=clock(cut), now=clock(now()), why=why, deadline=clock(deadline),
-                               outside=OUTSIDE if rec.get("external_data") else "", report=paths.report.resolve())
+        outside = preambles.text("outside_cut", lead=" ") if rec.get("external_data") else ""
+        text = preambles.text("resumed_cut", trail="\n", cut=clock(cut), now=clock(now()), why=why,
+                              deadline=clock(deadline), outside=outside, report=paths.report.resolve())
         amends = [m for m in talk.take(cfg.control, item.id, "resume") if talk.is_amend(m)]
-        text += (AMENDS + "".join(executor.amend_text(m) for m in amends) if amends else "")
+        text += (preambles.text("amends_cut", lead="\n", trail="\n") + "".join(executor.amend_text(m) for m in amends)
+                 if amends else "")
         write_text(prompt, text)
         write_text(paths.mcp, executor.mcp_config(cfg, item, rec["session_id"], rec.get("worktree") or cfg.repos[item.repo]))
         write_text(paths.settings, executor.hook_settings(cfg, item))

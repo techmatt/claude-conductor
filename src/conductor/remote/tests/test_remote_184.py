@@ -4,7 +4,7 @@ farm-seeds gets the farm, and any other finds a `farm-seeds` saying why it can't
 import os
 from pathlib import Path
 
-from conductor import remote
+from conductor import preambles, remote
 from conductor.items import Item
 
 from .conftest import remote_section
@@ -35,4 +35,4 @@ def test_the_no_worker_line_reaches_the_item(project, no_broker, tmp_path):
     assert line and "no remote worker joined" in line
     text = prompt.read_text(encoding="utf-8")
     assert "No remote worker had joined at launch" in text and "open the worker page" in text
-    assert "pin each sha once" in " ".join(remote.PARAGRAPH.split())
+    assert "pin each sha once" in " ".join(preambles.texts()["remote"].split())

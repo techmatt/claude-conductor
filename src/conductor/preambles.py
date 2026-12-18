@@ -45,6 +45,11 @@ def texts() -> dict[str, str]:
     return _cache[1]
 
 
+def text(name: str, /, lead: str = "", trail: str = "", **values: object) -> str:
+    """The text `name`, filled, between `lead` and `trail` (the blank lines its file strips)."""
+    return lead + fill(texts()[name], **values) + trail
+
+
 def fill(text: str, /, **values: object) -> str:
     """Each `{{name}}` replaced by `str(values[name])`; one missing is an error."""
     def one(m: re.Match) -> str:

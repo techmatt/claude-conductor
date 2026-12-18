@@ -82,7 +82,8 @@ TOOLS = [
      "inputSchema": {"type": "object", "properties": {"project": P}}},
     {"name": "start_session", "description": (
         "Start a planner session: the `session: start` signal, then planner.md (the rules) and session.md "
-        "(the digest) in one return. The first call of every session."),
+        "(the digest) in one return. The first call of every session. project=\"conductor\": a chat on conductor "
+        "itself (no signal): planner.md, conductor's reports past the mark, the ledger, planner-notes, HANDOFF *Open*."),
      "inputSchema": {"type": "object", "properties": {"project": P, "label": {"type": "string"}}, "required": ["project"]}},
     {"name": "read", "description": (
         "Read by name, capped ~8 KB a part (`part` for the next). `match` = a phrase: just the top-level bullet "
@@ -101,7 +102,8 @@ TOOLS = [
         "the records holding it, whole or just `fields`) | planner | vocab | "
         "bridge | new-project | planner-notes | planner-ideas | ledger (conductor prompts run and waiting) | doc "
         "(name = a conductor docs/ topic) | conductor-report (name = NNN or a name: header first, as report; "
-        "none: what is past the planner's mark)."),
+        "none: what is past the planner's mark) | handoff (conductor's HANDOFF.md: *Open*; section = a heading, "
+        "\"all\" its outline)."),
      "inputSchema": {"type": "object", "properties": {
          "project": P, "what": {"type": "string"}, "name": {"type": "string"},
          "section": {"type": "string"}, "part": {"type": "integer"}, "weeks": {"type": "integer"},
@@ -427,6 +429,8 @@ class PlannerServer:
             if err:
                 raise Refused(text)
             return text
+        if name == "start_session" and (a.get("project") or "").strip().lower() == "conductor":
+            return self.conductor_session()
         if name == "note":
             if a.get("kind") not in NOTE_KINDS:
                 raise Refused(f"unknown kind {a.get('kind')!r}: {', '.join(NOTE_KINDS)}")
@@ -451,6 +455,17 @@ class PlannerServer:
         text, _ = rd.read(cfg, "session")       # the rules come whole; the digest pages at the cap
         habits = "\n".join(session.planner_habits(cfg.control))     # with the rules, not the digest
         return f"{rules}\n\n{habits}\n\n=====\n\n{text}" if habits else f"{rules}\n\n=====\n\n{text}"
+
+    @staticmethod
+    def conductor_session() -> str:
+        """`start_session("conductor")`: a chat on conductor itself, no project and no signal.
+        What it reads at start, in one return: planner.md, conductor's reports past the
+        planner's mark, the ledger, planner-notes and HANDOFF *Open*."""
+        rules = rd._text(rd.ROOT / rd.PLANNER_FILES["planner"]) or "planner.md doesn't read"   # whole, as start_session
+        reads = [(f"===== {title}\n\n" + rd.read(None, what)[0]) for title, what in (
+            ("Conductor reports", "conductor-report"), ("Ledger", "ledger"), ("planner-notes.md", "planner-notes"),
+            ("HANDOFF.md › Open", "handoff"))]
+        return "\n\n".join([rules, *reads])
 
     def queue_item(self, cfg: config_mod.Config, a: dict) -> str:
         repo = self.repo(cfg, a.get("repo") or "")

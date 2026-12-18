@@ -25,4 +25,4 @@ def test_an_executor_runs_with_the_subagent_pins(env):
 
 def test_both_preambles_keep_long_waits_in_the_lead():
     assert "never a subagent's" in texts()["calls"] and "for your `wait_for`" in texts()["calls"]
-    assert "Wait yourself, never in a helper:" in texts()["calls_light"]
+    assert "Wait yourself (a helper returns a job's pid or log)" in texts()["calls_light"]     # 192

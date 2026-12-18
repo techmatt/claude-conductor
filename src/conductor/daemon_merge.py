@@ -219,8 +219,7 @@ class MergeMixin:
         """The landing waits on something that is not the item's content (a dirty main
         checkout, a git failure, conductor's own machinery): tried again next tick."""
         reason = f"merge waits: {why}"
-        if self.holds.get(run.item_id) != reason:
-            self.holds[run.item_id] = reason
+        if self._hold(run.item_id, reason):
             self.log.append("hold", item=run.item_id, reason=reason, merge=True)
         return False
 
@@ -581,7 +580,7 @@ class MergeMixin:
     def _end_landing(self, run: Run) -> None:
         run.rec_path.unlink(missing_ok=True)
         self.landings.pop(run.item_id, None)
-        self.holds.pop(run.item_id, None)
+        self.holds.pop(run.item_id, None)       # a `land:` that ends without a `land` event
 
     def _landed(self, run: Run, sha: str | None, commits: int, note: str, extra: dict) -> None:
         from .daemon_signals import report_hashes

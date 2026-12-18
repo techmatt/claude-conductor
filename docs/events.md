@@ -5,6 +5,8 @@ ISO time with offset; `paths` is a JSON list (relative inside the control folder
 
 Any event of a write the planner's MCP server made (a signal file and all its lines' events, a request, a queue item's `enqueue` / `edited`, an amendment, an answer, a `planner_write`, a `memory_note`) carries `via: mcp` (`mcp.md`, *Attribution*); a bridge write's has no `via`. `delivered`'s `via` (`hook`, `prompt`, `resume`) is its own and never `mcp`.
 
+Every kind the code raises has a row here and an `inbox.describe` case (`tests/test_event_sync.py`).
+
 | kind | when | notable detail |
 |---|---|---|
 | `daemon_start` / `daemon_stop` | daemon lifecycle | pid, control, code (start: its code version, `restart.md`; previous_end and previous_error when the run before ended without `daemon_stop`); running and staging items at stop, note; stop `reason` (`signal`: a `stop: daemon` signal, with its paths and by; `interrupt`: Ctrl+C; `error`: three ticks in a row failed on `OSError`, with error) |

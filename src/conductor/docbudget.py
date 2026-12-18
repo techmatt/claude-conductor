@@ -7,7 +7,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from . import git, globs
+from . import git, globs, preambles
 from .config import Config
 
 GENERATED_RE = re.compile(rb"\bgenerated\b[^\n]{0,80}\b(by|from|with)\b|\bdo not edit\b", re.IGNORECASE)
@@ -16,14 +16,6 @@ GENERATED_HEAD = 1024       # a generated doc says so near its top
 # An item body naming a trim or a budget gets the section; so does one naming an over-budget doc.
 TRIM_RE = re.compile(r"\btrim|\b(doc|size) budget|\bdoc[- ]size|\b\d+ ?KB\b", re.IGNORECASE)
 
-SECTION = """
-## Doc budget
-
-A repo doc (`.md` at the root or under `docs/`, any `README.md` or `CLAUDE.md`) is held to
-{kb:g} KB, 1 KB = 1,024 bytes: at most {limit:,} bytes (`wc -c <file>`; generated docs{exempt}
-exempt). Over it on main now: {over}. A trim brings each doc it touches under the bar, and
-the report gives each one's bytes before and after.
-"""
 
 
 def is_doc(rel: str) -> bool:
@@ -71,6 +63,6 @@ def section(cfg: Config, repo: str, body: str) -> str:
     if not (TRIM_RE.search(body) or any(rel in body for rel in over)):
         return ""
     exempt = cfg.opts(repo).doc_budget_exempt
-    return SECTION.format(kb=cfg.doc_budget_kb, limit=limit,
+    return preambles.text("doc_budget", lead="\n", trail="\n", kb=f"{cfg.doc_budget_kb:g}", limit=f"{limit:,}",
                           exempt=f" and {', '.join(f'`{g}`' for g in exempt)}" if exempt else "",
                           over=", ".join(f"`{rel}` {n:,}" for rel, n in sorted(over.items())) or "none")

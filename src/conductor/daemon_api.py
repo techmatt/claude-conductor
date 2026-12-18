@@ -17,7 +17,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from . import executor, git, items, models, procs, report_header, spend, state, talk
+from . import executor, git, items, models, preambles, procs, report_header, spend, state, talk
 from . import resume as resume_items
 from .util import clock, now, parse_stamp, retry_io, stamp, write_text
 
@@ -41,21 +41,6 @@ MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", 
 TAIL_BYTES = 16384
 RETRY_FLOOR = timedelta(minutes=30)
 
-RESUMED = """\
-Conductor: {what}, and this session is resumed now, at {now}{tries}. Your worktree, branch
-and commits are as you left them, and any job you launched with `start` kept running.
-Check what was in flight when it stopped (a tool call's output, a file being written) before
-relying on it, then carry on with the prompt from where you were. Your deadline is now
-{deadline}; everything else you were told stands. Post a progress line saying where you resume.
-
-Write your report to exactly this path:
-    {report}
-"""
-AMENDS = """
----
-
-Amendments sent while you were stopped: each amends the prompt and wins where they conflict.
-"""
 
 
 def _tail(path: Path, size: int = TAIL_BYTES) -> str:
@@ -287,10 +272,11 @@ class ApiMixin:
         elif wait.get("usage"):
             what = f"the Claude usage limit stopped this session at {clock(since)} ({wait.get('error')}); it has reset"
         tries = "" if by or wait.get("usage") else f" (try {n} of {len(cfg.api_retry_minutes)})"
-        text = RESUMED.format(what=what, now=clock(now()), tries=tries, deadline=clock(deadline),
-                              report=paths.report.resolve())
+        text = preambles.text("resumed_api", trail="\n", what=what, now=clock(now()), tries=tries,
+                              deadline=clock(deadline), report=paths.report.resolve())
         amends = [m for m in talk.take(cfg.control, item.id, "resume") if talk.is_amend(m)]
-        text += (AMENDS + "".join(executor.amend_text(m) for m in amends) if amends else "")
+        text += (preambles.text("amends_api", lead="\n", trail="\n") + "".join(executor.amend_text(m) for m in amends)
+                 if amends else "")
         prompt = paths.prompt.with_name(paths.prompt.name.replace(
             ".prompt.md", f".retry{n}.md" if by else f".api{n}.md"))
         write_text(prompt, text)

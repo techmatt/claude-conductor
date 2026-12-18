@@ -49,9 +49,45 @@ def changes(old: str, new: str) -> list[str]:
 
 
 class QueueMixin:
+    """The queue's fields (`enqueued`, `invalid_seen`, `queued_hashes`, `queued_texts`,
+    `starts`) are written here only (`docs/daemon-state.md`)."""
+
+    def _live_enqueued(self) -> set[str]:
+        """Ids whose `enqueue` still stands: a cancel or a reorder retires an id, so the
+        same name queued again is enqueued again."""
+        live: dict[str, bool] = {}
+        for e in self.log.query(kinds=["enqueue", "cancel", "reorder"]):
+            if e.kind == "enqueue":
+                live[e.item] = True
+            elif e.kind == "cancel" and e.detail.get("from") == "queue":
+                live[e.item] = False
+            elif e.kind == "reorder" and e.repo != "proposed":
+                for name in set(e.detail.get("before", [])) - set(e.detail.get("after", [])):
+                    live[f"{e.repo}/{name}"] = False
+        return {i for i, on in live.items() if on}
+
+    def _forget(self, item_id: str) -> None:
+        """An id left the queue without running (cancel, reorder): drop what the daemon
+        remembers about it so the same name can come back as a new item."""
+        self.enqueued.discard(item_id)
+        self.holds.pop(item_id, None)           # a reorder logs no event per item to lift it
+        self.invalid_seen.pop(item_id, None)
+        self.no_stage.discard(item_id)
+
+    def _requeue(self, item_id: str, digest: str | None) -> None:
+        """A launch undone by a rewrite (`_launch_raced`): the next scan starts from the new text."""
+        self.queued_hashes[item_id] = digest
+        self.queued_texts.pop(item_id, None)
+
     def _scan_queue(self, view: state.View) -> tuple[dict[str, items.Item], set[str]]:
         """Enqueue new queue files and log each rewrite; the queued items by id, and those
         rewritten this tick (a stage of one is redone: `schedule`)."""
+        for d in view.stray:
+            key = f"queue/{d.name}"
+            if self.invalid_seen.get(key) != "stray":
+                self.invalid_seen[key] = "stray"
+                self.log.append("invalid", paths=[key], path=key,
+                                error="queue folder is not a repo in conductor.toml")
         self._refuse_late_writes(view)
         queued: dict[str, items.Item] = {}
         edited: set[str] = set()
@@ -115,6 +151,8 @@ class QueueMixin:
         self.queued_hashes = {i: h for i, h in self.queued_hashes.items() if i in queued}
         self.queued_texts = {i: t for i, t in texts.items() if i in queued}
         self.starts = {i: s for i, s in self.starts.items() if i in queued}
+        strays = {f"queue/{d.name}" for d in view.stray}    # only what is still there: never grows
+        self.invalid_seen = {k: v for k, v in self.invalid_seen.items() if k in queued or k in strays}
         return queued, edited
 
     def _refuse_late_writes(self, view: state.View) -> None:

@@ -36,8 +36,8 @@ CONTROL_FILES = {"state": "state.md", "paged": "paged.md", "habits": "habits.md"
                  "review": "review.md", "session": "session.md", "remote-diag": "remote-diag.md"}
 READ_KINDS = (*CONTROL_FILES, "report", "audit", "question", "picks", "kept", "receipt", "stats", "repo", "progress",
               "item", "file", *PLANNER_FILES,
-              "ledger", "doc", "conductor-report")
-CONDUCTOR_KINDS = (*PLANNER_FILES, "doc", "ledger", "conductor-report")    # no project needed
+              "ledger", "doc", "conductor-report", "handoff")
+CONDUCTOR_KINDS = (*PLANNER_FILES, "doc", "ledger", "conductor-report", "handoff")    # no project needed
 LEDGER_LINES = 12
 WRITES_HOURS = 2            # `read("receipt")` with no name: the server's writes this far back
 WRITES_SHOWN = 20
@@ -437,6 +437,13 @@ def read(cfg: config_mod.Config | None, what: str, name: str = "", section: str 
         return "\n".join(tail) + f"\n\nwaiting in prompts/inbox: {', '.join(waiting) or 'none'}", False
     if what == "conductor-report":
         return conductor_report(name, section, part, again, match)
+    if what == "handoff":                   # conductor's HANDOFF.md: *Open*, a named section, or `all`: its outline
+        text = _text(ROOT / "HANDOFF.md")
+        if text is None:
+            return "HANDOFF.md doesn't read", True
+        if section == "all" and not match:
+            return outline(text), False
+        return _text_read(text, "HANDOFF.md", "" if section == "full" else section or "Open", part, again, match)
     if what in PLANNER_FILES or what == "doc":
         rel = PLANNER_FILES.get(what) or f"docs/{Path(name).stem}.md"
         path = ROOT / rel

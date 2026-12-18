@@ -15,7 +15,7 @@ import shutil
 from datetime import datetime
 from pathlib import Path
 
-from . import git
+from . import git, preambles
 from .config import Config
 from .util import clock
 
@@ -23,16 +23,6 @@ KEEP_DIR = Path("out") / "keep"
 KEEP_ITEMS = 3                   # newest items kept per repo
 KEEP_BYTES = 2_000_000_000       # and at most this much per repo; the newest always stays
 
-SECTION = """
-
----
-
-Kept reads. Earlier items in this repo left read outputs (their `out/keep/`), newest first.
-Your worktree has none of them: a report or `carry:` line naming `out/keep/<item>/` means that
-item's folder below. Reuse one instead of producing it again when its base still fits (say which in your report).
-Seeds a read farmed are spent: a fresh read takes new ones.
-{rows}
-"""
 SEEDS = Path("remote") / "seeds.jsonl"      # `farm-seeds`' ledger (`remote.client.note_seeds`)
 
 
@@ -170,4 +160,4 @@ def section(cfg: Config, repo: str) -> str:
         used = (f"; {what}: {', '.join(shown_ranges)}" + (f" and {len(ranges) - 4} more" if len(ranges) > 4 else "")
                 if ranges else "; no seeds farmed" if spent is not None else "")
         rows.append(f"- `{p.resolve()}` ({p.name}, kept {when}): {shown}{used}")
-    return SECTION.format(rows="\n".join(rows)) if rows else ""
+    return preambles.text("kept_reads", lead="\n\n", trail="\n", rows="\n".join(rows)) if rows else ""

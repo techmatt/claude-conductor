@@ -53,7 +53,7 @@ line (`inbox.md`, *Maintenance facts*). Each part carries what it cost (`~20 min
 `~1.5 h`), and the line stays `none` when the loss is under 15 minutes or under 10% of the
 item's time. Conductor
 applies the same bar at the finish (`report_header.judge_friction`, the item's time from its
-start): it records `friction_min` (the parts' minutes summed) and `friction_over` when the
+start, plus its stage's run when it was staged): it records `friction_min` (the parts' minutes summed) and `friction_over` when the
 sum passes the bar; when every part carries minutes and the sum is under it, `friction`
 reads `none` and the line is kept as `friction_was`. A line with no minutes (older reports)
 reads as written. `stats` shows the share over the bar (`stats.md`).

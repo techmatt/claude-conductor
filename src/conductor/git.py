@@ -48,9 +48,10 @@ def index_busy(stderr: str) -> bool:
     return any(s in low for s in INDEX_BUSY) and LANDED not in low
 
 
-def run(repo: Path, *args: str, check: bool = True, input: bytes | None = None) -> str:
+def run(repo: Path, *args: str, check: bool = True, input: bytes | None = None, retry: bool = True) -> str:
     # GIT_EDITOR: a rebase or merge must never wait on an editor nobody sees.
-    for delay in (*RETRY_DELAYS, None):
+    # `retry=False`: a caller with its own retries (`worktrees._fast_forward`) tries once.
+    for delay in (*RETRY_DELAYS, None) if retry else (None,):
         proc = subprocess.run(
             ["git", "-C", str(repo), *args], input=input, capture_output=True,
             env={**os.environ, **ENV}, **(NO_WINDOW if input is not None else QUIET),

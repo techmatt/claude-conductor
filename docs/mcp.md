@@ -44,7 +44,7 @@ counts both per session (`stats.md`).
 | tool | writes / reads | returns |
 |---|---|---|
 | `status(project?)` | `state.scan`, `daemon.json`, `events.db` | the planner writes since the newest session start (count; lines only for the bridge's, the newest 4: *Two chats*); per repo the running item (elapsed, kill time, the newest progress line *with a note*, the outline), staged, queue (six names, why the head waits), red hold; proposed; open questions; `unreviewed reports: N (ids)`; ≤1.5 KB. No project: a line each |
-| `start_session(project, label?)` | signal `session: <label>` | `planner.md` whole, the project's *Planner habits*, `=====`, then `session.md` (paged) once its header names the signal |
+| `start_session(project, label?)` | signal `session: <label>` | `planner.md` whole, the project's *Planner habits*, `=====`, then `session.md` (paged) once its header names the signal. `project="conductor"` (a chat on conductor itself): no signal; `planner.md`, the conductor reports past the mark, the ledger, `planner-notes.md`, HANDOFF *Open* |
 | `read(project?, what, name?, section?, part?, weeks?, fields?, records?, match?)` | see below | the text, ≤8 KB a part (`CAP`), cut at a line, `[part 1 of 3; next: read(…, part=2)]` |
 | `queue_item(project, repo, name, body, meta?, held?)` | `queue/<repo>/NNN_name.md` or `proposed/` | the receipt: `queued as <id>; <start>`, or a rewrite's `rewritten: … (what changed)` |
 | `amend(project, item, text)` | `queue/<repo>/NNN_name.amend[.N].md` (`actions.amend`) | the receipt |
@@ -134,7 +134,8 @@ size in bytes is refused, naming both sizes and the accepted form, unless `shrin
   `planner-notes`, `planner-ideas`, `ledger` (its last 12 lines and what waits in
   `prompts/inbox`), `doc` (`name`: a `docs/` topic; none names them all), `conductor-report`
   (`name`: `139`, a name or its start: header and sections first, as `report`; none: what is
-  past the planner's *Last report reviewed* mark, the line every such read ends with).
+  past the planner's *Last report reviewed* mark, the line every such read ends with),
+  `handoff` (conductor's `HANDOFF.md`: *Open*; `section` a heading, `all` its outline).
 
 **`note`** kinds, all in conductor's own folder (no receipt): `conductor_prompt` (`prompts/inbox/<YYYYMMDD-HHMMSS>-<project>-<name>.md`;
 `project` is the real name, its other characters `_` in the file name: `helium-hustle` →

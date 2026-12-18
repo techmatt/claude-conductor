@@ -36,6 +36,13 @@ LOAD_TELL = ("Conductor, for information: the box has {free:g} hardware threads 
 
 
 class MemoryMixin:
+    def _forget_run(self, item_id: str | None = None) -> None:
+        """An item's executor exited (`finish`): drop what was kept per item. With no id,
+        every item no longer in `runs` (a recovery rebuilt them)."""
+        for told in (self.mem_told, self.load_told, self._writes):
+            for i in [item_id] if item_id else [i for i in told if i not in self.runs]:
+                told.pop(i, None)
+
     def sample_memory(self, force: bool = False) -> None:
         """Every `memory_sample_seconds`: the box's commit and free RAM, each live item's
         process tree by kind (stored in `.conductor/memory.jsonl`), the heartbeat, and a

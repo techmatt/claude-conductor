@@ -60,6 +60,7 @@ from .util import clock, file_hash, now, parse_stamp, read_text, retry_io, stamp
 
 INBOX_REFRESH_SECONDS = 30
 TICK_FAILURES_BEFORE_EXIT = 3     # consecutive ticks failing on an OSError
+HOLD_LIFTS = ("start", "stage", "merge", "land", "finish", "cancel")    # an item's hold ends (`_hold`)
 PENDING_AFTER_SECONDS = 2.0       # a request still waiting this long after request.md gets a pending receipt
 
 class DaemonError(RuntimeError):
@@ -140,9 +141,11 @@ def _pick_ref(repo: str, value: str | None) -> str | None:
     return f"{repo}/{picks.normal(value)}" if value and value.lower() != "none" else None
 
 
-def _minutes_since(started: str | None) -> float | None:
-    """An item's minutes so far, for `friction:`'s 10% bar."""
-    return (now() - parse_stamp(started)).total_seconds() / 60 if started else None
+def _item_minutes(rec: dict) -> float | None:
+    """An item's whole minutes so far, its stage's included, for `friction:`'s 10% bar."""
+    if not rec.get("started"):
+        return None
+    return (now() - parse_stamp(rec["started"])).total_seconds() / 60 + (rec.get("stage_minutes") or 0)
 
 
 class Daemon(SignalsMixin, ReorderMixin, MessagesMixin, ReapMixin, MergeMixin, SetupMixin, RestartMixin, ReceiptsMixin,
@@ -163,7 +166,7 @@ class Daemon(SignalsMixin, ReorderMixin, MessagesMixin, ReapMixin, MergeMixin, S
         self.no_stage: set[str] = set()             # a stage failed or was discarded: launch fresh
         self.snapshot: guard.Snapshot | None = None
         self.enqueued = self._live_enqueued()
-        self.holds = {e.item: e.detail.get("reason") for e in self.log.query(kinds=["hold"])}
+        self.holds = self._live_holds()
         self.q_seen = {(e.kind, e.detail.get("question")) for e in self.log.query(kinds=QUESTION_KINDS)}
         self.progress_seen = {(e.item, e.detail.get("seq")) for e in self.log.query(kinds=["progress"])}
         self.delivered_seen = {e.detail.get("tell") or e.detail.get("amend") for e in self.log.query(kinds=["delivered"])}
@@ -209,30 +212,29 @@ class Daemon(SignalsMixin, ReorderMixin, MessagesMixin, ReapMixin, MergeMixin, S
         self._init_push()
         self._init_crash()
 
-    def _live_enqueued(self) -> set[str]:
-        """Ids whose `enqueue` still stands: a cancel or a reorder retires an id, so the
-        same name queued again is enqueued again."""
-        live: dict[str, bool] = {}
-        for e in self.log.query(kinds=["enqueue", "cancel", "reorder"]):
-            if e.kind == "enqueue":
-                live[e.item] = True
-            elif e.kind == "cancel" and e.detail.get("from") == "queue":
-                live[e.item] = False
-            elif e.kind == "reorder" and e.repo != "proposed":
-                for name in set(e.detail.get("before", [])) - set(e.detail.get("after", [])):
-                    live[f"{e.repo}/{name}"] = False
-        return {i for i, on in live.items() if on}
+    def _live_holds(self) -> dict[str, str | None]:
+        """Holds no later launch, stage, landing, finish or cancel has passed: item → reason."""
+        live: dict[str, str | None] = {}
+        for e in self.log.query(kinds=("hold",) + HOLD_LIFTS):
+            if e.kind == "hold":
+                live[e.item] = e.detail.get("reason")
+            else:
+                live.pop(e.item, None)
+        return live
 
-    def _forget(self, item_id: str) -> None:
-        """An id left the queue without running (cancel, reorder): drop what the daemon
-        remembers about it so the same name can come back as a new item."""
-        self.enqueued.discard(item_id)
-        self.holds.pop(item_id, None)
-        self.invalid_seen.pop(item_id, None)
-        self.no_stage.discard(item_id)
+    def _hold(self, item_id: str, why: str) -> bool:
+        """`holds` is a dedupe map, item → the reason last logged: True when `why` is new for
+        `item_id` and the caller logs its `hold`. A HOLD_LIFTS event ends it (`_on_event`),
+        so the same reason after a lift is logged again."""
+        if self.holds.get(item_id) == why:
+            return False
+        self.holds[item_id] = why
+        return True
 
     # ---------------------------------------------------------------- lifecycle
     def _on_event(self, ev: Event) -> None:
+        if ev.kind in HOLD_LIFTS and ev.item:
+            self.holds.pop(ev.item, None)   # `_hold`: launched, staged, landed, finished or cancelled
         self._receipt_event(ev)
         if ev.kind == "request" or ev.detail.get("by") == "planner":
             grace.touch_planner(self.cfg.control)       # the planner chat is active
@@ -381,10 +383,11 @@ class Daemon(SignalsMixin, ReorderMixin, MessagesMixin, ReapMixin, MergeMixin, S
         (live executors and stages are adopted, a half-done launch is requeued)."""
         self.log.append("warning", note=f"a tick failed: {exc!r}; recovering as after a restart")
         self.runs, self.stages, self.no_stage, self.blocked = {}, {}, set(), set()
-        self.enqueued = self._live_enqueued()
+        self.enqueued, self.holds = self._live_enqueued(), self._live_holds()
         self._recover_reorder()
         self._recover_signal()
         self.recover()
+        self._forget_run()                      # daemon_memory: items `recover` did not adopt
 
     def _log_stop(self, reason: str, **extra) -> None:
         """A real stop, never a self-restart: a tool outlives only that."""
@@ -604,12 +607,6 @@ class Daemon(SignalsMixin, ReorderMixin, MessagesMixin, ReapMixin, MergeMixin, S
             view = state.scan(self.cfg, self.log)
         self.check_reviewed_reports(view)
         self.close_reviewed_questions(view)
-        for d in view.stray:
-            key = f"queue/{d.name}"
-            if self.invalid_seen.get(key) != "stray":
-                self.invalid_seen[key] = "stray"
-                self.log.append("invalid", paths=[key], path=key,
-                                error="queue folder is not a repo in conductor.toml")
         queued, edited = self._scan_queue(view)        # daemon_queue
         # A stage belongs to the item file it read; a removed item drops it, and a rewritten
         # one (staging or staged) is staged again from its new text.
@@ -638,8 +635,7 @@ class Daemon(SignalsMixin, ReorderMixin, MessagesMixin, ReapMixin, MergeMixin, S
         reordering = self._reorder_pending()      # its items are under temp names: wait
         decisions = state.decide(self.cfg, view)
         for item_id, why in view.set_aside.items():         # holds itself only; its repo runs on
-            if self.holds.get(item_id) != why and (item := queued.get(item_id)):
-                self.holds[item_id] = why
+            if (item := queued.get(item_id)) and self._hold(item_id, why):
                 self.log.append("hold", item=item_id, paths=[self.cfg.rel(item.path)], reason=why, alone=True)
         for repo, d in decisions.items():
             if repo == reordering:
@@ -648,9 +644,9 @@ class Daemon(SignalsMixin, ReorderMixin, MessagesMixin, ReapMixin, MergeMixin, S
                 continue                            # memory pressure: nothing new starts (the `memory` event says so)
             if d.action in ("run", "resume") and d.item.id in amending:
                 continue                            # an amend file still being written: next tick
-            if d.action == "hold" and d.item and self.holds.get(d.item.id) != d.reason:
-                self.holds[d.item.id] = d.reason
-                self.log.append("hold", item=d.item.id, paths=[self.cfg.rel(d.item.path)], reason=d.reason)
+            if d.action == "hold":
+                if d.item and self._hold(d.item.id, d.reason):
+                    self.log.append("hold", item=d.item.id, paths=[self.cfg.rel(d.item.path)], reason=d.reason)
             elif d.action == "run":
                 self._between_requests(self.launch, d.item)
             elif d.action == "resume":
@@ -745,6 +741,9 @@ class Daemon(SignalsMixin, ReorderMixin, MessagesMixin, ReapMixin, MergeMixin, S
         if stage:
             rec.update(worktree=stage["worktree"], branch=stage["branch"], shared=stage.get("shared", []),
                        skipped=stage.get("skipped", []))
+            if stage.get("started") and stage.get("staged"):    # the friction bar's whole time
+                rec["stage_minutes"] = round((parse_stamp(stage["staged"]) - parse_stamp(stage["started"]))
+                                             .total_seconds() / 60, 1)
             wt = Path(stage["worktree"])
             try:
                 rec["base"] = worktrees.move_to(cfg, item.repo, wt)
@@ -805,8 +804,7 @@ class Daemon(SignalsMixin, ReorderMixin, MessagesMixin, ReapMixin, MergeMixin, S
         elif rec.get("worktree"):
             self._worktree_op(rec, "discarded", "the item file changed while launching")
         retry_io(run.rec_path.unlink, True)
-        self.queued_hashes[item.id] = digest
-        self.queued_texts.pop(item.id, None)          # its next scan starts from the new text
+        self._requeue(item.id, digest)
         self.log.append("edited", item=item.id, paths=[self.cfg.rel(item.path)], staged=bool(stage),
                         launching=True)
 
@@ -955,9 +953,7 @@ class Daemon(SignalsMixin, ReorderMixin, MessagesMixin, ReapMixin, MergeMixin, S
             return                                  # daemon_api: resumed after a wait, not judged
         self._reap(item_id, rec.get("worktree"), rec.get("started"), "its executor exited",
                    job=(rec.get("pid"), rec.get("create_time")))
-        self.mem_told.pop(item_id, None)
-        self.load_told.pop(item_id, None)
-        self._writes.pop(item_id, None)
+        self._forget_run(item_id)               # daemon_memory
         reasons: list[str] = []
         if run.tamper:
             files = guard.changed_paths(run.tamper) or ["the git index or a commit"]
@@ -1021,7 +1017,7 @@ class Daemon(SignalsMixin, ReorderMixin, MessagesMixin, ReapMixin, MergeMixin, S
             "blocks": (header or {}).get("blocks"), "carry": (header or {}).get("carry"),
             "slow": (header or {}).get("slow"), "pick": _pick_ref(repo, (header or {}).get("pick")),
             "picks": [r for v in (header or {}).get("picks", []) if (r := _pick_ref(repo, v))],
-            **report_header.judge_friction((header or {}).get("friction"), _minutes_since(rec.get("started"))),
+            **report_header.judge_friction((header or {}).get("friction"), _item_minutes(rec)),
             "warnings": _with_header_warning(header, _parts_warning(self.log, run, header)),
             "partial": (header or {}).get("partial"), "status_note": (header or {}).get("status_note"),
             "resolve": (header or {}).get("resolve"),

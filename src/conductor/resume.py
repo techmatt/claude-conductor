@@ -12,7 +12,7 @@ import json
 import os
 from pathlib import Path
 
-from . import git
+from . import git, preambles
 from .config import Config
 from .events import EventLog
 from .models import MODELS
@@ -21,16 +21,6 @@ from .util import clock, read_text, write_text
 CONFIG_ENV = "CLAUDE_CONFIG_DIR"          # where Claude Code keeps `projects/<folder>/<session>.jsonl`
 SINCE_LIMIT = 50                         # `git.commits_between` returns at most this many
 
-RESUMED = """
-Resumed. This session is your own run of {orig}, resumed as a fork: you remember that run,
-and its session stays as it was. This is a new item, `{item_id}`: {lands},
-and its prompt below is about that run. Your report this time goes to the path named
-below, not the one from your run. The code may have moved on: your working directory is
-fresh at `{main}` {base}, and {since}
-Your own record. You may read these files in conductor's control folder, the one
-exception to the rule below against reading that folder:
-{files}
-Answer each question by number."""
 
 
 def label(d: dict) -> str:
@@ -162,5 +152,5 @@ def paragraph(cfg: Config, log: EventLog, rec: dict, extract: Path) -> str:
     write_extract(log, orig, extract)
     files = "\n".join(f"    {p.resolve()}" for p in readable(cfg, orig, extract))
     lands = "readonly, never merged" if rec.get("readonly") else "it lands like any item (its fixes commit)"
-    return RESUMED.format(orig=orig, item_id=rec["item"], main=main, base=base[:10], since=since, files=files,
+    return preambles.text("resume_fork", lead="\n", orig=orig, item_id=rec["item"], main=main, base=base[:10], since=since, files=files,
                           lands=lands)

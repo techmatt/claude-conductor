@@ -36,37 +36,6 @@ KEEP_SECONDS = 10.0
 STATUS_STALE_SECONDS = 10.0      # status.json older than this: no broker serving (as `app.STALE_SECONDS`)
 _watch: dict[str, tuple[float, bool]] = {}     # control -> (next check, the broker was up at the last)
 
-PARAGRAPH = """
-## Remote workers
-
-`farm-seeds <first seed> <count> <out file> [args…]` is on your PATH for this item. It runs this
-project's seeded job ({native}, in `{folder}`) for that seed range and leaves at `<out file>`
-exactly what that command would, spread over any remote workers that are connected (locally when
-none is). Run seeded batches through it, not the native command. While this box is loaded the
-broker gives a joined worker every shard it can take, two farms at once included: leave placement
-to it. Its last stderr line says where
-the shards ran; its first, the commit the native exe is built from. Commit before you farm a change:
-a project's build may take only committed code and so run something other than your change; on a dirty
-tree it warns (`farm-seeds: warning: uncommitted changes`). `farm-seeds --at <commit> <first seed> …`
-builds and farms that commit instead, not your working tree: a paired read's older side farms too.
-`--at HEAD` reads HEAD when that farm-seeds starts: for a queue of runs (arms), pin each sha once
-with `git rev-parse` when you queue them, so a commit made mid-queue changes no later run.
-To stop a run, `farm-seeds --cancel`
-(this item's runs): it closes the broker job and kills the native shards, which killing the shell
-may not. If the broker drops out mid-job, it finishes the remaining shards on the main box and
-says so (`farm-seeds: the broker dropped out mid-job ...`): a slower run, not a failure.
-Workers are Matt's to join: with none joined, farm anyway (the main box runs it), or `ask` him
-(`design: true`, default: run locally) to open the worker page. Never set workers up through
-conductor (no daemon or broker start, no token pin, no request); a headless browser worker on this
-box is fine only if starting it writes nothing in the control folder.
-"""
-CASES = """In this project `<first seed> <count>` index cases, not seeds (`[remote] range = "cases"`):
-farming them spends no seeds, and no seed ledger takes them.
-"""
-# The no-worker notice goes to the item too, not only to Matt, so it can ask before a long farm.
-ALONE = """**No remote worker had joined at launch**: farms run on the main box alone until one does.
-Before a farm over ~15 minutes, `ask` Matt (`design: true`, default: run locally) to {where}.
-"""
 # An item without the farm still finds `farm-seeds`, saying why, never a bare `command not found`.
 NO_FARM = ("farm-seeds: this item runs without the farm (no `remote: true`, and its prompt names no "
            "farm-seeds); run the native command directly at your thread cap, and say in the report "
@@ -206,7 +175,8 @@ def launch_alone(control: Path, item: str, prompt: Path | None = None) -> str | 
         where = _where(status, fresh)
         if prompt is not None:
             with open(prompt, "a", encoding="utf-8", newline="\n") as f:
-                f.write(ALONE.format(where=where))
+                from .. import preambles     # the item hears it too, so it can ask before a long farm
+                f.write(preambles.text("remote_alone", trail="\n", where=where))
         return (f"{item} launched to farm with no remote worker joined: its farms run on the main box alone; "
                 f"{where} to share them")
     except Exception:                            # noqa: BLE001 - a note, never in the way of a launch
@@ -320,7 +290,8 @@ def _item_launch(control: Path, prompt: Path, item: str) -> dict[str, str]:
     path_key = next((k for k in env if k.upper() == "PATH"), "PATH")
     extra = {path_key: os.pathsep.join([str(bin_dir), env.get(path_key, "")]), settings.CONTROL_VAR: str(r.control),
              settings.ITEM_VAR: item}
+    from .. import preambles
     with open(prompt, "a", encoding="utf-8", newline="\n") as f:
-        f.write(PARAGRAPH.format(native=f"`{' '.join(r.native)}`", folder=r.dir or ".")
-                + (CASES if r.range == "cases" else ""))
+        f.write(preambles.text("remote", lead="\n", trail="\n", native=f"`{' '.join(r.native)}`", folder=r.dir or ".")
+                + (preambles.text("remote_cases", trail="\n") if r.range == "cases" else ""))
     return extra
