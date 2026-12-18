@@ -90,5 +90,6 @@ command (`docs/restart.md`).
 | `docs/events.md` | `events.db` and every event kind with its detail |
 | `docs/stats.md` | `conductor stats`: items per week and model, spend by kind and token part, safety yield, conductor's own $, corrections, planner writes per session |
 | `docs/restart.md` | The restart rule, self-restart on a code change; process groups, detached launches |
+| `docs/daemon-state.md` | The daemon's fields: which mixin writes each, which share writers, `holds` |
 | `docs/development.md` | The test suite, its lanes and the fake executor |
 | `docs/known-limits.md` | Accepted gaps, by area |
