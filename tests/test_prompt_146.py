@@ -3,7 +3,8 @@ audit notes; the file-write rule up front; a design question toasts."""
 
 import pytest
 
-from conductor import audits, executor, planner_read, state, warns
+from conductor import audits, planner_read, state, warns
+from conductor.preambles import texts
 
 from test_ask import ask_line
 from test_preamble import SHORT, render
@@ -39,7 +40,7 @@ def test_a_readonly_item_keeps_papers_out_of_commits_skips_checks_and_keeps_note
 def test_the_file_write_rule_comes_first(env):
     for text in (render(env, SHORT * 3), render(env, SHORT)):
         assert text.index("heredoc") < text.index("Asking.")
-    assert "Files. Write every file with Write or Edit" in executor.PREAMBLE
+    assert "Files. Write every file with Write or Edit" in texts()["full"]
 
 
 @pytest.mark.slow

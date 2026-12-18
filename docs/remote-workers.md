@@ -9,18 +9,16 @@ main box keeps working and runs whatever no worker takes. All of it lives in
 
 - The project's `conductor.toml` has a `[remote]` section, and
 - the item's front-matter says `remote: true`, or says nothing under `[remote] default =
-  true` (105: aicomplete's rule is every mechanics item farms, and 175-178 forgot the flag).
-  The default skips readonly and template items; `remote: false` opts one out. Since 184 an
+  true`. The default skips readonly and template items; `remote: false` opts one out. An
   item with no `remote:` whose body names `farm-seeds` or remote workers farms too, readonly
-  included (helium-hustle 381 called `farm-seeds` without it: exit 127, one native seed); any
+  included; any
   other non-watch item gets a `farm-seeds` (`.conductor/remote/nofarm/`) that only says it has
   no farm and exits 2 (`remote.item_no_farm`).
 
 Without the section: no broker, no port, no build, and an item's prompt, environment,
-inbox and digest are the same text as before (`test_remote_hooks.py` checks this).
+inbox and digest are the same text as without it (`test_remote_hooks.py` checks this).
 `remote: true` in a project without `[remote]` (or with one that fails to load) **holds**
-at the head of its queue (160: helium-hustle 184 launched before the planner's section
-landed and ran locally): a `hold` event whose reason, in the inbox, digest and `status`,
+at the head of its queue: a `hold` event whose reason, in the inbox, digest and `status`,
 reads `remote: true, but conductor.toml has no [remote] section; …`. It launches on the
 first tick after a request adds the section (`remote.launch_hold`, from `state._hold`).
 `remote: false` releases it. Only an explicit `remote: true` holds; `default` never does.
@@ -68,15 +66,15 @@ that farmed has `remote: true` on its `start` event, however it got it.
 | `host` | The join URL's host: this PC's name unless set (an IP, when other machines can't resolve the name). |
 | `shard_seeds` (25), `seed_seconds` (0.05), `local_below_seconds` (10) | Shard size, and the size check: a job of `count × seed_seconds` under `local_below_seconds` stays local. |
 | `default` (false) | `true`: an item without `remote:` farms unless readonly or a template (*Off unless…*). Not part of the broker's settings digest: changing it restarts nothing. |
-| `start_cores` (4) | A browser worker's core count when its name is new; a known name keeps its learned plan (103; `remote-cores.md`), under the tab's cores and slider cap. |
+| `start_cores` (4) | A browser worker's core count when its name is new; a known name keeps its learned plan (`remote-cores.md`), under the tab's cores and slider cap. |
 | `accent` (`#7c9cff`) | The worker page's accent colour (`#rgb` or `#rrggbb`), so projects' tabs differ; its title is `project`. |
 | `lease_seconds` (sized to the shard), `fresh_seconds` (10), `main_slots` (1) | How long a worker may hold a shard without renewing it (*Leases*); a worker not heard from in this long is gone; shards the main box runs at once, over every open job (`remote-placement.md`): a single-threaded native command's usual thread budget, else 1. |
 | `pin` (true) | Farm from a pinned tree of the item's commit (`farm-seeds.md`). |
-| `range` (`"seeds"`) | What `{first}` `{count}` index: `"seeds"`, or `"cases"` (161: helium-hustle's `hh-sim farm` farms case indices). With `"cases"`, `seeds.jsonl` records `range: cases`, *Kept reads* says `cases farmed: 0-359`, not `seeds spent`, the farm paragraph says no seed ledger takes them, and the preamble's calibration line drops its seed-ledger sentence. Not in the broker's digest. |
-| `build_inputs` (none) | Globs of what the builds read: the bundle and the farm tree's `native_build` are keyed on those files, not the commit, so a doc-only commit rebuilds nothing (175, `farm-seeds.md`, *Bundles keyed on build inputs*). Not in the broker's digest. |
+| `range` (`"seeds"`) | What `{first}` `{count}` index: `"seeds"`, or `"cases"` (case indices). With `"cases"`, `seeds.jsonl` records `range: cases`, *Kept reads* says `cases farmed: 0-359`, not `seeds spent`, the farm paragraph says no seed ledger takes them, and the preamble's calibration line drops its seed-ledger sentence. Not in the broker's digest. |
+| `build_inputs` (none) | Globs of what the builds read: the bundle and the farm tree's `native_build` are keyed on those files, not the commit, so a doc-only commit rebuilds nothing (`farm-seeds.md`, *Bundles keyed on build inputs*). Not in the broker's digest. |
 | `header`; `keep_*` | A command printing a job's header (`farm-seeds.md`); retention (`retention.md`). |
 
-**A dead contract warns (175).** At daemon start, and after a commit to the main checkout
+**A dead contract warns.** At daemon start, and after a commit to the main checkout
 touching a script the contract names or a `build_inputs` file (or a change to the section),
 the daemon checks that every program and script the commands name exists and that the
 `fingerprint` command runs (exit 0, some output; 30 s cap) in the first repo holding `dir`.
@@ -87,7 +85,7 @@ problems don't warn again until they change:
     fingerprint `… farm --fingerprint` exits 2 (…); items run locally (fix `[remote]` in conductor.toml)
 
 The check sees the main checkout's exe as built: a missing one with a `native_build` is "not built yet", and a stale one can pass
-(`remote/contract.py`; helium-hustle's named `hh-sim farm` and `build.mjs` long after both went).
+(`remote/contract.py`).
 
 ## The executor interface
 
@@ -104,31 +102,27 @@ executor never sees placement. It runs locally (and says why) outside a git repo
 an argument holds a space (the wasm side gets the arguments joined by spaces), or when
 the fingerprint command fails. The shims run Python with `-P`, so a file in the item's
 folder never shadows a module; the `.cmd` one mangles `%`, `^` and `&` in arguments.
-The paragraph (111) also says to commit before farming a change (a project's build may take
-only committed code: aicomplete 204 ran every read natively and starved the box) and that
-a lost broker means the main box finishes, said (126; `remote-placement.md`). Each run that exits 0 appends `{item, first, count, args, range, at}` to
+The paragraph also says to commit before farming a change (a project's build may take
+only committed code) and that a lost broker means the main box finishes, said
+(`remote-placement.md`). Each run that exits 0 appends `{item, first, count, args, range, at}` to
 `.conductor/remote/seeds.jsonl`, which the *Kept reads* rows read (`worktrees.md`).
 
-Its farm tree (`pin`, 130), commit, `--at`, `--native-only`, `--shard-seeds`, its job record, failed shards, `--cancel`, a cold bundle's wait: `farm-seeds.md`.
+Its farm tree (`pin`), commit, `--at`, `--native-only`, `--shard-seeds`, its job record, failed shards, `--cancel`, a cold bundle's wait: `farm-seeds.md`.
 
-**Launched alone (161).** When an item that farms launches (its first launch, not a
+**Launched alone.** When an item that farms launches (its first launch, not a
 continue or retry) and `status.json` shows no fresh worker besides the main box (or no
 broker serving), the daemon logs one `notify` (`by: conductor`): a toast `from the
 conductor` and the inbox line `toast: <item> launched to farm with no remote worker joined:
 its farms run on the main box alone; open <join URL> on another machine to share them`
-(`remote.launch_alone`). helium-hustle 185 searched 27 minutes on the main box; the laptop
-joined after. Since 184 the item hears it too: the same check appends `ALONE` to its prompt
+(`remote.launch_alone`). The item hears it too: the same check appends `ALONE` to its prompt
 (no worker at launch; before a farm over ~15 minutes, `ask` Matt, `design: true`, default
-local, to open the page), as helium-hustle 378's notice reached only Matt and every farm ran on
-the main box. The preamble and the staging template say a default needing Matt to act goes
+local, to open the page). The preamble and the staging template say a default needing Matt to act goes
 through `progress` or `ask`, never PushNotification, which reaches no one headless.
 
 A `remote` item that runs the native sim itself (the `native` executable's name, or any
 executable under `out/`, with a seed range or game count: the flags `native` puts before
 `{first}` and `{count}`, or two numbers in a row) gets one reminder to use `farm-seeds`
-through the message hook, never a denial: a native run is the fallback (124: aicomplete
-249 ran every read as `sim.exe experiment … --games 4` through `start`, and the idle browser
-got nothing). Each such call is logged in `.conductor/touch/<item>.native.jsonl`
+through the message hook, never a denial: a native run is the fallback. Each such call is logged in `.conductor/touch/<item>.native.jsonl`
 (`rules.native_run`, `talk.farm_note`; `hooks.md`).
 
 ## Placement
@@ -144,7 +138,7 @@ dropped shards and a broker that goes away.
   (`remote-cores.md`). Closing the tab costs nothing but the shards it held, which run elsewhere. It
   is named in its Name box, else `Chrome on Win32` and the like; it compiles a bundle once
   for all its cores. What it shows: `remote-status.md`.
-- **On a real laptop over Wi-Fi** (88: Chrome, 7 of 8 cores): it works in the background,
+- **On a real laptop over Wi-Fi** (Chrome, 7 of 8 cores): it works in the background,
   minimised and locked (Web Workers aren't throttled): wasm 58 ms a seed in front, 64
   behind a tab, 66 minimised, 81 locked, against native 61. A closed lid sleeps it (its
   shards go to the main box); it rejoins on open, no new gate. 5,000 seeds: 34–50 s against
@@ -188,7 +182,7 @@ optional import of `remote.app` in `app/window.py` (with `self.remote` and its r
 `items.FIELDS` and `Item`, the `src/conductor/remote/tests` entry of `pytest.ini`'s
 `testpaths`, every project's `[remote]` section, and these docs with their index lines.
 `inbox.now_files`, `ReposPanel.note_suffix` and `remote-diag.md` in `config.RUNTIME` may stay. The suite passes
-without the module (checked when it landed, prompt 87).
+without the module.
 
 ## The test project
 

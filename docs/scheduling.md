@@ -22,14 +22,13 @@ runs when all of these hold:
   aside, below);
 - the item id has not run before (a re-run is a new item number).
 
-**Quiet** (143, `quiet.py`): `locks: [quiet]` is for an item with a timing bar. From its
+**Quiet** (`quiet.py`): `locks: [quiet]` is for an item with a timing bar. From its
 launch to its finish no other item of any project starts (a watch still does: it only
 reads), and it waits for another project's quiet item to clear; the wait reads `quiet:
 <project>'s <item> holds the box for a timing bar since <time>` and never stages. What
 already runs keeps running: check `status` before queuing one. The holder is the
 machine-wide `~/.conductor/quiet.json`, counted only while its item's run record is in
-setup or exec, so a dead daemon or a finished item holds nothing. fractals 060 lost a
-30-minute reading to another project's item.
+setup or exec, so a dead daemon or a finished item holds nothing.
 
 **Holds** are logged as `hold` events (once per reason change). Waiting on a busy lock
 or a running dependency is not a hold. A finished item waiting to merge keeps the repo
@@ -39,20 +38,18 @@ lock but releases its named locks.
   holds until a `clear: <repo>` signal. `continue` items don't hold.
 - *needs_planner*: the repo's next item holds until the read mark is at or past the
   finished item's `finish` event id. That is all it holds: it never waits on anything
-  else the planner means to do (160: helium-hustle 184 set it meaning "until [remote] is
-  added" and launched at once). To hold an item for a planner action, queue it `held`
+  else the planner means to do. To hold an item for a planner action, queue it `held`
   (`proposed/`) and `approve:` it after; a `remote: true` item holds itself until the
   project has `[remote]` (`remote-workers.md`).
 - *remote*: an explicit `remote: true` head holds while its project has no loadable
   `[remote]` section, lifting on the first tick after one lands.
-- *a cancelled dependency* (82) holds only its dependent: a queued item whose `depends_on`
+- *a cancelled dependency* holds only its dependent: a queued item whose `depends_on`
   names nothing live but an item cancelled from a queue is **set aside** (`View.set_aside`,
   `View.queue`): the scheduler skips it, so the item after it can be the head and its repo
   runs on. It logs `hold` with `alone: true` and the reason `waits on cancelled <id>:
   requeue <name> or cancel this`; its queue receipt reads `held (only this item): …`, and
   `conductor status` and the app list it after the queue's others, held. Requeuing the
-  cancelled name meets the dependency again. Before 82 it held the whole repo as an
-  unknown dependency (fractals' website 003 after wallpapers 026 was cancelled).
+  cancelled name meets the dependency again.
 
 **Readonly items** take no repo lock (in a repo with worktrees; with `worktrees = false`
 they share the one checkout, so the lock stays). They never merge, so nothing waits for
@@ -101,10 +98,9 @@ also gains each item that starts later beside it, so the inbox's *Now* line read
 reads `running · alongside` with `beside …` and the line in its note.
 
 **Exclusive templates** (`cleanup`, `general_cleanup`, `test_cleanup`, `disk_cleanup`,
-`claude_md_cleanup`, `content_cleanup`; not `bug_hunt`, `self_audit` (serial, 113) or `watch` / `emergency` (`items.LOOKERS`), which start beside anything) run alone in their repo: one at the head waits for
+`claude_md_cleanup`, `content_cleanup`; not `bug_hunt`, `self_audit` (serial) or `watch` / `emergency` (`items.LOOKERS`), which start beside anything) run alone in their repo: one at the head waits for
 every running item, readonly and `alongside` ones included; nothing starts beside one
-running save a readonly item (183: it touches no checkout and never merges; helium-hustle
-364 sat behind a running 362_general_cleanup), and not even that beside `test_cleanup` or
+running save a readonly item (it touches no checkout and never merges), and not even that beside `test_cleanup` or
 `disk_cleanup` (`audits.MEASURES`: a perf or disk measurement is skewed by anything else
 running); and nothing behind one in the queue starts early, so a stream of small items
 never starves it. A readonly item that is itself an exclusive template stays alone.

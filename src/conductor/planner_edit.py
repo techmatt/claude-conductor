@@ -42,8 +42,8 @@ def op_list(a: dict, key: str) -> list:
 
 def shrink_guard(rel: str, current: str | None, new: str, flagged) -> None:
     """Refuse a `content` write that would leave state.md, paged.md or habits.md under half
-    its size, unless `shrink: true` (166: helium-hustle session 23 sent paged.md a
-    placeholder string as its whole content; only the client's own check stopped it)."""
+    its size, unless `shrink: true` (a placeholder sent as the whole content is caught here,
+    not left to the client's own check)."""
     if flagged is True or rel not in GUARDED or not current:
         return
     old, size = len(current.encode()), len(new.encode())
@@ -68,11 +68,11 @@ def blocks_or_whole(rel: str, text: str, edits: list[tuple[str, str]], final: st
 
 
 def bullet_edits(rel: str, text: str, ops: list) -> tuple[dict, dict, str]:
-    """`bullets` of `edit_state`, in order (163: state.md only grew inside a session, since
-    dropping an entry meant retyping it, 3.2 KB once): {op: delete | replace, match: a phrase
-    in one top-level bullet's first line (case and spacing free), section: a `## ` heading to
-    look under, body: a replace's new bullet}. The bullet goes with its sub-bullets. None or
-    several matching refuses, naming them; nothing is written."""
+    """`bullets` of `edit_state`, in order (so dropping an entry never means retyping it):
+    {op: delete | replace, match: a phrase in one top-level bullet's first line (case and
+    spacing free), section: a `## ` heading to look under, body: a replace's new bullet}. The
+    bullet goes with its sub-bullets. None or several matching refuses, naming them; nothing
+    is written."""
     edits, cur, said = [], text, []
     for n, op in enumerate(ops, 1):
         kind, match = str(op.get("op") or "").lower(), " ".join(str(op.get("match") or "").split())
@@ -108,9 +108,9 @@ def bullet_edits(rel: str, text: str, ops: list) -> tuple[dict, dict, str]:
 
 
 def append_edits(rel: str, text: str, body: str, section: str = "") -> tuple[dict, dict, str]:
-    """`append` of `edit_state` (165: one bullet added to paged.md cost a 5k-token read for an
-    anchor line): `body` after the last line of the file, or of the `## ` section `section`
-    names, with no anchor typed. A bullet after a bullet goes straight under it, anything else
+    """`append` of `edit_state` (so an addition costs no read for an anchor line): `body`
+    after the last line of the file, or of the `## ` section `section` names, with no anchor
+    typed. A bullet after a bullet goes straight under it, anything else
     after a blank line. The edit's old side is found here: the section whole, or the file's
     last lines until they occur once."""
     if not (body := body.replace("\r\n", "\n").strip("\n")):
@@ -145,7 +145,7 @@ def find_section(text: str, name: str, rel: str, n: int) -> tuple[str, str]:
     """The `## ` section of `text` whose heading is `name` (else starts with it; case and `*`
     ignored), as (its text from the heading to the next `## `, its heading); refused naming
     the sections there are when none or several match."""
-    want = name.strip().lstrip("#").strip().strip("*").strip().lower()    # `## Paged` or `Paged` (142)
+    want = name.strip().lstrip("#").strip().strip("*").strip().lower()    # `## Paged` or `Paged`
     lines = text.splitlines(keepends=True)
     found = rd.sections(text)
     heads = [h for h, _, _ in found]
@@ -162,10 +162,9 @@ def find_section(text: str, name: str, rel: str, n: int) -> tuple[str, str]:
 def widen(text: str, old: str, new: str) -> tuple[str, str]:
     """An `edit_state` (old, new) as whole lines of `text`, as the request's edit blocks take
     them: `old` as given when its lines occur once, else a substring that occurs once, widened
-    to the lines around it (143: state.md lines run to 2 KB, and a few words cost the line
-    typed twice). Refused when it occurs no time or several. A piece is replaced alone, the
-    rest of its line kept (144: fractals' empty `new` on a line's start left the line's tail
-    behind, accepted): so an empty `new` for a piece short of whole lines is refused,
+    to the lines around it (state.md lines run to 2 KB, so a few words spare typing the line
+    twice). Refused when it occurs no time or several. A piece is replaced alone, the
+    rest of its line kept: so an empty `new` for a piece short of whole lines is refused,
     showing the line(s) to send whole instead."""
     o, n = _lines(old), _lines(new)
     raw, new = old.replace("\r\n", "\n"), new.replace("\r\n", "\n")

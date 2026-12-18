@@ -1,10 +1,9 @@
 """Executor memory notes: Claude Code's per-repo memory under `~/.claude/projects/<repo
-folder>/memory/`, changed by the daemon on the planner's request (143; docs/memory-notes.md).
+folder>/memory/`, changed by the daemon on the planner's request (docs/memory-notes.md).
 
 The hook refuses every executor write there (`rules.home_claude`), and Matt doesn't edit by
-hand, so before 143 a note an audit ruled wrong had no route (fractal-wallpapers'
-`final-statement-ends-with-report-filename`, flagged by 060, 062 and 063). Now the planner's
-`memory_note` tool writes a request, `memory-edits/<stamp>.md`:
+hand, so this is the route for a note an audit rules wrong: the planner's `memory_note` tool
+writes a request, `memory-edits/<stamp>.md`:
 
     ---
     repo: <repo>
@@ -144,7 +143,7 @@ def apply(repos: dict[str, Path], meta: dict, body: str) -> dict:
         try:
             for n, e in enumerate(edits, 1):
                 text = substitute(text, str((e or {}).get("old") or ""), str((e or {}).get("new") or ""), f"edit {n}")
-        except NoteRefused as exc:      # 153: the planner can't see the note: show it
+        except NoteRefused as exc:      # the planner can't see the note: show it
             raise NoteRefused(f"{exc}. Nothing was changed. The note now:\n{quote(current)}") from None
         retry_io(write_text, path, text)
         said = f"{len(edits)} edit(s)" + _index(mem, slug, desc, drop=False)
@@ -164,8 +163,8 @@ def quote(text: str, cap: int = QUOTE_CAP) -> str:
 
 
 def read(repo_path: Path | str, slug: str) -> str:
-    """The note's text and its MEMORY.md line (op `read`, 153: before it the planner edited
-    blind, and a miss said only "occurs 2 times"); refused, listing the notes, when none."""
+    """The note's text and its MEMORY.md line (op `read`, so the planner
+    doesn't edit blind); refused, listing the notes, when none."""
     mem = memory_dir(repo_path)
     slug = slug.removesuffix(".md")
     if not NOTE_RE.match(slug):

@@ -11,10 +11,11 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).parent))
 
-from conductor import daemon_api, executor, items, models, parked, planner_mcp  # noqa: E402
+from conductor import daemon_api, items, models, parked, planner_mcp  # noqa: E402
 from conductor.daemon_api import retry_parts  # noqa: E402
 from conductor.parked import signal_parts as park_parts  # noqa: E402
 from conductor.util import read_text  # noqa: E402
+from conductor.preambles import texts
 from test_prompt_143 import call  # noqa: E402
 from test_planner_mcp import alive  # noqa: E402
 
@@ -181,7 +182,7 @@ def test_an_empty_new_on_a_piece_is_refused_and_a_piece_edit_says_what_it_did():
 
 
 def test_the_preamble_lines_from_aicomplete_300():
-    assert "Confirm afresh a\n`design: true` default changing the shipped build before regen and docs" in executor.PREAMBLE
-    for text in (executor.REVIEW, executor.REVIEW_ULTRA):
+    assert "Confirm afresh a\n`design: true` default changing the shipped build before regen and docs" in texts()["full"]
+    for text in (texts()["review"], texts()["review_ultra"]):
         assert "a self-check of the" in text and "fresh seeds" in text
-    assert "fresh seeds" not in executor.CALIBRATE
+    assert "fresh seeds" not in texts()["calibrate"]

@@ -69,9 +69,8 @@ def restart_reason() -> str | None:
         return None
 
 
-# What ends every process of the session (149: Nov 23 6:15pm the power button shut the PC down,
-# Fast Startup style: Winlogon's logoff 7002, then a hibernate logged as sleep 42; all five
-# daemons, their executors and the app died with no event of their own).
+# What ends every process of the session, daemons, executors and the app alike, with no event
+# of their own (a Fast Startup shut-down logs Winlogon's logoff 7002, then a hibernate as sleep 42).
 _ENDS = {7002: "Windows signed you out (a shut-down, restart or sign-out ends every process)",
          1074: "Windows was asked to shut down or restart", 6008: "Windows stopped unexpectedly",
          41: "Windows lost power or crashed"}

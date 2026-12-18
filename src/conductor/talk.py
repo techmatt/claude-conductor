@@ -295,9 +295,9 @@ def hook_settings(python: str, control: Path, item: str, cap_seconds: float = 0,
     """The executor's `--settings`: a PostToolUse hook on every tool, and the PreToolUse
     hook on the shell, file, Agent and Workflow tools: the rules it denies (`rules.py`,
     the agent cap in `fanout.py`) and the shell cap and `background` globs. `native` and
-    `flags` (a `remote` item, 124): the message hook reminds it once to farm instead
+    `flags` (a `remote` item): the message hook reminds it once to farm instead
     (`rules.native_run`). `grace` (minutes, planner-active minutes, night start and end
-    hours): the `Stop` hook that holds a finish for a design answer (`grace.py`, 182)."""
+    hours): the `Stop` hook that holds a finish for a design answer (`grace.py`)."""
     hooks = {"PostToolUse": [{"matcher": "", "hooks": [{
         "type": "command", "command": python, "timeout": HOOK_TIMEOUT_SECONDS,
         "args": ["-m", "conductor.talk", "hook", "--control", str(control), "--item", item,
@@ -309,11 +309,11 @@ def hook_settings(python: str, control: Path, item: str, cap_seconds: float = 0,
                  "--item", item,
                  *(["--readonly"] if readonly else []), *(f"--background={g}" for g in background)],
     }]}]
-    hooks["SubagentStop"] = [{"matcher": "", "hooks": [{        # ends a `wait_for` early (128)
+    hooks["SubagentStop"] = [{"matcher": "", "hooks": [{        # ends a `wait_for` early
         "type": "command", "command": python, "timeout": HOOK_TIMEOUT_SECONDS,
         "args": ["-m", "conductor.talk", "subagent", "--control", str(control), "--item", item],
     }]}]
-    hooks["SessionStart"] = [{"matcher": "compact", "hooks": [{     # its prompt after a compaction (172)
+    hooks["SessionStart"] = [{"matcher": "compact", "hooks": [{     # its prompt after a compaction
         "type": "command", "command": python, "timeout": HOOK_TIMEOUT_SECONDS,
         "args": ["-m", "conductor.talk", "compact", "--control", str(control), "--item", item],
     }]}]
@@ -328,8 +328,8 @@ def hook_settings(python: str, control: Path, item: str, cap_seconds: float = 0,
 
 def compacted(control: Path, item: str) -> str:
     """The SessionStart hook's output after a compaction: where this run's prompt is, word for
-    word, to read again (172: fractal-wallpapers 138 parsed its transcript for the prompt's
-    rulings). A staged item's prompt is its stage's; `.prompt.md` then holds the resume."""
+    word, to read again rather than work from the summary. A staged item's prompt is its
+    stage's; `.prompt.md` then holds the resume."""
     repo, _, name = item.partition("/")
     base = Path(control) / "reports" / f"{repo}__{name}"
     prompt, stage = (base.with_name(base.name + s) for s in (".prompt.md", ".stage.prompt.md"))
@@ -354,7 +354,7 @@ SMALL_PYTEST_RE = re.compile(r"\bpytest\b.*\btest\w*\.py\b")
 
 def small_pytest(command: str) -> bool:
     """A pytest call naming test files, without `--slow` or `-m ""`, runs in the foreground
-    whatever the `background` globs say (143: fractals 060 waited on ~16 such calls); the
+    whatever the `background` globs say (backgrounding it only adds a wait); the
     shell cap still moves one that runs long to the background."""
     return bool(SMALL_PYTEST_RE.search(command)) and "--slow" not in command and not re.search(r"-m\s*(\"\"|'')", command)
 
@@ -439,7 +439,7 @@ def note_touch(control: Path, item: str, event: dict) -> list[str]:
     path = touch_file(control, item)
     path.parent.mkdir(parents=True, exist_ok=True)
     rec = {"at": stamp(), "tool": event["tool_name"], "paths": named}
-    if event["tool_name"] in SHELL_TOOLS:       # the command itself, for a tamper red to name (160)
+    if event["tool_name"] in SHELL_TOOLS:       # the command itself, for a tamper red to name
         rec["cmd"] = " ".join(str(event["tool_input"].get("command") or "").split())[:CMD_CHARS]
     with open(path, "a", encoding="utf-8", newline="\n") as fh:
         fh.write(json.dumps(rec) + "\n")
@@ -523,8 +523,7 @@ def revisit_file(control: Path, item: str) -> Path:
 def revisit_note(control: Path, item: str, event: dict) -> str | None:
     """The lead's first Write or Edit of its report with over `REVISIT_SECONDS` left, while a
     design question it asked holds a taken default: one nudge to revisit what the default
-    deferred (133: aicomplete 271 deferred part of its goal two minutes in and finished with an
-    hour unused)."""
+    deferred, rather than finish with time unused."""
     ti = event.get("tool_input")
     if event.get("tool_name") not in ("Write", "Edit", "MultiEdit") or not isinstance(ti, dict):
         return None
@@ -578,7 +577,7 @@ def subagent_file(control: Path, item: str) -> Path:
 
 
 def note_subagent(control: Path, item: str, event: dict) -> None:
-    """The SubagentStop hook (128): one line per subagent of the item that finished, which
+    """The SubagentStop hook: one line per subagent of the item that finished, which
     ends a `wait_for` under way (`subagents_done`). Claude Code (2.1.326, probed) runs it
     as a background subagent finishes, while the lead is still inside another call."""
     path = subagent_file(control, item)

@@ -1,8 +1,7 @@
-"""The app against conductor's checkout: it restarts itself onto a new commit (83).
+"""The app against conductor's checkout: it restarts itself onto a new commit.
 
-A daemon restarts itself when conductor's code changes (`docs/restart.md`); before 83
-the app never did, so after a commit it ran old code beside new daemons until someone
-said "restart all". Now the app checks the committed version every `CHECK_SECONDS` off
+A daemon restarts itself when conductor's code changes (`docs/restart.md`), and so does the
+app, so it never runs old code beside new daemons. The app checks the committed version every `CHECK_SECONDS` off
 the GUI thread (`code_version`, the daemon's own rule), and once it differs from the one
 the app started on, the checkout is settled and the new code imports, the window restarts
 the app at the first refresh with nothing mid-action: no dialog or menu open and no

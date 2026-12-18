@@ -7,10 +7,10 @@ records?, match?)` (`planner_read.repo_file`; JSON in `planner_json.py`).
 ## Text files
 
 A tracked text file, paged (~8 KB a part) and `section`ed like the control files. A markdown
-file with `## ` sections comes header-first as a report does (141; `section`, or `"all"`, for
+file with `## ` sections comes header-first as a report does (`section`, or `"all"`, for
 the text), unless it is 4 KB or less (`SMALL_DOC`): then whole. A `section` that matches no
 heading of such a page returns it whole when small, else its outline, not a refusal, so a
-guess costs no extra call (163). `match` on a text file reads one bullet, table row or paragraph, as on
+guess costs no extra call. `match` on a text file reads one bullet, table row or paragraph, as on
 any file (`mcp.md`). `<repo>` or a folder (`<repo>/<dir>/`) lists its tracked names.
 
 Refused with the reason: a repo not the project's, a path outside it (`..`, `.git`),
@@ -22,18 +22,15 @@ the planner looks at those itself, over the bridge).
 **Finding them.** `records` is the dotted path to the list of records (`modes`), or to an
 object of objects, read as keyed rows. Without it: the file itself if it is a list, else its
 one top-level list of objects (several: refused, naming the keys), else, with none and the
-file an object of objects, the file as keyed rows (171).
+file an object of objects, the file as keyed rows.
 
-**`fields`** (157: `"style, score, status, level, rank"`) reads chosen fields of every record:
+**`fields`** (`"style, score, status, level, rank"`) reads chosen fields of every record:
 a header row (`key` first when keyed), then one ` | `-joined row each, a missing field `-`; a
-field may be dotted (`show.0.keep`). fractal-wallpapers' catalog was 31 parts whole, 2.6 KB
-for those five fields. A field no record has (174) is named after the rows, with the fields
+field may be dotted (`show.0.keep`). A field no record has is named after the rows, with the fields
 the records do have: `no record has cost; their fields: id, score, tier`.
 
-**`match`** on a `.json` file (171, `json_match`) returns the records holding the phrase
+**`match`** on a `.json` file (`json_match`) returns the records holding the phrase
 (case and spacing free, in any key or value, or a keyed record's key): one compact JSON line
 each (`<key>: ` first when keyed), or with `fields` only those fields, as rows. A record whose
 `id` (else `key`, `name`, else its key) is the phrase comes first. Past 5 (`MATCH_RECORDS`):
-the first 5 and the count. A miss names the record count and up to 8 ids. Before it,
-helium-hustle session 32 read research.json, events.json and earth_tech.json whole, several
-times each, for one row.
+the first 5 and the count. A miss names the record count and up to 8 ids.

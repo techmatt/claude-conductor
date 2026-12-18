@@ -33,7 +33,7 @@ On Windows its reads can briefly block the daemon's renames; the daemon retries 
 (`util.retry_io`, up to 3s). It never moves a queue file. Its only writes are signal files, answer
 files, its own settings, the model, starting the daemon, and opening a console on a finished session.
 
-**Model: Opus / Fable** (135; toolbar, tray) sets the machine's model for new sessions
+**Model: Opus / Fable** (toolbar, tray) sets the machine's model for new sessions
 (`executors.md`, *Model*) in `~/.conductor/model.json`: no project's, so no signal.
 
 **Header.** One short line: the state (`1 running · 1 staged`, `held after red: …`,
@@ -52,7 +52,7 @@ One daemon button toggles with its state: *Start daemon* spawns `<python> -m con
 a launcher that exits (`restart.md`, *Platform notes*), output appended unbuffered to
 `.conductor/daemon.out.log`; *Stop daemon…* asks, then writes `stop: daemon`. Executors
 and stages keep running either way. A daemon dead or silent 3 minutes: one toast, and
-**Restart daemon** (139; `memory.md`, *Death made visible*).
+**Restart daemon** (`memory.md`, *Death made visible*).
 
 Each run target gets a **Run <name>** button beside them, reading `● up`, `● starting`
 or `● down` (green, amber, grey; probed each refresh on a background thread, so a button shows the previous refresh's answer); a click writes `run: <name>`,
@@ -65,7 +65,7 @@ header's **Tools** menu (*Project tools*, below).
 a plain button for a one-repo project, a menu of `Pause <repo>` / `Resume <repo>` for
 several; while any repo is paused an amber **PAUSED <repo> since <time>** sits beside it.
 Labels that don't fit a narrow window are clipped, their tooltips whole.
-The app has **no way to make a checkpoint** (112): a checkpoint comes only from a planner's `session:` / `checkpoint:` signal or the CLI
+The app has **no way to make a checkpoint**: a checkpoint comes only from a planner's `session:` / `checkpoint:` signal or the CLI
 (`conductor session` / `checkpoint`), so a session's closeout can't be skipped. The Events
 tab's *since checkpoint #N* still names the current one.
 
@@ -74,11 +74,10 @@ sideways, several lines tall; **Enter** sends (as OK), **Shift+Enter** is a new 
 hint under the box says so (`widgets.SendBox`, `MessageDialog`).
 
 **Code check.** Each `daemon_start` carries its code version; the app reads its own once.
-When a live daemon's differs (after 60 the open app flagged 034 "unknown front-matter
-fields" the daemon had staged), the header offers a **Restart all** button (68; since 71
-also while items run: they are adopted, `restart.md`).
+When a live daemon's differs, the header offers a **Restart all** button (also while
+items run: they are adopted, `restart.md`).
 
-**Self-restart** (83; `app/stale.py`). Every 10s, off the GUI thread, the app reads the
+**Self-restart** (`app/stale.py`). Every 10s, off the GUI thread, the app reads the
 checkout's committed version the daemon's way (`restart.md`, *Self-restart*). Once it
 differs from the app's own, the checkout is settled and `conductor.app.window` imports in a
 fresh interpreter (tried once per version), the app restarts at the first refresh with
@@ -89,9 +88,7 @@ shown. Not after **Restart all** was clicked (the tool restarts it). Until then 
 shows a wrapped amber line under the header with the whole sentence: the commit, that this
 app runs the old code, what it waits for (or why it can't: an unsettled checkout, an import
 error) and that "Restart all" fixes it now. A daemon on other code than a current app gets
-its own line. Before 83 the app never restarted itself, and a clipped header label read
-"app and daemon run different code: `invalid`", cut at the backtick (aicomplete, twice on
-2026-11-05).
+its own line.
 
 **Panels**: Repos (with each item's Conversation), Questions, Events and Proposed, in
 `docs/app-panels.md`.

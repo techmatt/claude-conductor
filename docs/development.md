@@ -16,11 +16,10 @@ uv run pytest -n0 tests/test_x.py::test_y    # one test, no workers (startup ~3s
 merge or prose conflict, a stage, a restart, or a real wait on a clock. The time is
 real git and process spawns (~30ms each on Windows), not sleeps, so parallelism is the
 lever. Pytest's settings live in `pytest.ini`, which wins over `pyproject.toml`'s older
-table. A passing test's folder is deleted at its teardown; left for a later session,
-that cost 12-16s at the end of every run. Temp folders live in `<repo>-pytest-tmp/<pid>`
+table. A passing test's folder is deleted at its teardown. Temp folders live in `<repo>-pytest-tmp/<pid>`
 beside the repo (the root `conftest.py` sets `--basetemp`), not `%TEMP%`: `C:\Code` is
 under the Defender exclusion and `%TEMP%` is not, and Defender averaged ~18% CPU through
-a run there (103, aicomplete 170). Not inside the repo either (104): any file made in a
+a run there. Not inside the repo either: any file made in a
 git working tree, ignored or not, wakes TortoiseGit's status cache and Explorer's overlays,
 which cost ~45 CPU-seconds a 6,000 files there against ~0 beside it, and Defender's own
 share doubled with them. One folder a run, so two at once never clear each other's; a
@@ -31,9 +30,7 @@ its repos have no sample hooks. Keep new tests deterministic under load: hold an
 (a `FAKE wait-for` line) and let it go with `env.release()` rather than a fixed `FAKE
 sleep`, which races a loaded machine. `env.tick_until` and `env.hold()` give up only after
 `WAIT_SECONDS` (180s, `tests/conftest.py`): a passing test never waits it out, and a project's
-executor holding the CPU no longer fails the full lane (58 and 59 committed red from it).
-Under 12 burning cores plus a second suite run (2026-10-30) the full lane took 25 min and
-398 of 401 passed: two still timed out and one push-batching test was widened. Every `Env` copies a code repo and control folder
+executor holding the CPU does not fail the full lane. Every `Env` copies a code repo and control folder
 built once per worker. The fake runs the real message hook only when a message is
 waiting; `FAKE subagent <tool>` is a helper subagent's call, its hook input carrying the
 `agent_id` / `agent_type` Claude Code adds (`executors.md`, *Delivery*), and `FAKE
@@ -70,7 +67,7 @@ every test (the suite usually runs inside Claude Code). `FAKE ask {json}` calls 
 real ask server through the item's `--mcp-config` using `tests/mcp_client.py`, a
 scripted MCP client that also runs standalone:
 `python tests/mcp_client.py <mcp.json> '{"question": "…", "default": "…"}'`. It asserts the
-server's exact tool list, so a new conductor tool is added there too (106). The sandbox
+server's exact tool list, so a new conductor tool is added there too. The sandbox
 (`C:\Code\conductor-sandbox`, `C:\Code\conductor-sandbox-control`) is for end-to-end
 runs with real executors.
 
@@ -91,14 +88,13 @@ lists what runs now and exits 0. No app running: it starts one on the newest con
 `uv run python tools/prompts.py list | next [--anyway] | run <slug|file> [--anyway] |
 done <name> <report path|stopped> | migrate` is "run the next prompt" (`CLAUDE.md`). Planners write conductor prompts to
 `prompts/inbox/<YYYYMMDD-HHMMSS>-<project>-<slug>.md` with no number, because several
-planner sessions write without seeing each other (78 and 91 were each written twice, and 91
-was skipped once 92 ran). A claim takes the oldest (or the one named), gives it one past
+planner sessions write without seeing each other. A claim takes the oldest (or the one named), gives it one past
 the highest number in `prompts/` or the ledger, moves it to `prompts/NN_<slug>.md` and
-appends the ledger's `start` (with `(at <iso time>)`, 186). `done` and `stopped` end their line
+appends the ledger's `start` (with `(at <iso time>)`). `done` and `stopped` end their line
 with the session's own dollars, `[$12.34, <date>]` or `[$?: <why>]` (`stats.md`, *Conductor's
 own prompts*). It refuses while a `start` has no `done`/`stopped`/`stale`
 after it; `--anyway` appends `<time> stale <name> (run anyway)` first. `migrate` sends a
-numbered prompt with neither a ledger line nor a report back to the inbox (none at 93).
+numbered prompt with neither a ledger line nor a report back to the inbox.
 `list` and an empty `next` name every inbox `.md` not matching the stamped form
 (`Skipped, misnamed: inbox/<file> (rename it to <stamp>-<project>-<slug>.md …)`, stamped
-with its write time): 106 sat as `106_<slug>.md` behind "Nothing waiting" twice.
+with its write time).

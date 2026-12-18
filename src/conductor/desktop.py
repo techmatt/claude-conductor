@@ -12,7 +12,7 @@ checked path or URL. Not a command runner.
 A path must resolve, junctions and `..` followed, inside the control folder, a
 configured repo, the worktree root, conductor's own folder or an `open_roots` folder.
 A refusal is an `open_refused` event naming the reason and ending with the nearest form
-that would be accepted (129); a launch is `opened`. Each launch goes through the detached
+that would be accepted; a launch is `opened`. Each launch goes through the detached
 launcher, so nothing waits on the window.
 """
 
@@ -57,7 +57,7 @@ class Refused(ValueError):
     pass
 
 
-CHECKOUT = Path(__file__).resolve().parents[2]          # conductor's checkout (tests point it away: 103)
+CHECKOUT = Path(__file__).resolve().parents[2]          # conductor's checkout (tests point it away)
 
 
 def roots(cfg: Config) -> list[Path]:
@@ -133,7 +133,7 @@ def split_query(cfg: Config, raw: str) -> tuple[str, str]:
 
 def check_path(cfg: Config, verb: str, value: str) -> Path:
     """The resolved path `verb` may act on, or `Refused` ending with the nearest form that
-    would be accepted (129)."""
+    would be accepted."""
     raw = value.strip().strip('"')
     if not raw:
         raise Refused("no path given; use `open: <verb> <path>`")
@@ -182,7 +182,7 @@ def check_url(value: str, cfg: Config | None = None) -> str:
 
 
 def file_target(cfg: Config, value: str) -> tuple[Path, str]:
-    """`open: file`'s checked path, and the `?query`/`#fragment` written after it (129), which
+    """`open: file`'s checked path, and the `?query`/`#fragment` written after it, which
     makes the target its file:/// URL in the browser."""
     raw, query = split_query(cfg, value.strip().strip('"'))
     return check_path(cfg, "file", raw), query

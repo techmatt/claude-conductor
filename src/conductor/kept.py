@@ -1,6 +1,6 @@
 """Kept reads: what an item leaves in its worktree's `out/keep/` (a farm's `games.jsonl`,
 its specs, a readonly item's write-up) outlives the worktree, so the next item reads it
-instead of farming it again (aicomplete 205 re-farmed two reads, ~15 minutes).
+instead of farming it again.
 
 When a worktree is discarded its `out/keep/` moves to `.conductor/kept/<repo>/<item>/`;
 each repo keeps its newest `KEEP_ITEMS` and at most `KEEP_BYTES` in all, so disk doesn't
@@ -49,7 +49,7 @@ def save(cfg: Config, repo: str, worktree: Path) -> Path | None:
             return None
         name = Path(worktree).name
         # `out/keep/<item>/` alone (mirroring `out/<item>/`) would land doubled, kept/<repo>/<item>/<item>/
-        # (aicomplete 228, 233 hunted for it): its contents are the keep.
+        # where nobody finds it: its contents are the keep.
         if len(entries) == 1 and entries[0].is_dir() and entries[0].name == name:
             src = entries[0]
         dest = root(cfg, repo) / name
@@ -73,16 +73,16 @@ def where(cfg: Config, item, run: dict) -> Path:
 
 
 def no_results(cfg: Config, repo: str) -> bool:
-    """The repo commits no results folder (151): its `results` is under `out/` or git-ignores
-    (fractal-wallpapers ignores `experiments/`), so working papers go in `out/keep/<item>/`."""
+    """The repo commits no results folder: its `results` is under `out/` or git-ignores,
+    so working papers go in `out/keep/<item>/`."""
     rel = cfg.opts(repo).results
     return rel == KEEP_DIR.as_posix() or rel.startswith("out/") or git.ignores(cfg.repos[repo], f"{rel}/x")
 
 
 def papers(cfg: Config, item, run: dict) -> Path:
     """Where a readonly item's `out/keep/<item>/` can be read once it ends: its report and
-    carry lines name this, since a later item's worktree has no `out/keep/` of its own
-    (helium-hustle 100 hunted for it). A lone `<item>/` is unwrapped by `save`."""
+    carry lines name this, since a later item's worktree has no `out/keep/` of its own.
+    A lone `<item>/` is unwrapped by `save`."""
     return where(cfg, item, run) if run.get("worktree") else where(cfg, item, run) / item.name
 
 
@@ -125,16 +125,15 @@ def seeds(cfg: Config, repo: str) -> dict[str, list[str]] | None:
             if item_repo == repo and name:
                 a, k = int(d["first"]), int(d["count"])
                 args = " ".join(d.get("args") or [])
-                cases = "cases " if d.get("range") == "cases" else ""   # 161: hh-sim farm's are case indices
+                cases = "cases " if d.get("range") == "cases" else ""   # a farm's range may be case indices
                 out.setdefault(name, []).append(f"{cases}{a}-{a + k - 1}" + (f" ({args})" if args else ""))
         except (ValueError, KeyError, TypeError):
             continue
     return out
 
 
-# 180 (geodes 004, 005): a repo with no seed ledger got the "take them in the repo's seed
-# ledger" step, and each report said none existed. A ledger is a tracked `seeds.py` (its
-# `--take`: aicomplete, helium-hustle) or a file named for one.
+# A repo with no seed ledger gets no "take them in the repo's seed ledger" step. A ledger
+# is a tracked `seeds.py` (its `--take`) or a file named for one.
 LEDGER_GLOBS = (":(glob)**/seeds.py", ":(glob)**/*seed_ledger*", ":(glob)**/*seed-ledger*")
 
 
@@ -150,7 +149,7 @@ def seed_ledger(cfg: Config, repo: str) -> str | None:
 
 def farms_cases(cfg: Config) -> bool:
     """`[remote] range = "cases"`: farmed ranges are case indices, so the preamble's
-    calibration line names no seed ledger (161)."""
+    calibration line names no seed ledger."""
     try:
         from . import remote             # optional (docs/remote-workers.md)
         return remote.farms_cases(cfg.control)

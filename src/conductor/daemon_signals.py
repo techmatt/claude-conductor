@@ -35,7 +35,7 @@ def signal_settle(name: str) -> float:
 AUDIT_LATE = "From conductor: this item now keeps audit notes, for the rest of its run.\n\n"   # `audit:`
 
 
-# The accepted form of each verb, ending a refusal that doesn't already name one (129), so a
+# The accepted form of each verb, ending a refusal that doesn't already name one, so a
 # retry is one step and never a guess.
 ITEM = "<repo>/<NNN_name>"
 FORMS = {
@@ -87,7 +87,7 @@ def extend_parts(value: str) -> tuple[str, float] | None:
 
 def with_form(key: str | None, error: str) -> str:
     """`error`, ending with the form conductor would accept: `key`'s, or for an unknown key
-    the nearest known ones (129)."""
+    the nearest known ones."""
     if "; use `" in error or "; use one of" in error:
         return error
     if key in FORMS:
@@ -166,7 +166,7 @@ class SignalsMixin:
                             applied.append(f"{key}: {value}")
                     retry_io(f.unlink)
                 except (ValueError, UnicodeDecodeError, OSError) as exc:
-                    # a verb's refusal ends with its accepted form (129; the parse adds its own)
+                    # a verb's refusal ends with its accepted form (the parse adds its own)
                     error = with_form(key, str(exc)) if key and isinstance(exc, ValueError) else str(exc)
                     with self._attributed(by):
                         extra = {"applied": applied} if applied else {}
@@ -219,7 +219,7 @@ class SignalsMixin:
             self._by = None
 
     def _parse_signal(self, text: str) -> list[tuple[str, str]]:
-        """`_parse_lines`, a refusal ending with the failing key's accepted form (129)."""
+        """`_parse_lines`, a refusal ending with the failing key's accepted form."""
         self._line_key = None
         try:
             return self._parse_lines(text)
@@ -415,7 +415,7 @@ class SignalsMixin:
                             by=self._by or "unknown")
 
     def _park(self, repo: str, op: str, piece: str, new: str | None, rel: str) -> None:
-        """`park:` (144): add a line, or remove / replace the one waiting line holding `piece`;
+        """`park:`: add a line, or remove / replace the one waiting line holding `piece`;
         its `parked_edit` event lists what waits after."""
         try:
             was, line, after = parked.apply(self.cfg.control, repo, op, piece, new)
@@ -510,12 +510,12 @@ class SignalsMixin:
         return hits[0], view
 
     def _reviewed(self, value: str, rel: str) -> None:
-        """Mark finished items' reports reviewed (`reviewed: <item>[, <item> ...]`, 128): every
+        """Mark finished items' reports reviewed (`reviewed: <item>[, <item> ...]`): every
         ref is resolved first, so one that names no finished item refuses the line and marks
         none. Reviewed state is the event log's: an item is reviewed once a `reviewed` event
         names it, until its report changes (`report_changed`); the event keeps the hashes
         the change is checked against. Each item's still-open questions close with it, settled
-        by review on their defaults (158): one `question_closed` line each in the receipt, and
+        by review on their defaults: one `question_closed` line each in the receipt, and
         the `reviewed` event's `questions_closed` ([] says none)."""
         found = [self._finished_item("reviewed", ref.strip()) for ref in value.split(",") if ref.strip()]
         view = found[-1][1]
@@ -526,7 +526,7 @@ class SignalsMixin:
             if view.reviewed(item_id):
                 prior = view.reviews.get(item_id)
                 when = f"#{prior.id}, {clock(prior.ts)}" if prior else "a watch's report needs no review"
-                self._noop(f"{item_id} was already reviewed ({when}); nothing changed")     # 129: no warning
+                self._noop(f"{item_id} was already reviewed ({when}); nothing changed")     # no warning
                 continue
             fin = view.finishes[item_id]
             mine = [q for q in qs if q.item == item_id and q.id in done and not q.answer_path.exists()
@@ -541,7 +541,7 @@ class SignalsMixin:
 
     def close_reviewed_questions(self, view: state.View) -> None:
         """Every tick: an open question of a finished item already reviewed closes as settled
-        by review (158's sweep of those left open before it, and any `reviewed:` missed)."""
+        by review (any a `reviewed:` missed)."""
         if [q for q in questions.settled_by_review(self.cfg.control, view) if questions.close_by_review(q)]:
             self.process_questions()
 
@@ -614,7 +614,7 @@ class SignalsMixin:
         """`ack: invalid [#N ...]`: the rejected signals named (without ids, every live one)
         are dealt with, so they drop from the app's header, the inbox and the next digest; a
         checkpoint clears them anyway. They stay in Events. An id already clear (acknowledged,
-        past a checkpoint, never a rejection) is a no-op said in the receipt (129): a tidy-up
+        past a checkpoint, never a rejection) is a no-op said in the receipt: a tidy-up
         never makes a notice of its own."""
         live = [e.id for e in live_invalids(self.log)]
         if stale := [i for i in ids if i not in live]:
@@ -638,7 +638,7 @@ class SignalsMixin:
                         **({"to": to} if to else {}), **extra)
 
     def purge_to_delete(self, context: str) -> None:
-        """Empty each repo's `_to_delete/` of dated folders past `to_delete_days` (168):
+        """Empty each repo's `_to_delete/` of dated folders past `to_delete_days`:
         at daemon start and when a `disk_cleanup` launches."""
         for repo, gone in picks.purge(self.cfg, self.cfg.to_delete_days).items():
             self.log.append("to_delete_purged", repo=repo, removed=gone, days=self.cfg.to_delete_days, at=context)
@@ -742,7 +742,7 @@ class SignalsMixin:
         kept = self.cfg.rel(dest)
         extra = {k: v for k, v in extra.items() if v}
         if origin == "queue" and (retro := self.log.last("retro", item=item_id)):
-            extra["retro_of"] = retro.detail.get("of")      # never queued again (session.retros, 115)
+            extra["retro_of"] = retro.detail.get("of")      # never queued again (session.retros)
         self.log.append("cancel", item=item_id, repo=repo, paths=[rel, kept], kept=kept, **{"from": origin}, **extra)
 
     def _drop_stage(self, repo: str, name: str, reason: str) -> None:

@@ -1,8 +1,7 @@
-"""The planner's reads of an item (172, docs/mcp.md): `progress` (its last notes in full, with
+"""The planner's reads of an item (docs/mcp.md): `progress` (its last notes in full, with
 their reply tags), `item` (its front-matter, prompt, amendments and staging questions),
-`file` (any tracked control file); since 174 `picks` (a saved picker, compact) and `kept`
-(an item's kept text files, docs/read-picks.md). Before 172 only the newest note showed, an item's prompt
-couldn't be read, and helium-hustle paged balance-study.md through failing edits."""
+`file` (any tracked control file), `picks` (a saved picker, compact) and `kept`
+(an item's kept text files, docs/read-picks.md)."""
 
 from __future__ import annotations
 
@@ -110,11 +109,11 @@ def item(cfg: config_mod.Config, name: str, section: str, part: int, again: str,
 
 def picks_read(cfg: config_mod.Config, name: str, fields: str, section: str, part: int,
                again: str) -> tuple[str, bool]:
-    """A saved picker, compact (174; fractals' 21-row sweep was ~150 lines of JSON): a head
+    """A saved picker, compact (its JSON runs to several lines a row): a head
     line, then a line a row with a pick (`id: key, key · note`, `(default)` where it was left
     as it started, `(default dropped)` for a many row emptied), the rows with nothing picked on
     one line, then its `on_pick` output. `fields="files"` adds each key's file; `section="json"`
-    is the saved file with files, as before 174."""
+    is the saved file with files."""
     path = cfg.path("picks", f"{Path(name).name}.choices.json")
     if not name or not path.is_file():
         saved = ", ".join(p.name.removesuffix(".choices.json") for p in cfg.path("picks").glob("*.choices.json"))
@@ -125,7 +124,7 @@ def picks_read(cfg: config_mod.Config, name: str, fields: str, section: str, par
     except ValueError:
         data, ok = None, False
     if ok:
-        data = picks.with_files(cfg, data)      # each chosen key's file (166)
+        data = picks.with_files(cfg, data)      # each chosen key's file
     if not ok or section.strip().lower() in ("json", "all", "full"):
         return paged(json.dumps(data, indent=1, ensure_ascii=False) if ok else read_text(path), part, again), False
     want_files = "file" in fields.lower()
@@ -183,7 +182,7 @@ def _kept_dirs(cfg: config_mod.Config) -> dict[str, list[tuple[str, Path]]]:
 
 def kept_read(cfg: config_mod.Config, name: str, section: str, part: int, again: str,
               match: str = "") -> tuple[str, bool]:
-    """An item's kept text files (174): `name` = an item (`NNN`, `NNN_name`, `repo/NNN_name`)
+    """An item's kept text files: `name` = an item (`NNN`, `NNN_name`, `repo/NNN_name`)
     lists them; `<item>/<path>` reads one, as `repo` reads a file. Only these two places:
     nothing else git-ignored reads (`repo` and `file` take tracked files only)."""
     dirs = _kept_dirs(cfg)

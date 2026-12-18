@@ -25,7 +25,7 @@ KEYS = {"dir","native", "native_build", "build", "bundle_js", "fingerprint", "me
         "token", "shard_seeds", "seed_seconds", "local_below_seconds", "lease_seconds", "fresh_seconds",
         "main_slots", "start_cores", "accent", "host", "default", "pin", "header", "range",
         "keep_jobs_days", "keep_jobs_gb", "keep_bundles", "keep_bundles_days", "keep_trees", "build_inputs"}
-# Retention of `.conductor/remote/` (`retention.py`, 147): farm-seeds' and the daemon's, never the broker's.
+# Retention of `.conductor/remote/` (`retention.py`): farm-seeds' and the daemon's, never the broker's.
 KEEP_KEYS = ("keep_jobs_days", "keep_jobs_gb", "keep_bundles", "keep_bundles_days", "keep_trees")
 TOKEN_REQUEST = "remote-token"          # the request folder's suffix that pins a generated token (`pin_token`)
 
@@ -60,7 +60,7 @@ class Remote:
     default: bool = False                  # an item without `remote:` gets farm-seeds (unless readonly or a template)
     pin: bool = True                       # a farm runs from a farm tree pinned at its start (`tree.py`)
     header: list[str] = field(default_factory=list)   # argv printing the job's spec header (`{args}` `{first}` `{count}`): jobs/<id>/header
-    range: str = "seeds"                   # what `{first}` `{count}` index: "seeds", or "cases" (161: hh-sim farm)
+    range: str = "seeds"                   # what `{first}` `{count}` index: "seeds", or "cases"
     keep_jobs_days: float = 2.0            # job folders past this age are pruned (`retention.py`) ...
     keep_jobs_gb: float = 5.0              # ... and the oldest past this much in all
     keep_bundles: int = 20                 # wasm bundles: the newest this many ...

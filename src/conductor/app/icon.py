@@ -24,7 +24,7 @@ HUB = {"gold": "#f4b942", "red": "#e5484d", "slate": "#8da9c4",
        "orange": "#ff7a1a", "orange_dim": "#8f4410"}
 BADGE_RING = "#0b2545"      # the icon's navy, round the taskbar badge
 TURN_STARTS = (90, 0, 270, 180)     # the turning badge's filled half: ◐ ◓ ◑ ◒ (degrees, Qt's)
-TURNING = ("turn",)                 # the badge that turns (124 dropped the gold `run`)
+TURNING = ("turn",)                 # the badge that turns
 
 # (link width, node radius, hub radius): the master's, and the bolder small one.
 _WEIGHTS = {False: ("2.6", "3.6", "7"), True: ("4.4", "5.4", "9.5")}
@@ -90,7 +90,7 @@ def icon(hub: str = "gold", badge: str | None = None, tick: int = 0) -> QIcon:
 
 
 def window_icon(badge: str | None = None, tick: int = 0) -> QIcon:
-    """The window's (so the taskbar's) icon: the plain app icon, or it with `badge` (81)."""
+    """The window's (so the taskbar's) icon: the plain app icon, or it with `badge`."""
     return icon("gold", badge, tick) if badge else app_icon()
 
 

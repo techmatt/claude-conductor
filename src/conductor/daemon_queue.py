@@ -1,10 +1,9 @@
 """The queue as each tick finds it (`docs/items.md`): new files are enqueued, a rewrite of
-one not yet launched is `edited` (128: naming what changed, or that the write changed
+one not yet launched is `edited` (naming what changed, or that the write changed
 nothing), and a write to an item that already launched is set aside as `.bad`.
 
 A rewrite's receipt says what conductor now holds, so a planner whose bridge sent a stale
-copy sees it at once (Word Warriors 184: the rewrite adding `needs_pick` never reached the
-file, and the receipt said only "it runs the new text").
+copy sees it at once.
 """
 
 from __future__ import annotations
@@ -95,7 +94,7 @@ class QueueMixin:
                                and any(c.startswith("needs_pick") for c in what)
                                and not picks.waiting(self.cfg, view, item.needs_pick) else {})
                     srec = view.staged.get(item.id)
-                    kept = {"stage_kept": True} if srec and items.stage_kept(item.path, srec) else {}   # 161
+                    kept = {"stage_kept": True} if srec and items.stage_kept(item.path, srec) else {}
                     self.log.append("edited", item=item.id, paths=[self.cfg.rel(item.path)],
                                     staged=bool(srec) and not kept, changes=what, **kept, **choices, **moved,
                                     **dep_warning(item), **self._kept_amends(item.id))

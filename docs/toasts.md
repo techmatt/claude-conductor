@@ -1,7 +1,7 @@
 # Toasts
 
 The daemon raises a Windows toast (library: `windows-toasts`, WinRT in-process) only for
-what Matt acts on (115, `notify.note`); everything else is panel only:
+what Matt acts on (`notify.note`); everything else is panel only:
 
 - **An item finishing**, one toast per item with its repo's queue state merged in:
   `fractals: 051_drop_wording_checks done · queue now empty` (or `· 052_x started`,
@@ -9,26 +9,25 @@ what Matt acts on (115, `notify.note`); everything else is panel only:
   that holds its queue ends `· queue <repo> HELD (clear: <repo>)`; the body is the reasons
   and `picker ready: <ref>` when the report named one. A watch's finish toasts only red.
   A red with an emergency response, and the response's own finish, don't toast: its
-  verdict does, once (169, `emergency.md`): `emergency response landed <item>`, `… released
+  verdict does, once (`emergency.md`): `emergency response landed <item>`, `… released
   the queue past <item> (still red)`, or `held: <item>` (an error), whose `hold` stays silent.
-  `queue_empty` (logged when nothing is queued or running in the repo) no longer toasts.
-- **What waits on Matt**: an `ask` that blocks (`block`) or has no default, a `design: true` ask (146),
+  `queue_empty` (logged when nothing is queued or running in the repo) does not toast.
+- **What waits on Matt**: an `ask` that blocks (`block`) or has no default, a `design: true` ask,
   and a picker opened by
   someone else (`pick_open` not `by: app` / `cli`); a `notify:` signal from the planner or Matt
   (**ping me**); a watch's `notify!:` (urgent: red or stuck, a blocking decision, a check past
-  its cap) and its held tell (`held_tell`, the round cap) (179).
+  its cap) and its held tell (`held_tell`, the round cap).
 - **Errors (something stopped)**: a `finish` red (the `red` event itself does not toast),
   `tamper`, `hold`, `checkout_dirty`, `run_failed`, `pick_failed`, `amend_refused`,
   `request_failed`, `invalid`, `push_failed`, `memory_critical`, `daemon_died`, a
   `daemon_stop` on an error, and the watch's stuck-item flag (`watch_flag` `quiet`).
-- **A daemon down now**, from the app, not the daemon (139): one toast when a project's
-  daemon dies or stops answering for 3 minutes (`memory.md`, *Death made visible*); since
-  149 a death the app restarted reads `<project>: the daemon died; restarted`.
+- **A daemon down now**, from the app, not the daemon: one toast when a project's
+  daemon dies or stops answering for 3 minutes (`memory.md`, *Death made visible*); a death the app restarted reads `<project>: the daemon died; restarted`.
 
 Panel only: report `warnings:`, non-blocking questions with a default (not `design` ones), progress
 and outlines, ETA overruns, `memory` pressure and `load_high`, retros queued, parked
 edits applied, watch reports and a watch's plain `notify:` (`by: watch`, no `urgent`: status
-for when Matt is back; helium-hustle W313's "the item is healthy" toasted before 179), the empty queue, conductor's own maintenance.
+for when Matt is back), the empty queue, conductor's own maintenance.
 
 **Coalescing** (`notify.Toasts`): a finish waits `SETTLE_SECONDS` (10) so its repo's next
 launch can be named; anything else goes at once; and nothing shows within

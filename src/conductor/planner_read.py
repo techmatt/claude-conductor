@@ -48,7 +48,7 @@ MARKS_DIR = ".mcp"          # daemon_receipts.MARKS
 IMAGES = (".png", ".jpg", ".jpeg", ".gif", ".bmp", ".webp", ".ico", ".tif", ".tiff", ".svg", ".pdf")
 LISTED = 200                # names a folder read lists
 MARKDOWN = (".md", ".markdown")     # a repo read of one comes header-first, as a report
-SMALL_DOC = 4096            # ...unless it is this small: then whole (163)
+SMALL_DOC = 4096            # ...unless it is this small: then whole
 
 
 # ----------------------------------------------------------------- paging
@@ -148,7 +148,7 @@ def daemon_line(cfg: config_mod.Config, log: EventLog) -> str:
     d = state.daemon_info(cfg)
     row = log.conn.execute("SELECT id, ts, kind FROM events ORDER BY id DESC LIMIT 1").fetchone()
     last = f"last event #{row[0]} {row[2]} {ago(row[1])}" if row else "no events yet"
-    ended = f"; {e}" if (e := state.abnormal_end(d)) else ""        # 162
+    ended = f"; {e}" if (e := state.abnormal_end(d)) else ""
     if d.alive and not d.stale:
         return f"daemon alive (pid {d.pid}, since {clock(d.started)}); heartbeat {ago(d.beat)}; {last}{ended}"
     if d.alive:
@@ -164,7 +164,7 @@ def project_status(cfg: config_mod.Config) -> str:
     log = EventLog(cfg.events_db)
     try:
         out = [f"{cfg.project} — {daemon_line(cfg, log)}"]
-        if head := session_writes(log):     # 154: the count; lines only for writes not the server's
+        if head := session_writes(log):     # the count; lines only for writes not the server's
             out += [head[0], *(f"  {ln}" for ln in [ln for ln in head[1] if ln.endswith("(bridge)")][-STATUS_WRITES:])]
         view = state.scan(cfg, log)
         decisions = state.decide(cfg, view)
@@ -182,7 +182,7 @@ def project_status(cfg: config_mod.Config) -> str:
                 if what == "running" and rec.get("deadline"):
                     line += f", kill at {clock(rec['deadline'])}"
                 out.append(line)
-                # The newest line with a note: an outline-only update has none (aicomplete 288).
+                # The newest line with a note: an outline-only update has none.
                 if p := log.last("progress", item=item_id, has="note"):
                     out.append(f"    progress {clock(p.ts)}: {_cut(progress_line(p))}")
                 if o := latest_outline(log, item_id):
@@ -202,7 +202,7 @@ def project_status(cfg: config_mod.Config) -> str:
                 out.append(f"  queued {', '.join(names)}{more}{head}")
             if ev := view.red_hold.get(repo):
                 busy = True
-                er = view.emergency.get(repo)       # 169: not held yet
+                er = view.emergency.get(repo)       # not held yet
                 out.append(f"  red {ev.item}: emergency response {er} running" if er else f"  held after red {ev.item}")
             if not busy:
                 out.append("  idle")
@@ -220,18 +220,17 @@ def project_status(cfg: config_mod.Config) -> str:
 
 def session_writes(log: EventLog) -> tuple[str, list[str]] | None:
     """(head, lines) for the planner writes since the newest session start, oldest first,
-    or None with no session yet (142: aicomplete session 36 learned only from a `status` that
-    another chat had split state.md and queued two items). One launcher serves every linked
+    or None with no session yet. One launcher serves every linked
     chat, so the server can't tell whose a write was: a count past a chat's own writes, a
     bridge write, or a session number newer than its digest's means another chat (`status`
-    lists only the bridge's lines since 154: the rest echoed the chat's own receipts)."""
+    lists only the bridge's lines: the rest would echo the chat's own receipts)."""
     cp = log.last("checkpoint", has="session")
     if cp is None:
         return None
     lines = []
     evs = log.query(since_id=cp.id)
     # Conductor's own queue writes (a retro, a watch) and an `approve:`'s move
-    # are no planner's: 143, aicomplete read an auto-queued post-audit as another chat's.
+    # are no planner's.
     conductor_queued = {e.item for e in evs if e.kind in ("retro", "watch", "approve")}
     for ev in evs:
         via = "mcp" if ev.detail.get("via") == "mcp" else "bridge"
@@ -239,7 +238,7 @@ def session_writes(log: EventLog) -> tuple[str, list[str]] | None:
         if ev.kind == "request":
             what = f"request: {d.get('message') or ', '.join(d.get('targets') or [])}"
         elif ev.kind == "reorder" and d.get("by") != "app":       # the app's is Matt's
-            # 157: its renames' enqueues are this one write, by its route (below they're skipped)
+            # its renames' enqueues are this one write, by its route (below they're skipped)
             moved = sum(1 for o, n in zip(d.get("before") or [], d.get("after") or []) if o != n)
             what = f"reorder {ev.repo}: {moved} renamed"
         elif ev.kind == "enqueue" and d.get("reordered_from"):
@@ -311,13 +310,13 @@ def outline(text: str) -> str:
             + f"\n\nWhole: {len(text.encode('utf-8'))} bytes. Read one with `section`, or `section: \"all\"`.")
 
 
-# 154: a report's sections a first read returns whole: what Matt decides and what blocks.
+# A report's sections a first read returns whole: what Matt decides and what blocks.
 DECIDES = re.compile(r"for matt|decision|default|staging question|block|partial", re.I)
 REVIEW_LIST = re.compile(r"^\s*(- )?\**diff review\b", re.I)
 
 
 def compact(text: str) -> str:
-    """A report as `section="all"` gives it (154): header lines saying `none` and `model:` go,
+    """A report as `section="all"` gives it: header lines saying `none` and `model:` go,
     a diff review keeps its count line (its found / fixed / rejected lists go), and the
     `Report written to` line goes. `section="full"` is the file as written."""
     out, skipping = [], False
@@ -333,7 +332,7 @@ def compact(text: str) -> str:
 
 
 def brief(text: str) -> str:
-    """A report's first read (154): its header, the sections that ask Matt or say what blocks,
+    """A report's first read: its header, the sections that ask Matt or say what blocks,
     whole, and the rest by name and size."""
     body = compact(text)
     lines = body.splitlines()
@@ -355,8 +354,8 @@ def brief(text: str) -> str:
             f" bytes); `\"full\"`: as written ({len(text.encode('utf-8'))} bytes).")
 
 
-# 163: what a review needs of the inbox (helium session 21 read it whole 8 times, 3-4k tokens
-# each, mostly Night shift, Now, a commit list and its own amendments echoed back).
+# What a review needs of the inbox; the whole inbox is mostly Night shift, Now, a commit list
+# and the chat's own amendments echoed back.
 BRIEF_SECTIONS = ("questions", "staging questions: open rulings", "red", "warnings", "unreviewed reports")
 BRIEF_DROP = re.compile(r"^\s+(Answer|Matt): write `questions/|^\s+Each stays unreviewed until|^\s+Conductor's stay until")
 
@@ -405,8 +404,8 @@ def _missing(cfg: config_mod.Config, ref: str, repos: list[str]) -> str | None:
 def _report(cfg: config_mod.Config, ref: str, suffix: str) -> Path | str:
     """A report (or its audit notes) by `repo/NNN_name`, `NNN_name` or `NNN`."""
     reports = cfg.path("reports")
-    # Not `.prompt.md`, `.audit.md` or a resume's prompt (`.api2.md`, `.retry1.md`: 143, aicomplete
-    # 297's three API retries made "297" ambiguous while its report was missing).
+    # Not `.prompt.md`, `.audit.md` or a resume's prompt (`.api2.md`, `.retry1.md`): API retries
+    # would make a number ambiguous while its report is missing.
     names = [p.name[:-len(suffix)].replace("__", "/", 1) for p in reports.glob(f"*__*{suffix}")
              if p.name.endswith(suffix) and (suffix != ".md" or not re.search(r"\.[a-z]+\d*\.md$", p.name))]
     repos = [ref.split("/", 1)[0]] if "/" in ref else list(cfg.repos)
@@ -457,7 +456,7 @@ def read(cfg: config_mod.Config | None, what: str, name: str = "", section: str 
             if match:
                 return bullet_read("\n".join(body), match, f"state.md › {'Planner habits' if what == 'habits' else 'Paged'}")
             return paged("\n".join(body).strip("\n") + f"\n\n(from state.md: {path.name} doesn't exist yet)", part, again), False
-        if what == "inbox" and not section and not match:      # 163: brief first, as a report
+        if what == "inbox" and not section and not match:      # brief first, as a report
             return (brief_inbox(text), False) if (text := _text(path)) is not None else _file(path, "", part, again)
         return _file(path, section, part, again, match)
     if what == "stats":                     # `conductor stats` (docs/stats.md); `name` may carry the weeks
@@ -479,7 +478,7 @@ def read(cfg: config_mod.Config | None, what: str, name: str = "", section: str 
         if text is None:
             return f"{found.name} doesn't read", True
         if what == "report" and not match and (section.strip().lower() == "all" or not section and not sections(text)):
-            # 163: a report with no `## ` sections comes whole at once (197's brief said "(none)" over 7 KB)
+            # a report with no `## ` sections comes whole at once (its brief would be empty)
             note = "" if section else "\n\n(no `## ` sections: the report whole, bar diff-review lists)"
             return paged(compact(text).rstrip("\n") + note, part, again), False
         if what == "report" and not section and not match:
@@ -487,7 +486,7 @@ def read(cfg: config_mod.Config | None, what: str, name: str = "", section: str 
         return _file(found, "" if section.strip().lower() in ("all", "full") else section, part, again, match)
     if what == "repo":
         return repo_file(cfg, name, section, part, again, fields, records, match)
-    if what in ("progress", "item", "file"):       # 172 (planner_items)
+    if what in ("progress", "item", "file"):       # planner_items
         from . import planner_items
         if what == "progress":
             return planner_items.progress(cfg, name, part, again)
@@ -498,7 +497,7 @@ def read(cfg: config_mod.Config | None, what: str, name: str = "", section: str 
             open_qs = [x.id for x in questions.scan(cfg.control) if x.is_open]
             return f"no question {name!r}; open: {', '.join(open_qs) or 'none'}", True
         return _file(q.path, "", part, again, match)
-    if what in ("picks", "kept"):           # 174 (planner_items): compact picks; an item's kept files
+    if what in ("picks", "kept"):           # planner_items: compact picks; an item's kept files
         from . import planner_items
         if what == "picks":
             return planner_items.picks_read(cfg, name, fields, section, part, again)
@@ -510,7 +509,7 @@ def read(cfg: config_mod.Config | None, what: str, name: str = "", section: str 
         path = cfg.control / _receipt_rel(write)
         if ".." not in write and path.is_file():
             return _file(path, "", part, again, match)
-        if ".." not in write and (said := _unreceipted(cfg, write)):     # 167: the listing's paths
+        if ".." not in write and (said := _unreceipted(cfg, write)):     # the listing's paths
             return said, False
         return (f"no receipt {name!r} (name the write's path: `signals/planner-….signal`, "
                 "`queue/<repo>/NNN_x.md`, `requests/<stamp>`)"), True
@@ -556,8 +555,8 @@ def _unreceipted(cfg: config_mod.Config, write: str) -> str | None:
 
 
 def recent_writes(cfg: config_mod.Config, hours: float = WRITES_HOURS) -> str:
-    """The server's writes to this project in the last `hours`, newest first (142: four calls
-    timed out at the bridge and neither session could tell what had landed): a receipt marked
+    """The server's writes to this project in the last `hours`, newest first, so a call
+    that timed out at the bridge can tell what landed: a receipt marked
     `via: mcp` with its outcome, or a mark no receipt has taken yet (written, not yet taken)."""
     root = cfg.control / "receipts"
     cutoff, rows = time.time() - hours * 3600, []
@@ -693,18 +692,18 @@ def repo_file(cfg: config_mod.Config, name: str, section: str, part: int, again:
 
 
 def doc_read(text: str, label: str, section: str, part: int, again: str, match: str = "") -> tuple[str, bool]:
-    """A page read as `repo` reads one (a control file by `file` too, 172): a Markdown page
+    """A page read as `repo` reads one (a control file by `file` too): a Markdown page
     with sections header-first unless small, a missed section answered with the page or its
     outline, else `_text_read`."""
     doc = label.lower().endswith(MARKDOWN) and bool(sections(text))
     small = len(text.encode("utf-8")) <= SMALL_DOC
     if section and section != "all" and section_text(text, section) is None and doc:
-        # 163: a guessed section that misses costs nothing more: the page whole when small, else its list
+        # a guessed section that misses costs nothing more: the page whole when small, else its list
         miss = f"(no section {section!r} in {label}: "
         return (f"{miss}the page whole, {len(text.encode('utf-8'))} bytes)\n\n{text.rstrip()}" if small
                 else f"{miss}its outline)\n\n{outline(text)}"), False
     if not section and not match and part == 1 and doc and not small:
-        return outline(text), False         # header-first, as a report (141); a small page whole (163)
+        return outline(text), False         # header-first, as a report; a small page whole
     return _text_read(text, label, section, part, again, match)
 
 

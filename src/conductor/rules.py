@@ -1,4 +1,4 @@
-"""Preamble rules a hook can check (122): the executor's PreToolUse hook (`talk.pre_hook`)
+"""Preamble rules a hook can check: the executor's PreToolUse hook (`talk.pre_hook`)
 hands every matched call here first, and a call that breaks one is denied with a one-line
 reason the executor can act on. Enforcement beats text: a rule here needs no preamble line
 (docs/hooks.md lists each rule as hooked or left as text, and why).
@@ -10,20 +10,20 @@ call through: a pattern that can't be matched without real false positives stays
   that writes a file, a heredoc redirected or `tee`d into a file, PowerShell's `-replace` or
   a here-string into `Set-Content` / `Out-File`. A heredoc that only feeds a command's stdin
   (`git commit -m "$(cat <<'EOF' …)"`, `git commit -F - <<EOF`) goes through, as does one
-  written only under a relative `out/` (147: a scratch script, `cat > out/x/edit.py <<'PY'`),
-  and so does a heredoc-fed script whose every quoted path is under `out/` (168).
+  written only under a relative `out/` (a scratch script, `cat > out/x/edit.py <<'PY'`),
+  and so does a heredoc-fed script whose every quoted path is under `out/`.
 - **Temp**: a file tool's path, or a shell command naming `%TEMP%`, `$TEMP`, `$env:TEMP`,
   `AppData\\Local\\Temp`, Git Bash's `/tmp`, a bare `mktemp` or a temp-file API. Claude Code's
   own task output (`Temp\\claude\\…\\tasks\\`) may still be read from the shell.
 - **Worktree isolation**: an Agent (or Task) call or a Workflow script with `isolation: worktree`.
 - **Helpers discarding**: a subagent's (`agent_id`) `git checkout`, `restore`, `switch`,
   `stash`, `clean` or `reset --hard`: the folder is the lead's.
-- **Found in the preambles** (122): elevation (`sudo`, `runas`, `-Verb RunAs`); a Bash job
-  left to die with its shell (`nohup`, an `&` anywhere: `( … ) &`, 152); waiting by `sleep` (5 s or more, or a
+- **Found in the preambles**: elevation (`sudo`, `runas`, `-Verb RunAs`); a Bash job
+  left to die with its shell (`nohup`, an `&` anywhere: `( … ) &`); waiting by `sleep` (5 s or more, or a
   poll loop); a background call with no `timeout`; a `CLAUDE.md` or memory file under
   `~/.claude`; a file tool writing the control folder (outside `reports/`); a commit in a
   readonly item; conductor's own writing commands (`CONDUCTOR_RE`) and git naming the
-  control folder (160).
+  control folder.
 """
 
 from __future__ import annotations
@@ -67,15 +67,14 @@ GIT = r"\bgit(?:\.exe)?(?:\s+-[cC]\s+(?:\"[^\"]*\"|'[^']*'|\S+)|\s+--[\w-]+(?:=\
 DISCARD_RE = re.compile(GIT + r"(?:checkout|restore|switch|clean\b[^;|&\n]*\s-\w*f|reset\b[^;|&\n]*--hard"
                         r"|stash(?!\s+(?:list|show)\b))\b")
 COMMIT_RE = re.compile(GIT + r"commit\b")
-# Conductor's own commands that start, restart or change things (160: helium-hustle 185 restarted
-# its daemon and asked for a token pin mid-run). Reads (`status`, `events`, `inbox`) stay allowed.
+# Conductor's own commands that start, restart or change things. Reads (`status`, `events`,
+# `inbox`) stay allowed.
 CONDUCTOR_RE = re.compile(
     r"(?:^|[\s;&|(`\"'/\\])conductor(?:\.exe)?\s+(?:run|app|init|rename-repo|autostart|answer|tell|amend|checkpoint"
     r"|session|pick|open|run-target|prune|mcp)\b|\brestart_all\.py\b|\bconductor\.remote\.broker\b", re.IGNORECASE)
 ELEVATE_RE = re.compile(r"(?:^|[\s;&|(])(?:sudo|gsudo|runas)(?:\.exe)?\s|-verb\s+['\"]?runas\b", re.IGNORECASE)
 NOHUP_RE = re.compile(r"(?:^|[\s;&|(])(?:nohup|disown|setsid)\b")
-# A job-control `&` anywhere (152: helium-hustle 131's `( … ) &` then `sleep 1` on the next line
-# ran): not `&&`, `|&`, `>&`, `&>`, `<&`, `2>&1` or an escaped `\&`, quotes and comments removed first.
+# A job-control `&` anywhere (a `( … ) &` included): not `&&`, `|&`, `>&`, `&>`, `<&`, `2>&1` or an escaped `\&`, quotes and comments removed first.
 AMP_JOB_RE = re.compile(r"(?<![&|><\\])&(?![&>])")
 QUOTED_RE = re.compile(r"'[^']*'|\"(?:\\.|[^\"\\])*\"|\$\(\([^)]*\)\)")
 COMMENT_RE = re.compile(r"(?:^|(?<=\s))#.*$", re.MULTILINE)
@@ -116,8 +115,8 @@ def _in_scratch(p: str) -> bool:
     return p.startswith("out/") and ".." not in p.split("/") and len(p) > 4
 
 
-# 172: a path through a variable set in the same command (`K=out/x; cat > "$K/a.json" <<EOF`,
-# fractal-wallpapers 138) resolves to its value: plain values only, never one naming another
+# A path through a variable set in the same command (`K=out/x; cat > "$K/a.json" <<EOF`)
+# resolves to its value: plain values only, never one naming another
 # variable or a command, so nothing outside `out/` can pass this way.
 # A statement of its own: `K=v cmd` sets K for cmd's environment only, after `$K` was expanded.
 ASSIGN_RE = re.compile(r"(?:^|[;&|\n(]|\bexport)[ \t]*([A-Za-z_]\w*)=(\"[^\"$`\\\n]*\"|'[^'\n]*'|[^\s;&|$`'\"\\()]+)"
@@ -140,8 +139,7 @@ def expand(text: str, names: dict[str, str]) -> str:
 
 def into_scratch(opener: str, names: dict[str, str] | None = None) -> bool:
     """A heredoc's every redirect and `tee` target is under `out/` (relative: the item's
-    scratch), a file no item tracks: a script written there to run next (147: aicomplete 314,
-    315 each lost calls writing one so, two runs after the preamble said not to)."""
+    scratch), a file no item tracks: a script written there to run next."""
     targets = [m.group(1) for m in REDIRECT_RE.finditer(opener)] + TEE_TARGET_RE.findall(opener)
     return bool(targets) and all(_in_scratch(expand(t, names or {})) for t in targets)
 
@@ -155,7 +153,7 @@ def shell_edit(command: str, tool: str = "Bash") -> str | None:
     for opener, body in docs:
         # Inside `$(cat <<'EOF' …)` the body becomes an argument (a commit message); elsewhere
         # a stdout redirect or `tee` on its line puts the body in a file.
-        # (172: only a `$(cat` right before it: `K=$(pwd)/out; cat > "$K/x" <<EOF` hid behind any `$(`.)
+        # Only a `$(cat` right before it counts: `K=$(pwd)/out; cat > "$K/x" <<EOF` has a `$(` too.
         if not ARG_DOC_RE.search(opener.split("<<", 1)[0]) and (REDIRECT_RE.search(opener) or TEE_RE.search(opener)):
             if into_scratch(opener, names):
                 continue                    # a script into out/ (its `.py <<` is no interpreter)
@@ -175,7 +173,7 @@ def shell_edit(command: str, tool: str = "Bash") -> str | None:
 
 
 def accepted(why: str, item: str | None = None) -> str:
-    """The one form that does what a refused shell edit (`why`, from `shell_edit`) tried (175)."""
+    """The one form that does what a refused shell edit (`why`, from `shell_edit`) tried."""
     scratch = f"out/{item.rsplit('/', 1)[-1] if item else '<item>'}"
     script = f"Write the script to `{scratch}/edit.py`, then run `python {scratch}/edit.py` as its own call"
     if why.startswith("writes a heredoc"):
@@ -190,8 +188,7 @@ PATH_LITERAL_RE = re.compile(r"""(['"])([^'"\n]*/[^'"\n]*)\1""")
 
 def scratch_script(body: str) -> bool:
     """A heredoc-fed script whose every path literal (a quoted string holding a `/`) is
-    under a relative `out/`, and that names at least one: it writes only the item's scratch
-    (168: helium-hustle 252 and 255 each lost a call writing a result file there)."""
+    under a relative `out/`, and that names at least one: it writes only the item's scratch."""
     paths = [m.group(2) for m in PATH_LITERAL_RE.finditer(body)]
     return bool(paths) and all(_in_scratch(p) for p in paths)
 
@@ -277,7 +274,7 @@ def native_run(event: dict, names: list[str], flags: list[str]) -> str | None:
     executable (`names`: its base name; or any executable under `out/`, a copy of it) with a
     seed range or game count (`flags`: what the native command puts before `{first}` and
     `{count}`): the command, else None. Never a denial: a native run is the documented
-    fallback (124: aicomplete 249 ran every read as `sim.exe experiment … --games 4`)."""
+    fallback."""
     tool, ti = event.get("tool_name"), event.get("tool_input")
     if not isinstance(ti, dict) or tool not in (*SHELL_TOOLS, START_TOOL) or not isinstance(cmd := ti.get("command"), str):
         return None
@@ -307,9 +304,8 @@ def _isolation(what: str) -> str:
 
 def _shell(cmd: str, tool: str, ti: dict, helper: bool, readonly: bool, item: str | None = None) -> str | None:
     if why := shell_edit(cmd, tool):
-        # 170: helium-hustle 278 tried a heredoc script, `sed -i`, then `python -c` before Edit
-        # worked. 175 (helium-hustle 306, 309): still refused in the item's own worktree (the
-        # hazard is escaping and line endings, not where), but in one line naming the form that works.
+        # Refused in the item's own worktree too (the hazard is escaping and line endings, not
+        # where), in one line naming the form that works.
         return f"conductor: refused: this {why}; shell edits stay refused, worktree or not. {accepted(why, item)}"
     outer = strip_heredocs(cmd)[0]          # a heredoc body is data (a commit message), never run here
     if helper and DISCARD_RE.search(outer):

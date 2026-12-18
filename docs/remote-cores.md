@@ -1,20 +1,15 @@
 # Remote workers: the broker chooses a browser's core count
 
 A browser worker runs on as many cores as actually help, chosen by the broker from what that
-worker delivers (99). Nobody sets or remembers a slider. The policy is
+worker delivers. Nobody sets or remembers a slider. The policy is
 `src/conductor/remote/cores.py`; `Board` feeds it and keeps the plans. The main box's
 `main_slots` (`remote-placement.md`) and the local-remote worker's `--cores` are not chosen.
-
-Why: aicomplete 163 (Nov 9). The laptop tab on all 7 cores won 1 shard of 7, the main box
-re-ran the other 6 at the tail, and the read ran slower than a local one. On 2 cores the same tab
-ran 1.22 seeds a minute a core, against the main box's 1.12-1.17, and won its shards.
 
 ## The rule
 
 Within one job, a count's per-core rate (ms a seed of each shard, run with that many cores
 busy in the tab) is compared with the best rate at any lower count measured in the same job.
-Not the count just below: the sandbox walk's first version crept from 2 to 9 cores on a tab
-pinned to 4 CPUs, each step within 15% of the last. Another
+Not the count just below. Another
 job's arguments can cost more a seed, so jobs are never compared with each other, and a new
 job starts its measurements over.
 
@@ -36,29 +31,21 @@ shard is counted at the cores it was handed out under (the tab's last hello said
 were running), and only while that is the plan's count: a shard begun before a raise and
 finishing after it ran beside the new cores, and would drag the old count's rate down.
 
-### Why a plan stopped sampling (100)
+### A core that leaves
 
-Aicomplete 168: the laptop was backed off 3 → 2 at 4:59am and its plan held `samples: {}`
-and a 3-core ceiling for 3 hours. A drained core that was idle left its loop after its
-poll's sleep and said nothing, so the page kept it as running and went on reporting 3
-cores; every shard was tagged at 3, a count the plan had left, and none counted. A core
-now says `stopped` as it leaves, and the page drops it then. The stale rule above is the
-backstop for any other way a plan goes quiet. Sandbox walk: a tab cut 7 → 2 reported 2
-at its next hello, sampled at 2 while its ceiling held, and climbed 2 → 7 within the job
-once it lifted (`ceiling 3 lifted 7:57:23am`).
+A core says `stopped` as it leaves, and the page drops it then, so a drained core is never
+reported as running. The stale rule above is the backstop for any other way a plan goes
+quiet.
 
-## A tab on the main box (161)
+## A tab on the main box
 
 A browser tab whose hello comes from the main box itself (loopback, or the box's own LAN
 address) runs at most the box's threads less `main_slots` (`Board.box_left`; the box's
 threads from `os.cpu_count()`): its limit is `min(hw, cap, that)`, and a plan above it is
-brought down at once, `12 → 6: on the main box: 12 threads less main_slots 6`. Why:
-helium-hustle 185's headless Chrome on the main box grew to 12 Web Workers beside 6 main
-slots, 18 threads on 12, and Matt got two load messages. A tab elsewhere under the same
+brought down at once, `12 → 6: on the main box: 12 threads less main_slots 6`. A tab elsewhere under the same
 name keeps the full limit. `status.json` gives each worker row `same_box`, and a
 `main_box` object `{threads, main_slots, tab_cores, used}`: `tab_cores` is the cores the
-same-box tabs report running (`cores` in their rows), `used` that plus `main_slots`; 185
-read the row's `cores: 4` while its tab ran 12.
+same-box tabs report running (`cores` in their rows), `used` that plus `main_slots`.
 
 ## Under the worker's name
 
@@ -67,14 +54,11 @@ worker's name (the page's Name box, else `Chrome on Win32` and the like), in `bo
 so it outlives a reload, a browser restart, a new tab and a new broker. A renamed worker starts
 a new plan at `start_cores`.
 
-### The start count (101)
+### The start count
 
-Matt's call, Nov 10: a tab starts useful at once, at 4, not 2. Since 103 it is only a new
+A tab starts useful at once, at 4, not 2. It is only a new
 name's count: a known name keeps its learned count and ceiling across broker restarts and
-setting changes. 101 reset every plan below the start to it once, clearing ceiling, samples
-and outcomes; that threw away aicomplete's Work laptop (8 threads, likely mixed fast and slow
-cores: at 2 its seeds read 110 s and 298 s; 2 → 3 fell from 0.61 to 0.32 seeds/min a core),
-so the reset is gone, and 103 put that plan back at 2 under a ceiling of 3. Two machines with
+setting changes. Two machines with
 the same automatic name share a plan: name each in its Name box. The newest 100 names are kept.
 
 ## The page
@@ -108,7 +92,7 @@ page is served from the working tree, so this happens before a commit hands the 
 
 ## Proof
 
-Sandbox, 99: headless Chrome pinned to 4 logical CPUs (`start /affinity F`), so its rate
+Sandbox: headless Chrome pinned to 4 logical CPUs (`start /affinity F`), so its rate
 per core must fall past 4, and headless Edge unpinned, on the LAN URL; `sim --cost 600000`
 (~190 ms a seed, 25-seed shards of ~5 s), 1,500-seed jobs back to back.
 

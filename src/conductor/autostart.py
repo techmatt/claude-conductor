@@ -1,10 +1,9 @@
 """`conductor autostart on | off | status`: start the app at Windows logon (docs/app.md, *Daemon down*).
 
 A shut-down, restart or sign-out ends every process of the session, daemons and executors
-included (149: Nov 23 6:15pm, five daemons and the app, unseen for 38 minutes, 80 for the
-item). With this on, the app starts at logon on its remembered projects, sees each daemon
-that died and restarts it (`app/heartbeat.py`); running items are adopted and a cut
-session resumes in place (`docs/restart.md`). Windows only: a `.cmd` in the user's
+included, and nothing notices until someone looks. With this on, the app starts at logon on
+its remembered projects, sees each daemon that died and restarts it (`app/heartbeat.py`);
+running items are adopted and a cut session resumes in place (`docs/restart.md`). Windows only: a `.cmd` in the user's
 Startup folder.
 """
 

@@ -1,6 +1,6 @@
 """A cold bundle with a browser joined: farm-seeds' main-box slots wait for it briefly
-(161; `docs/farm-seeds.md`, *A cold bundle*). helium-hustle 185's short first proof job ran
-~3 min on the main box alone beside a 75 s cold build, so the browser took none of it."""
+(`docs/farm-seeds.md`, *A cold bundle*), so a short job is not run whole on the main box while
+the browser's bundle is still building."""
 
 from __future__ import annotations
 

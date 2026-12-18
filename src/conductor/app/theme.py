@@ -33,7 +33,7 @@ RED = "#b3261e"
 RED_BG = "#fdecea"
 AMBER = "#8a4b00"
 AMBER_BG = "#fff3dc"
-ORANGE = "#c2410c"         # a project tab waiting for review (81): 4.5:1 on WINDOW
+ORANGE = "#c2410c"         # a project tab waiting for review: 4.5:1 on WINDOW
 GREEN = "#1b6e2a"
 GREEN_BG = "#e6f4e9"
 GREEN_DARK = "#145220"
@@ -205,7 +205,7 @@ SIGNALS = {RED: "red", ORANGE: "orange", AMBER: "amber"}
 
 def mark_selected(bar) -> None:
     """Keep a signal colour on the selected tab: the style sheet draws a selected tab `TEXT`,
-    which hid a project's open question behind bold black (121). Call after any
+    which would hide a project's open question behind bold black. Call after any
     `setTabTextColor` and on `currentChanged`; repolishes only when the signal moved."""
     i = bar.currentIndex()
     sig = SIGNALS.get(bar.tabTextColor(i).name(), "") if i >= 0 else ""

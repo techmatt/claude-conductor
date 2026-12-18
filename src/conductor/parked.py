@@ -6,8 +6,8 @@ next serial item launched there, so no prompt carries them by hand.
     parked/<repo>.done.md    conductor's: each edit handed out, with its item and event
 
 `parked/` is runtime (it ignores itself). A serial item (not `alongside`, readonly, a
-template or a resume item) carries every line, `[rules]` ones too (143: they write the
-repo's `docs/rulings.md`; before, only a `rules: true` item took them). Its report answers each `parked P<n>: done | skipped
+template or a resume item) carries every line, `[rules]` ones too (they write the
+repo's `docs/rulings.md`). Its report answers each `parked P<n>: done | skipped
 (why)`; a skipped or unanswered one, or every one of an item that went red, goes back.
 """
 
@@ -115,7 +115,7 @@ OPS = ("remove", "replace")
 
 def signal_parts(value: str) -> tuple[str, str, str, str | None]:
     """A `park:` signal's value → (repo, op, piece or line, new line): op `add`, `remove` or
-    `replace` (144). ValueError for a malformed one."""
+    `replace`. ValueError for a malformed one."""
     repo, _, rest = value.strip().partition(" ")
     rest = rest.strip()
     op, _, tail = rest.partition(" ")
@@ -151,8 +151,8 @@ def apply(control: Path, repo: str, op: str, piece: str, new: str | None) -> tup
 
 
 def change(control: Path, repo: str, piece: str, new: str | None = None) -> tuple[str, list[Edit]]:
-    """Remove (`new` None) or replace the one waiting line that holds `piece` (144: aicomplete's
-    7-10 rounds line, superseded by a ruling, would have reverted it had it ridden). Returns
+    """Remove (`new` None) or replace the one waiting line that holds `piece` (a line a later
+    ruling supersedes would revert it if it rode). Returns
     (the line as it was, what waits after). A piece in none or several lines is refused,
     naming them; one already handed out names its item, since only a message reaches it now."""
     piece = " ".join(piece.split()).removeprefix("- ")
@@ -193,7 +193,7 @@ def _done_lines(control: Path, repo: str) -> list[str]:
         return []
 
 
-GIST = 60      # a parked line in a receipt or the inbox: its start names it (154)
+GIST = 60      # a parked line in a receipt or the inbox: its start names it
 
 
 def gist(text, width: int = GIST) -> str:
@@ -222,7 +222,7 @@ def put_back(control: Path, repo: str, texts: list[str]) -> None:
 
 def reclaim(control: Path, repo: str, texts: list[str]) -> list[str]:
     """Take back out of `parked/<repo>.md` edits a red put back that its report had done,
-    once its branch lands after all (164: `land:`). Each text once; returns those found."""
+    once its branch lands after all (`land:`). Each text once; returns those found."""
     p = path(control, repo)
     try:
         lines = read_text(p).splitlines()

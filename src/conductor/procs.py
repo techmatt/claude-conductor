@@ -34,10 +34,10 @@ _PARENT_SESSION_VARS = {
 def child_env() -> dict[str, str]:
     """The environment a child gets: not the enclosing Claude Code session's, and not
     conductor's own venv (`uv run` puts it first on PATH, so an executor's plain `python`
-    was conductor's, without the repo's Pillow or ruff: fractals 005, 84). Conductor's
+    would be conductor's, without the repo's own packages). Conductor's
     own children name `sys.executable` outright."""
     env = {k: v for k, v in os.environ.items() if k not in _PARENT_SESSION_VARS}
-    # 167: an executor's `git status` (or its helpers', which inherit this) never rewrites an
+    # An executor's `git status` (or its helpers', which inherit this) never rewrites an
     # index for a stat refresh, so none races the daemon's commit in the control folder.
     env["GIT_OPTIONAL_LOCKS"] = "0"
     venv = Path(sys.prefix)
@@ -119,9 +119,7 @@ def spawn(cmd: list[str], cwd: Path, stdin: Path, stdout: Path, stderr: Path,
 
 
 # ---------------------------------------------------------------- job objects
-# Found live, 2026-10-24 (wordwarriors 142, 144): 16-19 GB of an item's chrome.exe and
-# node.exe counted as "outside", a third to a half of its real footprint. A Playwright
-# browser whose runner had exited has no live parent, so no walk of the executor's
+# A Playwright browser whose runner has exited has no live parent, so no walk of the executor's
 # children finds it. A job object holds every process started under the executor,
 # orphans included; nothing breaks away, since the job never allows it (libuv's
 # detached spawns don't ask). Named for the executor's pid and creation time. A name
@@ -190,7 +188,7 @@ _held: list[int] = []        # the one kill-on-exit job this process holds, once
 def die_with_me(p: subprocess.Popen) -> None:
     """Put a child in a job that dies with this process however it ends (a hard kill
     included): `farm-seeds` stopped must not leave a native shard running and locking its
-    exe (aicomplete 212, 214). Nested inside the executor's job (Windows 8+). Elsewhere, and
+    exe. Nested inside the executor's job (Windows 8+). Elsewhere, and
     on any failure, nothing: the caller's own stop handling still kills it."""
     if not WINDOWS:
         return
@@ -299,9 +297,8 @@ class Detached:
 
 # Run by a short-lived launcher: it starts the real process and exits at once, so the
 # real one's parent is gone and no tree kill of the caller (`taskkill /T`, a Claude Code
-# session reaping its background commands) reaches it. Found live, 2026-10-20: the
-# app ran as a Claude Code background command, and when that session reaped it at
-# 2:16am the daemon and its executor died with it, logging nothing.
+# session reaping its background commands) reaches it; without that, a session reaping
+# the app would take the daemon and its executors with it, logging nothing.
 _LAUNCHER = """\
 import json, os, subprocess, sys
 a = json.loads(sys.argv[1])
@@ -385,8 +382,8 @@ def _own_job(pid: int) -> int | None:
 
 def group_pids(d: Detached) -> set[int]:
     """Every live process of a `spawn_detached(group=True)` start: its job's members on
-    Windows, its process group elsewhere, orphans included either way (geodes 001: the
-    shell wrapper stopped, Blender ran on for ~4 minutes), plus the root's descendants."""
+    Windows, its process group elsewhere, orphans included either way (a stopped shell
+    wrapper's child runs on otherwise), plus the root's descendants."""
     out = tree(d.pid, d.create_time)
     if WINDOWS:
         if d.job:
@@ -409,7 +406,7 @@ def stop_group(d: Detached, grace: float = 5.0, wait: float = 10.0) -> set[int]:
     signal); anything outside the group still under the root is killed too. Returns
     once none is left, or after `wait` with the pids still alive. A process the job no longer
     lists may still be exiting (a terminated job empties first), so each process seen at the
-    start is waited on too (183, cleanup 2026-12-17: `stop` said none ran while one did)."""
+    start is waited on too."""
     seen = []
     for pid in group_pids(d):
         try:

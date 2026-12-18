@@ -5,12 +5,12 @@ The **check** costs no tokens: it flags (one `watch_flag` event per flag, de-dup
 its key) a running item silent or past its ETA, a question left open (and a blocking one
 left unanswered `watch_blocked_minutes`), memory pressure and a failed run target. A stall
 flag launches a **watch item**: a short readonly run of the `watch` template, unless a planner
-session is active (`watch_every_minutes`, 0 by default since 185, adds a routine one while
+session is active (`watch_every_minutes`, 0 by default, adds a routine one while
 items run). When it finishes, its report's `## Actions` lines (tell, stuck, answer, notify:
 nothing else) are carried out, attributed `by: watch`. A paused repo's items (`pause:`) are
 neither checked nor watched.
 
-**Stuck** (185): an item a watch called stuck (its `stuck:` tell) that posts no progress line
+**Stuck**: an item a watch called stuck (its `stuck:` tell) that posts no progress line
 in the `watch_stuck_minutes` after it is killed red, branch kept, and the emergency response
 takes it (`finish`). Never on a flag alone.
 """
@@ -31,8 +31,8 @@ ACTIONS = ("tell", "stuck", "answer", "notify")
 ANSWER_RE = re.compile(r"^(\S+)\s+(.+?)\s*\(source:\s*([^)]+)\)\s*$")    # `<question> <answer> (source: <where>)`
 FOOTER_RE = re.compile(r"^`?report written to\b", re.IGNORECASE)     # every report's last line, often under `## Actions`
 MAX_ACTIONS = 6
-WATCH_TELLS = 2         # watch tells one item may get; a further one becomes a notify (122)
-QUESTION_FLAG_MINUTES = 10              # an open question is flagged this long after it was asked (a check's period before 165)
+WATCH_TELLS = 2         # watch tells one item may get; a further one becomes a notify
+QUESTION_FLAG_MINUTES = 10              # an open question is flagged this long after it was asked
 QUIET_GRACE = timedelta(minutes=5)      # past a promised time, how long a silent item still has
 STUCK_EVERY = 30                        # seconds between looks for a stuck item past its time
 WATCH_FRONT = ("---\nrepo: {repo}\nreadonly: true\ntemplate: watch\nmax_hours: {hours:g}\n"
@@ -79,7 +79,7 @@ class WatchMixin:
                 continue
             p = self.log.last("progress", item=item_id)
             since = max(parse_stamp(p.ts if p else rec["started"]), parse_stamp(rec.get("api_resumed") or rec["started"]))
-            # Silent but a process of its own is still writing: a healthy long run (aicomplete 009).
+            # Silent but a process of its own is still writing: a healthy long run.
             if (quiet and (at - since).total_seconds() >= quiet and not self.still_writing(item_id)
                     and not self._promised(item_id, at)):
                 flags.append((f"quiet:{item_id}:{p.id if p else 0}", "quiet", item_id,
@@ -146,7 +146,7 @@ class WatchMixin:
         return (e.detail.get("eta"), e) if e else (None, None)
 
     def _watch_due(self, at) -> bool:
-        """`watch_every_minutes` (0, off, by default: 185) of running work since the later of the last
+        """`watch_every_minutes` (0, off, by default) of running work since the later of the last
         watch and the earliest start among the items executing now, paused ones aside."""
         every = self.cfg.watch_every_minutes
         starts = [parse_stamp(r.rec["started"]) for r in self.runs.values()
@@ -212,7 +212,7 @@ class WatchMixin:
             try:
                 if n >= MAX_ACTIONS:
                     raise ValueError(f"more than {MAX_ACTIONS} actions")
-                urgent = verb == "notify!"                    # 179: only this one toasts
+                urgent = verb == "notify!"                    # only this one toasts
                 if urgent:
                     verb = "notify"
                 if verb not in ACTIONS or not value:
@@ -236,7 +236,7 @@ class WatchMixin:
                                 note=f"watch action `{s}` not carried out: {exc}")
 
     def _tell_held(self, value: str) -> str | None:
-        """The round cap (122): an item the watch has told `WATCH_TELLS` times gets no more
+        """The round cap: an item the watch has told `WATCH_TELLS` times gets no more
         tells from it; the line goes to Matt as a toast instead. The template asks for a
         notify after two tells on one issue; conductor can't judge "the same issue", so its
         backstop counts every watch tell to the item: by a third, Matt should look anyway."""
@@ -250,7 +250,7 @@ class WatchMixin:
 
     # ---------------------------------------------------------------- a stuck item
     def check_stuck(self) -> None:
-        """185: an item a watch called stuck (`stuck:`, a tell marked `stuck`) that has posted no
+        """An item a watch called stuck (`stuck:`, a tell marked `stuck`) that has posted no
         progress line in the `watch_stuck_minutes` since is killed red, its branch kept; its
         finish queues the emergency response (land, retry, hold). Never on a flag alone, never
         while a process of its own still writes, while it waits on a blocking question, is

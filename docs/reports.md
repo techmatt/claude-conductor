@@ -15,26 +15,24 @@ friction: none | <what cost the item time or tokens> ~<N> min[; <another>]
 warnings: none | <kind>: <what tripped>[; <kind>: <another>]
 partial: <each unmet bar and why>[; <another>]      # optional: only when partial; `matt: ` leads a bar only his call is left on
 pick: <manifest path relative to the repo root>     # optional: only after writing a picker manifest
-findings: <N> found, <M> fixed                     # bug hunts and cleanups (186: `stats.md`, *Yield*)
+findings: <N> found, <M> fixed                     # bug hunts and cleanups (`stats.md`, *Yield*)
 ```
 
 (Bare lines or inside a `---` block; `**status**:` is tolerated.) The header is a block,
-read in any order (164: helium-hustle 199 put `partial:` second and lost `carry`, went red,
-stayed unmerged and held its queue): the leading run of one-word `key: value` lines
+read in any order: the leading run of one-word `key: value` lines
 (`report_header.header_block`), ending at the first line that is not one (a blank line, a `---`,
 a heading, prose). The first of each key counts; other keys (`model:`, `conductor:`) are
 passed over; `pick:` only with a one-word value; so a body that opens with "Status: …" or
 "Pick: went with …" after the blank line stays body. Conductor's stamps go just after the
 block (`report_header.header_end`). A `status:` value that starts with done, partial or red (any
 case, then `;` `,` `:` `.` a dash, a space or the end) is that word, the rest kept as the
-finish's `status_note` (169: helium-hustle 271's `done; committed b3fe2e0 on …` held its queue
-4.5 h). No `status:`, or one that still can't be read, is a red (and gets an emergency
+finish's `status_note`. No `status:`, or one that still can't be read, is a red (and gets an emergency
 response, `emergency.md`); a valid
 status with `blocks` or `carry` missing is judged on its status and adds a `header:` part
 to the finish's `warnings` (*Warnings* in the inbox and its brief form). Backticks around a pick are dropped, `\`
 becomes `/`, and `pick: none` is no pick. The `finish` event carries it as
 `pick: <repo>/<path>`, the ref the `pick:` signal takes. Several `pick:` lines (up to
-`executor.MAX_PICKS`, 12) are one picker each (82): `pick` stays the first and `picks` lists
+`executor.MAX_PICKS`, 12) are one picker each: `pick` stays the first and `picks` lists
 them all (`picks.refs` reads either), so each is pending, listed and opened on its own.
 
 `slow:` is where the executor's time went, the one thing an audit can't reconstruct
@@ -48,43 +46,40 @@ reports* line, `conductor events`, the app's Activity line and the Repos tab's n
 (whole in its tooltip) show it unless it is `none` or absent. The planner reads these
 lines as a maintenance trigger (`planner.md`, *Maintenance*).
 
-`friction:` (59) is a free signal on every report: one or two things in the prompt, the
+`friction:` is a free signal on every report: one or two things in the prompt, the
 repo's docs, its tools or conductor that cost the item time or tokens (`none` is fine).
 It is carried, shown and counted like `slow:`, and it feeds the digest's workflow-retro
-line (`inbox.md`, *Maintenance facts*). Since 187 each part carries what it cost (`~20 min`,
+line (`inbox.md`, *Maintenance facts*). Each part carries what it cost (`~20 min`,
 `~1.5 h`), and the line stays `none` when the loss is under 15 minutes or under 10% of the
-item's time (186 found a real line on 65-92% of reports, mostly routine noise). Conductor
+item's time. Conductor
 applies the same bar at the finish (`report_header.judge_friction`, the item's time from its
 start): it records `friction_min` (the parts' minutes summed) and `friction_over` when the
 sum passes the bar; when every part carries minutes and the sum is under it, `friction`
 reads `none` and the line is kept as `friction_was`. A line with no minutes (older reports)
 reads as written. `stats` shows the share over the bar (`stats.md`).
 
-`warnings:` (109) is what the repo's warning checks tripped and any other warning the
+`warnings:` is what the repo's warning checks tripped and any other warning the
 executor noticed, each part led by a kind: `design: capstone has a cheap source; perf:
 40s turns`. It never changes the status. It leads the inbox, `session.md` and
 `review.md` under *Warnings*, counted per kind, one unchanged since the last reviewed report folded into a *standing* line, one unchanged from main into the repeat line (no toast): `warnings.md`. Parked edits an item carries are answered just
 after the header as `parked P<n>: done | skipped (why)` (`parked.md`).
 
-`partial:` (131) says why each unmet bar of a `partial` is unmet, `;`-separated. A part led
+`partial:` says why each unmet bar of a `partial` is unmet, `;`-separated. A part led
 by `matt:` is a bar whose work is done and that waits only on a play, design or price call
 of Matt's (asked or defaulted), and names it: its question (`questions/<id>`) or a choice the
-report lists as a top-level bullet under a `## For Matt` heading (132; conductor checks, and a
+report lists as a top-level bullet under a `## For Matt` heading (conductor checks, and a
 bare label counts as plain). Anything else (missed on the work, skipped, out of time) is
 plain. Every part `matt:` and no stall queues no workflow retro (`retros.md`). The `finish`
-event carries it, with `matt_on` (what each part names, or null), and the inbox's finish line adds ` · partial: …`. A `partial:` for time ("out of time", "ran out", "timebox", …: `daemon_merge.OUT_OF_TIME`) whose executor exited 30 min or more before its cap (`early_partial`) adds ` · **it stopped for time with N min left before its cap**: would the unmet part have fit in that?` (157: fractal-website 036 stopped a sample with 42 min to go). Only the full preamble
+event carries it, with `matt_on` (what each part names, or null), and the inbox's finish line adds ` · partial: …`. A `partial:` for time ("out of time", "ran out", "timebox", …: `daemon_merge.OUT_OF_TIME`) whose executor exited 30 min or more before its cap (`early_partial`) adds ` · **it stopped for time with N min left before its cap**: would the unmet part have fit in that?`. Only the full preamble
 asks for it (the light one is at its word cap), and a report without it is treated as
-before: its `partial` queues a retro.
+all plain: its `partial` queues a retro.
 
 ## Parts
 
-A report accounts for every top-level numbered part of its prompt and every amendment (182:
-helium-hustle 351's part 2 was never built nor mentioned after an amendment widened part 1;
-the planner took three reads to notice): one line each, `<n>: done | partly | not done — <why>`,
+A report accounts for every top-level numbered part of its prompt and every amendment: one line each, `<n>: done | partly | not done — <why>`,
 `A<id>: …` for an amendment (`Part 2:`, `**2.**`, `amendment #<id>:`, a table row read too;
-since 184, `A#<id>:`, a title in brackets before the colon, `A14863 (Blocks display): done`, and
-a heading naming it with a status word on it or opening the next line: helium-hustle 385, 388
-and 391 each covered their amendment under its own heading and still drew the warning).
+`A#<id>:`, a title in brackets before the colon, `A14863 (Blocks display): done`, and
+a heading naming it with a status word on it or opening the next line).
 Both preambles ask for it. At the finish conductor reads the item's body (`parts.prompt_parts`:
 lines `1.` / `2)` at column 0, outside code fences, two or more from 1; template items are
 skipped) and the item's `amended` events, and adds a `parts:` part to the finish's `warnings`
@@ -97,18 +92,17 @@ its brief form and the digests like any kind (`warnings.md`); it never changes t
 How a planner reads the header (`planner.md`, *Reading a report*, points here):
 
 - `blocks:` what the item blocks; `carry:` what `state.md` should change, folded in by request.
-- `partial` is a real shortfall (Matt, 2026-11-13; 114): planned work skipped or not
+- `partial` is a real shortfall: planned work skipped or not
   delivered, or a hard bar missed, even within ~1 SE (a locked ruling, a required check, a feature that
-  doesn't work; 117, aicomplete 215); nothing broken. A `partial` Matt told to stop, or whose `partial:` parts all wait on Matt, queues no retro (`retros.md`); bring the `matt:` calls to him. A soft-band or measurement miss that the done-when table
-  reports is `done`, so it queues no retro (aicomplete 213-215 went `partial` on soft
-  misses alone). `red`: something broken or unsafe; with `after_red: stop` the repo's
+  doesn't work); nothing broken. A `partial` Matt told to stop, or whose `partial:` parts all wait on Matt, queues no retro (`retros.md`); bring the `matt:` calls to him. A soft-band or measurement miss that the done-when table
+  reports is `done`, so it queues no retro. `red`: something broken or unsafe; with `after_red: stop` the repo's
   queue holds until **clear R**.
 - A `conductor:` line under the header overrides `status:`: `NOT on main` (red after a
   `done` report; branch kept) or `landed on main … despite …` (conductor's own red; no
   hold). Kept work Matt wants lands with **land X**.
-- `model: <id>` (135), stamped by conductor after the whole header at the finish: the model
-  the item ran on (`executors.md`, *Model*). None on a run from before 135.
-- `farm: <N> remote, <M> local shards (<jobs>…)` (181), stamped the same way when the item
+- `model: <id>`, stamped by conductor after the whole header at the finish: the model
+  the item ran on (`executors.md`, *Model*). None on older runs.
+- `farm: <N> remote, <M> local shards (<jobs>…)`, stamped the same way when the item
   farmed: where its shards ran (`remote-placement.md`, *Remote first*). Local shards beside a
   joined worker while the box was loaded are worth a line.
 - A non-`none` `slow:` or `friction:`: mention it in a line only if it points at a fix; it
@@ -122,7 +116,7 @@ How a planner reads the header (`planner.md`, *Reading a report*, points here):
 The item's final status is the report's status unless something makes it
 red: no report, no readable `status:`, no `result` line in the log, `is_error` in the result,
 killed at `max_hours` (or `backstop_hours` with none set), in a hung wait or as
-stuck after a watch's `stuck:` (185), interrupted (restart rule), control-folder tamper, a readonly
+stuck after a watch's `stuck:`, interrupted (restart rule), control-folder tamper, a readonly
 item that changed its repo, a launch failure (worktree or setup included), a
 `paths` violation, uncommitted changes left in the worktree, or a rebase conflict
 (including a prose conflict its merge executor failed to resolve).
@@ -134,12 +128,12 @@ The signals that mark a report read (`signals.md` has the file format and *Tidy-
 
 - **reviewed** — `reviewed: <repo>/<NNN_name>` (or `NNN_name`, `NNN`; a name without a
   repo is looked up across every repo, and one found in two is ambiguous: refused), or a
-  comma list of them (128: `reviewed: 182, 183, wordwarriors/184`), each checked as one
+  comma list of them (`reviewed: 182, 183, wordwarriors/184`), each checked as one
   alone; a ref refused refuses the line, and none of it is marked.
   It marks each finished item's report as reviewed and logs `reviewed` (item, `finish`:
   the finish event's id, `status`, `by`: the file's `by:` or `unknown`). Refused for an
   item that has not finished (queued, staged or running) or is unknown. An item already
-  reviewed is a no-op said only in the receipt's `result` (129; before, a `warning`),
+  reviewed is a no-op said only in the receipt's `result`,
   naming the earlier `reviewed` event (`signals.md`, *Tidy-ups*). Reviewed state is derived from the event log (an item is reviewed once a
   `reviewed` event names it), so it survives restarts, and it is independent of the
   read mark: reading the inbox never marks anything reviewed, and `needs_planner` still

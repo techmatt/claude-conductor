@@ -1,11 +1,11 @@
-"""Disk retention (147): conductor keeps its own disk use bounded without being asked.
+"""Disk retention: conductor keeps its own disk use bounded without being asked.
 
 - **Kept worktrees.** A red item's worktree stays for inspection (`worktrees.md`). Once
   nobody needs to look (its finish is `reviewed`, or its repo's hold is cleared after it), its
   rebuildable output goes: each folder named in the repo's `rebuildable` (default `target`,
   `node_modules`) that git ignores, at any depth, never through a shared link and never under
   `out/`. Sources, `out/` and the branch stay, so `land:` and `retry:` still work (a retry
-  rebuilds). aicomplete's 112_price_correction kept a 2.1 GB `target/` for 18 days.
+  rebuilds).
 - **`.conductor/remote/`**: farm jobs, bundles and trees (`remote/retention.py`).
 
 Each removal is a `pruned` event with its size. The daemon sweeps hourly, off its loop

@@ -4,14 +4,11 @@
 A plan is kept per worker *name*, so a reload, a restart or a new tab under the same name
 starts at the learned count. Within one job, the per-core rate at a count is compared with
 the best rate at any lower count measured in that job (another job's arguments may cost more
-a seed, so jobs are never compared). Not the count just below: 99's sandbox walk crept from
-2 to 9 cores on a tab pinned to 4 CPUs, each step within HOLD of the last. Aicomplete 163:
-a laptop tab on 7 cores won 1 shard of 7; on 2 it ran 1.22 seeds a minute a core and won
-its shards.
+a seed, so jobs are never compared). Not the count just below: compared step by step, a
+count can creep far past the CPUs it has, each step within HOLD of the last.
 
-- A new name starts at the project's `start_cores` (START unless set; 4 since 101, Matt's call:
-  a tab starts useful at once). A known name keeps its learned count and ceiling whatever the
-  start is (103: 101's one-time reset to 4 threw away a laptop's learned 2, ceiling 3).
+- A new name starts at the project's `start_cores` (START unless set, so a tab starts useful
+  at once). A known name keeps its learned count and ceiling whatever the start is.
 - Raise by UP once `need` samples at the count are in, the rate held (within HOLD of the best
   lower count, or none measured yet in this job) and no shard was lost at it.
 - Back off when the rate fell past HOLD, or LOST of the last WINDOW outcomes at this count
@@ -19,11 +16,10 @@ its shards.
   up). The count backed off from is not tried again for CEILING_SECONDS; then the ceiling
   lifts (`lift`, a note in the steps log and `remote-diag.md`).
 - A shard counts only while its count is the plan's: one handed out before a raise and
-  finishing after it ran beside the new cores (99: that dragged the count below's rate down).
+  finishing after it ran beside the new cores, which would drag the count below's rate down.
 - A plan with no sample in STALE_SECONDS of connected time starts the climb again: its
-  ceiling, samples and outcomes go (`connected`). Aicomplete 168: a laptop backed off 3 -> 2
-  at 4:59am took no sample for 3 hours (a drained core never said it stopped, so the page
-  went on reporting 3 cores and every shard was tagged at a count the plan had left).
+  ceiling, samples and outcomes go (`connected`): a drained core never says it stopped, so the
+  page can go on reporting a count the plan has left and tag every shard at it.
 - A change reaches the page with its next hello; cores leave only between shards.
 """
 

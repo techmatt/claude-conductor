@@ -3,7 +3,8 @@ report lists for Matt; a bare label still queues the post-audit."""
 
 from __future__ import annotations
 
-from conductor import executor, inbox, session
+from conductor import inbox, session
+from conductor.preambles import texts
 
 from test_lean import fin, retro
 
@@ -85,4 +86,4 @@ def test_a_finish_from_before_132_has_no_matt_on(env):
 
 
 def test_the_preamble_says_what_to_name():
-    assert "`questions/<id>`" in executor.PREAMBLE and "`## For\nMatt` heading" in executor.PREAMBLE
+    assert "`questions/<id>`" in texts()["full"] and "`## For\nMatt` heading" in texts()["full"]

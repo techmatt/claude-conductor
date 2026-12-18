@@ -40,7 +40,7 @@ class Run:
     cost: float
     asks: int = 0
     defaults: int = 0
-    spend: dict | None = None   # 186: `spend.breakdown`, the stage's added; None when unrecorded
+    spend: dict | None = None   # `spend.breakdown`, the stage's added; None when unrecorded
 
 
 @dataclass
@@ -129,7 +129,7 @@ SHARE_NAMES = ("in", "out", "read", "write", "sub")
 
 def token_lines(done: list[Run], week_keys: list[datetime], wk) -> list[str]:
     """Per week: the dollar share by token part over the items that recorded it, then the
-    median feature item's shares (186; watches, many and cheap, would set the median)."""
+    median feature item's shares (watches, many and cheap, would set the median)."""
     out = []
     for w in week_keys:
         rs = [r for r in done if week_of(r.finish.ts) == w]
@@ -158,7 +158,7 @@ def _is_safety(kind: str) -> str | None:
 
 def yield_lines(done: list[Run], week_keys: list[datetime], wk) -> list[str]:
     """Per week: bug hunts' and cleanups' dollars per finding fixed (their `findings:` header
-    line) and the diff review's totals (each report's `Diff review:` line) (186)."""
+    line) and the diff review's totals (each report's `Diff review:` line)."""
     out = []
     for w in week_keys:
         rs = [r for r in done if week_of(r.finish.ts) == w]
@@ -186,8 +186,8 @@ def yield_lines(done: list[Run], week_keys: list[datetime], wk) -> list[str]:
 
 
 def friction_lines(done: list[Run], week_keys: list[datetime], wk) -> list[str]:
-    """Per week: the share of items whose `friction:` cost passed the bar (187:
-    `report_header.judge_friction`), then their minutes summed, the executors' own rough
+    """Per week: the share of items whose `friction:` cost passed the bar
+    (`report_header.judge_friction`), then their minutes summed, the executors' own rough
     estimates; lines naming friction with no minutes (older reports) are counted apart."""
     out = []
     for w in week_keys:
@@ -209,7 +209,7 @@ def friction_lines(done: list[Run], week_keys: list[datetime], wk) -> list[str]:
 
 # Conductor's own prompts: `tools/prompts.py done` puts the session's dollars on the ledger's
 # `done` (or `stopped`) line (`[$12.34, 2026-12-17]`); the ledger is this checkout's, git-ignored,
-# or `$CONDUCTOR_LEDGER` (the test suite's) (186).
+# or `$CONDUCTOR_LEDGER` (the test suite's).
 LEDGER = Path(__file__).resolve().parents[2] / "prompts" / "ledger.md"
 LEDGER_COST = re.compile(r" (?:done|stopped) \S+ .*\[\$([\d.]+), (\d{4}-\d{2}-\d{2})\]")
 
@@ -263,8 +263,8 @@ def corrections(events: list[Event], since: datetime) -> dict[datetime, list[tup
 
 
 def _via_mcp(ev: Event, path: str = "") -> bool:
-    """A write the planner's server made: its event's `via: mcp` (140); before that, only an
-    MCP signal file's name or request's `-mcp` told."""
+    """A write the planner's server made: its event's `via: mcp`; for an older event, an
+    MCP signal file's name or request's `-mcp`."""
     return (ev.detail.get("via") == "mcp" or bool(path and MCP_SIGNAL.match(path))
             or "-mcp" in str(ev.detail.get("request", "")))
 
@@ -303,7 +303,7 @@ def sessions(events: list[Event], since: datetime, conductor_items: set[str]) ->
         elif ev.kind in ("amended", "answer") and ev.detail.get("by") == "planner":
             c["amends" if ev.kind == "amended" else "answers"] += 1
             c[route] += 1
-        elif ev.kind in ("planner_write", "memory_note"):   # proposed, parked (the server's only; backlog before 185); memory notes
+        elif ev.kind in ("planner_write", "memory_note"):   # proposed, parked (the server's only; old backlog writes too); memory notes
             c["other"] += 1
             c[route] += 1
     return [s for s in out if parse_stamp(s.ts) >= since]
@@ -331,7 +331,7 @@ def report(log: EventLog, project: str, weeks: int = WEEKS, today: datetime | No
     since = this_week - timedelta(weeks=weeks - 1)
     events = log.query()
     done = runs(events, since)
-    # `backlog_draw`: old logs only (the backlog went in 185); weeks back still count its items as conductor's.
+    # `backlog_draw`: old logs only; weeks back still count its items as conductor's.
     conductor_items = {e.item for e in events if e.kind in ("watch", "retro", "backlog_draw")}
     lines = [f"{project}: stats, {weeks} week{'s' * (weeks > 1)} from Monday {since:%b} {since.day}"]
     week_keys = [since + timedelta(weeks=i) for i in range(weeks)]

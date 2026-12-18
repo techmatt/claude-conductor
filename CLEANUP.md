@@ -26,9 +26,9 @@ Every file over budget gets cut, deduplicated or split. A split doc gets its own
 | `CLEANUP.md` | 9 KB | read whole by every cleanup |
 | `claude-ai-new-project.md` | 12 KB | read with `planner.md` only to start, park or resume a project (10 → 12 KB 2026-11-12) |
 | `docs/events.md` | 20 KB | one table every kind, read by lookup, not whole; complete in one place for *show events* and the facts sweep (15 → 20 KB 2026-11-12) |
-| `docs/progress.md` | 18 KB | a busy topic, at 98% (15 → 18 KB 2026-11-12); past it, split |
 | `docs/inbox.md` | 18 KB | a busy topic, at 97% (15 → 18 KB 2026-11-12); past it, split |
 | `docs/*.md` | 15 KB | one topic each, small enough to read whole |
+| `src/conductor/templates/preambles/*.md` | 10 KB | what executors are told; the word caps in the tests (`docs/preambles.md`) bind first |
 | `src/conductor/daemon.py` | 1100 lines | the loop, launch, stage and finish; the `daemon_*` mixins hold the rest |
 | `src/**/*.py` | 900 lines | a module that grows past this has more than one concern |
 | `tests/*.py` | 900 lines | one area per file |

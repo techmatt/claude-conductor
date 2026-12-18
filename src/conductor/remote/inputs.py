@@ -1,15 +1,15 @@
-"""Build inputs (175): `[remote] build_inputs` lists the globs a project's builds read
+"""Build inputs: `[remote] build_inputs` lists the globs a project's builds read
 (sources, configs, farm files), and the wasm bundle and the farm tree's `native_build` are
 keyed on those files' contents rather than the commit. A commit that touches none of them
 (docs, a results script) reuses the last bundle and skips the native build.
 
-Why: helium-hustle 308, a doc-only or results-script commit rebuilt the wasm bundle
-(~36-100 s) before the next farm, so an item read three times to get a warm time.
+Why: keyed on the commit, a doc-only or results-script commit rebuilds the wasm bundle
+(~36-100 s) before the next farm.
 
 The bundle key is `in` + 12 hex of (the inputs digest, the native fingerprint): the
 fingerprint gate still decides trust, so a glob list that misses a file the native code
 reads still gets a fresh bundle as soon as the fingerprint moves. Without `build_inputs`,
-keys are the commit's (`client.repo_key`), as before."""
+keys are the commit's (`client.repo_key`)."""
 
 from __future__ import annotations
 

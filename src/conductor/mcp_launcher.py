@@ -8,7 +8,7 @@ has changed since the running one started (or it has died), replaying the client
 `initialize`. A changed tool's behaviour is live on the next call; a new or renamed tool, or
 a changed description, still needs the app restarted, since the app lists tools once.
 
-Calls are relayed as they arrive, never one at a time (141): the worker runs them together,
+Calls are relayed as they arrive, never one at a time: the worker runs them together,
 each reply is routed back by its id, and a call never ends unanswered. A worker that exits,
 or a call over `CALL_SECONDS`, gets an error result for each call it had. A JSON-RPC batch
 (an array) is answered as an array. Every message in and out is logged, a line each, to
@@ -34,7 +34,7 @@ from . import procs
 
 PACKAGE = Path(__file__).resolve().parent
 REPLAY_ID = "launcher-initialize"
-CALL_SECONDS = 75.0         # under the bridge's 80 s; the worker answers within 65 (CALL_BUDGET, 142)
+CALL_SECONDS = 75.0         # under the bridge's 80 s; the worker answers within 65 (CALL_BUDGET)
 READY_SECONDS = 30.0        # a fresh worker's replayed `initialize`
 TRAFFIC = PACKAGE.parents[1] / "out" / "mcp-traffic.log"
 TRAFFIC_BYTES = 1_000_000   # then it moves to `.1`, the one kept before it

@@ -2,7 +2,8 @@
 digests; the picker images' scale (`test_prompt_79.py`); a selected project tab keeps its
 signal colour (`test_app_title.py`)."""
 
-from conductor import executor, inbox, state
+from conductor import inbox, state
+from conductor.preambles import texts
 
 from test_prompt_107 import fin
 from test_signals import send
@@ -23,8 +24,8 @@ def test_unchanged_reads_the_marker_and_the_paraphrases():
 
 
 def test_the_preambles_ask_for_the_marker():
-    assert "`<kind>: unchanged from main: <text>`" in executor.PREAMBLE
-    assert "unchanged from main" not in executor.LIGHT       # its 430-word cap; `unchanged` reads paraphrases
+    assert "`<kind>: unchanged from main: <text>`" in texts()["full"]
+    assert "unchanged from main" not in texts()["light"]       # its 430-word cap; `unchanged` reads paraphrases
 
 
 def test_an_unchanged_warning_leaves_the_top_for_the_repeat_line(env):

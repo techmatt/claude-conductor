@@ -1,4 +1,4 @@
-"""Where a run's dollars went (186, docs/stats.md *Tokens*): its result's tokens by kind,
+"""Where a run's dollars went (docs/stats.md *Tokens*): its result's tokens by kind,
 priced with `models.PRICES`, and the share its subagents spent; and the same read from a
 Claude Code session transcript, for conductor's own prompts (`tools/prompts.py done`)."""
 

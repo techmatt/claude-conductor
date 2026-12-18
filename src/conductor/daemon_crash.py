@@ -1,22 +1,19 @@
-"""A daemon's abnormal end made visible, and a tick's optional checks kept from causing one (162).
+"""A daemon's abnormal end made visible, and a tick's optional checks kept from causing one.
 
-helium-hustle, Dec 1: an AttributeError in the hung-wait check (`runlog.open_wait` met a
-`permission_denied` line whose `message` is a string) ended the daemon at 5:13am. `run_forever`'s
-`finally` released the lock as a clean stop does, so `daemon.json` was gone: the app saw a daemon
-stopped on purpose (no toast, no restart) and the 6:49am start logged no `daemon_died`. A 9-hour run
-went 90 minutes with no watches, hung-wait guard or kill backstop.
+A crash that released the lock as a clean stop does would leave no `daemon.json`: the app would
+see a daemon stopped on purpose (no toast, no restart), the next start would log no `daemon_died`,
+and running items would go on with no watches, hung-wait guard or kill backstop.
 
-Now:
 - **Optional checks** (`_optional`): an unexpected exception in one is a `warning` naming the check
   and the exception, once per (check, exception type), and the tick goes on. An OSError still takes
-  `run_forever`'s recover-in-place path, as before.
+  `run_forever`'s recover-in-place path.
 - **A crash keeps the lock** (`_release_crashed`): `daemon.json` stays, with `error` (the traceback's
   last line), `error_where` (its innermost frame) and `error_at`. The app reads that as a death and
   restarts it (`app/heartbeat.py`); the next start logs `daemon_died` with the error.
 - **The next start says so**: `daemon_start` carries `previous_end` and `previous_error` when the run
   before ended without `daemon_stop`, and the new lock keeps them as `previous`, which `status`, the
   planner's status and the session digest show while that daemon lives (`state.abnormal_end`).
-  A death with no recorded error (killed, or a crash before this code) takes the traceback that ends
+  A death with no recorded error (killed, say) takes the traceback that ends
   `.conductor/daemon.out.log`, if one does.
 """
 
@@ -75,7 +72,7 @@ class CrashMixin:
         try:
             fn(*args)
         except OSError:
-            raise                   # run_forever's recover-in-place, as before
+            raise                   # run_forever's recover-in-place
         except Exception as exc:    # noqa: BLE001 - an optional check never ends the daemon
             k = (name, type(exc).__name__)
             if k in self._optional_failed:

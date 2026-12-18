@@ -10,14 +10,12 @@ progress(note, eta?, done?, remaining?, outline?, answered?)   # eta: free text 
 
 It returns at once (`Logged; carry on.`, then the clock, `Now 11:03pm, 3h17m left to the cap.`,
 plus *Running beside you now* when that changed, and `Landed beside you: <repo> <sha> (<subject>)`
-once a commit lands on another of the project's repos, its HEAD compared with the one at launch
-(153: fractals 028 found 108's commit 17 min late); every `wait_for` return carries the same tail,
-and either tool says a change once; since 86 `wait` and `ask` returns end with the clock too,
+once a commit lands on another of the project's repos, its HEAD compared with the one at launch);
+every `wait_for` return carries the same tail,
+and either tool says a change once; `wait` and `ask` returns end with the clock too,
 an answer's on its own line). The clock reads the run record's `deadline` (blocked and
 paused time already added), `past the cap` after it, `(paused: the cap moves on)` while
-paused, and only `Now <time>.` for a watch (84: aicomplete 130 told time by counting turns,
-ran ~1.5h ahead and stopped with 2h39m left; fractals 017 ~45 min, 2h17m left; calls
-averaged ~16 s, not the preamble's old 20–40 s). The ask server appends a line (`seq`, `at`,
+paused, and only `Now <time>.` for a watch. The ask server appends a line (`seq`, `at`,
 `note` — whitespace collapsed, 500 chars — and the rest) to
 `.conductor/progress/<repo>__<NNN_name>.jsonl`; the daemon logs one `progress` event
 per new line (`seq` dedupes across restarts). The latest line of a running item shows
@@ -26,16 +24,13 @@ in the inbox's *Now*, `conductor status`, the app's Repos tab and the Activity v
 
 **Outline.** `progress` also takes `outline`: the item's sections in order, the report
 last, each `{title, eta, done}` (a few words, a local clock time, a bool; 12 rows taken).
-The full preamble asks for one row per done-when item of the prompt (72, after aicomplete
-075's calibration step vanished into a generic row), so a dropped one stays visible. With an outline, `note` may be left out. It is stored on the progress line
+The full preamble asks for one row per done-when item of the prompt, so a dropped one stays visible. With an outline, `note` may be left out. It is stored on the progress line
 and logged on the `progress` event (`outline`); the newest one per item is its current
 outline (`inbox.latest_outline`). The full preamble's *Outline* rule (a light item's preamble asks only for one line at
 the start and one, with its end, on launching any job over ~15 minutes; the full one asks
-for that line too, 103 after aicomplete 167's 36 silent minutes): post one once oriented
+for that line too): post one once oriented
 with a plan, again whenever a message asks, and resend it refreshed whenever a step finishes
-(its row `done`) or any step's estimate moves materially, not only the final ETA (168:
-helium-hustle 251 read the old wording as the final ETA alone, so its step times went stale
-and nothing was marked done until a watch tell); coarse, no
+(its row `done`) or any step's estimate moves materially, not only the final ETA; coarse, no
 descriptions, no effort on accuracy. A staging session ends its plan with the
 outline's sections and posts it first thing after resume (a stage has no `progress`
 tool). One line, `outline 2/5 · next: Re-cut images by 11:05am · finish ~11:20am
@@ -47,17 +42,13 @@ The **request** is `outline: <item>` (the app's **Outline?**, `conductor outline
 now: …"), logged with `outline_request: true`, refused exactly as a tell is, and
 delivered like one, so its reply tag pairs it with the outline it produced.
 
-**ETA source** (68). The preamble has an `eta` name its source in brackets after the time,
-`5:40pm (by rate)` or `7:10pm (to the cap)` (aicomplete 068's counted to the cap and read 80
-minutes late); `nightshift.parse_eta` ignores the brackets. Since 128 `(to the cap)` only when
-the whole time limit is expected to be used (helium-hustle 028's first ETA was 5:40pm to the cap;
-it finished at 4:28pm). Since 176 the first ETA is the outline's steps summed, its last row
-(`5:40pm (by steps)`), revised as each step finishes, and by rate only once a few have
-(workbench 015 and 016 posted padded by-rate ETAs: 016 said 6:20pm and finished 5:32pm). A frozen band that misses its target
+**ETA source**. The preamble has an `eta` name its source in brackets after the time,
+`5:40pm (by rate)` or `7:10pm (to the cap)`; `nightshift.parse_eta` ignores the brackets. `(to the cap)` only when
+the whole time limit is expected to be used. The first ETA is the outline's steps summed, its last row
+(`5:40pm (by steps)`), revised as each step finishes, and by rate only once a few have. A frozen band that misses its target
 posts the gap in SE and the rule being applied before any change.
 
-**ETA drift** (61). A running item's `eta` can stop meaning anything: aicomplete 009's
-stayed 6:20am until 3:11am, and it finished 3:38am. `inbox.eta_drift` warns when the
+**ETA drift**. A running item's `eta` can stop meaning anything. `inbox.eta_drift` warns when the
 newest `eta` is over 5 minutes earlier than the current outline's last row (`ETA 5:40pm is
 earlier than the outline's finish 7:10pm`), over 30 minutes later than it (`ETA 6:20am is
 well past the outline's finish 3:40am`), already past with rows undone (`ETA 5:40pm has
@@ -111,17 +102,14 @@ to them).
 
 **Short calls.** Since a message only gets in between tool calls, conductor keeps
 every executor tool call to about a minute, the headless stand-in for pressing Ctrl+B
-in an interactive session. Word Warriors 034 shows why: a tell waited 461 s because
-the executor, having rightly backgrounded its test run, waited on it with one
-foreground `timeout 590 bash -c 'until grep -q EXIT …; do sleep 10; done'` call; that
-run made 20 such calls of 1–10 minutes, about 113 minutes in all. Two parts:
+in an interactive session. Two parts:
 
 - The preamble's *Short calls* paragraph: run anything that may take over
   `foreground_seconds` (default 60) with `run_in_background`, wait on it with `wait_for`
-  (`executors.md`; before 61, polls of at most that long), and don't end the turn to wait
+  (`executors.md`), and don't end the turn to wait
   (an idle session takes no message).
   The full form adds that a background call's `timeout` is a kill limit, not a wait, so a
-  long build starts detached and is waited on (aicomplete 069 lost one to a 59 s timeout).
+  long build starts detached and is waited on.
 - A **PreToolUse hook** in the same `--settings` file, on the shell, file, Agent and Workflow
   tools: first the denials (the agent cap, `fanout.py`, `ultracode.md`; the preamble rules,
   `rules.py`, `hooks.md`), then this cap:
@@ -130,13 +118,12 @@ run made 20 such calls of 1–10 minutes, about 113 minutes in all. Two parts:
   repo's `background` globs (`fnmatch` on the whole command with runs of whitespace
   collapsed, case-sensitive, `*` crossing spaces: `npm test*`, `*playwright test*`)
   gets `run_in_background: true` and loses its `timeout`, unless it is a pytest call naming
-  test files without `--slow` or `-m ""` (`talk.small_pytest`, 143: fractals 060 waited on
-  ~16 such calls), which stays foreground under the cap. Any other call whose
+  test files without `--slow` or `-m ""` (`talk.small_pytest`), which stays foreground under the cap. Any other call whose
   `timeout` is missing (Claude Code's default is 2 minutes) or longer than the cap gets
   `timeout` = the cap. It prints `{"hookSpecificOutput": {"hookEventName":
   "PreToolUse", "permissionDecision": "allow", "updatedInput": …}}`, or nothing.
   `foreground_seconds = 0` with no globs drops the paragraph and the rewrite (the denials
-  stay). A denied call gets `"permissionDecision": "deny"` with the reason (120, 122).
+  stay). A denied call gets `"permissionDecision": "deny"` with the reason.
 
 What makes the cap safe (Claude Code 2.1.304, `-p`): a foreground Bash call that
 reaches its `timeout` is not killed but **moved to the background** ("Command did not
@@ -150,10 +137,10 @@ suite that can run longer.
 
 Proven in the sandbox with real executors (2.1.304) and a 4-minute stand-in suite, a
 tell sent mid-run each time: told only by the preamble, the executor backgrounded the
-suite and polled in 55 s calls, and the tell landed in 21 s (sandbox 047); told by its
+suite and polled in 55 s calls, and the tell landed in 21 s; told by its
 prompt to run the suite as one foreground call with `timeout` 600000, the hook cut it
 to 60 s, the call came back after ~73 s as moved, the tell landed in 52 s, and the
-executor polled the moved command's output to the end (048). Both reported the
+executor polled the moved command's output to the end. Both reported the
 suite's summary and failing test correctly and acted on the tell. The 60 s is a
 `timeout`, so a call can run a little past it (spawn and hook time under load).
 

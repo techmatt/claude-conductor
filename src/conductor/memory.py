@@ -212,7 +212,7 @@ def load_line(cfg: Config) -> str | None:
 def load_high(state_dir: Path, max_age: float = HIGH_AGE) -> dict | None:
     """The sustained load stretch (`{since, free}`) the daemon's latest sample carries, while
     that sample is under `max_age` seconds old: what `progress` and `wait_for` tell an item
-    reading timing (80), without a message each time."""
+    reading timing, without a message each time."""
     rec = latest(state_dir)
     try:
         age = now().timestamp() - parse_stamp(rec["at"]).timestamp()

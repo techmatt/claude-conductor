@@ -2,7 +2,7 @@
 to a finished item's own session. The session is forked (`--resume <orig> --fork-session
 --session-id <new>`), so the original stays as it was and can be resumed again. An ask
 runs readonly in a fresh worktree at current main and never merges; a self-audit fixes what
-it finds and lands like any serial item (113). Either may read the original's record in the
+it finds and lands like any serial item. Either may read the original's record in the
 control folder (named in its preamble).
 """
 
@@ -93,9 +93,9 @@ def prepare(cfg: Config, log: EventLog, rec: dict) -> str | None:
         return f"resume: {orig}'s session {sid} has no transcript in Claude Code's projects folder"
     run = original_run(cfg, orig)
     rec["resume_session"] = sid
-    # A fork keeps its source session's model, as a stage does (models.py); a source from
-    # before 135 recorded none, and the fork passes none either.
-    # 144: `model: <name>` on the item overrides it (a source stopped by its model's usage limit).
+    # A fork keeps its source session's model, as a stage does (models.py); a source that
+    # recorded none passes none to the fork either.
+    # `model: <name>` on the item overrides it (a source stopped by its model's usage limit).
     start = log.last("start", item=orig)
     rec["model"] = (fin.detail.get("model") or run.get("model")
                     or (start.detail.get("model") if start else None))
@@ -118,7 +118,7 @@ def readable(cfg: Config, orig: str, extract: Path) -> list[Path]:
     """What a resume item may read of its original's record: its prompt, stage prompt (a
     staged item's real one), report, audit notes, amendments, run log and stage log (those
     that exist; a finished log is `.log.gz`), the run log's step index (written here for a log
-    from before 151), and the events extract."""
+    without one), and the events extract."""
     from .executor import RunPaths, stored_log
     from .runlog import index_log, steps_path
     repo, _, name = orig.partition("/")

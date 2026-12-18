@@ -157,7 +157,7 @@ class Runner:
     every tick, so it never blocks waiting; the CLI calls `poll` until nothing is pending."""
     prefix = "run"
     below_normal = False
-    fresh_code = True               # 167: restarted when its repo's HEAD moved since it started
+    fresh_code = True               # restarted when its repo's HEAD moved since it started
 
     def __init__(self, cfg: Config, log, opener=None):
         """`opener(url)` opens a URL; default: the default browser (`webbrowser.open`)."""
@@ -191,7 +191,7 @@ class Runner:
             return
         rec = self._record(name)
         if rec and (moved := self._moved(t, rec)):
-            self._kill(name)                # fractals 132: a merge changed its code; it served the old
+            self._kill(name)                # a merge changed its code; it would serve the old
             self.log.append("run_stop", target=name, pid=rec["pid"], note=moved, **self._by(by))
             rec = None
             gone = time.monotonic() + FREE_SECONDS      # its port freed before the new one binds it

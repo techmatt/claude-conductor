@@ -4,7 +4,7 @@ What shows how a project's remote workers are doing (`remote-workers.md` is how 
 work): the worker page in each browser tab, the inbox's *Now* line, and the app's chip and
 Workers tab. All of it only for a project with `[remote]`.
 
-## One state, every view (97)
+## One state, every view
 
 Every view of a worker shows one state, computed in one place (`Board._state`) from what the
 broker sees and what the page reports in its hello (`report`: draining, paused, a core's
@@ -22,28 +22,22 @@ error, or downloading / compiling / starting a bundle, with seconds in):
 The main box is `working` while it holds a shard, else `idle`. `view.me`, `view.workers[]` and
 `view.main` carry it to the page, `status.json`'s rows to the app (`state`, `detail`, `since`
 on the broker's clock, `key`). A core's tile has the same words (idle, preparing, working,
-error, draining), and each change replaces the tile's text: 97's "loading bundle" under
-"idle" was a label from a finished shard's first load, kept for 45 minutes.
+error, draining), and each change replaces the tile's text.
 
-## Loading a bundle (97)
+## Loading a bundle
 
 The tab fetches and compiles the bundle's one `.wasm` once (the poll's `wasm`:
 `Board._wasm_file`) and hands each core the `WebAssembly.Module`; init gets it bare, then as
-`{module_or_path}`, then nothing (init fetches its own), each on a fresh import. Bare first
-(100): aicomplete's `farm.mjs` wraps its input in `{module_or_path}` itself, so the object
-form failed every core's first try; plain wasm-bindgen takes a bare Module too (its
-deprecation warning is not logged). Bundle files are served `immutable` (a key's folder never
-changes), so a reload or a replaced core costs no download. On aicomplete's 3.3 MB bundle
-(headless Edge on the main box, 7 cores) every core was ready in 0.12-0.35 s fetching its
-own and 0.08-0.42 s compiled once: loading was never the wait locally, and over Wi-Fi it is
-now one fetch, not seven. The waits are the build (27-144 s a new key in 162) and the gate
-(~6 s: aicomplete's fingerprint plays two games).
+`{module_or_path}`, then nothing (init fetches its own), each on a fresh import. Bare first: a
+bundle that wraps its input in `{module_or_path}` itself fails the object form; plain
+wasm-bindgen takes a bare Module too (its deprecation warning is not logged). Bundle files
+are served `immutable` (a key's folder never changes), so a reload or a replaced core costs
+no download. Over Wi-Fi it is one fetch, not one a core. The waits are the build and the
+gate.
 
-**One bundle a core** (116). An imported ES module never leaves a Web Worker's module map,
-nor do its Wasm instance and memory, so a core that loaded bundle after bundle kept every
-one: aicomplete's laptop tab (30.5 h, 10 bundles, 8 cores) then failed each new gate with
-`load failed: RangeError: WebAssembly.instantiate(): Out of memory: Cannot allocate Wasm
-memory for new instance` and idled at 0 seeds/min. Now a core handed a gate or shard for a
+**One bundle a core**. An imported ES module never leaves a Web Worker's module map,
+nor do its Wasm instance and memory, so a core that loaded bundle after bundle would keep
+every one and run out of memory. A core handed a gate or shard for a
 bundle other than the one it loaded (or after a failed load) hands the task back
 (`recycle`); the page terminates it, which frees its memory, and starts a fresh core that
 runs that task first. A Wasm `RangeError` / out-of-memory in a load or a run is retried
@@ -52,15 +46,11 @@ and reloads (the broker shows `draining`, "to recover from a Wasm out-of-memory"
 once in 30 min (`sessionStorage` `oomReload`); its first hello re-gates. "Copy diagnostics"
 carries `coresReplaced` (the last 40, with why), `lastOomReload` and `gate` (with `why` on a
 failure). Tested on Node with the real `worker.js` (`remote/tests/page_harness.mjs`): 12
-bundles over 4 cores with a two-bundle memory ceiling pass every gate; the old `worker.js`
-failed 10 of 12 there with the laptop's error. In headless Chrome (116, a probe: 4 Web
-Workers, 60 modules each holding 4 `WebAssembly.Memory`s) workers that kept their imports
-failed from the 8th module (`RangeError: WebAssembly.Memory(): could not allocate memory`,
-209 of 240 loads); a fresh worker per module failed none.
+bundles over 4 cores with a two-bundle memory ceiling pass every gate.
 
 ## In the app
 
-`src/conductor/remote/app.py` (91), imported by `app/window.py` when the module is there.
+`src/conductor/remote/app.py`, imported by `app/window.py` when the module is there.
 It reads `.conductor/remote/status.json`, which the broker's 2-second loop writes
 (`broker.write_status`: its address and start, `main_slots`, and `Board.panel`), at the
 app's own refresh; nothing new polls. `[remote]` is re-read when `conductor.toml` changes:
@@ -90,14 +80,13 @@ adding the section brings the chip and tab, removing it takes them.
   `main_slots` as slots), state (*One state*: `preparing · compiling the bundle for 810ce37 · 12 s`,
   `working · 2 shards out`), last seen (`local` for the main box: the broker's own machine), shards today (won, by local date, by
   worker id). Workers the broker has forgotten (an hour unheard) drop out; their counts are
-  kept by id, so one that rejoins (a laptop asleep overnight) carries on from them (124:
-  aicomplete's tab won 35 shards at 4:25-4:54am and rejoined at 8:31am showing 0). *Shards
-  today* is counted from the job records (126, `Board.recount`): at each broker start (a
+  kept by id, so one that rejoins (a laptop asleep overnight) carries on from them. *Shards
+  today* is counted from the job records (`Board.recount`): at each broker start (a
   handover, a new broker) from the `shards/<first>.who.json` notes written today, then one
   per win, so no restart or lost board resets it. Shards `farm-seeds` finished itself after
   the broker dropped out count from the next broker start. The broker learns the running items from
   `running/<repo>/<name>.run.json` every 2 s (`broker.running_items`).
-- **Test workers** (124, *Worker test* below) on the tab's top row, and the last result
+- **Test workers** (*Worker test* below) on the tab's top row, and the last result
   under it: a line per worker.
 
 ## Worker test
@@ -115,14 +104,14 @@ offered, finished and credited (won), seconds a shard, copies the main box overt
 results that didn't match (`Job.tally`, in the job's `state`). The result goes to
 `.conductor/remote/selftest.json` (the app's tab, via `status.json`) and `remote-diag.md`;
 the app's run logs to `selftest.log`. Exit 0 passed (complete, all matched, a remote worker
-credited), 1 failed, 2 couldn't start. Sandbox, 124: a headless Chrome tab was offered,
+credited), 1 failed, 2 couldn't start. Sandbox: a headless Chrome tab was offered,
 finished and credited 39 of 40 shards (0.02 s a shard), the main box 1 (5.1 s); 5 s in all.
 - **The item row**: a farming item's Note starts with `farming 18/36` (first, so a long
   progress line can't elide it).
 
 ## The worker page
 
-A status console (90), dark unless the system asks for light, in the project's `accent`.
+A status console, dark unless the system asks for light, in the project's `accent`.
 Broker facts ride the hello it already sends every 2 s (`"view": true`; the reply's `page`
 and `view`, from `Board.view`); its own come from its Web Workers' messages.
 
@@ -134,9 +123,8 @@ and `view`, from `Board.view`); its own come from its Web Workers' messages.
   diff hash), and the gate with its kind
   (`✓ wasm reference ba4ec8…`). Live means the page's hello or any core's poll got an
   answer in the last 7 s; the gate is the broker's view, else the last one this tab's
-  cores ran, so an idle tab shows both truthfully (96). A hello gives up after 10 s and is
-  tried again: a stalled one had left a tab at `no broker` with no gate while its cores
-  worked (161, and once on the sandbox in 96).
+  cores ran, so an idle tab shows both truthfully. A hello gives up after 10 s and is
+  tried again.
   **Name:** a text box, kept in the browser's `localStorage`, sent with every hello and
   poll; the Workers tab, other tabs' lists and the shards it runs from then on carry it
   (existing records stay as written). Empty: `<browser> on <platform>`.
@@ -177,9 +165,8 @@ The inbox's *Now* section gets one line while a worker is connected:
 `remote workers: 2 connected (1 browser, 1 local-remote), 13 cores`; a failed gate adds
 `; 1 failed the fingerprint gate (Work laptop: load failed: RangeError ...)`, each worker's
 reason (`board_views.gate_why`: a load failure as the page said it, else `wrong fingerprint:
-got …, expected …`; 116). Only a worker's latest gate counts: one it failed and has passed
-a newer key since is history (130: at 7:52pm the line still blamed aicomplete's browser for
-a 6:09pm failure, five passes on), and a load failure of a bundle Node couldn't load
+got …, expected …`). Only a worker's latest gate counts: one it failed and has passed
+a newer key since is history, and a load failure of a bundle Node couldn't load
 either is named the build's fault, not the worker's (`Board._failing`). The worker's state detail, its page's gate chip and the view's
 `gate.why` carry the same reason. The broker writes it
 to `.conductor/now/remote.line` every 2 s; the inbox shows such a line only while it is

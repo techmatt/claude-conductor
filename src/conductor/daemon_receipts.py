@@ -64,7 +64,7 @@ def _settles(path: str) -> bool:
 
 def tell_result(ev: Event) -> str:
     """Where a tell went: never a bare `applied` (`delivered #N` or `not delivered` follows)."""
-    if q := ev.detail.get("answers"):         # before 58 a tell could answer a question
+    if q := ev.detail.get("answers"):         # an older tell could answer a question
         return f"delivered as the answer to {q}"
     if q := ev.detail.get("waiting_on"):
         return (f"message #{ev.id} to {ev.item}: it waits on question {q}, whose call hands back for "
@@ -73,7 +73,7 @@ def tell_result(ev: Event) -> str:
 
 
 def amend_questions(d: dict) -> str:
-    """An amendment's staging questions on its receipt (178): those its `answers` closed, and
+    """An amendment's staging questions on its receipt: those its `answers` closed, and
     the ones still open, listed so the planner can raise them."""
     n = d.get("stage_questions")
     if not n:
@@ -130,8 +130,8 @@ class ReceiptsMixin:
         try:
             yield got
         except Exception:
-            # 167: a write whose handling raised still gets the receipt of what it logged (the
-            # crashed daemon's request kept only its mark: "written, no receipt yet").
+            # A write whose handling raised still gets the receipt of what it logged, not only
+            # its mark ("written, no receipt yet").
             self._capturing, self._noted, self._capturing_rel = prev, prev_notes, prev_rel
             if got:
                 try:
@@ -166,11 +166,11 @@ class ReceiptsMixin:
                           if request and request.detail.get("identical") else
                           "applied; nothing changed" if request else
                           "; ".join(map(tell_result, tells)) if tells else "applied")
-                if notes:                       # 129: a tidy-up already true is a no-op, said here only
+                if notes:                       # a tidy-up already true is a no-op, said here only
                     result = "; ".join(([result] if got else []) + notes)
                 # A cancel with queued dependents says so: each now holds by itself.
                 warning = "; ".join(e.detail["warning"] for e in got if e.kind == "cancel" and e.detail.get("warning"))
-                # 106: fold before it grows; 163: once a session, then a step worse
+                # Fold before it grows: once a session, then a step worse
                 if request and session.state_warn_due(self.log, request) and (fold := session.state_warning(request.detail)):
                     warning = "; ".join(filter(None, [warning, fold]))
                 self._write_receipt(rel, got, result=result, warning=warning or None)
@@ -203,7 +203,7 @@ class ReceiptsMixin:
 
     def _noop(self, note: str) -> None:
         """A signal line whose wish already holds (`ack:` of a clear id, `reviewed:` of a reviewed
-        item, ...): accepted, nothing logged, so no notice; its receipt's `result` says so (129)."""
+        item, ...): accepted, nothing logged, so no notice; its receipt's `result` says so."""
         if self._noted is not None:
             self._noted.append(note)
 
@@ -216,19 +216,19 @@ class ReceiptsMixin:
         rel, d = (ev.paths[0] if ev.paths else ""), ev.detail
         match ev.kind:
             case "enqueue" if d.get("reordered_from"):
-                pass                                    # 157: the reorder's signal receipt covers it
+                pass                                    # the reorder's signal receipt covers it
             case "enqueue":
                 shared = d.get("shares_number")
                 starts = f"; {d['starts']}" if d.get("starts") else ""
                 starts += f"; {d['parked']}" if d.get("parked") else ""
-                if old := d.get("renumbered_from"):     # the receipt stays at the name written (115)
+                if old := d.get("renumbered_from"):     # the receipt stays at the name written
                     rel = f"queue/{ev.repo}/{old}.md"
                     starts += (f"; renumbered from {old}: its number was already "
                                f"{', '.join(d.get('number_taken_by') or [])}'s")
                 self._write_receipt(rel, [ev], result=f"queued as {ev.item}{starts}" + (
                     f"; its number is also {', '.join(shared)}'s: name it in full, never by number"
                     if shared else ""), warning=d.get("warning"))
-            case "edited" if d.get("identical"):        # 128: the same bytes again
+            case "edited" if d.get("identical"):        # the same bytes again
                 self._write_receipt(rel, [ev], result=(
                     "rewritten with identical bytes: nothing changed, and it runs the text it had"), warning=(
                     "the write changed nothing (was the edited copy sent? resend it from a fresh workspace "
@@ -238,8 +238,8 @@ class ReceiptsMixin:
                 how += ("its stage is redone" if d.get("staged") else
                         "its stage is kept (only front-matter the stage doesn't read changed); it runs the new text"
                         if d.get("stage_kept") else "it runs the new text")
-                how += f" ({'; '.join(d['changes'])})" if d.get("changes") else ""     # 128: what conductor now holds
-                if names := d.get("choices"):          # one name before 150, a list since
+                how += f" ({'; '.join(d['changes'])})" if d.get("changes") else ""     # what conductor now holds
+                if names := d.get("choices"):          # a list; one name in older events
                     names = [names] if isinstance(names, str) else names
                     how += f"; it carries picker{'s' if len(names) > 1 else ''} {', '.join(names)}'s saved choices"
                 how += f"; now {d['starts']}" if d.get("starts") else ""     # only when the start moved
@@ -290,10 +290,10 @@ class ReceiptsMixin:
         """One poll's sleep, cut short by any planner write (a request, signal, queue item or
         amendment, proposal or answer, new or rewritten), and by a file still
         settling (`daemon_signals.signal_settle`) coming of age: every kind's receipt is there
-        about a second after the write, not a poll or two later (Word Warriors session 11).
+        about a second after the write, not a poll or two later.
         A settling file that came of age during the tick (a signal written with a request,
-        too young when the tick began) ends it at once: Word Warriors session 12 saw such a
-        signal's receipt a whole poll after its request's."""
+        too young when the tick began) ends it at once, so its receipt doesn't come a whole
+        poll after its request's."""
         before, pending = self._planner_writes(), request.pending(self.cfg)
         settling = {p: m for p, m in before.items() if _settles(p)}
         ripe = {(p, m) for p, m in settling.items() if m / 1e9 + daemon_signals.signal_settle(os.path.basename(p)) <= time.time()}
@@ -359,8 +359,8 @@ class ReceiptsMixin:
                                                  f"{parked.listing(parked.waiting(self.cfg.control, p.stem), parked.GIST)}")
 
     def _parked_result(self, ev: Event) -> str:
-        """A `park:` line's receipt (144): what changed, then every line that waits after, each
-        by its start (154: a replace echoed the old and new lines whole, twice)."""
+        """A `park:` line's receipt: what changed, then every line that waits after, each
+        by its start, never echoed whole."""
         d = ev.detail
         did = {"add": f"parked `{parked.gist(d.get('line'))}`", "remove": f"removed `{parked.gist(d.get('was'))}`",
                "replace": f"replaced `{parked.gist(d.get('was'))}`"}.get(d.get("op"), d.get("op"))
@@ -370,7 +370,7 @@ class ReceiptsMixin:
 
     def process_memory_edits(self) -> None:
         """Each `memory-edits/<stamp>.md` the planner's `memory_note` wrote: applied to the repo's
-        executor memory under `~/.claude` (`memory_notes`, 143; no executor may write there),
+        executor memory under `~/.claude` (`memory_notes`; no executor may write there),
         logged `memory_note` or `memory_refused`, its receipt written, the request deleted."""
         for p in memory_notes.take(self.cfg.control):
             rel = self.cfg.rel(p)
@@ -391,7 +391,7 @@ class ReceiptsMixin:
 
     def _parked_carrier(self, repo: str) -> str:
         """Who will carry the parked edits: the first queued item that would take any, by name,
-        never a template (142: fractals was told "the next serial item" with a template next)."""
+        never a template."""
         edits = parked.waiting(self.cfg.control, repo)
         for f in items.item_files(self.cfg.path("queue", repo)):
             item = items.parse(f, repo)

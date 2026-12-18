@@ -2,7 +2,7 @@
 
 The app changes nothing in the queue itself: approve, cancel, reorder, clear, reviewed, tell, run, pick and
 stop are `signals/` files the daemon carries out and logs. `checkpoint` and `session` here
-are the CLI's: the app has no way to make a checkpoint (112). Besides those it writes only an
+are the CLI's: the app has no way to make a checkpoint. Besides those it writes only an
 answer file (the same function `conductor answer` uses) and an amend file (as `conductor
 amend` does), starts (or, dead or hung, restarts) the daemon, and opens a console on a finished
 item's session.
@@ -94,7 +94,7 @@ def amend(control: Path, item_id: str, text: str, by: str = BY, before=None, ans
     """An addition to queued, staged or running `item_id`'s instructions, any length:
     `queue/<repo>/NNN_name.amend[.N].md` (after any already waiting), written as `.tmp`
     then renamed. The daemon logs `amended` and delivers it by the item's state. `answers`
-    (178): the staging questions it answers, by number (or `all`); it closes only those."""
+    is the staging questions it answers, by number (or `all`); it closes only those."""
     text = text.strip()
     if not text:
         raise ValueError("the amendment is empty")
@@ -103,7 +103,7 @@ def amend(control: Path, item_id: str, text: str, by: str = BY, before=None, ans
     qdir.mkdir(parents=True, exist_ok=True)
     # Past every amend file still waiting and every receipt of one taken: the daemon deletes an
     # amend file once it takes it, so a second amendment would reuse the first's name and
-    # its receipt path, and read the first's receipt (142).
+    # its receipt path, and read the first's receipt.
     rdir = Path(control) / "receipts" / "queue" / repo
     taken = [a[1] for d in (qdir, rdir) for p in d.glob(f"{name}.amend*.md")
              if (a := items.amend_of(p)) and a[0] == name and isinstance(a[1], int)]

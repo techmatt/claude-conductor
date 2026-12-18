@@ -1,7 +1,6 @@
-"""Retention for `.conductor/remote/` (147): farm job folders, wasm bundles and farm trees
-are pruned so none grows without bound. Before it, aicomplete's folder reached 35 GB: 367 job
-folders (31 GB of shard outputs, each already merged into its item's out file), 305 bundles
-(1.2 GB) and six farm trees (2.7 GB).
+"""Retention for `.conductor/remote/`: farm job folders, wasm bundles and farm trees
+are pruned so none grows without bound (a job's shard outputs are already merged into its
+item's out file).
 
 Never pruned: a job the broker still has open (`board.json`), one whose `farm-seeds` is alive
 (`owner.json`), or one a queued or running item's file names (`j<digits>-<n>`); a bundle such

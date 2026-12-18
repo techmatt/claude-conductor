@@ -20,7 +20,7 @@ The signal `run: <name>` (planner, app) or `conductor run-target <name>` (CLI):
   starts or opens.
 - **Already up** (its own process holds the port and the ready URL answers HTTP, any
   status): the URL opens at once, `run_open`.
-- **Up on stale code** (167; fractals 132's picker served round 1 after a merge): the
+- **Up on stale code**: the
   record keeps the HEAD of the repo `cwd` is in at start (`head`); when that HEAD has
   moved, the process is stopped (`run_stop`, its note naming both commits) and started
   again as below. Tools (`ToolRunner`) are never restarted so.
@@ -47,7 +47,7 @@ of a closed local port can take up to its timeout, twice over for `localhost` (`
 
 ## Who holds the port
 
-(119) Before "already up" and before a start, and on each poll while starting, conductor
+Before "already up" and before a start, and on each poll while starting, conductor
 reads who listens on the ready URL's port (any local address; `procs.listeners`, psutil's
 TCP table, ~3 ms). Only the target's own recorded process or a descendant counts as it
 (`targets.taken`). Anyone else fails the request, `run_failed` with `error` "port 5180 is
@@ -56,8 +56,7 @@ conductor's own process left running). The holder is named by project and target
 when it is a conductor-started process in this or any project with a port block
 ("aicomplete's tool cards (pid 1234)"), else "node.exe (pid 1234), which conductor did not
 start" (a server started by hand, or one whose record is gone: stop it to run the target).
-Before this, Helium Hustle's `run: game` on 5180 found AI Complete's card viewer answering
-there, counted itself up and opened the viewer. The app's run button shows such a target
+The app's run button shows such a target
 red, `● taken`. A ready URL on another host is not checked.
 
 A repo's main checkout has no installed dependencies: executors install them in their

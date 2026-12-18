@@ -5,7 +5,7 @@
 ```
 conductor.toml                 tracked — project, repos, locks, defaults
 state.md, other docs           tracked — changed only through requests; a split project
-                               (137) also has paged.md and habits.md (the digest reads
+                               also has paged.md and habits.md (the digest reads
                                habits.md, else state.md's *Planner habits*)
 .gitignore, .gitattributes     tracked — must ignore every runtime path below
 queue/<repo>/NNN_name.md       approved work, run in NNN order
@@ -78,12 +78,12 @@ write_roots = ["C:/Code/gdrive-sync/sandbox"] # folders outside the repos items 
 ports = "5200-5219"           # this project's port block (Port blocks, below); init writes the next free one
 
 [defaults]
-max_hours = 2                 # night-shift size of an item setting none (165)
+max_hours = 2                 # night-shift size of an item setting none
 backstop_hours = 8            # kill of an item with no max_hours
 poll_seconds = 2              # daemon loop interval
 ask_default_minutes = 10      # an unanswered non-blocking ask returns its default after this
 design_grace_minutes = 10     # an item with an open design question holds its finish this long for the answer; 0 = off (questions.md)
-planner_active_minutes = 5    # ... only if the planner read or wrote within this (182)
+planner_active_minutes = 5    # ... only if the planner read or wrote within this
 stage_minutes = 30            # a stage running longer is killed and discarded
 setup_minutes = 10            # per setup command
 merge_minutes = 10            # a merge executor resolving prose is killed after this
@@ -96,7 +96,7 @@ emergency_response = true     # an item-level red first gets an emergency respon
 emergency_minutes = 45        # its time cap
 to_delete_days = 7            # a retired picker's moved files in _to_delete/<date>/ are purged past this (picks-after.md)
 api_retry_minutes = [2, 10, 30]  # an API failure resumes the session after each wait; [] = red at once (api-retry.md)
-api_retry_night_minutes = 90     # the last of them at least this long in the night shift's hours (143)
+api_retry_night_minutes = 90     # the last of them at least this long in the night shift's hours
 memory_sample_seconds = 30    # memory sample and heartbeat interval; 0 = off (memory.md)
 memory_keep_hours = 24        # samples kept in .conductor/memory.jsonl
 memory_pressure_percent = 90  # pressure: commit at or over this % of its limit (0 = off) ...
@@ -108,7 +108,7 @@ load_warn_free_threads = 2    # load_high: under this many hardware threads free
 load_warn_seconds = 180       # ... for this long (see memory.md)
 load_tell_minutes = 15        # how often a stretch logs again; an item causing it is messaged once a stretch, never twice in this
 # night shift keys: night-shift.md; [run.<name>]: run-targets.md; [tools.<name>]: app.md; [remote]: remote-workers.md
-# 177: an unknown [defaults] key, a non-number where a number goes, or a non-boolean flag
+# an unknown [defaults] key, a non-number where a number goes, or a non-boolean flag
 # (`toasts = "false"`) is a ConfigError naming it, as in every other table
 
 [links]                       # name = URL; session.md lists them first, above everything else
@@ -146,7 +146,7 @@ Repo names may not contain `__` or slashes (report names are `<repo>__<item>.md`
 `<worktree_root>/<repo>/<NNN_name>`. Unknown keys in a repo table are an error.
 A request that changes `conductor.toml` is loaded before it applies (`config.parse`): one
 that would not load fails (`request_failed`, "the new conductor.toml would not load: …;
-nothing was applied") and nothing is committed (119). One that loads is applied and reloaded.
+nothing was applied") and nothing is committed. One that loads is applied and reloaded.
 
 ## Port blocks
 
@@ -167,7 +167,7 @@ this project's block 5320-5339"), a port in another project's block ("… in aic
 block set (the error gives the next free one). `$CONDUCTOR_PORTS` names another registry file;
 `off` turns the check off (the test suite does, `conftest.py`).
 
-Blocks (119): sandbox 5200, corelight 5220, wordwarriors 5240, aicomplete 5260, fractals
+Blocks: sandbox 5200, corelight 5220, wordwarriors 5240, aicomplete 5260, fractals
 5280, workbench 5300, helium-hustle 5320. Executors' `CONDUCTOR_PORT` comes from the OS's
 ephemeral range (49152 up on Windows), above every block.
 
@@ -181,7 +181,7 @@ creates the folder: `conductor.toml` (the project; `ports`, the next free port b
 claimed in the registry and named in a printed line; per repo a `[repos.<name>]` table, its
 path (relative, `../app`, beside it), `push = true`; `max_hours = 2`,
 `ask_default_minutes = 10`), a stub `state.md` (every section `planner.md` expects, in
-order; *Maintenance* `never` per template and repo; already split, 137: no *Paged* or
+order; *Maintenance* `never` per template and repo; already split: no *Paged* or
 *Planner habits*), `paged.md` and `habits.md` (a title line each), `.gitignore`,
 `.gitattributes`, the runtime and queue folders; then `git init -b main` and a first
 commit. A non-empty folder is refused (an empty one, made to grant access, is fine).
@@ -191,9 +191,9 @@ Each repo first (`scaffold.prepare_repo`, printed): missing or not a repo of its
 branch, no `main`: `main = "<branch>"`. Until a repo has a remote, `session.md` (under
 `Repos:`) and the app's repo header say `<repo> has no remote: create its GitHub repo`.
 Init, and `session.md` until it has one, name the control folder's own missing
-remote with the command for a private one (`git.CONTROL_NO_REMOTE`; 117, helium-hustle 003).
+remote with the command for a private one (`git.CONTROL_NO_REMOTE`).
 When the repos aren't just `C:\Code\<project>`, init's last line is `start access: …`, the
-line Matt's saved start preference needs for `planner.md` *Start* step 2 (120; also
+line Matt's saved start preference needs for `planner.md` *Start* step 2 (also
 `rename-repo`).
 
 ## Control-folder guard

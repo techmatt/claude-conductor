@@ -62,7 +62,7 @@ value is ignored, except in `tell`, `checkpoint`, `session`, `notify`, `park` an
   when that repo is missing or not configured). A queued item whose `depends_on` names the
   cancelled one is listed on the event (`dependents`) and in the receipt's `warning`: each
   now holds by itself, its repo running on, until the name is requeued or it is cancelled
-  (82; `scheduling.md`).
+  (`scheduling.md`).
 - **reorder** — `reorder: <repo|proposed> <item> ...`: the listed items take the sorted
   numbers they already hold, in the listed order (each number keeps its zero padding;
   the name after it is unchanged). Refused when an item is unknown, listed twice or
@@ -82,9 +82,9 @@ value is ignored, except in `tell`, `checkpoint`, `session`, `notify`, `park` an
   `review.md` bundle, and a report's session opened: `reports.md`, *Reviewing*.
 - **tell** — `tell: <item> <message>`: `progress.md` (refused in setup). It never answers
   a question the item waits on (`questions.md`).
-- **pause** / **resume** — `pause: <repo>`, `resume: <repo>` (a no-op when already so, 129):
+- **pause** / **resume** — `pause: <repo>`, `resume: <repo>` (a no-op when already so):
   `night-shift.md`, *Pause*.
-- **extend** — `extend: <item> <hours>` (172; `24` or `24h`): the hours *replace* a running
+- **extend** — `extend: <item> <hours>` (`24` or `24h`): the hours *replace* a running
   item's `max_hours`, its kill time (`.run.json` `deadline`) moving by the difference, so time
   already credited for questions or a pause stays; the executor is told its new limit and
   kill time (a `tell` marked `extend`), and the receipt names both, old and new. Refused: an
@@ -94,13 +94,13 @@ value is ignored, except in `tell`, `checkpoint`, `session`, `notify`, `park` an
   *Outline*.
 - **land** — `land: <item>` (a finished item, resolved as for `reviewed`): its kept branch
   lands on `main` as one commit, the hold its red put on the queue is released, and the
-  parked edits its report answered `done` come back out of `parked/<repo>.md` (164); see
+  parked edits its report answered `done` come back out of `parked/<repo>.md`; see
   `worktrees.md`, *Landing a kept branch*.
 - **retry** — `retry: <item>` (a finished red item, resolved as for `reviewed`): its session
   resumes in its kept worktree and the item finishes, merges and reports as usual; a non-red
-  finish clears its red's hold; `retry: <item> model: opus` moves it to that model (144).
+  finish clears its red's hold; `retry: <item> model: opus` moves it to that model.
 - **park** — `park: <repo> <line>` adds a parked edit; `… remove <piece>` / `… replace
-  <piece> => <new line>` changes the one waiting line holding the piece (144, `parked.md`).
+  <piece> => <new line>` changes the one waiting line holding the piece (`parked.md`).
 - **audit** — `audit: <item>` on a running item (resolved as for `tell`): conductor's own
   *Audit notes* text (`templates/audit.md`, the one `audit: true` gives at launch, with the
   item's notes path) sent as a tell marked `audit: true`; its run record gains `audit`, so
@@ -112,7 +112,7 @@ value is ignored, except in `tell`, `checkpoint`, `session`, `notify`, `park` an
   so they leave *audit pending* and no cleanup is handed them. Logs one `audit_used` per repo
   with no item (`by`). Refused, with nothing marked, for an item with no notes or one
   claimed by a running cleanup; notes already used, or a repo with none unused, are a
-  no-op (129).
+  no-op.
 - **checkpoint** — `checkpoint: <label>` (any text, a ` # ` included, or none): see
   `inbox.md`.
 - **session** — `session: <label>` (any text, or none): a checkpoint with that label,
@@ -133,25 +133,25 @@ value is ignored, except in `tell`, `checkpoint`, `session`, `notify`, `park` an
 - **stop: daemon** — the daemon finishes the signals of that tick, logs `daemon_stop`
   (`reason: signal`), releases its lock and exits. Executors and stages keep running;
   the next start adopts them.
-- **restart: daemon** (71) — "restart all": the daemon restarts itself as on a code change
+- **restart: daemon** — "restart all": the daemon restarts itself as on a code change
   (`restart.md`, *Asked restarts*), on the code on disk, so executors and stages are adopted
   and the tools keep running. A `stop: daemon` beside it wins.
 - **ack** — `ack: invalid [#<event> …]` (none named: every live one) logs `ack`; those
   rejected signals leave the app's "N rejected" and the inbox (`inbox.md`), not Events.
   An id already clear (acknowledged, past a checkpoint, never a rejection), or a plain
   `ack: invalid` with none live, is a no-op: `nothing to acknowledge …` in the receipt,
-  no event (129). The app's **Dismiss** sends `ack: invalid`.
-- **model** (135) — `model: opus|fable` writes the machine's setting and logs `model`
+  no event. The app's **Dismiss** sends `ack: invalid`.
+- **model** — `model: opus|fable` writes the machine's setting and logs `model`
   (model, model_id, was); the receipt: `model is now Fable (claude-fable-5-2) …`.
 
-**Tidy-ups** (129): a line whose wish already holds logs nothing (so no notice) and is
+**Tidy-ups**: a line whose wish already holds logs nothing (so no notice) and is
 named in the receipt's `result`: `ack:` of a clear id, `reviewed:`, `retire:`,
 `audit_used:` again (or `<repo>/all` with none), `pause:` when paused, `resume:` when not,
 `model:` as set.
 (`run|tool: X stop` of one not running logs `run_stop` with a note.) Still refused: a
 wrong thing (unknown, or not finished).
 
-**Refusals end with the accepted form** (129): an `invalid` error (the receipt's
+**Refusals end with the accepted form**: an `invalid` error (the receipt's
 `reason`) ends `; use <form>`, the failing key's (`daemon_signals.FORMS`) or, for an
 unknown key, the nearest known keys'; an `open_refused` reason, its own (`open.md`).
 

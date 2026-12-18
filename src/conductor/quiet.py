@@ -1,7 +1,7 @@
-"""The `quiet` lock (143; docs/scheduling.md, *Quiet*): an item with `locks: [quiet]` holds the
+"""The `quiet` lock (docs/scheduling.md, *Quiet*): an item with `locks: [quiet]` holds the
 whole box for a timing bar. While it is set up or executing, no other item of any project
 starts (a watch still does: it only reads), and it waits for another project's quiet item
-to clear. fractals 060 lost a 30-minute reading to another project's item.
+to clear.
 
 The holder is one machine-wide file, `~/.conductor/quiet.json` (`$CONDUCTOR_QUIET_FILE` for
 tests): `{item, project, control, since}`, written at its launch and removed at its finish.

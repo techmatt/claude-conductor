@@ -153,8 +153,8 @@ def maintenance(cfg: Config, log: EventLog, view: View, repo: str,
         out.append(f"- `CLAUDE.md`: {len(data) / 1024:.1f} KB, {data.count(b'\n')} lines")
     except OSError:
         out.append("- `CLAUDE.md`: none")
-    # While state.md still holds rulings, whether this repo has the doc they move to (142:
-    # fractals could learn it only from a `read` of the repo's folder).
+    # While state.md still holds rulings, whether this repo has the doc they move to (else the
+    # planner could learn it only from a `read` of the repo's folder).
     try:
         state_md = read_text(cfg.control / "state.md")
     except (OSError, UnicodeDecodeError):
@@ -284,8 +284,7 @@ STOP_RE = re.compile(r"\bstop(ped|ping)?\b", re.IGNORECASE)
 
 def told_to_stop(log: EventLog, fin: Event) -> bool:
     """Matt or the planner told the item to stop (a `tell:` saying so, not conductor's own):
-    a deliberate stop, so its `partial` is no workflow shortfall (aicomplete 226, stopped for
-    a base change, got 229_post_audit_226)."""
+    a deliberate stop, so its `partial` is no workflow shortfall."""
     return any(e.item == fin.item and e.id < fin.id and e.detail.get("by") != "conductor"
                and STOP_RE.search(str(e.detail.get("text") or "")) for e in log.query(kinds=["tell"], item=fin.item))
 
@@ -321,7 +320,7 @@ def matt_choices(report: str) -> list[str]:
 
 
 def matt_on(parts: list[str], report: str, asked: list[str]) -> list[str | None]:
-    """What each `matt:` part waits on (132): the questions the item raised that it names
+    """What each `matt:` part waits on: the questions the item raised that it names
     (`questions/<id>`, the id, or `question <n>`) and the choices it names that the report
     lists for Matt (`matt_choices`), `, `-joined; None for a bare label or a plain part."""
     choices = matt_choices(report)
@@ -337,9 +336,8 @@ def matt_on(parts: list[str], report: str, asked: list[str]) -> list[str | None]
 def waits_on_matt(log: EventLog, fin: Event) -> bool:
     """A `partial` whose every unmet bar waits only on Matt's call (each `partial:` part led
     by `matt:`) and that never stalled (a quiet, eta or blocked watch flag on it): a design
-    hand-off, not a workflow miss, so no retro on its `partial` (aicomplete 264, four faces
-    waiting on his play calls, got 269_post_audit_264, cancelled by hand). An overrun still counts.
-    Conductor checks the label (132): each part must name a question the item raised or a
+    hand-off, not a workflow miss, so no retro on its `partial`. An overrun still counts.
+    Conductor checks the label: each part must name a question the item raised or a
     choice its report lists for Matt (the finish's `matt_on`, `matt_on`); a bare label is plain."""
     parts, on = partial_parts(fin), fin.detail.get("matt_on") or []
     if fin.detail.get("status") != "partial" or not parts or len(on) != len(parts) or not all(on):
@@ -358,7 +356,7 @@ def finish_matt_on(log: EventLog, item_id: str, partial: str | None, report: Pat
 
 def retro_trigger(log: EventLog, fin: Event) -> str | None:
     """Why this item alone makes a workflow retro due, or None. A red that is only the API's
-    or a failed launch is none: there is no workflow to look back on (aicomplete 216). A
+    or a failed launch is none: there is no workflow to look back on. A
     `partial` that only waits on Matt (`waits_on_matt`) triggers only by overrunning."""
     if fin.detail.get("status") == "red" and api_only(fin.detail.get("reasons")):
         return None
@@ -404,7 +402,7 @@ def retros(log: EventLog, view: View, repo: str) -> Retro:
     audits += [(0, i, "running", None) for i, rec in view.running.items()
                if rec.get("repo") == repo and rec.get("template") == "self_audit"]
     audits += [(0, it.id, "queued", None) for it in view.queued.get(repo, []) if it.template == "self_audit"]
-    # A retro conductor queued and Matt cancelled stays cancelled (115): its item is covered and
+    # A retro conductor queued and Matt cancelled stays cancelled: its item is covered and
     # the cancel counts as a marker, so what finished before it never brings one back.
     gone = [e for e in log.query(kinds=["retro"]) if e.repo == repo and e.item in view.cancelled]
     audits += [(0, e.item, "cancelled", None) for e in gone]
@@ -481,8 +479,8 @@ FOLD_SHOW = 3       # lines a fold hint names
 def fold_candidates(text: str) -> list[str]:
     """`state.md`'s top-level bullets that carry two or more indented sub-bullets, biggest
     sub-bullet text first, at most `FOLD_SHOW`: `*Section*: "line start…" (N sub-bullets,
-    M dated, 2.1 KB)`. What a planner day appends (aicomplete, 2026-11-11: 30 → 41 KB of
-    dated sub-bullets) and what folding each into its line, as it now stands, removes."""
+    M dated, 2.1 KB)`. What a planner day appends (dated sub-bullets) and what folding each
+    into its line, as it now stands, removes."""
     found = []
     for name, body in state_sections(text).items():
         parent, subs = None, []
@@ -542,8 +540,8 @@ STATE_WARN_STEP_KB = 1.0    # a receipt warns again once state.md is this much p
 
 
 def state_warn_due(log: EventLog, request: Event) -> bool:
-    """Whether `request`'s receipt carries the state.md size warning (163: helium session 21's
-    14 receipts each repeated the same three-line fold list): the first over-budget request
+    """Whether `request`'s receipt carries the state.md size warning (not on every receipt,
+    which would repeat the same fold list): the first over-budget request
     since the newest session start does, then one that is `STATE_WARN_STEP_KB` past the size
     last warned at, or that asks a split where the last asked a fold."""
     if not request.detail.get("state_kb"):
@@ -599,7 +597,7 @@ def from_state(control: Path) -> list[str]:
 
 
 HABITS_NOTE = "The planner's own rules, from `{source}`: follow them; never list them to Matt."
-# What a split moves out of `state.md` (137): its control file, or (rulings) the code repo's doc.
+# What a split moves out of `state.md`: its control file, or (rulings) the code repo's doc.
 SPLIT = {"planner habits": "habits.md", "paged": "paged.md", "standing rulings": "docs/rulings.md"}
 
 
@@ -617,7 +615,7 @@ def control_section(control: Path, name: str) -> tuple[list[str], str] | None:
 
 
 def unsplit(text: str) -> list[str]:
-    """The `state.md` sections a split moves out (137) still in it with content: `Planner
+    """The `state.md` sections a split moves out still in it with content: `Planner
     habits`, `Paged`, `Standing rulings`, as written in `SPLIT`."""
     return [name for name, body in state_sections(text).items()
             if name in SPLIT and any(ln.strip() for ln in body)]
@@ -651,7 +649,7 @@ HABITS_CAP = 15     # planner.md: `habits.md` stays at this many or fewer; a wor
 
 def habits_line(control: Path) -> str | None:
     """`- **due** trim habits: `habits.md` 17 habits, cap 15 (…)` when the planner habits
-    (`habits.md`, else `state.md`'s section) hold more top-level bullets than `HABITS_CAP` (152)."""
+    (`habits.md`, else `state.md`'s section) hold more top-level bullets than `HABITS_CAP`."""
     if (found := control_section(control, "planner habits")) is None:
         return None
     source, count = found[1], habits_count(control)
@@ -663,7 +661,7 @@ def habits_line(control: Path) -> str | None:
 
 def next_number(log: EventLog) -> int:
     """The number the next planner session takes: one more than the `session:` checkpoints
-    logged so far (`session` in their detail), so it continues from history (112)."""
+    logged so far (`session` in their detail), so it continues from history."""
     return 1 + sum(1 for ev in log.query(kinds=["checkpoint"]) if ev.detail.get("session"))
 
 
@@ -679,24 +677,24 @@ def render(cfg: Config, log: EventLog, view: View, cp: Event, rel: str, top: int
     `[links]` come first, above everything else. Saves this digest's doc sizes for the next."""
     docs = doc_growth(cfg)
     links = "".join(f"- {name}: {url}\n" for name, url in cfg.links.items())
-    # The planner's first line after Start's calls copies the heading, so claude.ai titles the chat by it (112).
+    # The planner's first line after Start's calls copies the heading, so claude.ai titles the chat by it.
     head = (f"# {title(cfg, cp)}\n\n"
             + (f"## Links\n\n{links}\n" if links else "")
             + f"Written for `{rel}` at {clock(cp.ts)}: {inbox.checkpoint_name(cp)}. "
             f"The read mark moves to #{top} as this is written; no `read:` is needed.\n\n"
-            # Start step 6's access request copies these: guessed, one missing path fails it (84).
+            # Start step 6's access request copies these: guessed, one missing path fails it.
             f"Repos: {', '.join(f'`{p}`' for p in cfg.repos.values()) or 'none'}"
-            # Until a repo has a remote, every digest says so (91); nothing about push or sync.
+            # Until a repo has a remote, every digest says so; nothing about push or sync.
             + "".join(f"\n\n**{git.NO_REMOTE.format(repo=r)}**" for r in git.remote_missing(cfg.repos, ttl=0))
             # Pushing is on by default; a repo with it off says so every session until it is on.
             + "".join(f"\n\n**{git.PUSH_OFF.format(repo=r)}**" for r in cfg.repos if not cfg.opts(r).push)
             + (f"\n\n**{git.CONTROL_NO_REMOTE.format(name=cfg.control.name)}**"
                if git.has_remote(cfg.control) is False else "")
-            # 162: a crash went unseen 90 minutes; the planner found it by hand.
+            # A daemon's abnormal end, so a crash does not go unseen.
             + (f"\n\n**Daemon: {ended}.**" if (ended := state.abnormal_end(state.daemon_info(cfg))) else ""))
     body = inbox.render(cfg, log, view, heading=head, root=root)     # conductor's reports sit in its *Unreviewed reports*
-    # 154: the habits come with planner.md (`start_session`), not here: 3.7 KB of helium's
-    # digest, re-read with it and pushing it past a part; a line says where they are.
+    # The habits come with planner.md (`start_session`), not here, where they would swell the
+    # digest re-read with it; a line says where they are.
     habits = [f"*Planner habits*: {n} in `{src}`, returned with planner.md: follow them, never list them."
               ] if (n := habits_count(cfg.control)) and (src := habits_source(cfg.control)) else []
     out = [body.rstrip(), "", *from_state(cfg.control), *([""] + habits if habits else []), "", "## Maintenance facts"]

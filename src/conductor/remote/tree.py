@@ -1,13 +1,11 @@
-"""The farm tree (130): a pinned copy of the code a job's key names, where every step of a
+"""The farm tree: a pinned copy of the code a job's key names, where every step of a
 farm runs: `native_build`, the fingerprint, the native shards (main box and local-remote
 workers) and the wasm build. The item's own working tree is read once, at the farm's start.
 
-Why: each step used to read the working tree while the executor kept editing it.
-aicomplete's bundle `32fccf1` (263, 6:09pm Nov 17) compiled configs that had
-`city_cut_at` with code that did not (the commit had neither), so Node and the browser both
-failed it; a parameter added mid-farm failed a whole farm's native shards (263); and a build
-beside a farmed read failed with "Access is denied" on the `target/release` exe the shards
-held (167, 260). A tree's build output (`target/`) stays in the tree, so a build there is
+Why: a step that reads the working tree while the executor keeps editing it can build a mix
+of old and new files no commit holds, a parameter added mid-farm can fail a whole farm's
+native shards, and a build beside a farmed read fails with "Access is denied" on the exe the
+shards hold (Windows). A tree's build output (`target/`) stays in the tree, so a build there is
 incremental and the item's own exe is never locked by a farm.
 
 Layout, under `.conductor/remote/trees/`: `<n>/` is a copy of the repo's files (tracked,
@@ -141,7 +139,7 @@ def sync(root: Path, tree: Path, files: dict, listing: list[str] | None = None) 
 
 def extract(root: Path, rev: str, dest: Path) -> list[str]:
     """`rev`'s committed files (`git archive`) unpacked under `dest`; returns their paths.
-    `farm-seeds --at` (133): a paired read's older side farms from its own commit."""
+    `farm-seeds --at`: a paired read's older side farms from its own commit."""
     data = subprocess.run(["git", "-C", str(root), "archive", "--format=tar", rev], capture_output=True,
                           check=True, **NO_WINDOW).stdout
     with tarfile.open(fileobj=io.BytesIO(data)) as tar:
@@ -202,12 +200,12 @@ def _take(state: Path, root: Path, key: str, pid: int | None, listing: list[str]
 
 
 def files(tree: Path) -> dict:
-    """What the tree copied: `rel -> [size, mtime_ns, sha256]` (175: its build inputs' hashes)."""
+    """What the tree copied: `rel -> [size, mtime_ns, sha256]` (its build inputs' hashes)."""
     return _read(tree.with_name(tree.name + ".json")).get("files") or {}
 
 
 def built(tree: Path) -> str:
-    """The build-inputs digest of the tree's last good `native_build` (175), or ""."""
+    """The build-inputs digest of the tree's last good `native_build`, or ""."""
     return str(_read(tree.with_name(tree.name + ".json")).get("built") or "")
 
 

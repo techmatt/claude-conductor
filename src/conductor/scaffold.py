@@ -58,7 +58,7 @@ EMPTY = {"Queued and running": "nothing yet", "Waiting on Matt": "nothing"}
 def state_md(project: str, repos: dict[str, str]) -> str:
     """Every section planner.md expects, in its order, so the planner's first request is edits:
     Repos, the item and Matt sections, Maintenance (every template never, per repo). Split
-    from the start (137): *Paged* and *Planner habits* are their own files (`side_files`)."""
+    from the start: *Paged* and *Planner habits* are their own files (`side_files`)."""
     never = "; ".join(f"{word} never" for _, word in MAINTENANCE)
     out = [f"# {project} — state", "", "Status, plan and flags: the wavefront. Changed only through conductor "
            "requests. Paged items: `paged.md`; planner habits: `habits.md`; standing rulings: each code "
@@ -72,7 +72,7 @@ def state_md(project: str, repos: dict[str, str]) -> str:
 
 
 def side_files(project: str) -> dict[str, str]:
-    """The control files a split `state.md` points to (137), empty but for their title (a
+    """The control files a split `state.md` points to, empty but for their title (a
     habits line under it would reach the digest as a habit; planner.md says what each holds)."""
     return {"paged.md": f"# {project} — paged\n", "habits.md": f"# {project} — planner habits\n"}
 
@@ -105,7 +105,7 @@ def prepare_repo(name: str, path: Path) -> tuple[str | None, str | None]:
 
 def start_access(control: Path, project: str, repo_paths: list[Path]) -> str | None:
     """planner.md *Start* step 2 asks for `C:\\Code\\<project>` unless Matt's saved start
-    preference lists the project's repos (120: fractals' were refused every session). The
+    preference lists the project's repos (else they are refused every session). The
     line that preference needs when they differ, else None."""
     if [Path(p).resolve() for p in repo_paths] == [Path(control).resolve().parent / project]:
         return None

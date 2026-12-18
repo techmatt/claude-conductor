@@ -155,16 +155,16 @@ def describe(ev: Event) -> str:
                 text += f" · carry: {d['carry']}"
             if slow := slow_text(d):
                 text += f" · slow: {slow}"
-            if d.get("farm"):                  # 181: where its farm shards ran
+            if d.get("farm"):                  # where its farm shards ran
                 text += f" · farm: {d['farm']}"
             if d.get("status") == "partial" and (why := (d.get("partial") or "").strip()):
                 text += f" · partial: {why}"
-                if left := d.get("early_partial"):     # 157: out of time, yet well before its cap
+                if left := d.get("early_partial"):     # out of time, yet well before its cap
                     text += (f" · **it stopped for time with {left} min left before its cap**: would the unmet "
                              "part have fit in that?")
             if (friction := (d.get("friction") or "").strip()) and friction.lower().rstrip(".") != "none":
                 text += f" · friction: {friction}"
-            if warned := warnings_text(d):     # unchanged from main throughout: not bold (121)
+            if warned := warnings_text(d):     # unchanged from main throughout: not bold
                 quiet = all(unchanged(t) for _, t in warning_parts(warned))
                 text += f" · warnings: {warned}" if quiet else f" · **warnings: {warned}**"
             if refs := picks.refs(d):
@@ -181,7 +181,7 @@ def describe(ev: Event) -> str:
                     f"{_count(d.get('notes'), 'note')}")
         case "pick_failed":
             text = f"picker {d.get('manifest')} failed: {d.get('error')}"
-        case "pick_command":            # 174
+        case "pick_command":
             how = (d.get("error") or ("**timed out**" if d.get("timed_out") else f"exit {d.get('exit')}"))
             text = (f"picker `{d.get('name')}`'s on_pick: {how}, {_count(d.get('lines'), 'line')} — "
                     f"`read(what=\"picks\", name=\"{d.get('name')}\")`")
@@ -196,7 +196,7 @@ def describe(ev: Event) -> str:
                 text += f" · {outline_line(ev, posted=False)}"
         case "tell" if d.get("outline_request"):
             text = f"outline request #{ev.id} for {who}"
-        case "extend":                  # 172
+        case "extend":
             text = (f"{who}'s limit **extended** to {d.get('max_hours'):g}h (was {d.get('was_hours'):g}h) by "
                     f"{d.get('by', 'unknown')}: killed at {clock(d.get('deadline'))}")
         case "tell" if d.get("pause") or d.get("resume") or d.get("extend"):
@@ -332,7 +332,7 @@ def describe(ev: Event) -> str:
             text = (f"{who} rebase stopped on generated files {', '.join(d.get('files', [])[:5])}; regenerating "
                     f"(`{d.get('command')}`) and testing before it lands")
         case "conflict":
-            # 177: no files is the worktree refusing (off its branch, uncommitted), not a conflict
+            # No files is the worktree refusing (off its branch, uncommitted), not a conflict
             what = (f"rebase conflicted in {', '.join(d['files'][:5])}" if d.get("files")
                     else f"could not rebase: {d.get('error')}")
             text = (f"{who} {'`land:` ' if d.get('land') else ''}{what}; `{d.get('branch')}` kept, "
@@ -364,7 +364,7 @@ def describe(ev: Event) -> str:
                 text += " (no change)"
         case "request_failed":
             text = f"request {d.get('request')} failed: {d.get('error')}"
-            if d.get("restore_failed"):         # 167: and the rollback too; the guard retries it
+            if d.get("restore_failed"):         # and the rollback too; the guard retries it
                 text += f"; putting the control folder back failed too: {d['restore_failed']}"
         case "request_stale":
             text = (f"request folder `requests/{d.get('request')}` had no `request.md` for an hour: "
@@ -477,7 +477,7 @@ def describe(ev: Event) -> str:
             text = f"{who} took the default for `{d.get('question')}` (nobody answered{overrides_note(d)}): {d.get('text')}"
         case "late":
             text = f"late answer to `{d.get('question')}` ignored ({d.get('outcome')} already): {d.get('text')}"
-        case "question_closed":         # 158: settled by review names the default it took
+        case "question_closed":         # settled by review names the default it took
             how = "closed" if d.get("outcome") in ("by_message", "reviewed") else "closed unanswered"
             why = f"{d.get('reason')} ({d.get('text') or 'no default'})" if d.get("outcome") == "reviewed" else None
             text = f"`{d.get('question')}` {how}: {why or d.get('reason') or d.get('outcome')}"
@@ -538,7 +538,7 @@ def _count(n, word: str) -> str:
 
 def saved_line(c: dict, control: Path | None = None) -> str:
     """A saved picker: `art_alts_009 saved 4:52pm: 6 changed, 2 notes; picks/....json`, and
-    with `control`, its on_pick output's state when it has one (174)."""
+    with `control`, its on_pick output's state when it has one."""
     out = (f"{c.get('name')} saved {clock(c['saved_at'])}: {c.get('changed')} changed, "
            f"{_count(c.get('notes'), 'note')}; `picks/{c.get('name')}.choices.json`")
     if control is not None and (said := on_pick.read_output(control, str(c.get("name")))):
@@ -555,7 +555,7 @@ def pick_lines(cfg: Config, log: EventLog, view: View) -> list[str]:
     for p in picks.pending(cfg, view, log):
         shown.add(p.ref)
         if p.state == "saved" and view.reviewed(p.item):
-            continue                        # 154: processed with its report (helium 156's, re-listed)
+            continue                        # processed with its report
         if p.state == "saved":
             out.append(f"- {saved_line({'name': p.name, 'saved_at': p.saved_at, 'changed': p.changed, 'notes': p.notes}, cfg.control)}"
                        f" ({p.item})")
@@ -582,7 +582,7 @@ def pick_lines(cfg: Config, log: EventLog, view: View) -> list[str]:
 
 def retired_why(d: dict) -> str:
     """Why a picker was retired and what went: `round art_r2 saved; 5 files moved to
-    shared/_to_delete/…, 1 kept`. Before 168 retiring deleted (`deleted`)."""
+    shared/_to_delete/…, 1 kept`. An older event's `deleted` says retiring deleted them."""
     why = f"round `{d['later']}` saved" if d.get("later") else f"signal by {d.get('by', 'unknown')}"
     kept = f", {len(d['kept'])} kept (picked, tracked or still shown)" if d.get("kept") else ""
     if "deleted" in d:
@@ -592,7 +592,7 @@ def retired_why(d: dict) -> str:
 
 
 def _line(ev: Event, commit: Event | None = None) -> str:
-    if ev.kind == "tell" and ev.detail.get("answers") and ev.detail.get("text"):     # 159: the answer again, cut
+    if ev.kind == "tell" and ev.detail.get("answers") and ev.detail.get("text"):     # the answer again, cut
         ev = dataclasses.replace(ev, detail={**ev.detail, "text": gist(ev.detail["text"])})
     shown = ev.paths[:1] if ev.kind == "finish" else ev.paths     # the report; log and done/ are derivable
     paths = f" — {', '.join(shown)}" if shown and ev.kind in ("finish", "tamper", "request") else ""
@@ -608,8 +608,8 @@ def unreviewed_lines(view: View, finishes: list[Event], saved: dict[str, str] | 
     """The *Unreviewed reports* summary: one line per finish, with its report, carry,
     `slow:`, pick (and "picks saved <time>" from `saved`, `picks.saved_at`), a red item's
     reasons and whether it was carried from before the checkpoint. With `cfg`, also the
-    `design: true` questions still unanswered whose default its landed work took (fractals
-    017's was answered 5.4h later) and its audit notes that need a decision (84)."""
+    `design: true` questions still unanswered whose default its landed work took
+    and its audit notes that need a decision."""
     saved = saved or {}
     design_open: dict[str, list[str]] = {}
     for q in (questions.scan(cfg.control) if cfg else []):
@@ -647,8 +647,8 @@ def passed_over_id(events: list[Event]) -> int:
         "state.md" in (e.detail.get("targets") or []) or is_closeout(e.detail.get("message") or ""))), default=0)
 
 
-# 154: helium session 16's *Other* carried these on every read; none needs the planner. A
-# critical memory event is `memory_critical` (Red), an undelivered tell is no `delivered`.
+# None of these needs the planner. A critical memory event is `memory_critical` (Red), an
+# undelivered tell is no `delivered`.
 ROUTINE_KINDS = ("reaped", "delivered", "queue_empty", "load_high", "resolve", "regenerate", "pick_open", "run_open")
 
 
@@ -658,7 +658,7 @@ def routine(ev: Event) -> bool:
     resolved (its merge line follows), a picker or page opened, conductor's own tells."""
     return (ev.kind in ROUTINE_KINDS or (ev.kind == "memory" and ev.detail.get("level") != "critical")
             or (ev.kind == "tell" and ev.detail.get("by") == "conductor")
-            # 177: workbench's digest carried ~30 restart lines (~4 KB). A start after a crash
+            # Restarts are routine. A start after a crash
             # (`previous_end`) still shows; `daemon_died` is a red.
             or ev.kind == "daemon_restart" or (ev.kind == "daemon_start" and not ev.detail.get("previous_end")))
 
@@ -748,7 +748,7 @@ def render(cfg: Config, log: EventLog, view: View, heading: str | None = None, r
                 moved[f"{e.repo}/{name}"] = e.id
     holds = [e for e in events if e.kind == "hold" and moved.get(e.item, 0) < e.id]
     finished = [e for e in events if e.kind == "finish" and not view.is_watch(e.item)]     # Night shift lists those
-    # 154: *Unreviewed reports* already prints an unreviewed one's carry, slow and pick (twice, before)
+    # *Unreviewed reports* already prints an unreviewed one's carry, slow and pick
     listed = {f.id for f in view.unreviewed()}
     finished = [dataclasses.replace(e, detail={k: v for k, v in e.detail.items() if k not in UNREVIEWED_SAYS})
                 if e.id in listed else e for e in finished]
@@ -781,7 +781,7 @@ def render(cfg: Config, log: EventLog, view: View, heading: str | None = None, r
         out.append("No checkpoint yet: signal `checkpoint: <label>` to start a session's view.")
     if open_qs:
         # Open questions lead whatever the read mark says: they are live, not news.
-        # One whose item finished sorts below the live ones and says so (83).
+        # One whose item finished sorts below the live ones and says so.
         out += ["", "## Questions"]
         done = questions.item_done(open_qs, view.finishes)
         for q in sorted(open_qs, key=lambda q: q.id in done):
@@ -868,7 +868,7 @@ def render(cfg: Config, log: EventLog, view: View, heading: str | None = None, r
             said = f" (emergency response: {view.emergency_said[repo]})" if repo in view.emergency_said else ""
             parts.append(f"held after red {ev.item} (#{ev.id}){said}; signal `clear: {repo}` to release")
         if notes := view.unused_notes(cfg, repo):
-            # 154: twelve names on every read; past three, the count and the oldest
+            # Past three names, the count and the oldest
             parts.append(audits.pending(len(notes), [n.item for n in notes]) if len(notes) <= 3 else
                          f"{audits.pending(len(notes))} (oldest {notes[0].item.split('/', 1)[-1]})")
         if (waiting := parked.counts(cfg.control, repo))[0]:

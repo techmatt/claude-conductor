@@ -36,7 +36,7 @@ ANSWER_SETTLE_SECONDS = 1.0       # an answer file is read once it stops changin
 OVERRIDES_RE = re.compile(r"^[\s*_#`]*default overrides prompt:\s*(.+)$", re.IGNORECASE)
 AMENDMENT_RE = re.compile(r"\bamend(?:ment|ed)s?\b", re.IGNORECASE)
 PLAN_HEAD_RE = re.compile(r"^[#*_\s]*questions[*_\s]*:[*_\s]*(.*)$", re.IGNORECASE)     # a stage plan's `Questions:`
-PLAN_HEADING_RE = re.compile(r"^\s*#{1,6}\s+[*_]*(?:open\s+)?questions\b", re.IGNORECASE)   # or `## Questions` (75)
+PLAN_HEADING_RE = re.compile(r"^\s*#{1,6}\s+[*_]*(?:open\s+)?questions\b", re.IGNORECASE)   # or `## Questions`
 PLAN_BULLET_RE = re.compile(r"^(?:[-*•]|\d+[.)])\s+(.+)$")
 PLAN_QUESTIONS = 10               # at most this many reach the inbox, each cut to PLAN_QUESTION_CHARS
 PLAN_QUESTION_CHARS = 400
@@ -176,14 +176,14 @@ def scan(control: Path) -> list[Question]:
 
 
 ITEM_DONE_NOTE = ("item finished: into paged.md with its default; an answer takes effect "
-                  "only through a parked edit or a new item")       # 156
+                  "only through a parked edit or a new item")
 
 
 def item_done(qs: list[Question], finishes: dict) -> set[str]:
     """Open questions whose item finished after asking (`View.finishes`: item → its last
     `finish` event). Only a design question outlives its item (the daemon closes the rest),
     so an answer to one no longer reaches an executor: it acts only through a parked edit or
-    a new item (156). Once the report is reviewed, `reviewed:` closes it (158)."""
+    a new item. Once the report is reviewed, `reviewed:` closes it."""
     def after(fin, q: Question) -> bool:
         try:
             return datetime.fromisoformat(fin.ts) >= datetime.fromisoformat(q.asked)
@@ -192,13 +192,13 @@ def item_done(qs: list[Question], finishes: dict) -> set[str]:
     return {q.id for q in qs if q.is_open and (fin := finishes.get(q.item)) is not None and after(fin, q)}
 
 
-REVIEWED = "reviewed"             # the outcome `reviewed:` records: settled by review, its default taken (158)
+REVIEWED = "reviewed"             # the outcome `reviewed:` records: settled by review, its default taken
 REVIEWED_REASON = "settled by review: its default stands"
 
 
 def settled_by_review(control: Path, view) -> list[Question]:
     """Open questions whose item finished after asking and whose report is reviewed
-    (`state.View`): `reviewed:` closes these (158). A question asked after the item's last
+    (`state.View`): `reviewed:` closes these. A question asked after the item's last
     finish, or any of an item running again (`resume:`), is its live item's, untouched."""
     qs = scan(control)
     done = item_done(qs, view.finishes)
@@ -229,7 +229,7 @@ def find(control: Path, ref: str) -> Question | None:
 
 def plan_questions(plan: str) -> list[str]:
     """What a stage's plan lists under its `Questions:` line or `## Questions` heading
-    (`executor.STAGE`): its bullets, an indented line joining the one above, the text on
+    (`templates/preambles/stage.md`): its bullets, an indented line joining the one above, the text on
     the line itself, or under a heading a plain line ending in `?`."""
     out: list[str] = []
     inside = heading = False
@@ -264,7 +264,7 @@ def split_default(q: str) -> tuple[str, str | None]:
 
 
 def parse_answers(raw, n: int) -> list[int] | str:
-    """An amendment's `answers` (178): the staging questions it answers, by number from 1 as
+    """An amendment's `answers`: the staging questions it answers, by number from 1 as
     the digests show them: a list (`[2, 3]`), one number, `"2, 3"`, or `all`. A number past
     the item's `n` questions, or any with none staged, raises ValueError."""
     if isinstance(raw, str) and raw.strip().lower() == "all":
@@ -285,17 +285,16 @@ def parse_answers(raw, n: int) -> list[int] | str:
 
 
 def amend_answers(ev, n: int) -> set[int]:
-    """The question numbers amendment `ev` answers. One logged before 178 has no `answers`
-    and answered them all, as it was taken then."""
+    """The question numbers amendment `ev` answers. An older one with no `answers`
+    answered them all."""
     a = ev.detail.get("answers", "all")
     return set(range(1, n + 1)) if a == "all" else {i for i in a if isinstance(i, int) and 1 <= i <= n}
 
 
 def stage_status(log, item_id: str, before: int | None = None):
     """`item_id`'s last stage (before event `before`, if given), its questions still open as
-    `(n, question)` and `{n: amended event}` for the ones amendments since have answered (178:
-    an amendment closes only those its `answers` names; helium-hustle 317's four closed by one
-    that only added a player). (None, [], {}) without a staged event that asked any."""
+    `(n, question)` and `{n: amended event}` for the ones amendments since have answered (an
+    amendment closes only those its `answers` names). (None, [], {}) without a staged event that asked any."""
     ev = log.last("staged", item=item_id)
     if ev and before is not None and ev.id > before:
         ev = next((e for e in reversed(log.query(item=item_id, kinds=["staged"])) if e.id < before), None)
@@ -310,10 +309,10 @@ def stage_status(log, item_id: str, before: int | None = None):
 
 
 def unanswered_stage(log, item_id: str) -> list[str]:
-    """The questions of `item_id`'s last stage that no amendment answered (178: only those an
-    amendment's `answers` names count; 118 folds an all-answered stage into one line). Its
+    """The questions of `item_id`'s last stage that no amendment answered (only those an
+    amendment's `answers` names count; the digests fold an all-answered stage into one line). Its
     launch carries these into the resume message and its `start` event (`stage_defaults`), so
-    the digests keep them as open rulings until the report is reviewed (120)."""
+    the digests keep them as open rulings until the report is reviewed."""
     return [q for _, q in stage_status(log, item_id)[1]]
 
 

@@ -34,11 +34,10 @@ request fails (`targets missing: state.md (waited 60s); nothing was applied`).
 
 A request whose every target is byte for byte the control folder's copy (HEAD's) waits for
 a changed copy to land, re-read each tick, until nothing in its folder has been written for
-30s (`SAME_WAIT_SECONDS`: since 84 the newest of `request.md`'s and the targets' mtimes, so a
+30s (`SAME_WAIT_SECONDS`: the newest of `request.md`'s and the targets' mtimes, so a
 copy the bridge lands again restarts it), then applies as `identical` (the `request` event's
 field; receipt `nothing to commit: every target is identical to HEAD`), distinct from
-missing. The six seen 2026-11-06/07 (aicomplete, fractals) cleared only when the planner
-re-sent from a fresh path: the bridge's stale copy, so edits (below) are the fix. Either
+missing. Such a request is the bridge's stale copy, so edits (below) are the fix. Either
 wait past 2s gets a `pending` receipt saying which.
 
 ## Failures and order
@@ -54,8 +53,7 @@ the folder back to the guard's snapshot; if that fails too, `request_failed` car
 
 Requests keep their order where their targets overlap: a later one naming a target of an
 earlier, waiting one waits too. Requests apply in write order (`request.md`'s mtime, then
-folder name), never stamp order: a stamp is its writer's guess at the clock (57's
-hand-written one ran 8 minutes ahead). The planner names them `YYYYMMDD-HHMM-<tag>`.
+folder name), never stamp order: a stamp is its writer's guess at the clock. The planner names them `YYYYMMDD-HHMM-<tag>`.
 
 A folder with no `request.md` whose files are all an hour old (`STALE_SECONDS`) moves to
 `requests/stale/<stamp>/` (`-2`, … if taken), logged `request_stale` with its files, so
@@ -65,14 +63,13 @@ is `receipts/requests/<stamp>.md` (`receipts.md`).
 
 ## Edits
 
-(84) A target may come as edit blocks in `request.md`'s body instead of a file
+A target may come as edit blocks in `request.md`'s body instead of a file
 in the folder: `<<<<<<< <target>`, its old lines, `=======`, the new lines, `>>>>>>>`, each
 marker on a line of its own (`request.parse_edits`). Both sides are whole lines; the old
 ones must occur exactly once in the control folder's current copy, an empty new side
 deletes them, and blocks for one file apply in order (`request.apply_edits`). A miss
 refuses the whole request (`edit 2 for state.md: its old lines are not found (old text must
-be whole lines) in the current file (first: '- 004'); nothing was applied`, or `found 3 times`;
-113: a block whose old text was part of a line read only "not found"). The body outside the
+be whole lines) in the current file (first: '- 004'); nothing was applied`, or `found 3 times`). The body outside the
 blocks is the message when `message:` is absent. Edited targets are listed in `targets:`
 like any other; one sent both as a file and as edits, or edits for a path not listed, is
 refused. Edits are never `identical`-waited: they apply against the live copy. Why: a review

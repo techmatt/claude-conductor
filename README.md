@@ -45,9 +45,9 @@ command (`docs/restart.md`).
 | `docs/push.md` | Pushing main and the control folder, `push:`, closeout; failures |
 | `docs/executors.md` | Launching an executor: MCP and settings files, `wait_for`, delivery, long calls, setup, subagents' model and cache |
 | `docs/hung-wait.md` | A `wait`/`wait_for` that never returns: its cause, the supervisor, interrupt and kill |
-| `docs/preambles.md` | What it is told: the full, light or watch preamble, its optional blocks (the diff review among them), port and scratch |
-| `docs/hooks.md` | The PreToolUse hook; the rule ledger's legend and its hooked rules, each with its origin |
-| `docs/preamble-rules.md` | The rule ledger's rules left as preamble text, and those dropped in 123 |
+| `docs/preambles.md` | What it is told: the full, light or watch preamble and its optional blocks, kept as text in `templates/preambles/`; port and scratch |
+| `docs/hooks.md` | The PreToolUse hook; the rule ledger's legend and its hooked rules |
+| `docs/preamble-rules.md` | The rule ledger's rules left as preamble text, and those dropped |
 | `docs/reports.md` | The report's header, an item's outcome, and reviewing it (`reviewed:`, `review:`) |
 | `docs/logs.md` | Run logs: compaction and gzip |
 | `docs/ultracode.md` | `ultracode: true`: how it turns on |

@@ -1,6 +1,6 @@
 """A report's `warnings:` line read for the digests (`docs/warnings.md`): its parts by kind,
 the kinds repeated in a repo's recent reports, and the *Warnings* section's lines with the
-standing (115) and unchanged-from-main (121) folds. Split from `inbox` at 121."""
+standing and unchanged-from-main folds."""
 
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ from .util import clock
 
 def warnings_text(detail: dict) -> str | None:
     """A finish's `warnings:` worth showing, or None when `none` or absent. A part saying
-    the repo has no *Warning checks* section is dropped: that is fine, not a warning (113)."""
+    the repo has no *Warning checks* section is dropped: that is fine, not a warning."""
     text = str(detail.get("warnings") or "").strip()
     if says_none(text):
         return None
@@ -21,8 +21,8 @@ def warnings_text(detail: dict) -> str | None:
     return "; ".join(kept) or None
 
 
-# A header value that says there are none (171: helium-hustle 285 and 288's "no warnings"
-# showed as an `other` warning, then as a repeat); "as on main" is a readonly item's (146).
+# A header value that says there are none ("no warnings" is not an `other` warning); "as on
+# main" is a readonly item's.
 NONE_RE = re.compile(r"^(none|no warnings?|no|-+|as on main)?\.?$", re.IGNORECASE)
 
 
@@ -33,8 +33,8 @@ def says_none(text: str | None) -> bool:
 
 
 def _split_parts(text: str) -> list[str]:
-    """Split on `;` outside parentheses: helium-hustle 019's "(pre-existing; this item
-    changes no rules)" is one part, not a stray `other` (121)."""
+    """Split on `;` outside parentheses: "(pre-existing; this item changes no rules)" is
+    one part, not a stray `other`."""
     parts, depth, cur = [], 0, []
     for ch in text:
         depth += (ch == "(") - (ch == ")" and depth > 0)
@@ -50,9 +50,9 @@ def _split_parts(text: str) -> list[str]:
 NO_CHECKS_RE = re.compile(r"\b(no|without|lacks?|missing)\b[^;]*warning[ _]checks", re.IGNORECASE)
 
 
-# A warning its executor calls unchanged from main (121): the preamble's `unchanged from
-# main:` marker, or the paraphrases helium-hustle 012-020 wrote before it ("the same as on
-# main", "pre-existing", "unchanged by this item", "changes no rules").
+# A warning its executor calls unchanged from main: the preamble's `unchanged from main:`
+# marker, or a paraphrase ("the same as on main", "pre-existing", "unchanged by this item",
+# "changes no rules").
 UNCHANGED_RE = re.compile(r"\bunchanged (from|on|since|vs\.?) main\b|\bsame as (on )?main\b|\bpre-?existing\b"
                           r"|\bunchanged by this\b|\bchanges no (rules|code)\b|\bpredate", re.IGNORECASE)
 
@@ -108,8 +108,8 @@ def warning_lines(view: View, finishes: list[Event]) -> list[str]:
     """The *Warnings* section: each finish among `finishes` whose report raised any, kind by
     kind, then the kinds among them repeated in their repo's recent reports. A warning
     unchanged since its repo's last reviewed report is folded into one *standing* line per
-    repo, so the new ones stand out (115). One its executor calls unchanged from main
-    (`unchanged`) leaves its item's line too: the repeat line names it (121)."""
+    repo, so the new ones stand out. One its executor calls unchanged from main
+    (`unchanged`) leaves its item's line too: the repeat line names it."""
     from .session import SLOW_WINDOW      # session imports this module
     out, kinds, standing, same = [], {}, {}, {}
     for ev in finishes:
@@ -132,7 +132,7 @@ def warning_lines(view: View, finishes: list[Event]) -> list[str]:
             out.append(f"- {ev.item} ({ev.detail.get('status')}, finished {clock(ev.ts)}, #{ev.id}): "
                        + "; ".join(f"**{k}**: {t}" for k, t in new))
             kinds.setdefault(ev.repo, set()).update(k for k, _ in new)
-    for repo, s in standing.items():        # 154: by kind only; the text is the reviewed report's
+    for repo, s in standing.items():        # by kind only; the text is the reviewed report's
         out.append(f"- standing in `{repo}`, unchanged since {_num(s['base'].item)} (reviewed), again on "
                    f"{', '.join(s['on'])}: " + ", ".join(dict.fromkeys(k for k, _ in s["parts"].values())))
     for repo in dict.fromkeys([*kinds, *same]):

@@ -44,12 +44,12 @@ BY = "planner"
 RECEIPT_SECONDS = 30.0      # a receipt lands within seconds with the daemon up (receipts.md, *How long*)
 RECEIPT_POLL = 0.2
 # Every call answers within this of its arrival: the bridge gives up at 80 s, and an answer
-# after that is lost (142: four calls in two projects, nothing said). A write still queued
+# after that is lost. A write still queued
 # behind its project's others with under `CALL_MIN_LEFT` left is refused, nothing written.
 CALL_BUDGET = 65.0
 CALL_MIN_LEFT = 8.0
 RECEIPT_LINES = 4           # event lines a write returns
-EVENT_CHARS = 120           # each cut to this once accepted (154); a refusal or a wait keeps them whole
+EVENT_CHARS = 120           # each cut to this once accepted; a refusal or a wait keeps them whole
 EDITABLE = ("state.md", "paged.md", "habits.md")    # creatable even before they are tracked
 SLUG_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]*$")
 NOTE_KINDS = ("conductor_prompt", "prompt_support", "planner_note", "reviewed_mark", "planner_idea")
@@ -251,9 +251,9 @@ def say_receipt(meta: dict, body: str) -> str:
         out = f"accepted: {meta.get('result')}"
     if meta.get("warning"):
         out += f"\nWARNING: {meta['warning']}"
-    # An event's line, not a bullet of the body it quotes (130's amendment had nine).
+    # An event's line, not a bullet of the body it quotes.
     lines = [ln for ln in body.splitlines() if re.match(r"- #\d+ ", ln)]
-    if outcome not in ("refused", "pending"):   # 154: the planner wrote that text; ids and a gist do
+    if outcome not in ("refused", "pending"):   # the planner wrote that text; ids and a gist do
         lines = [ln if len(ln) <= EVENT_CHARS else ln[:EVENT_CHARS - 1] + "…" for ln in lines]
     return out + "".join(f"\n{ln}" for ln in lines[:RECEIPT_LINES]) + (
         f"\n- … {len(lines) - RECEIPT_LINES} more" if len(lines) > RECEIPT_LINES else "")
@@ -261,7 +261,7 @@ def say_receipt(meta: dict, body: str) -> str:
 
 # ----------------------------------------------------------------- the server
 class PlannerServer:
-    """Calls run as they arrive (141): reads at once, on a pool; the writes for one project
+    """Calls run as they arrive: reads at once, on a pool; the writes for one project
     one after another, in the order they came (a lane each); `initialize`, `tools/list` and
     `ping` inline. Every reply goes out whole, a line each, under one lock."""
 
@@ -388,7 +388,7 @@ class PlannerServer:
         """The receipt, waited for no longer than the call's budget leaves (`CALL_BUDGET`)."""
         got = receipt(cfg, rel, since_ms, max(1.0, min(self.receipt_seconds, self.left() - 3)))
         log = EventLog(cfg.events_db)
-        try:                                # 142: another chat's writes show in the count
+        try:                                # another chat's writes show in the count
             head = rd.session_writes(log)
         finally:
             log.close()
@@ -405,7 +405,7 @@ class PlannerServer:
 
     # ------------------------------------------------------------- dispatch
     def seen(self, a: dict) -> None:
-        """Mark the planner chat active in the project a call names, or every one (182, `grace.py`)."""
+        """Mark the planner chat active in the project a call names, or every one (`grace.py`)."""
         try:
             cfgs, _ = rd.configs(self.controls)
             one = rd.find_project(cfgs, a.get("project") or "") if a.get("project") else None
@@ -449,7 +449,7 @@ class PlannerServer:
             time.sleep(RECEIPT_POLL)
         rules = rd._text(rd.ROOT / rd.PLANNER_FILES["planner"]) or "planner.md doesn't read: read(what=\"planner\")"
         text, _ = rd.read(cfg, "session")       # the rules come whole; the digest pages at the cap
-        habits = "\n".join(session.planner_habits(cfg.control))     # 154: with the rules, not the digest
+        habits = "\n".join(session.planner_habits(cfg.control))     # with the rules, not the digest
         return f"{rules}\n\n{habits}\n\n=====\n\n{text}" if habits else f"{rules}\n\n=====\n\n{text}"
 
     def queue_item(self, cfg: config_mod.Config, a: dict) -> str:
@@ -521,7 +521,7 @@ class PlannerServer:
         repo = self.repo(cfg, a.get("repo") or "")
         line = " ".join((a.get("line") or "").split()).removeprefix("- ")
         op = (a.get("op") or "add").strip().lower()
-        if op in ("remove", "replace"):        # 144: the daemon changes the file, by a `park:` signal
+        if op in ("remove", "replace"):        # the daemon changes the file, by a `park:` signal
             match = " ".join((a.get("match") or "").split())
             if not match or "=>" in match:
                 raise Refused(f"{op} needs `match`: a piece of one waiting line (without `=>`)")
@@ -543,7 +543,7 @@ class PlannerServer:
         repo = self.repo(cfg, a.get("repo") or "")
         meta = {"repo": repo, "note": (a.get("note") or "").strip().removesuffix(".md"),
                 "op": (a.get("op") or "").strip().lower()}
-        if meta["op"] == "read":                # 153: read here, no request (the note is a local file)
+        if meta["op"] == "read":                # read here, no request (the note is a local file)
             try:
                 return memory_notes.read(cfg.repos[repo], meta["note"])
             except memory_notes.NoteRefused as exc:
@@ -576,8 +576,7 @@ class PlannerServer:
 
     def edit_state(self, cfg: config_mod.Config, a: dict) -> str:
         tracked = set(git.ls_files(cfg.control))
-        # 170: `content` may create a new top-level .md (helium-hustle's balance-study.md took a
-        # section appended to paged.md and moved out); a folder's files are the daemon's.
+        # `content` may create a new top-level .md; a folder's files are the daemon's.
         name = (a.get("file") or "").replace("\\", "/").strip("/")
         rel = self.tracked_file(cfg, name, tracked, new_ok=a.get("content") is not None and "/" not in name)
         edits, content, ops = op_list(a, "edits"), a.get("content"), op_list(a, "sections")
@@ -591,7 +590,7 @@ class PlannerServer:
         current = rd._text(cfg.control / rel)
         pairs: dict[str, list[tuple[str, str]]] = {}
         whole: dict[str, str] = {}
-        pieces: list[str] = []          # edits whose `old` was a piece of a line (144)
+        pieces: list[str] = []          # edits whose `old` was a piece of a line
         if ops:
             if current is None:
                 raise Refused(f"{rel} doesn't exist yet: nothing to take sections from")
@@ -693,8 +692,8 @@ class PlannerServer:
         if kind in ("conductor_prompt", "prompt_support"):
             name = (a.get("name") or "").removesuffix(".md")
             body = a.get("body") or ""
-            # 163: the project's real name (`helium-hustle`) maps to the file name's form
-            # (`helium_hustle`); it was refused for its hyphen once the body had been sent
+            # the project's real name (`my-game`) maps to the file name's form (`my_game`),
+            # so a hyphen is never refused after the body is sent
             project = re.sub(r"[^A-Za-z0-9_]+", "_", (a.get("project") or "conductor").strip()).strip("_")
             if not SLUG_RE.match(name) or not body.strip():
                 raise Refused("give `name` (a slug) and `body`")
@@ -725,8 +724,7 @@ class PlannerServer:
 
 
 # ----------------------------------------------------------------- prompt checks
-# 143: fractals amended 060 to edit a memory note under ~/.claude, which the hook refuses
-# every executor; aicomplete 296, readonly, asked for remote workers it had no farm for.
+# A prompt asking to write under ~/.claude, which the hook refuses every executor.
 HOME_CLAUDE_RE = re.compile(r"~[/\\]\.claude\b|\.claude[/\\](projects|memory|CLAUDE\.md)|\bmemory note", re.I)
 FARM_RE = re.compile(r"farm-seeds|\bremote workers?\b", re.I)
 
@@ -737,8 +735,8 @@ def warn(text: str, meta: dict | None = None) -> str:
     if HOME_CLAUDE_RE.search(text):
         out.append("WARNING: this asks the executor to write under ~/.claude (memory or a CLAUDE.md), which the hook "
                    "refuses every item: change an executor memory note with `memory_note` instead")
-    # 184: a body naming farm-seeds or remote workers farms, readonly or not (`remote.wants`),
-    # so the readonly warning (143) went; only `remote: false` still keeps such a body off the farm.
+    # A body naming farm-seeds or remote workers farms, readonly or not (`remote.wants`);
+    # only `remote: false` keeps such a body off the farm.
     if meta and meta.get("remote") is False and FARM_RE.search(text):
         out.append("WARNING: `remote: false` keeps this item off the farm, and it names farm-seeds or remote "
                    "workers: drop the flag (rewrite it with the same name)")
@@ -768,8 +766,8 @@ def serve(server: PlannerServer, stdin=None) -> int:
 def private_stdio():
     """The protocol's pipes as private copies, fds 0 and 1 pointed at NUL. On Windows a
     child started on a call's thread (git) inherits the std handles, and doing so blocks
-    while another thread reads the stdin pipe: the first call that ran git while the main
-    thread waited for the next line never finished (141). A child's stray output can't
+    while another thread reads the stdin pipe: a call that runs git while the main
+    thread waits for the next line never finishes. A child's stray output can't
     reach the protocol either."""
     sys.stdout.flush()
     fin, fout = os.dup(0), os.dup(1)            # non-inheritable copies

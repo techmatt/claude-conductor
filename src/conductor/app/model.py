@@ -40,7 +40,7 @@ def app_code() -> str | None:
 
 def restart_due(snaps) -> bool:
     """A daemon runs other code than this app. Running items don't hold it back: "restart
-    all" waits for each daemon's safe point and its executors are adopted (71)."""
+    all" waits for each daemon's safe point and its executors are adopted."""
     return any(s.code_differs for s in snaps)
 
 
@@ -177,7 +177,7 @@ class RepoState:
     earlier: list[Finished] = field(default_factory=list)      # settled by a checkpoint, newest first
     earlier_total: int = 0
     audit_notes: int = 0        # audit notes no cleanup has used yet
-    no_remote: bool = False     # the repo has no git remote yet (91)
+    no_remote: bool = False     # the repo has no git remote yet
 
     @property
     def unreviewed(self) -> int:
@@ -229,7 +229,7 @@ TARGET_PROBE_SECONDS = 0.3      # per target per refresh, off the UI thread (`Ta
 class TargetProbe:
     """Run targets' `targets.status`, off the UI thread. A closed localhost port costs a
     probe its whole timeout, twice over on Windows (`::1`, then `127.0.0.1`): on the UI
-    thread that froze the app for ~0.4 s per target per refresh, typing included. Each
+    thread that freezes the app for ~0.4 s per target per refresh, typing included. Each
     call starts a fresh probe unless one for that target is still out, and answers with
     the newest result; before the first one lands, the record alone (`starting`/`down`)."""
 
@@ -410,7 +410,7 @@ def activity_text(ev: Event) -> str:
             return f"default taken (nobody answered): {d.get('text')}"
         case "late":
             return f"late answer, ignored: {d.get('text')}"
-        case "question_closed" if d.get("outcome") == "reviewed":     # 158
+        case "question_closed" if d.get("outcome") == "reviewed":
             return f"question closed: {d.get('reason')} ({d.get('text') or 'no default'})"
         case "question_closed":
             how = "closed" if d.get("outcome") == "by_message" else "closed unanswered"
@@ -456,7 +456,7 @@ def activity_text(ev: Event) -> str:
         case "open_refused":
             return f"open {d.get('verb')} refused: {d.get('reason')}{by}"
         case "notify":
-            panel_only = d.get("by") == "watch" and not d.get("urgent")     # 179
+            panel_only = d.get("by") == "watch" and not d.get("urgent")
             return f"{'note' if panel_only else 'toast'}: {d.get('text')}{by}"
     return describe(ev)
 

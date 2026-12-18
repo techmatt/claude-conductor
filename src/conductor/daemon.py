@@ -108,15 +108,15 @@ class Run:
 
 
 def kill_what(rec: dict) -> str:
-    """What a run was killed at: its `max_hours`, or the backstop of an item that set none (165)."""
+    """What a run was killed at: its `max_hours`, or the backstop of an item that set none."""
     return (f"the backstop {rec['max_hours']:g}h (no max_hours set)" if rec.get("backstop")
             else f"max_hours {rec['max_hours']:g}")
 
 
 def _with_header_warning(header: dict | None, more: str | None = None) -> str | None:
     """The report's `warnings:` plus a `header:` part when its header lacked `blocks` or
-    `carry` (164: no longer a red; shown in the inbox's *Warnings* by that kind), and `more`
-    (182: a `parts:` part, `parts.missing`)."""
+    `carry` (not a red; shown in the inbox's *Warnings* by that kind), and `more`
+    (a `parts:` part, `parts.missing`)."""
     said = (header or {}).get("warnings")
     ours = [p for p in (executor.header_warning(header["missing"]) if (header or {}).get("missing") else None,
                         more) if p]
@@ -126,7 +126,7 @@ def _with_header_warning(header: dict | None, more: str | None = None) -> str | 
 
 
 def _parts_warning(log, run: "Run", header: dict | None) -> str | None:
-    """182: a report that skips a numbered part of its prompt or an amendment (`parts.py`)."""
+    """A report that skips a numbered part of its prompt or an amendment (`parts.py`)."""
     rec = run.rec
     if not header or rec.get("template") or not run.md_path.is_file():
         return None
@@ -141,7 +141,7 @@ def _pick_ref(repo: str, value: str | None) -> str | None:
 
 
 def _minutes_since(started: str | None) -> float | None:
-    """An item's minutes so far, for `friction:`'s 10% bar (187)."""
+    """An item's minutes so far, for `friction:`'s 10% bar."""
     return (now() - parse_stamp(started)).total_seconds() / 60 if started else None
 
 
@@ -175,8 +175,8 @@ class Daemon(SignalsMixin, ReorderMixin, MessagesMixin, ReapMixin, MergeMixin, S
         self.runner = targets.Runner(cfg, self.log)
         self.tools = targets.ToolRunner(cfg, self.log)
         self.picker = picker.Server(cfg, self.log)  # no socket until the first `pick:`
-        self.on_pick = on_pick.Runner(cfg.control, cfg.repos)   # a saved picker's command (174)
-        self.regen_jobs: dict = {}              # item → regen.Job: generated files rewritten on landing (176)
+        self.on_pick = on_pick.Runner(cfg.control, cfg.repos)   # a saved picker's command
+        self.regen_jobs: dict = {}              # item → regen.Job: generated files rewritten on landing
         self.opener = desktop.Opener(cfg, self.log)
         self.blocked: set[str] = set()          # items waiting on a blocking question
         self.invalid_seen: dict[str, str] = {}
@@ -235,7 +235,7 @@ class Daemon(SignalsMixin, ReorderMixin, MessagesMixin, ReapMixin, MergeMixin, S
     def _on_event(self, ev: Event) -> None:
         self._receipt_event(ev)
         if ev.kind == "request" or ev.detail.get("by") == "planner":
-            grace.touch_planner(self.cfg.control)       # 182: the planner chat is active
+            grace.touch_planner(self.cfg.control)       # the planner chat is active
         if self.echo:
             self.echo(f"{clock(ev.ts)} #{ev.id} {inbox.describe(ev)}")
         self._toast_event(ev)                # daemon_toasts
@@ -273,7 +273,7 @@ class Daemon(SignalsMixin, ReorderMixin, MessagesMixin, ReapMixin, MergeMixin, S
 
     def _check_shared(self) -> None:
         """A `shared` folder missing from its main checkout, flagged before any item links
-        it (180, geodes 002): at start and on each config reload."""
+        it: at start and on each config reload."""
         try:
             missing = worktrees.missing_shared(self.cfg)
         except OSError:
@@ -536,7 +536,7 @@ class Daemon(SignalsMixin, ReorderMixin, MessagesMixin, ReapMixin, MergeMixin, S
         not left behind a worktree's creation. A config change waits for the next tick."""
         waiting: set[str] = set()   # targets of earlier requests still waiting: stamp order holds for them
         if getattr(self, "restore_due", False) and self.snapshot:
-            self._restore()                 # 167: a failed request's rollback, tried again each tick
+            self._restore()                 # a failed request's rollback, tried again each tick
         for name, dest, files in ([] if between else request.move_stale(self.cfg)):
             self.log.append("request_stale", paths=[f"requests/{name}", self.cfg.rel(dest)], request=name, files=files)
         for d in request.pending(self.cfg):
@@ -563,7 +563,7 @@ class Daemon(SignalsMixin, ReorderMixin, MessagesMixin, ReapMixin, MergeMixin, S
                 try:
                     sha = request.apply(self.cfg, req)
                 except (git.GitError, OSError) as exc:
-                    # 167: a rollback that fails too is said on this red, never a crash
+                    # A rollback that fails too is said on this red, never a crash
                     failed = self._restore() if self.snapshot else None
                     self.log.append("request_failed", paths=[rel], request=d.name, error=str(exc),
                                     **({"restore_failed": failed} if failed else {}))
@@ -586,7 +586,7 @@ class Daemon(SignalsMixin, ReorderMixin, MessagesMixin, ReapMixin, MergeMixin, S
                         new = config_mod.load(self.cfg.control)
                         busy = {r.rec["repo"] for r in [*self.runs.values(), *self.stages.values()]}
                         busy |= {p.parent.name for p in self.cfg.path("running").glob("*/*.json")}
-                        busy |= {r.rec["repo"] for r in self.landings.values()}   # 177: a pending `land:`
+                        busy |= {r.rec["repo"] for r in self.landings.values()}   # a pending `land:`
                         if gone := sorted(busy - set(new.repos)):
                             raise config_mod.ConfigError(f"repos {gone} still have items in running/")
                         self.cfg = self.runner.cfg = self.tools.cfg = self.picker.cfg = self.opener.cfg = new
@@ -709,7 +709,7 @@ class Daemon(SignalsMixin, ReorderMixin, MessagesMixin, ReapMixin, MergeMixin, S
         self._guard_check(f"before launching {item.id}")
         self._ignore_scratch(item)
         repo_path = cfg.repos[item.repo]
-        # 165: no `max_hours` is no budget; only the backstop ends it (a hung run), never the default
+        # No `max_hours` is no budget; only the backstop ends it (a hung run), never the default
         max_hours = item.max_hours or max(cfg.max_hours, cfg.backstop_hours)
         started = now()
         deadline = started + timedelta(hours=max_hours)
@@ -729,7 +729,7 @@ class Daemon(SignalsMixin, ReorderMixin, MessagesMixin, ReapMixin, MergeMixin, S
             "pid": None, "create_time": None,
             # Fixed now, for every launch of this session (models.py): a stage keeps its own
             # model (switching would re-bill its context uncached); a fork takes its source's
-            # (`resume_items.prepare`); a stage from before 135 recorded none and passes none.
+            # (`resume_items.prepare`); a stage that recorded none passes none.
             "model": stage.get("model") if stage else models.current_id(),
         }
         if item.template:
@@ -778,7 +778,7 @@ class Daemon(SignalsMixin, ReorderMixin, MessagesMixin, ReapMixin, MergeMixin, S
             if stale.exists():
                 stale.unlink()
         self.runs[item.id] = run
-        if quiet.LOCK in item.locks and not error:     # the box is this item's until it finishes (143)
+        if quiet.LOCK in item.locks and not error:     # the box is this item's until it finishes
             quiet.claim(cfg.control, cfg.project, item.id)
         if not error and rec["worktree"] and cfg.opts(item.repo).setup and item.template not in items.LOOKERS:
             # Setup runs off the loop; `check_runs` starts the executor once it is done. A watch
@@ -998,7 +998,7 @@ class Daemon(SignalsMixin, ReorderMixin, MessagesMixin, ReapMixin, MergeMixin, S
             commits = list(reversed(git.commits_dated(cwd, rec.get("repo_head"), after_head)))
             for sha, made, subject in commits:
                 self.log.append("commit", item=item_id, scope=repo, sha=sha, subject=subject, happened=made, **branch)
-            if rec.get("api_exhausted") and problem:        # daemon_api: something for `read(report)` (143)
+            if rec.get("api_exhausted") and problem:        # daemon_api: something for `read(report)`
                 stub_report(self.log, rec, commits, any(r.startswith("uncommitted") for r in reasons))
             if rec.get("paths") and rec.get("repo_head") and after_head != rec["repo_head"]:
                 changed = [f for f in git.changed_files(cwd, rec["repo_head"], after_head)

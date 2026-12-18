@@ -50,7 +50,7 @@ an item's detail in `trail.py`.
   `by: app`; amber until saved) and its note adds ` · pick: saved 4:52pm (6 changed, 2
   notes)`, ` · pick: opened, not saved` or ` · pick: waiting for Matt` (see `picks-after.md`,
   *Pending*); the tab label adds `N to pick` while any is unsaved. A report with several
-  `pick:` lines (82; fractals 022 had three) gets one **Pick…** whose menu lists each picker by
+  `pick:` lines gets one **Pick…** whose menu lists each picker by
   name with its state, the note ` · picks: <name> <state>; …`, and amber while any waits;
   `N to pick` counts pickers. A set-aside queued item (its dependency cancelled: `scheduling.md`)
   sits after the queue's others, `held`, its note saying why. Items settled by the
@@ -101,8 +101,8 @@ an item's detail in `trail.py`.
   on screen, enabled by the tree's rules (Tell and Outline? while it executes; Amend
   queued, staged or executing). The thread is `item_model.conversation`.
 - *Questions* — open asks, blocking ones first, then by soonest default, then those whose item
-  finished (a grey *Item finished: into paged.md with its default; …* banner, 83, 156) until its
-  report is reviewed, which closes it (158; the conversation shows *closed: settled by review,
+  finished (a grey *Item finished: into paged.md with its default; …* banner) until its
+  report is reviewed, which closes it (the conversation shows *closed: settled by review,
   its default stands*); each shows
   *BLOCKING* or the default and a live countdown to it, its options as buttons that
   fill the answer box (the default's marked *(default)*), and **Answer**, which writes

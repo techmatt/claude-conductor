@@ -1,8 +1,6 @@
 # Emergency response
 
-Before an item-level red holds its repo's queue, conductor tries to resolve it (169: helium-hustle
-271 finished at 1:41am, its status line read `done; committed b3fe2e0 on …`, and 272 sat held
-until the planner landed 271 at 6:18am). Code: `daemon_emergency.py`; the template:
+Before an item-level red holds its repo's queue, conductor tries to resolve it. Code: `daemon_emergency.py`; the template:
 `src/conductor/templates/emergency.md`.
 
 ## When

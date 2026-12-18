@@ -1,6 +1,6 @@
 """Desktop notifications. Windows toasts through WinRT (`windows-toasts`); elsewhere none.
 
-Only what Matt acts on toasts (115, `docs/toasts.md`): an item finishing (its queue
+Only what Matt acts on toasts (`docs/toasts.md`): an item finishing (its queue
 state merged in), something that waits on him, and errors. Everything else is panel only.
 Toasts for the project within about a minute become one. A toast is best effort: the daemon
 logs a failure as a `warning` and carries on.
@@ -73,7 +73,7 @@ def note(kind: str, item: str | None, repo: str | None, detail: dict, ev_id: int
             if detail.get("template") == "watch" and status != "red":
                 return None                                   # a watch's report: panel only
             if detail.get("template") == "emergency" or detail.get("emergency"):
-                return None             # 169: the `emergency` verdict toasts, once, for both
+                return None             # the `emergency` verdict toasts, once, for both
             body = "; ".join(detail.get("reasons") or [])
             picks_named = detail.get("picks") or ([detail["pick"]] if detail.get("pick") else [])
             if picks_named:
@@ -85,14 +85,14 @@ def note(kind: str, item: str | None, repo: str | None, detail: dict, ev_id: int
             # Held for Matt with no default; a question with a default goes on without him.
             return Note(ev_id, "question", item, repo, f"question from {who}", str(detail.get("text", ""))[:BODY_CHARS])
         case "ask" if detail.get("design"):
-            # 146: the item goes on with its default, so the answer is worth having before review.
+            # The item goes on with its default, so the answer is worth having before review.
             return Note(ev_id, "question", item, repo, f"design question from {who} (on its default)",
                         str(detail.get("text", ""))[:BODY_CHARS])
         case "pick_open" if detail.get("by") not in ("app", "cli"):     # Matt opened it himself
             what = detail.get("name") or detail.get("manifest") or "a picker"
             return Note(ev_id, "picker", item, repo, f"picker `{what}` is open", str(detail.get("url") or ""))
         case "notify" if detail.get("by") != "watch" or detail.get("urgent"):
-            # 179: a watch's plain `notify:` is status, panel only; its `notify!:` (or a held tell) toasts.
+            # A watch's plain `notify:` is status, panel only; its `notify!:` (or a held tell) toasts.
             return Note(ev_id, "message", item, repo, f"from the {detail.get('by') or 'planner'}",
                         str(detail.get("text", ""))[:BODY_CHARS])
         case "tamper":

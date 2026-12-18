@@ -1,4 +1,4 @@
-"""The broker's one state model (`Board`'s views, split from `board.py` in 116): what every
+"""The broker's one state model (`Board`'s views, split from `board.py`): what every
 view shows for a worker (`_state`: the page, the app's chip and Workers tab, `remote-diag.md`),
 the app's panel and the inbox's *Now* line. A mixin: `Board` holds the data and the lock."""
 
@@ -27,7 +27,7 @@ def _short(key: str) -> str:
 
 def gate_why(got: str, expected: str) -> str:
     """Why a gate failed, in words: the page's `load failed: <error>` as it is (a Wasm
-    out-of-memory is a load failure, not a wrong answer: aicomplete 2026-11-13), else the
+    out-of-memory is a load failure, not a wrong answer), else the
     two fingerprints."""
     got = " ".join(got.split())
     if got.startswith("load failed"):
@@ -171,8 +171,7 @@ class Views:
                              "today": self.today(w.id, now),
                              **self._plan_row(w),
                              **self._state(w, now, jobs, n)})
-            # 161: what the main box runs, its slots and every same-box tab's running cores
-            # (helium-hustle 185 read `cores: 4` while its tab ran 12 beside 6 slots)
+            # What the main box runs, its slots and every same-box tab's running cores
             tabs = sum(w.cores for w in self.workers.values() if w.box and self._fresh(w, now))
             box = {"threads": self.threads, "main_slots": self.main_slots or 1, "tab_cores": tabs,
                    "used": (self.main_slots or 1) + tabs}
@@ -194,9 +193,8 @@ class Views:
         kinds: dict[str, int] = {}
         for w in live:
             kinds[w["kind"]] = kinds.get(w["kind"], 0) + 1
-        failed = [w for w in live if w["failing"]]      # its latest gate, never an old one (130)
-        # 116: the reason, not just the count (aicomplete's laptop idled on a Wasm out-of-memory
-        # while the line said only "failed the fingerprint gate").
+        failed = [w for w in live if w["failing"]]      # its latest gate, never an old one
+        # The reason, not just the count: "failed the fingerprint gate" alone hides an out-of-memory.
         why = "; ".join(f"{w['label'] or w['id']}: {w['failing'][:240]}" for w in failed if w["failing"] != "failed")
         return (f"remote workers: {len(live)} connected ({', '.join(f'{n} {k}' for k, n in sorted(kinds.items()))}), "
                 f"{sum(w['cores'] for w in live)} cores"
@@ -210,14 +208,14 @@ class Views:
     def today(self, wid: str, now: float) -> int:
         """Shards `wid` won on `now`'s local date (the Workers tab), from `recount` at the
         broker's start plus each win since: a handover, a new broker, a worker forgotten
-        and back, none of them resets it (126)."""
+        and back, none of them resets it."""
         return self.credits.get(wid, 0) if self.credit_day == time.strftime("%Y-%m-%d", time.localtime(now)) else 0
 
     def recount(self) -> None:
         """Today's wins from the job records: every kept shard has its `<first>.who.json`
         (`write_who`) in `jobs/<job>/shards/`, written when it won. Only folders touched
         today are read. A broker start's first act, so the count is the day's, whatever
-        happened to the board before (aicomplete 250: 36 shown, 71 won)."""
+        happened to the board before."""
         now = self.clock()
         day = time.strftime("%Y-%m-%d", time.localtime(now))
         lt = time.localtime(now)

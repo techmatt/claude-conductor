@@ -1,6 +1,6 @@
 # Reading picks and kept files; `on_pick`
 
-Three things the planner reads after a picker or an item ends (174, fractals session 14):
+Three things the planner reads after a picker or an item ends:
 the saved choices, compact; a command's output run on them; and an item's kept text files.
 Pickers themselves: `picks.md`. Other reads: `mcp.md`, `read-items.md`, `read-repo.md`.
 
@@ -24,11 +24,8 @@ nothing picked (9): lit_petals, flame_veil_violet, …
   its `default`), so picked and changed differ; `(default dropped)`: a many row emptied of
   its default. Rows with nothing picked, unchanged and no note share the last line.
 - `fields="files"`: each key followed by its image's repo-relative file, to quote, never guess.
-- `section="json"` (or `all`): the saved `.choices.json` whole with each row's file, as
-  every read gave it before 174. The file itself and what `needs_pick` carries are unchanged.
+- `section="json"` (or `all`): the saved `.choices.json` whole with each row's file. The file itself and what `needs_pick` carries are unchanged.
 - Then `## on_pick` and the command's output file, when the manifest has one (below).
-
-The 21-row sweep went from ~150 lines of JSON to 17.
 
 ## `on_pick`: a command run when a picker is saved
 
@@ -56,8 +53,7 @@ runs it in the repo's **main checkout**, through Git Bash as an executor's Bash 
   re-save to run it).
 
 The executor's picker section of the preamble says when to add one: the result is a script
-run on Matt's choices (fractal-wallpapers 139's blind test was `style keep-rates <choices>
-<key file>`; without this, the planner queued item 141 to run it).
+run on Matt's choices (`style keep-rates <choices> <key file>`, say).
 
 ## `read` `kept`
 

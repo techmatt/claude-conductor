@@ -1,6 +1,6 @@
 """`read`'s `match` on a text file (docs/mcp.md): the one top-level bullet holding a phrase,
-else the table row(s), else the paragraph (172), each under its heading. Split from
-`planner_read` at 172, with the section helpers both use."""
+else the table row(s), else the paragraph, each under its heading; with the section helpers
+`planner_read` uses too."""
 
 from __future__ import annotations
 
@@ -86,9 +86,9 @@ def _lead(line: str) -> str:
 
 
 def by_lead(text: str, hits: list[tuple[int, int]], match: str) -> list[tuple[int, int]]:
-    """171: of several bullets holding `match`, the one whose bold lead equals it, failing
-    that the one whose lead starts with it (helium-hustle 32's "Doc reading and editing habit"
-    was a bullet's title and another's passing mention); else `hits` unchanged."""
+    """Of several bullets holding `match`, the one whose bold lead equals it, failing
+    that the one whose lead starts with it (a bullet's title beats another's passing
+    mention); else `hits` unchanged."""
     if len(hits) < 2:
         return hits
     want, lines = _squash(match).rstrip(" .:;,-—"), text.splitlines()
@@ -118,9 +118,8 @@ def _at(where: str, head: str | None, line: int) -> str:
 
 
 def bullet_read(text: str, match: str, where: str, span: tuple[int, int] | None = None) -> tuple[str, bool]:
-    """163: the one top-level bullet (with its sub-bullets) holding `match` (helium session 21
-    read 4k tokens of *Pending fixes* for one entry), within the lines `span` if given; with
-    several, the one whose first line has it, if just one does. None: a table row, then a
+    """The one top-level bullet (with its sub-bullets) holding `match`, within the lines `span` if
+    given; with several, the one whose first line has it, if just one does. None: a table row, then a
     paragraph."""
     lo, hi = span or (0, len(text.splitlines()))
     hits = [h for h in find_bullets(text, match) if lo <= h[0] < hi]
@@ -139,8 +138,8 @@ TABLE_SEP = re.compile(r"^\|[\s:|-]+\|\s*$")
 
 
 def table_read(text: str, match: str, where: str, span: tuple[int, int]) -> tuple[str, bool]:
-    """165: the table row(s) holding `match`, under their table's header (planner-vocab.md is
-    one table; a vocab row cost the whole of it, 6k tokens). Rows whose first cell holds it
+    """The table row(s) holding `match`, under their table's header (so one row of a file
+    that is one table costs no read of the whole). Rows whose first cell holds it
     win over rows that only mention it; up to `ROWS_MAX` come back. None: a paragraph."""
     lines, (lo, hi) = text.splitlines(), span
     want = _squash(match)
@@ -161,7 +160,7 @@ def table_read(text: str, match: str, where: str, span: tuple[int, int]) -> tupl
 
 def _opens(lines: list[str], i: int) -> bool:
     """Line `i` opens a paragraph without a blank line: a heading, or a bold lead after a line
-    ending a sentence (helium-hustle's rules pages run `**Production** …` paragraphs together)."""
+    ending a sentence (rules pages run `**Production** …` paragraphs together)."""
     return bool(HEADING_RE.match(lines[i])) or (
         lines[i].startswith("**") and i > 0 and lines[i - 1].rstrip()[-1:] in (".", ":", ")", "!", "?"))
 
@@ -197,8 +196,8 @@ def heading_above(lines: list[str], line: int) -> str | None:
 
 
 def paragraph_read(text: str, match: str, where: str, span: tuple[int, int]) -> tuple[str, bool]:
-    """172: the paragraph holding `match`, under its heading, when no bullet or table row does
-    (helium-hustle session 34's six lookups in docs/rules/ pages of prose all missed). With
+    """The paragraph holding `match`, under its heading, when no bullet or table row does
+    (pages of prose have neither). With
     several, each one's heading and first words; with none, that it is nowhere there."""
     lines, (lo, hi) = text.splitlines(), span
     want = _squash(match)

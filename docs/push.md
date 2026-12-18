@@ -10,8 +10,7 @@ push = true                   # the default: push main to the remote after each 
 ```
 
 `push = false` turns it off, and every session digest then says so in bold
-(`<repo> has push = false: its merged work reaches no remote …`) until it is on again:
-geodes ran five merged rounds on init's old `false` with nothing on its remote.
+(`<repo> has push = false: its merged work reaches no remote …`) until it is on again.
 
 ## When conductor pushes
 

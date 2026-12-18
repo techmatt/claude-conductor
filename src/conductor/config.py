@@ -20,7 +20,7 @@ RUNTIME = (
 
 REPO_KEYS = {"path", "worktrees", "stage", "main", "shared", "setup", "prose", "background", "push", "append_only",
              "doc_budget_exempt", "warning_checks", "rebuildable", "results", "worktree_skip", "regenerate"}
-DEFAULT_RESULTS = "experiments/results"     # where the full preamble files working papers (151)
+DEFAULT_RESULTS = "experiments/results"     # where the full preamble files working papers
 DEFAULT_REBUILDABLE = ["target", "node_modules"]   # build output a kept worktree loses once reviewed (disk.py)
 
 # Shared prose nearly every item touches: exempt from `paths`, merged textually.
@@ -49,7 +49,7 @@ class RepoOptions:
     rebuildable: list[str] = field(default_factory=lambda: list(DEFAULT_REBUILDABLE))  # folder names trimmed from a reviewed kept worktree ([] off)
     worktree_skip: list[str] = field(default_factory=list)      # tracked-file globs new worktrees leave out (sparse)
     results: str = DEFAULT_RESULTS   # committed working papers' folder; git-ignored or "out/keep": papers kept, not committed
-    regenerate: regen.Regenerate | None = None   # generated files a rebase conflict in is regenerated, not red (176)
+    regenerate: regen.Regenerate | None = None   # generated files a rebase conflict in is regenerated, not red
 
     def is_prose(self, path: str) -> bool:
         return any(globs.matches(path, g) for g in self.prose)
@@ -76,10 +76,10 @@ MEMORY_KEYS = ("memory_sample_seconds", "memory_keep_hours", "memory_pressure_pe
                "memory_calm_seconds", "load_warn_free_threads", "load_warn_seconds", "load_tell_minutes")
 NIGHT_KEYS = ("watch_check_minutes", "watch_quiet_minutes", "watch_every_minutes", "watch_planner_minutes",
               "watch_blocked_minutes", "watch_max_hours", "watch_stuck_minutes", "night_start_hour", "night_end_hour")
-RETIRED_KEYS = {"backlog_night_hours"}     # 185: the backlog is gone; an old `[defaults]` line is ignored
-GRACE_KEYS = ("design_grace_minutes", "planner_active_minutes")     # 182: `grace.py`
+RETIRED_KEYS = {"backlog_night_hours"}     # keys no longer read: an old `[defaults]` line is ignored
+GRACE_KEYS = ("design_grace_minutes", "planner_active_minutes")     # `grace.py`
 
-# 177: `[defaults]` refuses an unknown key (a typo such as `auto_retro` was silently ignored).
+# `[defaults]` refuses an unknown key, so a typo such as `auto_retro` is never silently ignored.
 DEFAULT_KEYS = {"max_hours", "backstop_hours", "poll_seconds", "ask_default_minutes", "stage_minutes",
                 "setup_minutes", "merge_minutes", "foreground_seconds", "toasts", "auto_retros",
                 "emergency_response", "emergency_minutes", "api_retry_minutes", "api_retry_night_minutes",
@@ -95,7 +95,7 @@ class Config:
     repo_opts: dict[str, RepoOptions] = field(default_factory=dict)
     worktree_root: Path | None = None
     locks: set[str] = field(default_factory=set)
-    max_hours: float = 2.0           # night-shift sizing of an item that sets none; never its kill (165)
+    max_hours: float = 2.0           # night-shift sizing of an item that sets none; never its kill
     backstop_hours: float = 8.0      # the kill of an item with no `max_hours`: ends a hung run, not a budget
     poll_seconds: float = 2.0
     ask_default_minutes: float = 10.0
@@ -105,19 +105,19 @@ class Config:
     foreground_seconds: float = 60.0  # an executor's foreground shell call moves to the background after this (0: off)
     toasts: bool = True
     doc_budget_kb: float = 15.0      # a tracked repo doc past this shows **due** in the digest (session.doc_facts)
-    state_budget_kb: float = 15.0    # `state.md` past this: receipt warning, **due** split state or trim state (session.state_size; 137)
-    to_delete_days: float = 7.0      # a repo's `_to_delete/<date>/` folder is purged past this age (picks.purge, 168)
+    state_budget_kb: float = 15.0    # `state.md` past this: receipt warning, **due** split state or trim state (session.state_size)
+    to_delete_days: float = 7.0      # a repo's `_to_delete/<date>/` folder is purged past this age (picks.purge)
     auto_retros: bool = True         # conductor queues a due workflow retro itself (daemon_retros, docs/retros.md)
-    emergency_response: bool = True  # an item-level red first gets an emergency response item (daemon_emergency, 169)
+    emergency_response: bool = True  # an item-level red first gets an emergency response item (daemon_emergency)
     emergency_minutes: float = 45.0  # its time cap
     api_retry_minutes: list[float] = field(default_factory=lambda: [2.0, 10.0, 30.0])  # waits before each API retry (docs/api-retry.md)
-    api_retry_night_minutes: float = 90.0   # the last retry's wait at least this in the night shift's hours (143)
+    api_retry_night_minutes: float = 90.0   # the last retry's wait at least this in the night shift's hours
     # Memory (`memory.py`): sampled every N seconds (0: off); a level is commit at or over
     # a percent of its limit, or free RAM at or under a size (0 turns either off).
     memory_sample_seconds: float = 30.0
     memory_keep_hours: float = 24.0
     # Free RAM is the main signal: an auto-managed page file grows the commit limit on
-    # demand, so this box sat at 87% committed through an ordinary test run (2026-10-20).
+    # demand, so commit can sit near 90% through an ordinary test run.
     memory_pressure_percent: float = 90.0
     memory_pressure_free_gb: float = 3.0
     memory_critical_percent: float = 95.0
@@ -130,15 +130,15 @@ class Config:
     load_tell_minutes: float = 15.0
     # The night shift (`daemon_watch.py`, docs/night-shift.md).
     watch_check_minutes: float = 5.0     # the daemon's stall check (no tokens; 0: off)
-    watch_quiet_minutes: float = 15.0    # a running item with no progress line this long is flagged (165: was 20)
-    watch_every_minutes: float = 0.0     # a routine watch this often while any item runs (185: 0, only on flags)
+    watch_quiet_minutes: float = 15.0    # a running item with no progress line this long is flagged
+    watch_every_minutes: float = 0.0     # a routine watch this often while any item runs (0: only on flags)
     watch_planner_minutes: float = 30.0  # no watch item within this long of a planner signal or request
     watch_blocked_minutes: float = 15.0  # a blocking question unanswered this long launches a watch (0: never)
     watch_max_hours: float = 0.5         # a watch item's max_hours
     watch_stuck_minutes: float = 15.0    # silent this long after a watch's `stuck:` tell: killed red (0: never)
     night_start_hour: float = 18.0       # the night: from this local hour ...
     night_end_hour: float = 8.0          # ... to this one (the next morning when it is smaller)
-    # Design grace (182, `grace.py`): an item with an open design question holds its finish up to
+    # Design grace (`grace.py`): an item with an open design question holds its finish up to
     # this long for the answer (0: off), only while the planner read or wrote within the second.
     design_grace_minutes: float = 10.0
     planner_active_minutes: float = 5.0
@@ -248,7 +248,7 @@ def _repo_options(name: str, table: dict) -> RepoOptions:
 
 
 def _num(table: dict, key: str, default: float) -> float:
-    """177: a number, or a ConfigError naming the key (was a bare ValueError a request let escape)."""
+    """A number, or a ConfigError naming the key (never a bare ValueError a request lets escape)."""
     value = table.get(key, default)
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         raise ConfigError(f"{CONFIG_NAME}: defaults.{key} must be a number")
@@ -442,7 +442,7 @@ def parse(control: Path, text: str, claim: bool = False) -> Config:
     defaults = data.get("defaults", {})
     if not isinstance(defaults, dict):
         raise ConfigError(f"{CONFIG_NAME}: `[defaults]` must be a table")
-    if unknown := sorted(set(defaults) - DEFAULT_KEYS):     # 177: as every other table does
+    if unknown := sorted(set(defaults) - DEFAULT_KEYS):     # as every other table does
         raise ConfigError(f"{CONFIG_NAME}: [defaults]: unknown keys {unknown}")
     executor = data.get("executor", {})
     command = executor.get("command", ["claude"])

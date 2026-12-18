@@ -1,9 +1,9 @@
-"""A dead `[remote]` contract shows up (175). helium-hustle's named `hh-sim farm` and
-`scripts/farm/build.mjs` long after both were removed: no item could farm and nothing said so
-until Matt asked (session 36). At daemon start, and after a commit that touches a file the
-contract names (or one of its `build_inputs`) or a change to the section itself, the daemon
-checks that the `fingerprint` command runs and that every program and script the commands name
-exists; a problem is one `warning` event (the inbox and the digest show it), never a hold.
+"""A dead `[remote]` contract shows up: one naming programs or scripts long removed leaves no
+item able to farm, and otherwise nothing says so. At daemon start, and after a commit that
+touches a file the contract names (or one of its `build_inputs`) or a change to the section
+itself, the daemon checks that the `fingerprint` command runs and that every program and
+script the commands name exists; a problem is one `warning` event (the inbox and the digest
+show it), never a hold.
 
 What it can see: the main checkout as it is. The fingerprint runs the exe already built there
 (no build is run for a check), so a missing exe with a `native_build` to make it is "not built

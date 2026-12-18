@@ -42,8 +42,8 @@ TURN_MS = 1000                  # the running title's glyph, and the taskbar and
 
 def tray_hub(st: status.Status, tick: int) -> str:
     """The tray's hub: red when something needs Matt, orange when something waits for
-    review or an answer, slate otherwise, items running or not (124 dropped 120's gold
-    for running: the title's turning glyph says it). The tray carries the taskbar's badge
+    review or an answer, slate otherwise, items running or not (no gold for
+    running: the title's turning glyph says it). The tray carries the taskbar's badge
     too (`Status.badge`)."""
     if st.kind == "need":
         return "red"
@@ -81,7 +81,7 @@ class ProjectView(QWidget):
         self.daemon_btn = QPushButton("Start daemon")
         self.daemon_btn.clicked.connect(self.toggle_daemon)
         # No checkpoint button: a checkpoint comes only from a planner's `session:` /
-        # `checkpoint:` signal or the CLI, so a session's closeout can't be skipped (112).
+        # `checkpoint:` signal or the CLI, so a session's closeout can't be skipped.
         self.tools = ToolsMenu(project, notify)         # `[tools.<name>]`: no menu in a project with none
         # Pause / Resume (`pause:` / `resume:` a repo): a plain button for one repo, a menu for several.
         self.pause_btn = QPushButton("Pause")
@@ -120,7 +120,7 @@ class ProjectView(QWidget):
         head.addWidget(self.daemon_btn)
         lay.addLayout(head)
         # Code that differs (`stale.banner`): its own wrapped line, so the whole sentence
-        # shows; the header's clipped label once cut it at its first word (83).
+        # shows; the header's clipped label would cut it at its first word.
         self.code_label = QLabel()
         self.code_label.setWordWrap(True)
         self.code_label.setStyleSheet(f"color: {theme.AMBER}; font-weight: bold")
@@ -564,7 +564,7 @@ class MainWindow(QMainWindow):
         self.state = overall(states)
         self.status = status.summarize(list(self._good.values()))
         # The turner runs while anything runs (the title's glyph turns then, a project
-        # needing Matt included; 127) or any tab moves.
+        # needing Matt included) or any tab moves.
         if self.status.running or any(map(status.moving, self._good.values())):
             if not self.turner.isActive():
                 self.turner.start(TURN_MS)
@@ -592,7 +592,7 @@ class MainWindow(QMainWindow):
             if self.tabs.tabText(idx) != text:
                 self.tabs.setTabText(idx, text)
         badge = (self.status.badge, self._tick % 4 if self.status.badge in icon.TURNING else 0)
-        if badge != self._badge:            # the taskbar shows the window's icon (81)
+        if badge != self._badge:            # the taskbar shows the window's icon
             self._badge = badge
             self.setWindowIcon(icon.window_icon(*badge))
         if self.tray:

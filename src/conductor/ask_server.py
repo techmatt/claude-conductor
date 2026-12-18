@@ -13,11 +13,11 @@ hands out no waiting message (the PostToolUse hook after it does, on the lead's 
 (the hook after it delivers it) or the minutes pass. `wait_for(path | pid | log + line | agent,
 every?, minutes?)` replaces an executor's shell polls: it checks every ~50s and returns when the
 target changes, a message waits, the subagent `agent` names finishes (the SubagentStop hook,
-`talk.note_subagent`, 128; since 151 only one it names, others counted in the return), or the
+`talk.note_subagent`; only one it names, others counted in the return), or the
 minutes pass, saying what changed. `start(command, log?)`
 starts a long job detached (`procs.spawn_detached`), so it outlives the shell call, and
-returns its pid at once (106), its own job or process group holding all it starts; `stop(pid)`
-ends that whole group, and `wait_for(pid)` on it waits for the group (180). JSON-RPC 2.0 over
+returns its pid at once, its own job or process group holding all it starts; `stop(pid)`
+ends that whole group, and `wait_for(pid)` on it waits for the group. JSON-RPC 2.0 over
 newline-delimited stdin/stdout; calls run on their own threads so `ping` and
 `notifications/cancelled` are still served while one waits.
 """
@@ -50,7 +50,7 @@ OUTLINE_ROWS = 12               # the preamble asks for ~8; a few more are taken
 WAIT_MINUTES = 10               # `wait`'s default; at most WAIT_MAX_MINUTES, inside Claude Code's MCP idle timeout
 WAIT_MAX_MINUTES = 20
 WAIT_FOR_EVERY = 50             # seconds between `wait_for`'s checks of its target; mail is looked at each POLL_SECONDS
-HARD_GRACE = 60                 # seconds past a wait's minutes before the supervisor answers for it (155)
+HARD_GRACE = 60                 # seconds past a wait's minutes before the supervisor answers for it
 STUCK_SECONDS = 10              # a message waiting this long, the wait not handing back: answered for it
 START_NAME = "start"
 STOP_NAME = "stop"
@@ -188,7 +188,7 @@ WAIT_FOR_TOOL = {
 }
 
 
-# 106, aicomplete 188: a farm started with Git Bash `&` died with its shell call.
+# A job started with Git Bash `&` dies with its shell call; `start` detaches it.
 START_TOOL = {
     "name": START_NAME,
     "description": (
@@ -218,7 +218,7 @@ START_TOOL = {
 }
 
 
-# 180, geodes 001: a `kill` of a started job's pid ended only its bash wrapper; Blender ran on for ~4 minutes.
+# A `kill` of a started job's pid ends only its bash wrapper; what it ran goes on.
 STOP_TOOL = {
     "name": STOP_NAME,
     "description": (
@@ -253,8 +253,8 @@ def parse_outline(value) -> tuple[list[dict], str | None]:
 
 
 def fresh_log(path: Path) -> Path | None:
-    """`start` writes a fresh log: one already at `path` (an earlier item's or run's; fractals
-    008's `out/browser.log` opened with 007's rows) moves aside to `<stem>.<its time><suffix>`."""
+    """`start` writes a fresh log: one already at `path` (an earlier item's or run's) moves
+    aside to `<stem>.<its time><suffix>`."""
     try:
         if not path.is_file():
             return None
@@ -350,9 +350,8 @@ class Server:
             return f"{fn.__name__} failed: {exc}", True
 
     def _supervised(self, fn, args: dict, cancel: threading.Event, token) -> tuple[str | None, bool]:
-        """155: a wait always hands back, by its minutes plus `HARD_GRACE` or `STUCK_SECONDS`
-        after a message arrives, even when its body is stuck in a check or a child process
-        (fractals 124 and 125 sat in `wait_for` for two hours, every tell undelivered)."""
+        """A wait always hands back, by its minutes plus `HARD_GRACE` or `STUCK_SECONDS`
+        after a message arrives, even when its body is stuck in a check or a child process."""
         minutes = args.get("minutes")
         if isinstance(minutes, bool) or not isinstance(minutes, (int, float)) or minutes <= 0:
             minutes = WAIT_MAX_MINUTES
@@ -413,21 +412,20 @@ class Server:
             q, why = self._open_question(ref)
             if why:
                 return why, True
-            # 103, aicomplete 167: a message answered an open ask, which sat 54 min more.
+            # A message answered an open ask: close it, or it sits open waiting on an answer already given.
             questions.resolve(q, "by_message", None, "executor",
                               reason="answered by a message" + (f": {entry['note']}" if entry.get("note") else ""))
             self._away_since.pop(q.id, None)
             closed = f" {q.id} is closed."
         talk.record_progress(self.control, self.item, entry)
         # Waiting mail is never handed out here: the server can't tell a helper's call from
-        # the lead's, and a helper ignores it (Word Warriors 059). The PostToolUse hook that
+        # the lead's, and a helper ignores it. The PostToolUse hook that
         # runs right after this call can (`talk.subagent_call`), so it delivers.
         return "Logged;" + closed + " carry on." + self._running_now(), False
 
     def start(self, args: dict) -> tuple[str, bool]:
         """Start `command` detached (`procs.spawn_detached`), below normal, in the working
-        directory or `cwd` under it (170: helium-hustle 278's `vite preview` for `web/` ran in
-        the worktree root); return its pid and log at once. `log` stays relative to the
+        directory or `cwd` under it; return its pid and log at once. `log` stays relative to the
         working directory."""
         command, log, cwd = args.get("command"), args.get("log"), args.get("cwd")
         if not isinstance(command, str) or not command.strip():
@@ -490,9 +488,9 @@ class Server:
         return q, None
 
     def _running_now(self) -> str:
-        """The wall clock and the time left to the cap (84: executors that told time by
-        counting turns ran ~1.5h ahead), the preamble's *Running beside you now* line when
-        what runs beside it changed, and the load caution once per sustained stretch (80)."""
+        """The wall clock and the time left to the cap (an executor that tells time by
+        counting turns runs ahead), the preamble's *Running beside you now* line when
+        what runs beside it changed, and the load caution once per sustained stretch."""
         return self._clock() + self._beside() + self._landed() + self._load_note()
 
     def _sibling_heads(self) -> dict[str, tuple[Path, str | None]]:
@@ -506,8 +504,8 @@ class Server:
         return {name: (path, git.head(path)) for name, path in repos.items() if name != own}
 
     def _landed(self) -> str:
-        """153: a commit landing in a companion repo while this item runs, said once on the next
-        return (fractals 028 found 108's commit 17 minutes late and re-pinned mid-run)."""
+        """A commit landing in a companion repo while this item runs, said once on the next
+        return."""
         if self._siblings is None:
             self._siblings = self._sibling_heads()
         out = []
@@ -698,8 +696,8 @@ class Server:
                 return (f"A message from conductor is waiting: it reaches you as this call returns. Do what it "
                         f"says, then call `wait_for` again if you still need to. So far: {target.state()}."
                         f"{self._meanwhile(mark)}{self._running_now()}"), False
-            # 128: SubagentStop. Since 151 only the one `agent` names ends it: a Workflow's
-            # inner agents returned every call early (fractals 086, ~10 extra calls per fan-out).
+            # SubagentStop. Only the one `agent` names ends it: a Workflow's inner agents
+            # would otherwise return every call early.
             if agent and (done := [d for d in talk.subagents_done(self.control, self.item, mark)
                                    if waitfor.named(agent, d)]):
                 d = done[0]
@@ -753,10 +751,10 @@ def main(argv: list[str] | None = None) -> int:
 
 def private_stdin():
     """Stdin moved to a private, uninheritable handle, with fd 0 (and the process's standard
-    input handle) pointed at the null device. 155: a child started from a call's thread
-    (`git`, `_landed`) inherited the pipe while the main thread sat in a read on it; on
+    input handle) pointed at the null device. A child started from a call's thread
+    (`git`, `_landed`) would inherit the pipe while the main thread sits in a read on it; on
     Windows the child then blocks at startup until that read completes, and Claude Code
-    sends nothing more while it waits for the reply, so `wait_for` hung for hours."""
+    sends nothing more while it waits for the reply, so `wait_for` would hang."""
     try:
         fd = os.dup(sys.stdin.fileno())
         null = os.open(os.devnull, os.O_RDONLY)

@@ -50,7 +50,7 @@ def _item_section(cfg: Config, view: View, ev: Event, log: EventLog | None = Non
         if p.is_file():
             out.append(f"- {label}: `{cfg.rel(p)}`")
     if log and (launched := inbox.launch_defaults(log, ev.item)) and not view.reviewed(ev.item):
-        st, qs = launched                   # 145: here, beside the report, not as open rulings
+        st, qs = launched                   # here, beside the report, not as open rulings
         out.append(f"- launched {clock(st.ts)} on the defaults of {len(qs)} staging question{'s' * (len(qs) != 1)} "
                    "(reviewing this report settles them; a ruling against one is a follow-up):")
         out += questions.default_lines(qs)
@@ -60,8 +60,8 @@ def _item_section(cfg: Config, view: View, ev: Event, log: EventLog | None = Non
 def render(cfg: Config, view: View, rel: str, item_id: str | None = None, root: Path | None = None,
            log: EventLog | None = None) -> Bundle:
     """The bundle for `review: all` (`item_id` None) or `review: <item>` (one finished item).
-    With `log`, staging questions still open as rulings follow the warnings (120); a finished
-    item's launch defaults go in its own section instead (145)."""
+    With `log`, staging questions still open as rulings follow the warnings; a finished
+    item's launch defaults go in its own section instead."""
     root = root or session.CONDUCTOR_ROOT
     finishes = [view.finishes[item_id]] if item_id else view.unreviewed()
     what = item_id or "all"

@@ -1,5 +1,5 @@
 """The inbox's questions: staging questions as open rulings while they bear on a decision,
-and *Questions resolved* one line a question (159)."""
+and *Questions resolved* one line a question."""
 
 from __future__ import annotations
 
@@ -13,12 +13,12 @@ def _count(n, word: str) -> str:
     return f"{n} {word}" + ("" if n == 1 else "s")
 
 
-STALE = "a premise (a file it calls missing) may be stale, check main"     # 142
+STALE = "a premise (a file it calls missing) may be stale, check main"
 
 
 def launch_defaults(log: EventLog, item_id: str) -> tuple[Event, list] | None:
     """`item_id`'s last `start` and the staging questions it launched on the defaults of that
-    no amendment has answered since (142; 178: only those an amendment's `answers` names), as
+    no amendment has answered since (only those an amendment's `answers` names), as
     `(n, question)`; None when there are none."""
     if (st := log.last("start", item=item_id)) and st.detail.get("stage_defaults"):
         if still := _open_at_launch(log, item_id, st)[0]:
@@ -28,7 +28,7 @@ def launch_defaults(log: EventLog, item_id: str) -> tuple[Event, list] | None:
 
 def _open_at_launch(log: EventLog, item_id: str, st: Event) -> tuple[list, list[int]]:
     """The launched-on-defaults questions of start `st` still open, numbered as staged, and the
-    ids of the amendments since the launch that answered any (178)."""
+    ids of the amendments since the launch that answered any."""
     _, still, answered = questions.stage_status(log, item_id, before=st.id)
     if not still and not answered:                  # no staged event left to number them by
         return list(enumerate(st.detail["stage_defaults"], 1)), []
@@ -58,12 +58,11 @@ def staged_questions(log: EventLog, view: View, inlined: set[str] = frozenset())
     """Staging questions as open rulings, each with its default (`questions.plan_questions`):
     an item staged and not launched yet, then one that launched on its defaults (its `start`
     carries `stage_defaults`), quoted while it runs until a read mark this session passes its
-    start (then one line, 154), and one line once it has finished
-    until its report is reviewed (120: helium 011's and aicomplete 234's shipped on defaults
-    unseen; 145: aicomplete 305's six re-quoted beside its report). A finished one in
+    start (then one line), and one line once it has finished
+    until its report is reviewed, so none ships on defaults unseen. A finished one in
     `inlined` (a review bundle carrying its report) is left to its report's section. A
-    staged one whose questions amendments since have all answered shows as answered, unquoted
-    (118); one partly answered quotes only the open ones (178: an amendment closes only the
+    staged one whose questions amendments since have all answered shows as answered, unquoted;
+    one partly answered quotes only the open ones (an amendment closes only the
     questions its `answers` names). Each is numbered as `answers` names it."""
     out = []
     for item_id, rec in view.staged.items():
@@ -87,24 +86,24 @@ def staged_questions(log: EventLog, view: View, inlined: set[str] = frozenset())
             state = "running" if running else "finished, report unreviewed"
             qs, ids = _open_at_launch(log, item_id, st)
             n = len(st.detail["stage_defaults"])
-            if not qs:                                  # 142: 292's six
+            if not qs:
                 out.append(f"- `{item_id}` launched {clock(st.ts)} on its defaults, {state}: its "
                            f"{_count(n, 'question')} answered by amendment "
                            f"{_amend_ids(ids)}")
                 continue
             if ids:
                 state += f"; {n - len(qs)} of {n} answered by amendment {_amend_ids(ids)}"
-            if not running:                     # 145: its report says what it took; review settles them
+            if not running:                     # its report says what it took; review settles them
                 if item_id not in inlined:
                     out.append(f"- `{item_id}` launched {clock(st.ts)} on its defaults, {state}: its "
                                f"{_count(len(qs), 'question')} settle when its report is reviewed "
                                f"(`review: {item_id}` quotes them; a ruling against one is a follow-up)")
                 continue
-            # 167: no STALE once launched (shown on 242, 243, 245 all day): its prompt named the
+            # No STALE once launched: its prompt named the
             # commits landed since staging and had it re-check each premise on that tree.
             landed = st.detail.get("landed") or 0
             moved = f"; launched {landed} commit(s) past its stage, re-checked at launch" if landed else ""
-            if seen := read_since(log, view, st.id):    # 154: helium 154/155/158's re-quoted in 3-4 reads
+            if seen := read_since(log, view, st.id):    # quoted once, not on every read
                 out.append(f"- `{item_id}` launched {clock(st.ts)} on its defaults, {state}: its "
                            f"{_count(len(qs), 'question')} quoted before read #{seen.id} (a ruling now: "
                            f"an amendment while it runs, else a follow-up){moved}")
@@ -115,7 +114,7 @@ def staged_questions(log: EventLog, view: View, inlined: set[str] = frozenset())
     return out
 
 
-GIST = 80      # 159: an answer's first characters on a one-line resolved question or answering message
+GIST = 80      # an answer's first characters on a one-line resolved question or answering message
 RESOLVED_HOW = {"answer": "answered", "default": "default"}
 
 
@@ -126,8 +125,7 @@ def gist(text, n: int = GIST) -> str:
 
 
 def resolved_lines(evs: list[Event]) -> list[str]:
-    """*Questions resolved*, one line per question (159: helium session 18 re-read every
-    body and answer on each of six reads): its time, id, item, outcome and the answer's
+    """*Questions resolved*, one line per question: its time, id, item, outcome and the answer's
     first characters; a late answer it ignored is a tail. The full text is the question's
     file (`read(what="question", name=…)`)."""
     by_q: dict[str, list[Event]] = {}

@@ -2,13 +2,13 @@
 
 - `check_update_restart` (each tick, every `UPDATE_CHECK_SECONDS`): while an update waits
   for a restart and work is running or queued, one `warning` per boot and day naming the
-  active hours outside which Windows may restart by itself (workbench 009 lost ~2 h).
+  active hours outside which Windows may restart by itself.
 - `_continue_interrupted` (restart rule 5, `daemon_setup._recover_spawned`): an executor
   gone with no result is resumed in place, once: the same session (`--resume`) in its
   kept worktree, still in `running/`, its deadline moved by the time lost, told what
   happened. Scheduling never sees it, so nothing can run beside it that could not before.
   Anything else (a second cut, a watch, no transcript, the worktree off its branch) is
-  red as before, its reason naming a machine restart when there was one.
+  red, its reason naming a machine restart when there was one.
 """
 
 from __future__ import annotations
@@ -50,7 +50,7 @@ OUTSIDE = (" This item changes data outside git: check that data against the ste
 
 
 def cut_time(rec: dict) -> datetime:
-    """When a cut-off run stopped: its log's last tool result (153), else the log's mtime,
+    """When a cut-off run stopped: its log's last tool result, else the log's mtime,
     never before it started. Sizes the deadline extension and the `recover` note."""
     started = parse_stamp(rec["started"])
     if (cut := runlog.last_result_time(Path(rec["log"]))) is None:
@@ -99,7 +99,7 @@ class MachineMixin:
         return "its executor exited while conductor was down"
 
     def _continue_interrupted(self, run: Run) -> bool:
-        """Resume a cut-off run's session in place; False when it can't be (red as before)."""
+        """Resume a cut-off run's session in place; False when it can't be (red)."""
         cfg, rec = self.cfg, run.rec
         rec["interrupted"] = why = self._cut_why(rec)
         n = rec.get("continued", 0) + 1
@@ -116,7 +116,7 @@ class MachineMixin:
         text = CONTINUE.format(cut=clock(cut), now=clock(now()), why=why, deadline=clock(deadline),
                                outside=OUTSIDE if rec.get("external_data") else "", report=paths.report.resolve())
         amends = [m for m in talk.take(cfg.control, item.id, "resume") if talk.is_amend(m)]
-        text += (AMENDS + "".join(executor._amend(executor.RESUME_AMEND, m) for m in amends) if amends else "")
+        text += (AMENDS + "".join(executor.amend_text(m) for m in amends) if amends else "")
         write_text(prompt, text)
         write_text(paths.mcp, executor.mcp_config(cfg, item, rec["session_id"], rec.get("worktree") or cfg.repos[item.repo]))
         write_text(paths.settings, executor.hook_settings(cfg, item))

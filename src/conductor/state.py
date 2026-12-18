@@ -21,7 +21,7 @@ class DaemonInfo:
     beat: str | None = None     # its last heartbeat (`beat` in daemon.json)
     stale: bool = False         # alive, but no heartbeat for three memory samples (at least 90s)
     died: bool = False          # not alive, and its lock is still there: it never stopped cleanly
-    error: str | None = None    # died: the exception that ended it, when it recorded one (162)
+    error: str | None = None    # died: the exception that ended it, when it recorded one
     previous: dict | None = None    # alive: how the run before it ended abnormally {ended, error, where}
 
 
@@ -88,7 +88,7 @@ class View:
     audit_used: dict[str, Event] = field(default_factory=dict) # note's item id → `audit_used` event
     cancelled: set[str] = field(default_factory=set)           # ids cancelled from a queue
     set_aside: dict[str, str] = field(default_factory=dict)    # queued id → why it holds itself alone
-    emergency: dict[str, str] = field(default_factory=dict)    # repo → the emergency response its red waits on (169)
+    emergency: dict[str, str] = field(default_factory=dict)    # repo → the emergency response its red waits on
     emergency_said: dict[str, str] = field(default_factory=dict)  # repo → a held red's emergency diagnosis
 
     def known(self) -> list[str]:
@@ -152,8 +152,7 @@ UNREVIEWED_SHOWN = 8
 
 
 def unreviewed_line(cfg: Config, view: View) -> str | None:
-    """`unreviewed reports: 2 (045_post_audit_044, 046_x)` for `status`, oldest first, or None
-    (146: a planner answering "review all" from `status` missed conductor's own post-audit).
+    """`unreviewed reports: 2 (045_post_audit_044, 046_x)` for `status`, oldest first, or None.
     Every finished report counts, whoever queued it (a retro, a post-audit); a watch never waits."""
     evs = view.unreviewed()
     if not evs:
@@ -223,7 +222,7 @@ def scan(cfg: Config, log: EventLog) -> View:
     return view
 
 
-EMERGENCY_WAIT = "emergency response"       # a wait's reason that starts so logs no `hold` (169)
+EMERGENCY_WAIT = "emergency response"       # a wait's reason that starts so logs no `hold`
 
 
 def landing_path(cfg: Config, item_id: str) -> Path:
@@ -232,7 +231,7 @@ def landing_path(cfg: Config, item_id: str) -> Path:
 
 
 def _emergencies(cfg: Config, log: EventLog, view: View) -> None:
-    """Which red holds wait on their emergency response (169, `daemon_emergency`): one queued
+    """Which red holds wait on their emergency response (`daemon_emergency`): one queued
     for it that has not concluded (finished, cancelled), or whose `land` is still landing. A
     concluded one that held leaves its diagnosis for the hold's reason."""
     last = {}
@@ -274,8 +273,8 @@ def can_share(cfg: Config, head: Item, rec: dict) -> bool:
     """May `head` run beside the running item `rec` in the same repo, as far as the repo
     lock goes? Only in worktrees, and never when either is an exclusive template
     (`audits.EXCLUSIVE`), save that a readonly item starts beside a running one that
-    measures nothing (`audits.MEASURES`): it touches no checkout and never merges
-    (helium-hustle 364 sat behind 362_general_cleanup). A readonly item (either one) never
+    measures nothing (`audits.MEASURES`): it touches no checkout and never merges.
+    A readonly item (either one) never
     merges, so it neither holds the repo lock nor waits for it; an `alongside` item (either
     one) is the planner's word that they are unrelated. Their named locks are `decide`'s.
     Otherwise (legacy `paths`) both declared `paths`, the globs are disjoint (prose aside)
@@ -441,8 +440,7 @@ def start_estimate(cfg: Config, view: View, item: Item) -> str:
 def parked_estimate(cfg: Config, view: View, item: Item) -> str:
     """Which waiting parked edits `item` will carry as the queue stands, for its receipt:
     none unless it is serial, and none an earlier serial item in its queue takes first.
-    With edits waiting it always says which (143: aicomplete's receipts said nothing while a
-    `[rules]` edit waited); with none waiting, nothing."""
+    With edits waiting it always says which; with none waiting, nothing."""
     from . import parked
     waiting = parked.waiting(cfg.control, item.repo)
     if not waiting:
@@ -515,7 +513,7 @@ def _hold(cfg: Config, view: View, repo: str, head: Item, known: list[str]) -> D
     if head.id in view.done or head.id in view.running:
         return hold(f"{head.id} already ran; a re-run needs a new item number")
     # Asking why it went red is the point; a watch only reads, an emergency response is the
-    # red's own (169). A self-audit writes, so it waits (113).
+    # red's own. A self-audit writes, so it waits.
     looks = head.resume_of and head.readonly or head.template in items.LOOKERS
     if (ev := view.red_hold.get(repo)) and not looks:
         if er := view.emergency.get(repo):      # a wait, not yet a hold: no `hold` event, no toast
@@ -551,8 +549,7 @@ def _hold(cfg: Config, view: View, repo: str, head: Item, known: list[str]) -> D
 
 def later_in_queue(view: View, repo: str, name: str, refs: list[str]) -> list[tuple[str, str]]:
     """Each (ref, id) of `refs` naming an item queued in `repo` after `name` would stand there:
-    a dependency that holds `name` forever (153: fractals 118 named 119, accepted with a
-    warning, and had to be cancelled and requeued as 120)."""
+    a dependency that holds `name` forever."""
     me = f"{repo}/{name}"
     m = items.NAME_RE.match(name)
     key = (int(m.group(1)) if m and m.group(1).isdigit() else 0, name)

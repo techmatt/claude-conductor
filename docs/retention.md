@@ -1,7 +1,6 @@
 # Disk retention
 
-Conductor keeps its own disk use bounded without being asked (147: aicomplete's control
-folder held 35.9 GB and a kept worktree a 2.7 GB `target/`). `disk.py` and
+Conductor keeps its own disk use bounded without being asked. `disk.py` and
 `remote/retention.py`.
 
 ## When it runs
@@ -50,18 +49,7 @@ lock under 45 minutes old), or the worker test's. A job's age is its newest of t
 `shards/`, `job.json` and `main.log`. `pruned` detail: `what` (`farm jobs`, `farm bundles`,
 `farm trees`), `removed`, `bytes`, `names` (the first 20), `kept`, `kept_bytes`. A pruned
 bundle whose key is farmed again is built again: a new job resets the board's `ready` for a key
-whose bundle folder is gone. The broker's own seven-day sweep of `jobs/` at its start is gone.
+whose bundle folder is gone. The broker does not sweep `jobs/` itself.
 
 The keys are `[remote]`'s but not the broker's: changing one never restarts it.
-
-## Measured (147)
-
-aicomplete before: `.conductor/` 35.9 GB: `remote/jobs` 30.95 GB (367 jobs: shard outputs
-28.8 GB, `main/` leftovers 2.2 GB), `remote/trees` 2.71 GB (6 trees), `remote/bundles` 1.19
-GB (305 keys), `kept/` 1.04 GB (3 items). `kept/` was already bounded (`worktrees.md`, *Kept
-reads*).
-
-After the first `conductor prune` (Nov 22): 7.48 GB: jobs 5.00 GB (142 kept, 225 removed,
-25.96 GB), bundles 0.08 GB (20 kept, 285 removed), trees 1.35 GB (3 kept, 3 removed), `kept/`
-1.04 GB; 112_price_correction's `target/` (2.68 GB) removed from its worktree. The sandbox
-lost 1 job and 11 bundles; the other projects had nothing to prune.
+`kept/` is bounded separately (`worktrees.md`, *Kept reads*).

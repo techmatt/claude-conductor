@@ -25,7 +25,7 @@ def finished_note(f: Finished, when) -> str:
             + (f" · carry: {f.carry}" if f.carry not in (None, "none") else "") + (f" · slow: {f.slow}" if f.slow else ""))
 
 
-NO_REMOTE = "no remote: create its GitHub repo"     # a repo header's marker until it has one (91)
+NO_REMOTE = "no remote: create its GitHub repo"     # a repo header's marker until it has one
 
 
 class ReposPanel(Panel):
@@ -196,7 +196,7 @@ class ReposPanel(Panel):
                     ps = snap.picks.get(f.item) or []
                     if len(f.picks) == 1:
                         note += " · pick: " + pick_note(ps[0] if ps else None)
-                    else:                   # one per `pick:` line (fractals 022 had three)
+                    else:                   # one per `pick:` line
                         note += " · picks: " + "; ".join(f"{pick_label(p.ref, p)} {pick_note(p)}" for p in ps)
                     look += f"|pick:{picks_state(ps)}"
                 rows.append((("done", f.item), [f.name, f"{f.status} · {mark}", "", note], f.item, look,

@@ -12,6 +12,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 from conftest import git  # noqa: E402
 
 from conductor import items, picks, rules, state  # noqa: E402
+from conductor.preambles import texts
 
 
 def art_round(root: Path, n: int, rows: list[str], folder: str = "picks") -> str:
@@ -123,8 +124,7 @@ def test_old_to_delete_folders_are_purged_at_daemon_start(env):
 
 
 def test_the_preamble_asks_for_a_refreshed_outline_per_step(env):
-    from conductor import executor
-    text = " ".join(executor.PREAMBLE.split())
+    text = " ".join(texts()["full"].split())
     assert ("repost it refreshed (rows `done`, times redone) whenever a step finishes or any step's estimate "
             "moves materially, not just the final ETA") in text
 

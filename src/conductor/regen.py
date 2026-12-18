@@ -1,10 +1,9 @@
-"""Landing through conflicts in generated files (176, docs/worktrees.md, *Generated files*).
+"""Landing through conflicts in generated files (docs/worktrees.md, *Generated files*).
 
-A repo's `regenerate` table names files a command rewrites from the code (helium-hustle's
-golden constants: `scripts/set_golden.py` writes them into two test files). Two items that
-each change what they pin conflict on those lines when the second rebases onto main, though
-neither's work conflicts (helium-hustle 310 and 315 on Dec 9: a red and an emergency each,
-which only re-ran the script). When every file a rebase stops on matches `files`:
+A repo's `regenerate` table names files a command rewrites from the code (golden constants,
+say, that a script writes into test files). Two items that each change what they pin
+conflict on those lines when the second rebases onto main, though neither's work conflicts.
+When every file a rebase stops on matches `files`:
 
 1. `take_main`: each file gets main's side of every conflicting hunk and both sides' other
    changes (`git merge-file --ours` on the three index stages), so the item's own edits
@@ -14,8 +13,8 @@ which only re-ran the script). When every file a rebase stops on matches `files`
 3. `changed`: what they left changed must all match `files`; the daemon stages those and the
    conflicted ones and continues the rebase.
 
-A failing command or test, a timeout, or a change outside `files` is a rebase conflict (red,
-as before). Jobs live in the daemon only: a restart mid-job aborts the stopped rebase and
+A failing command or test, a timeout, or a change outside `files` is a rebase conflict
+(red). Jobs live in the daemon only: a restart mid-job aborts the stopped rebase and
 lands again from the branch, which stops and regenerates anew.
 """
 

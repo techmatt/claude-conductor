@@ -1,4 +1,4 @@
-"""Emergency response (169, docs/emergency.md): before an item-level red holds its repo's
+"""Emergency response (docs/emergency.md): before an item-level red holds its repo's
 queue, conductor queues an `E<n>_emergency` item (`template: emergency`) that starts at once,
 ahead of the queue, like a watch. Its repo waits on it (a wait, not a hold: no `hold` event,
 no toast). Its report's `resolve:` line is the verdict conductor carries out:

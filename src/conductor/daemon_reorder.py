@@ -156,8 +156,8 @@ class ReorderMixin:
             last = self.log.append("reorder", repo=j["where"], paths=[j["rel"]], before=j["before"],
                                    after=j["after"], **extra)
         if j["where"] != "proposed" and last is not None:
-            # 157: a renamed item's `enqueue` is the reorder's own write, by its route, not a new
-            # planner write (fractals session 12 read "2 over the bridge" as another chat).
+            # A renamed item's `enqueue` is the reorder's own write, by its route, not a new
+            # planner write.
             if self._renumbered is None:
                 self._renumbered = {}
             via = {"via": last.detail["via"]} if last.detail.get("via") else {}

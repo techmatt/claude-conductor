@@ -59,8 +59,7 @@ holds.
 
 ## Machine restarts
 
-A planned Windows Update restart killed workbench 009 at 2:35am (~2 h lost until 4:19am).
-`daemon_machine.py` and `winupdate.py` (105):
+`daemon_machine.py` and `winupdate.py`:
 
 - **Warning.** Every 10 minutes the daemon reads whether an update waits for a restart
   (the `RebootRequired` / `RebootPending` registry keys) and the active hours. While one
@@ -70,14 +69,13 @@ A planned Windows Update restart killed workbench 009 at 2:35am (~2 h lost until
 - **A cut-off run resumes.** Rule 5 resumes the same session (`claude -p --resume <id>`)
   in its kept worktree with `.continueN.md` as its message: cut at (the run log's last tool
   result's timestamp, `daemon_machine.cut_time`; else the log's mtime, which on Windows can
-  stay at the session's start: 153, fractals 116 said 8:54am for ~9:05am), why (the machine restarted, with Windows' logged reason from System event 1074,
+  stay at the session's start), why (the machine restarted, with Windows' logged reason from System event 1074,
   back at the boot time; or the executor exited while conductor was down), everything
   it started is gone, check state, redo the cut step, carry on; and any amendments sent
   meanwhile. It stays in `running/` (scheduling never sees it), keeps its lock, and its
   deadline moves by the time lost. Logged `recover` (`continued`, `why`, `cut`). Once
   per item (`CONTINUE_LIMIT`): a second cut is red, *(after its resume)*. The log appends.
-- **`external_data: true`** (`items.md`): an item that changes data outside git (009
-  deduped `E:\Kids Photos`). Its prompt asks it to commit before each step that changes
+- **`external_data: true`** (`items.md`): an item that changes data outside git. Its prompt asks it to commit before each step that changes
   the data and record how far each got, so its branch always matches the data; its
   resume message says to check the data first. A red one's `red` event carries
   `external_data` (its kept branch) and its inbox line says *`land:` first*: the
@@ -116,19 +114,14 @@ executors and keeps stages as for any restart. A version that fails (no import, 
 spawn, no ready file; a hung new process is killed) gets one `warning` naming
 `daemon.out.log`; the old daemon keeps running and tries that version again after 5
 minutes (`RESTART_RETRY_SECONDS`). The ready file comes before `startup()`, so a new
-daemon that dies there is past the handover and nothing runs until someone starts it:
-wordwarriors' self-restart onto 68 (2026-11-02, 2:22pm) died renaming its guard snapshot
-(`PermissionError`, a handle still held) and stayed down 21 minutes, which looked like a
-queue receipt that never came. Since 72 the snapshot's renames retry for up to 10s
-(`guard.RENAME_SECONDS`). Second case, 2026-11-04: commit 77's subject held `◐`, and
-`code_head` decoded `git log` under the locale's cp1252, so stdout came back None and
-every daemon onto it (aicomplete, fractals) died in `startup()`. Every captured
-subprocess now decodes UTF-8 with `errors="replace"`. A daemon started in a terminal hands that terminal
+daemon that dies there is past the handover and nothing runs until someone starts it.
+The guard snapshot's renames retry for up to 10s (`guard.RENAME_SECONDS`), and every
+captured subprocess decodes UTF-8 with `errors="replace"`. A daemon started in a terminal hands that terminal
 back when it restarts itself. The app's Start/Stop are unchanged.
 
 ## Asked restarts
 
-"Restart all" (71) restarts without interrupting anything: `tools/restart_all.py` writes
+"Restart all" restarts without interrupting anything: `tools/restart_all.py` writes
 `restart: daemon` to each live daemon, and the daemon takes the path above with no code
 change needed. Differences: it runs the code on disk as it is (a dirty checkout doesn't
 block it, as it wouldn't block a stop and a start; not a git checkout is no bar either);
@@ -136,19 +129,17 @@ it names its blockers at once in a `warning` ("`restart: daemon` (by …) waits 
 point: …"), which the tool prints while it waits; and one that fails (no import, no spawn,
 no handshake) is dropped with a `warning`, not retried (asking again retries).
 `daemon_restart`'s reason is `asked by <by> (restart: daemon)`, with the signal's paths.
-Before 71 the tool stopped and started each daemon and refused while anything ran; that
-path is still `--force` (it loses a setup, a resolve or a picker, and stops the tools).
+`--force` stops and starts each daemon instead (it loses a setup, a resolve or a picker, and stops the tools).
 The tool waits up to 10 minutes for every new pid, then restarts the app regardless (it
 kills only the app's own processes, never a `claude --resume` console it opened); a daemon
 still waiting restarts on its own once safe. `docs/development.md` has the flags; any other
-argument (`--help`) prints the usage and exits 2, restarting nothing. Found
-live: aicomplete 078 was adopted across this morning's stop-and-start restart, so the
-stop path never killed executors; what it lost was the go/wait question, the tools, and
-any setup, resolve or picker in flight.
+argument (`--help`) prints the usage and exits 2, restarting nothing. The
+stop-and-start path never kills executors (they are adopted); what it loses is the go/wait
+question, the tools, and any setup, resolve or picker in flight.
 
-Since 83 the app restarts itself onto a new commit once nothing in it is mid-action
+The app restarts itself onto a new commit once nothing in it is mid-action
 (`app.md`, *Self-restart*). Once a daemon runs other code than the app, or the app waits to
-restart, every project header shows **Restart all** (68), running items or not (71):
+restart, every project header shows **Restart all**, running items or not:
 `tools/restart_all.py`, detached, output in `.conductor/restart.out.log`.
 
 ## Platform notes
@@ -164,7 +155,7 @@ Windows still records the daemon as the executors' parent, so `taskkill /T` on t
 daemon kills them too. To stop only the daemon use Ctrl+C or `taskkill /F /PID <pid>`
 without `/T`. So never start the daemon as a Claude Code background command: when that
 session ends, or reaps its background commands under memory pressure, the daemon and
-every executor die with it (2026-10-20, `memory.md`). A daemon that finds a Claude Code
+every executor die with it (`memory.md`). A daemon that finds a Claude Code
 session among its parents logs a startup `warning`. Start it from the app, a plain
 terminal, or `conductor run --detach <control>` (the app's spawn: it waits up to 60s for
 `daemon.json`, prints the pid, and leaves a live daemon alone).

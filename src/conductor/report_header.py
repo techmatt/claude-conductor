@@ -1,6 +1,5 @@
-"""A report's header: the block of `key: value` lines it starts with, read in any order
-(164), and where conductor's stamps go after it. Split from `executor` at 164
-(`docs/reports.md`, *Report header*)."""
+"""A report's header: the block of `key: value` lines it starts with, read in any order,
+and where conductor's stamps go after it (`docs/reports.md`, *Report header*)."""
 
 from __future__ import annotations
 
@@ -12,24 +11,23 @@ from .util import read_text
 HEADER_KEYS = ("status", "blocks", "carry")
 OPTIONAL_KEYS = ("slow", "friction", "warnings", "partial", "pick", "resolve")     # in the header block, any order
 TEXT_KEYS = ("slow", "friction", "warnings", "partial", "resolve")     # kept as written; `pick` is a path
-# `resolve:` is an emergency response's verdict (169, `daemon_emergency`).
+# `resolve:` is an emergency response's verdict (`daemon_emergency`).
 MAX_PICKS = 12                                   # `pick:` lines a header may carry, one per picker
 MAX_HEADER_LINES = 40                            # a header block longer than this ends there
 STATUSES = ("done", "partial", "red")
-# 169 (helium-hustle 271 held its queue 4.5 h on "done; committed b3fe2e0 on …"): a status
-# value that starts with a valid word, any case, ending at `;` `,` `:` `.` a dash, a space or
+# A status value that starts with a valid word, any case, ending at `;` `,` `:` `.` a dash, a space or
 # the end, is that word; the rest is a note. Markup around the word is passed over.
 STATUS_RE = re.compile(r"^[*`_\s]*(done|partial|red)[*`_]*(?:$|[\s;,:.\-–—]+(.*))$", re.IGNORECASE | re.DOTALL)
 # A header block line: `key: value`, the key one word (`**key**:` too). "parked P1: done"
 # (two words) or a `# heading` is not one.
 KEY_LINE = re.compile(r"^\**([A-Za-z][\w-]*)\**\s*:\s*(.*)$")
-HEADER_WARNING_KIND = "header"                   # a finish's `warnings:` part for a header problem (164)
+HEADER_WARNING_KIND = "header"                   # a finish's `warnings:` part for a header problem
 
 
 def header_block(lines: list[str]) -> list[int]:
     """Indices of a report's header block: the leading run of `key: value` lines (`KEY_LINE`),
     bare or inside `---`, ending at the first line that is not one (a blank line, a `---`,
-    a heading, prose). Blank lines and a `---` before it are skipped. 164: order-free."""
+    a heading, prose). Blank lines and a `---` before it are skipped. Order-free."""
     out = []
     for n, raw in enumerate(lines):
         s = raw.strip()
@@ -50,12 +48,11 @@ def header_end(lines: list[str]) -> int:
 
 
 def read_header(report: Path) -> tuple[dict | None, str | None]:
-    """(header, problem). The header block (`header_block`) is read in any order (164:
-    helium-hustle 199 put `partial:` second and lost its `carry`): `status`, `blocks`,
+    """(header, problem). The header block (`header_block`) is read in any order: `status`, `blocks`,
     `carry`, then `slow:` (what took long), `friction:` (what cost the item time or tokens),
     `warnings:` (what its checks tripped), `partial:` (why each unmet bar is unmet, `matt:`
     leading one that waits on his call: docs/retros.md) and `pick:` lines (a picker
-    manifest's path each: `pick` is the first, `picks` all of them; fractals 022 had three).
+    manifest's path each: `pick` is the first, `picks` all of them).
     The first of each key counts; other keys (`model:`, `conductor:`) are passed over.
 
     `problem` is only what makes the item red: no report, no `status:`, or one that is not
@@ -93,7 +90,7 @@ def read_header(report: Path) -> tuple[dict | None, str | None]:
     if not m:
         return header, f"report status {header['status']!r} is not done/partial/red"
     if note := (m.group(2) or "").strip():
-        header["status_note"] = note        # 169: "done; committed b3fe2e0 on …" is done, the rest a note
+        header["status_note"] = note        # "done; committed b3fe2e0 on …" is done, the rest a note
     header["status"] = m.group(1).lower()
     if missing := [k for k in HEADER_KEYS if k not in header]:
         header["missing"] = missing
@@ -106,7 +103,7 @@ def header_warning(missing: list[str]) -> str:
             "(judged on its status: not a red)")
 
 
-# 186: the counts `stats` reads for the yield of the safety work (docs/stats.md, *Yield*).
+# The counts `stats` reads for the yield of the safety work (docs/stats.md, *Yield*).
 # `findings: N found, M fixed` is a bug hunt's or cleanup's header line (its template asks);
 # `Diff review: N found, M fixed, K rejected (why)` is the diff review's body line, read as
 # written in practice: `12 found (8 distinct), 7 fixed`, `3 not fixed`; no rejected count is
@@ -117,10 +114,9 @@ COUNT_RE = {k: re.compile(rf"(\d+)\s+(?:\w+\s+){{0,2}}?{w}", re.IGNORECASE)
             for k, w in (("found", "found"), ("fixed", "fixed"), ("rejected", r"(?:rejected|not fixed)"))}
 
 
-# 187: `friction: <what> ~<N> min[; <another> ~<N> min]` carries what it cost. A loss under
-# FRICTION_BAR_MIN minutes or under FRICTION_BAR_SHARE of the item's time reads `none`: 186
-# found a `friction:` line on 65-92% of reports, mostly routine noise. Old lines without
-# minutes read as written.
+# `friction: <what> ~<N> min[; <another> ~<N> min]` carries what it cost. A loss under
+# FRICTION_BAR_MIN minutes or under FRICTION_BAR_SHARE of the item's time reads `none`, so
+# routine noise does not count. Lines without minutes read as written.
 FRICTION_BAR_MIN = 15
 FRICTION_BAR_SHARE = 0.10
 FRICTION_COST_RE = re.compile(r"~\s*(\d+(?:\.\d+)?)\s*(hours?|hrs?|h|minutes?|mins?|m)\b", re.IGNORECASE)

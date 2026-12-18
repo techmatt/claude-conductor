@@ -1,7 +1,6 @@
-"""Design grace (182): an item that raised a `design: true` question holds its finish (never its
+"""Design grace: an item that raised a `design: true` question holds its finish (never its
 work) for a short window while the planner chat is active, so Matt's answer can still land and be
-applied in the item (helium-hustle 349 finished at 8:36am on its default; the answer came at 8:44
-and a parked edit undid the default's work). The executor's `Stop` hook (`talk.hook_settings`)
+applied in the item, not undone later by a parked edit. The executor's `Stop` hook (`talk.hook_settings`)
 runs `stop_hook`; with no planner activity, at night or once the window passes, it lets the
 finish go as before (docs/questions.md, *Design grace*)."""
 

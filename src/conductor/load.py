@@ -4,14 +4,14 @@
 A sample is `{cpu, top: [{who, cpu, item, of?}]}`: percent of the whole box, consumers
 biggest first. `who` is an item of this daemon's (all its processes together, `item` true)
 or, `item` false: another project's item (`of` its project), conductor's own processes
-(`who` and `of` "conductor": daemons, app, broker, ask servers; 103), or a process name
+(`who` and `of` "conductor": daemons, app, broker, ask servers), or a process name
 outside them all. One scan of the box per sample (~0.3s at 270 processes on this box); a
 process's command line is read once, when it is first seen.
 
 Other projects' items: each daemon writes its items' pids to `.conductor/load-items.json`
 at each sample (`publish`); a sampler finds the other daemons by their command lines
-(`-m conductor run <control>`) and reads theirs. Aicomplete 170: conductor's own ~3-4% and
-fractal-engine.exe, another project's item, both counted as outside.
+(`-m conductor run <control>`) and reads theirs, so neither conductor's own processes nor
+another project's item count as outside.
 """
 
 from __future__ import annotations
@@ -29,14 +29,14 @@ MIN_PERCENT = 1.0       # a consumer under this is not named
 MIN_SECONDS = 1.0       # a sample sooner than this (a rising memory level) repeats the last one
 FREE_THREADS = 4        # the preamble's load budget: an item leaves this many hardware threads free
 RUN_HEADROOM = 2        # threads under the budget's ceiling the preamble's default leaves for the session itself
-OWN_SHARE = 40          # percent of the box's busy CPU an item's tree is before `load_high` messages it (80, 130)
+OWN_SHARE = 40          # percent of the box's busy CPU an item's tree is before `load_high` messages it
 
 
 def run_threads() -> int:
     """The preamble's default thread count for a simulation or test run: the box's threads
     less the load budget and some headroom (6 on a 12-thread box), so an executor at its
-    default leaves room for outside processes (aicomplete #3405: one at the 8 the budget
-    allows tripped `load_high` beside them and was killed)."""
+    default leaves room for outside processes (one at the full budget can trip `load_high`
+    beside them)."""
     return max(1, (psutil.cpu_count() or 1) - FREE_THREADS - RUN_HEADROOM)
 
 
@@ -155,9 +155,8 @@ def free_threads(load: dict) -> float:
 
 def own_share(load: dict, item: str) -> bool:
     """Is `item`'s own tree a real share of the box's load: at least `OWN_SHARE` percent of
-    the busy CPU? Below that the load is someone else's to cut (130: aicomplete 249 was told
-    eight times beside outside load under 80's quarter-of-the-box-or-3-threads rule, and
-    none of the tells changed what it did)."""
+    the busy CPU? Below that the load is someone else's to cut, and telling the item changes
+    nothing."""
     pct = sum(t["cpu"] for t in load.get("top") or [] if t.get("item") and t.get("who") == item)
     return pct > 0 and pct * 100 >= OWN_SHARE * max(load.get("cpu") or 0, pct)
 

@@ -10,8 +10,7 @@ reads. The app sets its own AppUserModelID (`conductor.app`, `procs.set_app_id`)
 taskbar shows this icon rather than Python's. Each project's tab carries the icon with
 its hub red (needs Matt), orange (waiting for review), gold (running) or slate (idle);
 its name is red or orange to match, selected (bold) or not: the style sheet draws a selected
-tab dark unless its bar's `signal` property says otherwise (`theme.mark_selected`, 121; an
-open question had shown bold black). Every tab bar in the app does the same.
+tab dark unless its bar's `signal` property says otherwise (`theme.mark_selected`). Every tab bar in the app does the same.
 
 **Tab motion.** While a project has an item moving (executing, setup, merge and
 concluding included, or a stage still staging, in a repo that isn't paused), its tab's name leads with the title's turning
@@ -29,30 +28,28 @@ the refresh:
 | Nothing running, something waiting | `🟠 Conductor · 2 to review · 1 open question` |
 | Idle | `Conductor` |
 
-Running leads (127): glyph and count come before the app's name, so a taskbar button
-cut to its first words still says it (one cut `● Conductor · pick · 1 running` to
-`• Conductor · pick ...`). What needs Matt follows, red on the badge. The glyph's timer
+Running leads: glyph and count come before the app's name, so a taskbar button
+cut to its first words still says it. What needs Matt follows, red on the badge. The glyph's timer
 (`TURN_MS`) runs while anything runs or a tab turns; running leaves the title on the
 first refresh after the last item ends. A project whose refresh fails part-way keeps its last whole
 snapshot in the title. The header's state line above the tabs is unchanged.
 
-**Waiting** (81): an unreviewed report or any open question (non-blocking and design
+**Waiting**: an unreviewed report or any open question (non-blocking and design
 included; a blocking one is also *needs Matt*), in any project, paused repos included.
 The title adds it to the other parts (`· 1 to review`, `· 1 open question`) and, with
 nothing running, leads with an orange dot. A window title can't be coloured, so the
 colour lives on the icon: the **taskbar** (the window's icon, `icon.window_icon`) gets a
 badge over its bottom-right corner, orange and still with nothing running, orange and
 turning (its bright half going round ◐ ◓ ◑ ◒ with the title) while items run too, red
-while something needs Matt, none while items only run or nothing does (124, Matt: the
-gold running badge duplicated the title's turning glyph; 85 dropped it, 120 restored it,
-124 drops it again). The title's `N running` shows beside what needs Matt (84), and
-leads it (127). A project tab's hub
+while something needs Matt, none while items only run or nothing does (the title's turning glyph shows running).
+The title's `N running` shows beside what needs Matt, and
+leads it. A project tab's hub
 and name turn orange the same way (`status.tab_kind`). A `reviewed` event or the
 question's answer clears it on the next refresh (`Status.badge`, `status.summarize`).
 
 **Tray.** The taskbar's badge, and the same states on the icon's hub: red when something
 needs Matt, orange when something waits (a review or a question), slate otherwise, items
-running or not (124; 120's gold for running is gone).
+running or not.
 Its tooltip lists each project's state; clicking opens the window. Closing the window
 hides it to the tray; *Quit* in the tray menu exits. Neither touches a daemon or an
 executor. Without a system tray, closing the window quits.

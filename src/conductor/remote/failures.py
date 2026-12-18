@@ -1,10 +1,9 @@
-"""Why a shard failed (134). Each shard's native run writes its output (stdout and stderr)
+"""Why a shard failed. Each shard's native run writes its output (stdout and stderr)
 to a file of its own, and a failure keeps that output's tail. The main box keeps its own;
 a worker sends its tail with the failed result (`error`), the board keeps it on the job
 (`state`'s `errors`), and `farm-seeds` prints it when the run fails. Shards that failed the
-same way are shown once, with a count: aicomplete 282 failed every shard on one out-of-range
-config value and saw only "exit 2" per shard, so its executor reran one shard natively to
-read the error.
+same way are shown once, with a count, so a run that fails every shard the same way shows
+the error once rather than only an exit code per shard.
 
 A failure's tail can hold "error", which ends an item's `wait_for`. That is fine here,
 because only a failing run prints it and `farm-seeds` exits straight after."""

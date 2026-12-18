@@ -5,6 +5,7 @@ from datetime import datetime
 
 from conductor import executor
 from conductor.items import Item
+from conductor.preambles import texts
 
 SHORT = "Fix the typo in the README and commit it. " * 3
 LONG = SHORT * 20
@@ -62,13 +63,12 @@ def test_the_locked_lines_stay_and_the_incidents_leave(env):
     assert "a ruling putting over ~30% of a pass's items on one side (ask its meaning before acting on all)" in full
     assert "`done`: goal met; a soft-band or measurement miss that the done-when table reports is still `done`" in full
     assert "Write your report to exactly this path:" in render(env, SHORT)
-    for name in ("PREAMBLE", "LIGHT", "CALLS", "CALLS_LIGHT", "SERVERS", "CALIBRATE", "PICK", "REVIEW", "REVIEW_ULTRA"):
-        text = getattr(executor, name)
+    for name, text in texts().items():
         assert not re.search(r"\b(aicomplete|fractals|wordwarriors|website) \d", text), name
 
 
 def test_word_targets(env):
     # 123's soft targets: full ~900 words before its optional blocks, light ~250; the report says what runs over.
-    assert len(executor.PREAMBLE.split("{calls}")[0].split()) <= 1005    # 184: +6 unbuffered Python CLIs (fractals 175); 152: +8 for `out/` heredocs and `slow:` fixes; 153: +11 picker-round default; 161: +10 PushNotification is dead headless; 168: +23 outline per step, `out/` heredoc scripts
-    assert len(executor.LIGHT.split()) <= 320        # 151: +5 naming heredoc-fed Python and bypass mode; 152: +3 `&` jobs, `slow:` fix
+    assert len(texts()["full"].split("{{calls}}")[0].split()) <= 1005    # 184: +6 unbuffered Python CLIs (fractals 175); 152: +8 for `out/` heredocs and `slow:` fixes; 153: +11 picker-round default; 161: +10 PushNotification is dead headless; 168: +23 outline per step, `out/` heredoc scripts
+    assert len(texts()["light"].split()) <= 320        # 151: +5 naming heredoc-fed Python and bypass mode; 152: +3 `&` jobs, `slow:` fix
     assert len(render(env, SHORT).split()) <= 400

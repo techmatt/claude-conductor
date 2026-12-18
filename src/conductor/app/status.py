@@ -3,7 +3,7 @@
 Qt-free. *Needs Matt* (a blocking question, a red hold, a picker waiting, a daemon down
 with work queued or running) ranks above *running* (items executing, or a stage still
 staging), which ranks above *idle*. Across all three, *waiting* counts what waits for
-Matt's review (81): an unreviewed report, or any open question (a blocking one counts
+Matt's review: an unreviewed report, or any open question (a blocking one counts
 here too). It colours the marks orange: the taskbar icon's badge, the tray's hub, the
 title's dot when nothing runs, a project tab's hub and label. Pausing never hides it.
 """
@@ -26,10 +26,10 @@ class Status:
     parts: list[str]            # what needs Matt (`1 question`, `red`, `pick`), or `2 running`
     waiting: int = 0            # unreviewed reports plus open questions
     wait_parts: list[str] = field(default_factory=list)     # `2 to review`, `1 open question`
-    running: int = 0            # items with a live session, whatever `kind` is (84)
+    running: int = 0            # items with a live session, whatever `kind` is
 
     def title(self, tick: int = 0) -> str:
-        """Running leads whenever anything runs, needs Matt or not (127): the turning glyph
+        """Running leads whenever anything runs, needs Matt or not: the turning glyph
         and the count come before the app's name, so a taskbar button cut to a few words
         still shows it. Otherwise a still mark (red's dot, orange's) or the bare name."""
         rest = [p for p in self.parts if not p.endswith(" running")] + self.wait_parts
@@ -42,9 +42,8 @@ class Status:
     @property
     def badge(self) -> str | None:
         """The taskbar's and the tray's mark: `need` (red), `wait` (orange, still), `turn`
-        (orange, turning: running and waiting) or None (running alone, or quiet). 124 drops
-        the gold `run` again (Matt, 11-16; reverses 120): it duplicated the title's turning
-        glyph, as Claude Code's own window shows it."""
+        (orange, turning: running and waiting) or None (running alone, or quiet). Running alone
+        has no badge: the title's turning glyph says it, as Claude Code's own window shows it."""
         if self.kind == "need":
             return "need"
         if self.waiting:
@@ -96,7 +95,7 @@ def summarize(snaps: list[Snapshot]) -> Status:
                 wait_parts=[f"{reviews} to review"] * bool(reviews)
                 + [f"{held} open question{'s' * (held != 1)}"] * bool(held))
     if asks or reds or picks or down:
-        parts = [f"{n} running"] * bool(n)                    # running leads (127)
+        parts = [f"{n} running"] * bool(n)                    # running leads
         parts += [f"{asks} question{'s' * (asks != 1)}"] * bool(asks)
         parts += [("red" if reds == 1 else f"{reds} red")] * bool(reds)
         parts += [("pick" if picks == 1 else f"{picks} picks")] * bool(picks)

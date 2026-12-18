@@ -15,7 +15,7 @@ class GuardMixin:
         pin the change on the running items."""
         if not self.snapshot:
             return
-        if getattr(self, "restore_due", False):     # 167: a failed request's rollback, finished first
+        if getattr(self, "restore_due", False):     # a failed request's rollback, finished first
             if self._restore() is not None:
                 return                      # still failing: its red is out; nothing is blamed meanwhile
         changes = guard.diff(self.cfg.control, self.snapshot)
@@ -39,10 +39,10 @@ class GuardMixin:
         # snapshot (`talk.note_touch`, `guard.named`): writing its report, or naming any other
         # file, is no evidence. None did (a change from outside, a script or a relative path
         # that never names the folder, a stage or merge executor, which runs no hook, a call
-        # still running): every active item takes it, as before.
+        # still running): every active item takes it.
         made = [i for i in running if guard.named(talk.touched_since(self.cfg.control, i, taken), changes)]
         blamed = made or running
-        # What did it (160): the blamed items' recorded calls naming a changed path, else the
+        # What did it: the blamed items' recorded calls naming a changed path, else the
         # processes under them that name the folder now.
         by = [c for i in made for c in talk.commands_since(self.cfg.control, i, taken, changes)]
         by = by or guard.suspects(self.cfg.control, {i: self._root_proc(active[i]) for i in blamed})
@@ -58,8 +58,8 @@ class GuardMixin:
             self._save(active[item_id])
 
     def _restore(self) -> str | None:
-        """Put the control folder back to the snapshot; the error when that fails (167: an
-        uncaught one killed helium-hustle's daemon). The snapshot stays, and the next guard
+        """Put the control folder back to the snapshot; the error when that fails (returned,
+        never raised: an uncaught one would kill the daemon). The snapshot stays, and the next guard
         check tries again before it compares, so the leftover is never drift or a tamper."""
         try:
             guard.restore(self.cfg.control, self.cfg.state_dir, self.snapshot)

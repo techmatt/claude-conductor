@@ -36,8 +36,8 @@ from . import diag, selftest, settings
 from .board import Board
 
 PAGE = Path(__file__).with_name("page")
-# A browser's shard output comes in its request. 126: aicomplete's p248j shards were 33-38 MB
-# each and the old 16 MB cap refused every result (the main box's own now come as a path).
+# A browser's shard output comes in its request, and one shard's can run past 30 MB (the main
+# box's own come as a path).
 MAX_BODY = 256 * 1024 * 1024
 FILE_RE = re.compile(r"^[A-Za-z0-9_][A-Za-z0-9_.-]{0,120}$")
 RESERVED = re.compile(r"^(CON|PRN|AUX|NUL|COM\d|LPT\d)(\..*)?$", re.I)     # Windows device names
@@ -152,7 +152,7 @@ class Handler(BaseHTTPRequestHandler):
         return self.client_address[0] in ("127.0.0.1", "::1", "::ffff:127.0.0.1")
 
     def _same_box(self) -> bool:
-        """The caller runs on the main box: loopback, or this box's own LAN address (161)."""
+        """The caller runs on the main box: loopback, or this box's own LAN address."""
         return self._local() or self.client_address[0].removeprefix("::ffff:") == lan_ip()
 
     def do_GET(self):
@@ -233,7 +233,7 @@ class Handler(BaseHTTPRequestHandler):
             return {"pass": board.gate(wid, key, str(b["value"])), "reference": board.reference_kind(wid, key)}
         if op == "result":
             ok, source = b.get("ok") is True, None
-            if ok and isinstance(b.get("path"), str) and b["path"]:   # the main box: its file, moved in (126)
+            if ok and isinstance(b.get("path"), str) and b["path"]:   # the main box: its file, moved in
                 if not self._local() or self.headers.get("Origin"):
                     raise ValueError("a result by path is the main box's only")
                 output, source = b"", Path(b["path"])
@@ -290,7 +290,7 @@ def _daemon_alive(control: Path) -> bool:
 
 def _write_now(r: settings.Remote, line: str | None) -> None:
     """The inbox's *Now* line. A reader holding the file (Windows refuses the replace or
-    unlink then) costs one 2 s beat, never the broker: aicomplete's died of it, 95."""
+    unlink then) costs one 2 s beat, never the broker."""
     path = r.control.joinpath(*settings.NOW_LINE)
     try:
         if line is None:
@@ -441,7 +441,7 @@ def serve(control: Path, stay: bool = False, after: int | None = None, watch: Co
     board = Board(r.state, r.lease_seconds, r.fresh_seconds, r.bundle_js, native_argv=r.native,
                   seed_seconds=r.seed_seconds, main_slots=r.main_slots, start_cores=r.start_cores)
     restored = board.restore(r.state / BOARD)
-    board.recount()                              # the day's wins from the job records, not the saved board (126)
+    board.recount()                              # the day's wins from the job records, not the saved board
     try:
         server = make_server(r, board)
     except OSError as exc:

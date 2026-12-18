@@ -15,8 +15,7 @@ resumed with `--resume <session id>` instead of `--session-id` (`worktrees.md`, 
 The preamble (watch, light or full), its port and the scope, scratch and load rules every
 executor is told: `preambles.md`.
 
-**`wait_for`** (`mcp__conductor__wait_for`) replaces hand-written polls: 109 of
-aicomplete 009's 281 turns were 60-second polls, about a third of its cost.
+**`wait_for`** (`mcp__conductor__wait_for`) replaces hand-written polls.
 
 ```
 wait_for(path | pid | log + line [fail?, fresh?], pid?, every?, minutes?)    # every: 50 s; minutes: at most and by default 20
@@ -26,49 +25,42 @@ It returns when `path` exists, `pid` exits, or a line matching the regular expre
 `line` is in `log` (lines already there count; a UTF-16 log reads fine), saying what
 changed; a relative path is the working directory's (`--workdir`). With `fresh: true` only
 lines this session's earlier `wait_for` on that log hasn't read count (a hit stops reading
-just after its line), and on the first such call, only lines written after it: aicomplete
-130's relaunched job's stale `RUN_DONE` ended three waits at once (84). A log that shrank
+just after its line), and on the first such call, only lines written after it. A log that shrank
 (rewritten) is read from its top again. A `log` wait also ends on
-a line matching `fail` (default `waitfor.FAIL_DEFAULT`, failure lines since 170: `panicked`, a line
+a line matching `fail` (default `waitfor.FAIL_DEFAULT`, failure lines: `panicked`, a line
 starting `error`, `error:` / `error[E…]:`, an `XxxError`, `FAILED`, a line starting `ERROR`, a
-traceback; helium-hustle 281 stopped on a passing `..._is_an_error_not_a_panic ... ok`; `""` turns it off), `line` winning
+traceback; `""` turns it off), `line` winning
 on one line that matches both; the result says to narrow `fail` if the line is harmless, since
 the same call would stop on it again. A `pid` beside `path` or `log` is the process doing the
-work: its exit ends the wait with how things stand (aicomplete 051: a panic unseen for ~5 min,
-waits on an exited script running out at 4 and 11 min). After `minutes` it says
+work: its exit ends the wait with how things stand. After `minutes` it says
 how things stand: `path` not there, `pid` running, or `log`'s size, age and last line. The target
 is checked every `every` seconds, the item's mailbox every second, so a message ends the
 wait at once and the hook after the call delivers it; each mail file does that once, so a
 helper's call can't spin (`ask`'s rule). `agent` (a subagent's id, or `any`), alone or beside
-another target, waits on a background subagent (128: helium-hustle 027 and 030 sat 12 and 10
-minutes in a wait on a path nothing would write, their reviewer long done): the executor's
+another target, waits on a background subagent: the executor's
 `SubagentStop` hook (`talk.py subagent`) appends a line to
 `.conductor/touch/<repo>__<NNN_name>.subagents.jsonl`, and a wait returns for a line it names
 written after it began (`Subagent <id> (<type>) finished after Ns: …`; an id prefix of 6+
-characters matches). Since 151 no other subagent ends a wait (128 ended it on any: a
-Workflow's inner agents returned it ~10 times a fan-out, fractals 086, 022); those finishing
+characters matches). No other subagent ends a wait; those finishing
 during it are named in its return (`Meanwhile N subagent(s) finished: …`). Claude Code
 2.1.326 runs that hook as a background subagent ends, while the lead is inside another call. `pid` is a Windows pid: Git Bash's `$!` is not one,
 so a bash job waits on a `log` line or a marker `path`, or is launched with `start`. A `wait_for` counts as one tool call
 and pings as `ask` does (*Long tool calls*). Code: `waitfor.py`, `ask_server.py`.
 
-**A hung wait** (155), one open 30+ min, is interrupted, then killed: `hung-wait.md`.
+**A hung wait**, one open 30+ min, is interrupted, then killed: `hung-wait.md`.
 
-**`start`** (`mcp__conductor__start`, 106) launches a long job that must outlive its shell:
+**`start`** (`mcp__conductor__start`) launches a long job that must outlive its shell:
 a Git Bash `&` (or `nohup`, or a `run_in_background` command) dies when Claude Code ends or
-reaps that shell (aicomplete 188's farm). `start(command, log?, cwd?)` runs `command` through Git
+reaps that shell. `start(command, log?, cwd?)` runs `command` through Git
 Bash (`procs.git_bash`: `CLAUDE_CODE_GIT_BASH_PATH`, else beside `git`, never System32's WSL
 `bash`; `/bin/sh` elsewhere) via `procs.spawn_detached`: a launcher that exits at once, own
 process group, out of the job object where allowed, below-normal priority, stdin closed, in
-the working directory or `cwd`, a folder under it (170: helium-hustle 278's `vite preview` for
-`web/` ran in the worktree root; a shell's own `cd` never carries over), output to `log`, relative to
+the working directory or `cwd`, a folder under it (a shell's own `cd` never carries over), output to `log`, relative to
 the working directory either way, (default `out/<item>/<first word>-<HHMMSS>.log`). The log
-is always fresh (116): a file already at that path (fractals 008's `out/browser.log` opened with
-007's rows) moves aside to `<stem>.<MMDD-HHMMSS of its mtime><suffix>`, and the return says so.
+is always fresh: a file already at that path moves aside to `<stem>.<MMDD-HHMMSS of its mtime><suffix>`, and the return says so.
 It returns at once with the Windows pid for `wait_for`. Its cwd is the worktree and its
 parent is gone, so the end-of-item reap (`procs.strays`) and the memory scan both count it.
-Its whole group is held (180, geodes 001: an executor's `kill` of the pid ended only its bash
-wrapper, and Blender wrote to the same scratch for ~4 min): on Windows it starts suspended and
+Its whole group is held: on Windows it starts suspended and
 joins a job of its own (nested in the executor's) before it runs, the server holding the job;
 elsewhere its own session is its process group. **`stop(pid)`** (`mcp__conductor__stop`) ends
 that group (the job terminated; elsewhere SIGTERM, then SIGKILL after 5 s), orphans included,
@@ -82,15 +74,13 @@ The `--mcp-config` names one stdio server, `conductor`, run by the daemon's own 
 (`python -m conductor.ask_server --control … --item … --default-minutes … --session-id …
 --workdir …`); its tools are `ask` (`questions.md`), `progress` (`progress.md`), `wait` (a
 paused item), `wait_for`, `start` and `stop`. The
-`--settings` file holds the PostToolUse message hook and the PreToolUse hook (*Short calls*, `progress.md`; the agent cap and preamble-rule denials, `hooks.md`), the `SessionStart` hook on `compact` (172,
-`talk.compacted`: after a compaction it names the prompt file to read again, `.stage.prompt.md`
-first for a staged item, and the delivered amendments' `.amend.md`), the `Stop` hook (182, design
+`--settings` file holds the PostToolUse message hook and the PreToolUse hook (*Short calls*, `progress.md`; the agent cap and preamble-rule denials, `hooks.md`), the `SessionStart` hook on `compact` (`talk.compacted`: after a compaction it names the prompt file to read again, `.stage.prompt.md`
+first for a staged item, and the delivered amendments' `.amend.md`), the `Stop` hook (design
 grace: `questions.md`), and
 `"ultracode": true` for an `ultracode` item. A stage gets neither file.
 
 **Delivery.** The message hook (`progress.md`) runs after every tool call, a
-subagent's too, and delivers only on the lead's: Word Warriors 059 lost amendment #1500
-to a helper that read it as injected text. Probed in 2.1.305 (`claude -p`, a hook
+subagent's too, and delivers only on the lead's: a helper reads it as injected text. Probed in 2.1.305 (`claude -p`, a hook
 dumping its stdin): a subagent's call adds `agent_id` and `agent_type`; the lead's
 (its `Agent` call included) has neither, and both share `session_id` and
 `transcript_path`. A non-empty `agent_id` takes nothing and prints nothing: the mail
@@ -99,11 +89,10 @@ stays pending, no `delivered`, and the lead's next call delivers it
 count as the lead's. The `progress` tool hands out no mail: its server can't tell who
 called, and the hook right after it can (`matcher: ""` covers MCP tools). The context
 says it is Matt, the operator, through conductor's channel the preamble names, and tells
-a helper that sees it anyway to pass it up word for word. Since 110 it also says that a
+a helper that sees it anyway to pass it up word for word. It also says that a
 message changing the executor's base (a rule, a card or a stage out or in) means a lever or
 pick chosen on earlier reads gets one re-read on the new base before it ships, named in the
-report: conductor can't tell which messages do, so every one carries it (aicomplete 201
-shipped two picks read before Annihilate was taken out).
+report: conductor can't tell which messages do, so every one carries it.
 
 **Long tool calls.** Claude Code (2.1.301) aborts an MCP tool call that sends no
 response or progress for 1800s, and `MCP_TOOL_TIMEOUT` does not change that. Two guards
@@ -117,10 +106,9 @@ known (in `.run.json` and the `start` event) before the executor writes a byte; 
 resumes sessions with it. Variables that bind a process to an enclosing Claude Code
 session (`CLAUDECODE`, `CLAUDE_CODE_SESSION_ID`, …) are stripped from the executor's
 environment, so conductor can be started from inside a Claude Code terminal. So is
-conductor's own venv (84, `procs.child_env`): `VIRTUAL_ENV` goes and PATH loses every
+conductor's own venv (`procs.child_env`): `VIRTUAL_ENV` goes and PATH loses every
 entry inside `sys.prefix`, since `uv run` put it first and an executor's plain `python` was
-conductor's, without the repo's Pillow or ruff (fractal-website's `builder check` skipped
-four checks, website 002 and 005). Conductor's own children name `sys.executable` outright.
+conductor's, without the repo's Pillow or ruff. Conductor's own children name `sys.executable` outright.
 
 stdout (stream-json, one JSON object per line, ending with a `"type": "result"` line)
 goes to `reports/<repo>__NNN_name.log`; stderr to `.stderr.log`. Stream-json rather
@@ -145,15 +133,14 @@ stage) is a red launch error for a run (`setup 'npm ci' exited 1 (see
 code__001_x.setup.log)`, worktree discarded) and discards a stage. Setup time counts
 toward those deadlines. Code: `daemon_setup.py` (`SetupMixin`), `setup_run.py`.
 In a repo with setup, a `shared` folder missing from the main checkout is linked only after
-setup (180, geodes 002: an empty `tools/blender` linked in first, and setup's rename of its
-unpacked folder onto that path failed, red at launch); one setup made is kept in the worktree,
+setup; one setup made is kept in the worktree,
 unshared, with a `warning` (`worktrees.md`, *Untracked state*). So a folder setup creates is
 shared only once it exists in the main checkout (run setup there once), and then setup must
 tolerate an existing folder or link at that path.
 
 ## Model
 
-Which Claude model a new session runs on is one setting for the whole machine (135),
+Which Claude model a new session runs on is one setting for the whole machine,
 `opus` (the default) or `fable`, in `~/.conductor/model.json` (`$CONDUCTOR_MODEL_FILE`
 names another; the test suite's). `models.py`'s `MODELS` table maps each name to a full id
 (`opus` → `claude-opus-5-5`, `fable` → `claude-fable-5-2`): when a model ships, that table is
@@ -166,9 +153,9 @@ a merge executor. The id is fixed in the run record (`model`) then, and
 every later launch of that session passes it again: a staged item resumed at launch (switching
 would re-bill the stage's context uncached), an API-wait or `retry:` resume (`api-retry.md`),
 a machine-restart resume (`restart.md`). A fork (an `ask`, a post-audit, a workflow retro:
-`resume.md`) takes its source session's model (the source's `finish` or `start` event). A run or stage from before 135 recorded none and
-passes no `--model`, as before. Subagents and Workflow agents run on Opus (*Subagents*). Two
-overrides (144), for a session stopped by its model's usage limit: `retry: <item> model: opus`
+`resume.md`) takes its source session's model (the source's `finish` or `start` event). A run or stage that recorded none
+passes no `--model`. Subagents and Workflow agents run on Opus (*Subagents*). Two
+overrides, for a session stopped by its model's usage limit: `retry: <item> model: opus`
 (`api-retry.md`) and a resume item's `model:` front-matter (`resume.md`).
 
 Set it with the app's **Model** button (toolbar and tray, `app.md`) or a `model: opus|fable`
@@ -179,7 +166,7 @@ a running item on another model says `(on <Model>)` there.
 
 ## Subagents
 
-Every session conductor launches gets `executor.SUBAGENT_ENV` (188), by environment since a
+Every session conductor launches gets `executor.SUBAGENT_ENV`, by environment since a
 stage and a merge executor get no `--settings`. `CLAUDE_CODE_SUBAGENT_MODEL=opus` with
 `CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1` (2.1.257+): every subagent and Workflow agent runs on Opus,
 not the lead's model (a Fable price doubles), and a per-call `model` is ignored; a fork keeps

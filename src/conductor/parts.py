@@ -1,8 +1,7 @@
-"""Prompt parts a report must account for (182: helium-hustle 351 ran a two-part prompt, an
-amendment widened part 1, and part 2 was never built nor mentioned; the planner needed three
-reads to notice). Every top-level numbered part of the item's prompt and every amendment gets a
-report line, `<n>: done | partly | not done — <why>` (`A<id>: …` for an amendment); a missing
-one is a `parts:` part of the finish's `warnings` (docs/reports.md, *Parts*; warnings.md)."""
+"""Prompt parts a report must account for, so a part never built nor mentioned shows without
+the planner reading for it. Every top-level numbered part of the item's prompt and every
+amendment gets a report line, `<n>: done | partly | not done — <why>` (`A<id>: …` for an
+amendment); a missing one is a `parts:` part of the finish's `warnings` (docs/reports.md, *Parts*; warnings.md)."""
 
 from __future__ import annotations
 
@@ -14,7 +13,7 @@ PART_RE = re.compile(r"^\**(\d{1,2})[.)]\**\s+\S")
 FENCE_RE = re.compile(r"^\s*(```|~~~)")
 STATUS = r"(?:done|partly|partially|partial|not\s+done|not\s+built|skipped|dropped)\b"
 LEAD = r"^[\s>*\-+|#]*(?:\*\*)?"                    # a bullet, quote, table cell or heading
-TITLE = r"(?:\s*[(\[][^)\]\n]{0,120}[)\]])?"        # `A14863 (Blocks display): done` (184)
+TITLE = r"(?:\s*[(\[][^)\]\n]{0,120}[)\]])?"        # `A14863 (Blocks display): done`
 SEP = r"[\s*`]*[:.)|\-–—][\s*`:.)|\-–—]*"          # `: `, `. `, `.** | `, ` — `, …
 HEADING = r"^\s*#{1,6}\s+(?:\*\*)?"
 FLAGS = re.IGNORECASE | re.MULTILINE
@@ -35,8 +34,8 @@ def prompt_parts(body: str) -> list[int]:
 
 
 def _line(report: str, label: str) -> bool:
-    """A `<label>[ (title)]: <status>` line, or a heading naming the label (184: helium-hustle 385,
-    388, 391 wrote `## A14863 (Blocks display): done`) with a status word on it or opening the
+    """A `<label>[ (title)]: <status>` line, or a heading naming the label
+    (`## A14863 (Blocks display): done`) with a status word on it or opening the
     next non-blank line."""
     if re.search(LEAD + label + TITLE + SEP + STATUS, report, FLAGS):
         return True

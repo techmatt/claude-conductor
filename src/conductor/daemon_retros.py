@@ -20,7 +20,7 @@ class RetrosMixin:
     def renumber_taken(self, view) -> bool:
         """A new queue file whose number an item of its repo already has (queued, running,
         done) is renamed to the repo's next number before it is enqueued: a new item never
-        shares one (115: aicomplete's re-queued retro and a planner item both got 222).
+        shares one.
         Its `enqueue` carries `renumbered_from`, and its receipt stays at the name written."""
         if self._renumbered is None:
             self._renumbered = {}

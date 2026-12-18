@@ -1,15 +1,14 @@
-"""The hung-wait escalation (155): an executor stuck in a `wait` or `wait_for` call.
+"""The hung-wait escalation: an executor stuck in a `wait` or `wait_for` call.
 
 `wait_for` hands back by its minutes plus a grace period (`ask_server._supervised`), at most
 ~21 minutes, so a lead's wait call still open after `HUNG_WAIT_MINUTES` (`runlog.open_wait`,
 from Claude Code's heartbeats in the run log) is hung, whatever it waits on. The daemon first
 **interrupts** it: it stops the item's conductor MCP server, which ends the open call at once
-with `Error: Connection closed` in Claude Code (probed, 155), so the executor gets its turn back
+with `Error: Connection closed` in Claude Code (probed), so the executor gets its turn back
 without conductor's tools for the rest of the run, and posts it a message saying so (the hooks
 still deliver mail). If the same call is still open `HUNG_KILL_MINUTES`
 later, it **kills** the executor, which finishes red at once instead of at max_hours. Each
-step is a `hung_wait` event whose `action` is `interrupt` or `kill`. fractals 124 and 125 each
-sat two hours in `wait_for` with every watch tell undelivered.
+step is a `hung_wait` event whose `action` is `interrupt` or `kill`.
 """
 
 from __future__ import annotations

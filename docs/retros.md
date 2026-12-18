@@ -3,9 +3,7 @@
 A workflow retro is a self-audit (`template: self_audit` on a resume item, `templates.md`,
 `resume.md`) of one finished item: its own session, forked, looks back over its run into
 notes for the repo's next cleanup. Conductor queues one itself when one is due
-(`daemon_retros.py`, 107); before 107 the digest marked it **due** and waited for the
-planner to offer **post-audit X** and Matt to say yes (aicomplete 192 finished `partial` at
-9:45pm; its retro ran at 10:49am the next day, in about 2 minutes once queued).
+(`daemon_retros.py`).
 
 ## When one is due
 
@@ -14,20 +12,18 @@ self-audit was queued (its `retro` or `enqueue` event; its finish when it has ne
 what finishes while one runs counts toward the next). One is due when any of them:
 
 - went `partial` or `red`, unless every reason of its red is an API error or a failed
-  launch (111, `api-retry.md`: such an item is never the one picked either), or a `partial`
-  that Matt or the planner told to stop (a `tell` with "stop", not conductor's own; 117:
-  aicomplete 226, stopped for a base change, got a retro; `session.told_to_stop`), or a
-  `partial` that only waits on Matt (131, `session.waits_on_matt`): every part of its
+  launch (`api-retry.md`: such an item is never the one picked either), or a `partial`
+  that Matt or the planner told to stop (a `tell` with "stop", not conductor's own;
+  `session.told_to_stop`), or a
+  `partial` that only waits on Matt (`session.waits_on_matt`): every part of its
   report's `partial:` line is led by `matt:` (`reports.md`), each names what it waits on,
   and no `quiet`, `eta` or `blocked` watch flag stalled it. Conductor checks the naming, not
-  the label (132, `session.matt_on`, at the finish as its `matt_on`): a part must name a
+  the label (`session.matt_on`, at the finish as its `matt_on`): a part must name a
   question the item raised (`questions/<id>`, the id, or `question <n>`) or a choice the
   report lists for Matt (a top-level bullet under a heading naming Matt, `## For Matt`,
   matched by its bold lead or what precedes its first `:`). A bare `matt:` label is a plain
-  part. Aicomplete 264 finished `partial` only because four card
-  faces needed Matt's play calls; its retro (269) had nothing to find and was cancelled by
-  hand. Such an item still triggers by overrunning (below); a `partial` with no `partial:`
-  line, one plain part, or a finish from before 132, triggers as before. Friction alone
+  part. Such an item still triggers by overrunning (below); a `partial` with no `partial:`
+  line, one plain part, or a finish without `matt_on`, triggers. Friction alone
   never triggers it either: repeated friction is already tracked over the last five reports
   (`SLOW_WINDOW`, the digest's *repeated* line). Conductor says so once, right after the
   finish, as a `retro_skip` event (with `auto_retros` on): the inbox shows `no workflow
@@ -53,20 +49,17 @@ Each tick after a `finish`, `pause`, `resume` or `retro` event, for each repo:
 - otherwise the due one is written to `queue/<repo>/<NNN>_post_audit_<X's number>.md`,
   numbered like any item (`nightshift.queue_name`), front-matter `resume: <repo>/<X>`,
   `template: self_audit`, no body, and logged as a `retro` event (`of`, `why`,
-  `by: conductor`). It fixes the obvious in place and lands like any serial item (113,
-  `resume.md`), so a red's retro waits behind its hold until `clear:`.
-- **A cancel sticks** (115): `cancel:` of a retro conductor queued records `retro_of` on
+  `by: conductor`). It fixes the obvious in place and lands like any serial item (`resume.md`), so a red's retro waits behind its hold until `clear:`.
+- **A cancel sticks**: `cancel:` of a retro conductor queued records `retro_of` on
   its `cancel` event, its item counts as covered and the cancel as a marker, so it is never
   queued again and nothing that finished before it brings one back; a later trigger still
-  gets its own. (aicomplete: cancelling 220_post_audit_215 re-queued it as
-  222_post_audit_215, which shared 222 with 222_sim_players; a new item no longer takes a
-  number in use either: `items.md`.)
+  gets its own. A new item never takes a number in use either (`items.md`).
 
 The time of day does not gate it.
 `[defaults] auto_retros = false` in `conductor.toml` turns it off; then the digest marks
-it **due** and the planner offers **post-audit X** as before. Either way, a planner
+it **due** and the planner offers **post-audit X**. Either way, a planner
 reviewing a report may queue **post-audit X** at once, unasked, when a retro clearly makes
-sense (Matt's standing call, 148: `planner.md` *Maintenance*). **post-audit X** stays for
+sense (Matt's standing call: `planner.md` *Maintenance*). **post-audit X** stays for
 retros Matt asks for by hand (`planner-vocab.md`).
 
 ## In the digest
@@ -83,6 +76,6 @@ The inbox shows the `retro` event as `workflow retro <item> queued: post-audit o
 Process a retro's report as any self-audit's: **About conductor** to `planner-notes.md`,
 project findings to `state.md`, then prune the planner habits (`habits.md`, or an
 unsplit `state.md`'s *Planner habits*) to 15 or fewer; past that the digest marks
-`**due** trim habits` (152). Never offer **post-audit** for
+`**due** trim habits`. Never offer **post-audit** for
 a retro conductor queues. A retro or `friction:` line showing a failure the rule ledger
 (`preamble-rules.md`) lists as dropped brings that rule back, preferably as a hook: a conductor prompt.

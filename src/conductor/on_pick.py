@@ -1,8 +1,6 @@
-"""A picker's `on_pick` command (174, docs/read-picks.md): a manifest may name one shell
+"""A picker's `on_pick` command (docs/read-picks.md): a manifest may name one shell
 command, run in the repo's main checkout after each save, read-only, its output shown with
-the picks (`read picks`). Fractal-wallpapers 139 was a blind test whose answer was one script
-on the saved choices; the planner could run neither it nor read its key file, so it took
-item 141.
+the picks (`read picks`), so a blind test scored by a script on the saved choices needs no item.
 
 - `{choices}` in the command is the saved choices file's absolute path (also the
   `CONDUCTOR_CHOICES` variable). It runs through Git Bash as an executor's Bash tool would.

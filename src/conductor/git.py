@@ -11,7 +11,7 @@ from pathlib import Path
 # git is a console program: started from a process with no console (the app, or a
 # daemon the app started under pythonw), each call would open a console window.
 NO_WINDOW: dict = {"creationflags": subprocess.CREATE_NO_WINDOW} if sys.platform == "win32" else {}
-# 155: never the caller's stdin. An MCP server's is its JSON-RPC pipe, and a git started from a
+# Never the caller's stdin. An MCP server's is its JSON-RPC pipe, and a git started from a
 # call's thread while the main thread reads it blocks on Windows until a line arrives.
 QUIET: dict = {"stdin": subprocess.DEVNULL, **NO_WINDOW}
 
@@ -21,18 +21,17 @@ class GitError(RuntimeError):
 
 
 class IndexNotWritten(GitError):
-    """167: a commit landed (HEAD moved) but git could not write the new index after it
+    """A commit landed (HEAD moved) but git could not write the new index after it
     ("repository has been updated, but unable to write new_index file"). Not retried: the
     commit is done; the caller resyncs the index to HEAD."""
 
 
-# 167 (helium-hustle, Dec 4): another process held `.git/index` (a `git status` refreshing
-# it) as the daemon's commit renamed its new index into place; the commit failed, then the
-# rollback's `reset --hard` did too, and the daemon died. These errors mean git could not
-# take or replace the index, so it changed nothing it would not redo: tried again briefly.
+# Another process can hold `.git/index` (a `git status` refreshing it) as a commit renames
+# its new index into place. These errors mean git could not take or replace the index, so
+# it changed nothing it would not redo: tried again briefly.
 INDEX_BUSY = ("index.lock", "unable to write new_index", "could not write new index",
               "unable to write new index",
-              # 177 (helium-hustle, Dec 9): a ref is busy the same way. On Windows any process
+              # A ref is busy the same way. On Windows any process
               # holding `refs/heads/main` open as git renames `main.lock` over it fails the commit
               # with "couldn't set 'refs/heads/main'"; another git holding the ref's lock says
               # "Unable to create '…/main.lock': File exists". Neither moved the ref.
@@ -96,10 +95,10 @@ def has_remote(repo: Path) -> bool | None:
 
 
 NO_REMOTE = "{repo} has no remote: create its GitHub repo"
-# geodes: `push = false` (init's old default) left five merged rounds on one machine, unseen.
+# `push = false` leaves merged rounds on one machine, unseen.
 PUSH_OFF = ("{repo} has `push = false`: its merged work reaches no remote. Unless that is deliberate, "
             "set `push = true` in conductor.toml (a request)")
-# helium-hustle 003: every other project's control folder has a private remote; init said nothing.
+# A control folder is expected to have a private remote.
 CONTROL_NO_REMOTE = ("the control folder has no remote: in it, `gh repo create {name} --private "
                      "--source . --push`")
 _REMOTE_TTL = 60.0
@@ -169,14 +168,14 @@ def ignores(repo: Path, rel: str) -> bool:
                           capture_output=True, **QUIET).returncode == 0
 
 
-ignored = ignores          # 177: was a copy of `ignores`; the name stays for its callers
+ignored = ignores          # the name stays for its callers
 
 
 def ignore_locally(repo: Path, folder: str, link: bool = False) -> bool:
     """Make sure git ignores `folder/` in `repo`: unless a rule already does, add it to the
     clone's `info/exclude` (never committed, shared by every worktree). True when added.
     `link`: `folder` is a link to a folder (a worktree's `shared` junction), which git sees
-    as no folder, so the rule is `/<folder>`, no trailing slash (workbench #835)."""
+    as no folder, so the rule is `/<folder>`, no trailing slash."""
     if ignored(repo, folder if link else f"{folder}/x"):
         return False
     common = repo / run(repo, "rev-parse", "--git-common-dir").strip()   # relative in a main checkout

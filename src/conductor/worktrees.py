@@ -85,7 +85,7 @@ SHARED_NOTE = ("\nShared with the main checkout (linked, not copied — a change
 
 
 def notes(run: dict) -> str:
-    """The preamble's lines for a worktree's shared links and left-out globs (173)."""
+    """The preamble's lines for a worktree's shared links and left-out globs."""
     def ticks(names: list[str]) -> str:
         return ", ".join(f"`{n}`" for n in names)
     return ((SHARED_NOTE.format(names=ticks(run["shared"])) if run.get("shared") else "")
@@ -121,9 +121,8 @@ def add(repo_path: Path, path: Path, skip: list[str], args: list[str]) -> tuple[
 
 def link_shared(cfg: Config, repo: str, path: Path) -> tuple[list[str], list[str], list[str], list[str]]:
     """(linked, warnings, notes, deferred). In a repo with `setup`, a shared folder missing
-    from the main checkout is deferred (`link_after_setup`): setup may be what makes it
-    (180, geodes 002: an empty `tools/blender` linked in first, its setup's rename onto that
-    path failed and the item went red at launch)."""
+    from the main checkout is deferred (`link_after_setup`): setup may be what makes it,
+    and a link already in its place would make setup fail."""
     linked, warnings, notes, deferred = [], [], [], []
     for rel in cfg.opts(repo).shared:
         if cfg.opts(repo).setup and not (cfg.repos[repo] / rel).exists():
@@ -398,7 +397,7 @@ def conflicted(path: Path) -> list[str]:
 def union_attributes(cfg: Config, repo: str, path: Path, branch: str) -> list[str]:
     """`-c core.attributesFile=<file>` giving each of the repo's `append_only` files git's
     union merge driver for this rebase: both sides' added rows are kept, and those files
-    never stop it (aicomplete 112: two items appending to `experiments/history.md`).
+    never stop it (two items appending to the same file).
     Exact paths, from main's and the branch's trees, so `append_only` globs mean what
     they mean for `prose`; the file lives in the control folder's state dir, never the
     repo, so Matt's own merges are untouched. Empty when the repo lists none."""
@@ -436,7 +435,7 @@ def _rebase(cfg: Config, repo: str, path: Path, branch: str, args: list[str]) ->
         if files and all(opts.is_prose(f) for f in files):
             return Merge("resolve", reason=reason.splitlines()[0], files=files)
         if files and opts.regenerate and all(opts.regenerate.covers(f) for f in files):
-            return Merge("regenerate", reason=reason.splitlines()[0], files=files)   # 176: regen.py
+            return Merge("regenerate", reason=reason.splitlines()[0], files=files)   # regen.py
         git.run(path, "rebase", "--abort", check=False)
         if not files:
             # Not a content conflict (a stale lock, an untracked file in the way, a file

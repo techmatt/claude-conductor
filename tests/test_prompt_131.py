@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from conductor import executor, inbox, session
+from conductor.preambles import texts
 
 from test_lean import fin, retro
 from test_preamble import SHORT, render
@@ -20,7 +21,7 @@ def test_the_header_reads_a_partial_line(tmp_path):
 
 
 def test_the_full_preamble_asks_for_it(env):
-    assert "partial: <each unmet bar and why>" in executor.PREAMBLE and "`matt: `" in executor.PREAMBLE
+    assert "partial: <each unmet bar and why>" in texts()["full"] and "`matt: `" in texts()["full"]
     assert "partial:" not in render(env, SHORT)     # the light one is at its word cap: the old rule
 
 

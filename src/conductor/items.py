@@ -16,8 +16,8 @@ from .util import FrontMatterError, file_hash, read_text, split_front_matter
 
 NAME_RE = re.compile(r"^(\d{3,}|W\d+|E\d+)_([A-Za-z0-9][A-Za-z0-9_.-]*)$")
 WATCH_RE = re.compile(r"^W(\d+)_")     # a watch's own series (`W12_watch`): never a queue number
-EMERGENCY_RE = re.compile(r"^E(\d+)_")     # an emergency response's (`E3_emergency`, 169): the same
-# Conductor's lookers (169): a watch, and an emergency response to a red. Each starts at
+EMERGENCY_RE = re.compile(r"^E(\d+)_")     # an emergency response's (`E3_emergency`): the same
+# Conductor's lookers: a watch, and an emergency response to a red. Each starts at
 # once beside anything, past a pause, a hold or a barrier, and never stages or runs setup.
 LOOKERS = ("watch", "emergency")
 FIELDS = {"repo", "locks", "depends_on", "after_red", "needs_planner", "readonly", "max_hours",
@@ -49,7 +49,7 @@ class Item:
     alongside: str | None = None                        # what it touches: may start beside running items
     resume_of: str | None = None                        # `resume:` the finished item whose session it forks
     needs_pick: list[str] = field(default_factory=list)  # pickers' names: waits for their choices, then carries them
-    model: str | None = None                            # a resume item's model (`opus`), not its source's (144)
+    model: str | None = None                            # a resume item's model (`opus`), not its source's
     body: str = ""
     errors: list[str] = field(default_factory=list)
 
@@ -74,8 +74,7 @@ class Item:
         return text if len(text) <= GIST_CHARS else text[:GIST_CHARS - 1] + "…"
 
 
-# Front-matter a stage never reads: a change to only these keeps a finished stage (161:
-# helium-hustle 185's `audit: true`, added after staging, discarded one for ~2 min and $0.48).
+# Front-matter a stage never reads: a change to only these keeps a finished stage.
 STAGE_FREE = ("audit", "after_red", "depends_on", "locks", "needs_planner", "alongside")
 
 
@@ -96,7 +95,7 @@ def stage_hash(path: Path) -> str | None:
 
 def stage_kept(path: Path, srec: dict) -> bool:
     """Whether a stage (its record `srec`) still fits the item file: byte for byte, or every
-    change in `STAGE_FREE` (a record from before 161 has no `stage_hash`: bytes only)."""
+    change in `STAGE_FREE` (an older record with no `stage_hash`: bytes only)."""
     if file_hash(path) == srec.get("item_hash"):
         return True
     return bool(srec.get("stage_hash")) and stage_hash(path) == srec["stage_hash"]
@@ -185,7 +184,7 @@ def parse(path: Path, repo: str) -> Item:
         if names is None or not all(isinstance(n, str) and PICK_NAME_RE.fullmatch(n) for n in names):
             item.errors.append(f"`needs_pick`: {value!r} must be a picker's name or a list of them")
         else:
-            item.needs_pick = list(dict.fromkeys(names))      # helium-hustle 100: two rounds at once
+            item.needs_pick = list(dict.fromkeys(names))      # several pickers at once, each once
     if meta.get("model") is not None:
         value = str(meta["model"]).strip().lower()
         if meta.get("resume") is None:
@@ -213,7 +212,7 @@ RESUME_TEMPLATES = ("self_audit",)     # the templates a resume item may use, an
 
 def _resume(item: Item, meta: dict) -> None:
     """`resume: <repo>/<NNN_name>`, in its own repo: readonly, except a self-audit, which fixes
-    what it finds and lands like any serial item (113; `readonly: true` keeps one a look only).
+    what it finds and lands like any serial item (`readonly: true` keeps one a look only).
     Whether that item has finished with a session is the queue's to say (`resume.problem`)."""
     value = meta["resume"]
     repo, slash, name = str(value).partition("/") if isinstance(value, str) else ("", "", "")

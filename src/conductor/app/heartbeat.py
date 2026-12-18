@@ -2,7 +2,7 @@
 
 A daemon that died (its process gone, `daemon.json` left: it never stopped cleanly) or that
 lives but has not beaten for `STUCK_SECONDS` raises one error toast naming the project. A
-death after `MIN_LIFE_SECONDS` of life is restarted by the app first (149), and the toast
+death after `MIN_LIFE_SECONDS` of life is restarted by the app first, and the toast
 says so; a younger one (a crash loop) and a hang only toast. One
 per daemon: the key is its pid and start time, remembered across app restarts, so a death
 toasts once however many ticks (or app launches) see it. A daemon stopped on purpose
@@ -40,7 +40,7 @@ def lived(d: DaemonInfo) -> float:
 
 
 def revived(project: str, d: DaemonInfo, running: list[str], why: str | None) -> Down:
-    """The toast for a death the app restarted (149: helium-hustle's went 80 minutes unseen)."""
+    """The toast for a death the app restarted, so it is never unseen."""
     beat = clock(d.beat) if d.beat else "?"
     adopts = f"; it adopts {', '.join(running)}" if running else ""
     return Down(key(d), f"{project}: the daemon died; restarted",

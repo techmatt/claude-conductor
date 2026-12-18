@@ -1,5 +1,4 @@
-"""The agent cap at a Workflow's launch (120; aicomplete 234 ran 16 agents under a
-preamble saying 10). The executor's PreToolUse hook (`talk.pre_hook`) hands every
+"""The agent cap at a Workflow's launch. The executor's PreToolUse hook (`talk.pre_hook`) hands every
 `Workflow` call here before it runs, and a script that breaks the cap is denied with
 the reason, so the executor rewrites it and calls again.
 
@@ -7,8 +6,7 @@ What a hook can see is the script, not the run: an agent count that depends on d
 (findings fanned out to verifiers) is unknowable before launch. So a script that fans
 out (`parallel`, `pipeline`, `.map`, a loop) may declare its cap as a literal,
 `const MAX_AGENTS = <n>`, refused over `AGENT_CAP`; left out, it is taken as `AGENT_CAP`
-(170: the refusal for a missing line cost helium-hustle 273 and 282 a full script resend
-each, and 282 two unverified findings). One with no fan-out counts its `agent(` calls.
+(a refusal for a missing line would cost a full script resend). One with no fan-out counts its `agent(` calls.
 Whether the script obeys its cap is not checked: slicing fan-outs to fit stays the
 executor's (docs/preambles.md). A named workflow (`name`, no script) is not checked.
 """

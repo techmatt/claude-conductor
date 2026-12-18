@@ -15,6 +15,7 @@ from test_preamble import SHORT, render  # noqa: E402
 from conductor import config, daemon, executor, planner_edit, planner_mcp, planner_read  # noqa: E402
 from conductor.items import Item  # noqa: E402
 from conductor.util import read_text  # noqa: E402
+from conductor.preambles import texts
 
 STATE = "# State\n\n## Paged\n\n- a\n- b\n  - b's note\n\n## Next\n\ntext\n"
 VOCAB = ("# vocab\n\n| Phrase | What |\n|---|---|\n| **watch now** | Signal `watch: now`. |\n"
@@ -97,4 +98,4 @@ def test_match_reads_one_table_row_under_its_header():
 
 def test_the_stall_check_fires_after_about_15_minutes_and_checks_run_alone():
     assert config.Config.watch_quiet_minutes == 15.0 and config.Config.watch_check_minutes == 5.0
-    assert "alone in their own foreground call, output to a file" in flat(executor.RUN_CHECKS)
+    assert "alone in their own foreground call, output to a file" in flat(texts()["run_checks"])

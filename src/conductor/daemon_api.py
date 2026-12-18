@@ -2,8 +2,7 @@
 Cloudflare 403, an authentication failure, 5xx, 429, overloaded) is not judged. Its run
 waits in `running/` with its clock paused, then the same session resumes in the same
 worktree (`--resume`) after each wait in `[defaults] api_retry_minutes` (2, 10, 30); red
-only once they are spent, its reason naming the API. aicomplete 211 (2026-11-13) went red
-six hours in at 1:48am on a Cloudflare 403 and nothing moved until 7:40am.
+only once they are spent, its reason naming the API.
 
 `retry: <repo>/<NNN_name>` takes the same resume on demand, for a finished red item whose
 worktree and session are kept; it then finishes, merges and reports as usual, and a red
@@ -28,13 +27,12 @@ if TYPE_CHECKING:
 # A transient failure of the API, as Claude Code prints it in its last lines, result or stderr.
 # Not a 400 (a request that will fail the same way again).
 API_ERROR = re.compile(
-    r"You['’]ve hit your \w+ limit[^.\"\n]{0,80}"         # a usage limit, with its reset time (144)
+    r"You['’]ve hit your \w+ limit[^.\"\n]{0,80}"         # a usage limit, with its reset time
     r"|API Error:\s*(?:40[138]|429|5\d\d|Connection error|Request timed out|Overloaded)\b[^\"\n]{0,120}"
     r"|Failed to authenticate[^\"\n]{0,160}|Attention Required! \| Cloudflare|overloaded_error|rate_limit_error",
     re.IGNORECASE)
 API_REASON = "API error"            # a red reason's start when the retries ran out (`api_only`)
-# 144: "You've hit your Fable limit · resets 11am (America/Los_Angeles)" (aicomplete 297, whose
-# 2/10/30 retries all fell inside the limit).
+# "You've hit your Fable limit · resets 11am (America/Los_Angeles)": short retries all fall inside the limit.
 USAGE = re.compile(r"hit your (?P<model>\w+) limit.*?resets\s+(?:(?P<mon>[A-Za-z]{3})[a-z]*\s+(?P<day>\d{1,2}),?\s+"
                    r"(?:at\s+)?)?(?P<h>\d{1,2})(?::(?P<m>\d{2}))?\s*(?P<ap>am|pm)\s*(?:\((?P<tz>[^)]+)\))?",
                    re.IGNORECASE)
@@ -116,7 +114,7 @@ RETRY_MODEL = re.compile(r"^(\S+)(?:\s+model\s*[:=]?\s*(\S+))?$", re.IGNORECASE)
 
 
 def retry_parts(value: str) -> tuple[str, str | None]:
-    """`retry:`'s value → (item ref, model name or None): `<item>` or `<item> model: opus` (144)."""
+    """`retry:`'s value → (item ref, model name or None): `<item>` or `<item> model: opus`."""
     m = RETRY_MODEL.match(value.strip())
     if not m:
         raise ValueError("retry: expects one item, optionally `model: <name>`")
@@ -133,16 +131,16 @@ def other_models(limited: str | None) -> list[str]:
 
 def own_cost(rec: dict, result: dict | None) -> float | None:
     """The run's spend from its result's `total_cost_usd`, which counts the whole session: a
-    fork's (a resume item's) starts at its original's, so that is taken off (216 reported 211's
-    $9.48 as its own). A retry resumes the same session, so its total stays the item's."""
+    fork's (a resume item's) starts at its original's, so that is taken off. A retry resumes
+    the same session, so its total stays the item's."""
     cost = (result or {}).get("total_cost_usd")
     if cost is None or not rec.get("resume_of"):
         return cost
     return round(max(0.0, float(cost) - float(rec.get("resume_cost") or 0)), 4)
 
 
-SPEND_KEYS = ("spend", "findings", "diff_review",      # 186: a finish's fields `stats` reads
-              "friction_min", "friction_over", "friction_was")     # 187 (`report_header.judge_friction`)
+SPEND_KEYS = ("spend", "findings", "diff_review",      # a finish's fields `stats` reads
+              "friction_min", "friction_over", "friction_was")     # `report_header.judge_friction`
 
 
 def spend_fields(rec: dict, result: dict | None) -> dict:
@@ -156,8 +154,7 @@ def spend_fields(rec: dict, result: dict | None) -> dict:
 
 def api_only(reasons) -> bool:
     """A red the API caused or a launch failed: nothing the executor did. Whatever else an
-    API red names (uncommitted work, no report) follows from the cut (143: aicomplete 297's
-    `uncommitted changes` reason queued a retro that mostly audited the outage)."""
+    API red names (uncommitted work, no report) follows from the cut."""
     reasons = [str(r) for r in reasons or []]
     return any(r.startswith(API_REASON) for r in reasons) or (
         bool(reasons) and all(r.startswith("launch failed") for r in reasons))
@@ -183,7 +180,7 @@ Conductor wrote this from its log at {now}; nothing below is the executor's.
 
 def stub_report(log, rec: dict, commits: list[tuple[str, str, str]], dirty: bool) -> bool:
     """At an API red with no report: a stub at the item's report path, so `read(report)` has
-    something (143: aicomplete 297 left six commits and no report). False if one exists."""
+    something. False if one exists."""
     from .inbox import latest_outline, outline_line, progress_line
     path = Path(rec["report"])
     if path.exists():
@@ -223,7 +220,7 @@ class ApiMixin:
                 f"{n} retr{'y' if n == 1 else 'ies'} spent" if n else "not retried") + hint
             return False
         if limit and limit[1] and rec.get("usage_waited") != stamp(limit[1]):
-            # 144: a usage limit with a reset time: one wait for the reset, not three short tries
+            # A usage limit with a reset time: one wait for the reset, not three short tries
             # inside it; a reset past the deadline is red at once, naming it and the way round.
             reset = limit[1]
             if reset + USAGE_SLACK > parse_stamp(rec["deadline"]):
@@ -242,7 +239,7 @@ class ApiMixin:
             return True
         wait = waits[n]
         from .nightshift import night
-        if n == len(waits) - 1 and night(self.cfg):   # 143: 297 spent all three in 40 min at 3am
+        if n == len(waits) - 1 and night(self.cfg):   # short waits all fall inside a night outage
             wait = max(wait, self.cfg.api_retry_night_minutes)
         at = now() + timedelta(minutes=wait)
         rec.update(api_tries=n + 1, api_wait={"try": n + 1, "at": stamp(at), "since": stamp(), "error": err})
@@ -293,7 +290,7 @@ class ApiMixin:
         text = RESUMED.format(what=what, now=clock(now()), tries=tries, deadline=clock(deadline),
                               report=paths.report.resolve())
         amends = [m for m in talk.take(cfg.control, item.id, "resume") if talk.is_amend(m)]
-        text += (AMENDS + "".join(executor._amend(executor.RESUME_AMEND, m) for m in amends) if amends else "")
+        text += (AMENDS + "".join(executor.amend_text(m) for m in amends) if amends else "")
         prompt = paths.prompt.with_name(paths.prompt.name.replace(
             ".prompt.md", f".retry{n}.md" if by else f".api{n}.md"))
         write_text(prompt, text)
@@ -333,7 +330,7 @@ class ApiMixin:
     # ---------------------------------------------------------------- retry: <item>
     def _retry(self, ref: str, model: str | None, rel: str) -> None:
         """`retry: <item>`: resume a finished red item's kept session in its kept worktree;
-        `model: <name>` resumes it on that model instead of the one it recorded (144)."""
+        `model: <name>` resumes it on that model instead of the one it recorded."""
         from .daemon import Run
         item_id, view = self._finished_item("retry", ref)
         repo, name = item_id.split("/", 1)
@@ -360,7 +357,7 @@ class ApiMixin:
         rec.update(phase="exec", api_tries=0)
         rec.pop("usage_waited", None)
         if model and models.MODELS[model] != rec.get("model"):
-            # 144: aicomplete 297 hit Fable's usage limit; a retry on the recorded model fails the same way.
+            # After a usage limit, a retry on the recorded model fails the same way.
             rec["models"] = [*(rec.get("models") or [rec.get("model")]), models.MODELS[model]]
             rec["model"] = models.MODELS[model]
         rdir = self.cfg.path("running", repo)

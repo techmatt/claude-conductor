@@ -1,5 +1,4 @@
-"""JSON records of a code repo's file for `read` `repo`: by `fields` (157) and by `match`
-(171). Split from `planner_read` at 171."""
+"""JSON records of a code repo's file for `read` `repo`: by `fields` and by `match`."""
 
 from __future__ import annotations
 
@@ -62,8 +61,8 @@ def _field_rows(pairs: list, want: list[str], keyed: bool) -> list[str]:
 
 
 def json_fields(text: str, label: str, fields: str, records: str = "") -> tuple[str, bool]:
-    """157: chosen fields of a JSON file's records, one row each (fractals session 12 read
-    catalog.json in 31 parts for five fields a mode). A field may be dotted; one a record
+    """Chosen fields of a JSON file's records, one row each, so a few fields cost no read of
+    the whole file. A field may be dotted; one a record
     lacks is `-`. Records as `_json_records` finds them."""
     try:
         data = json.loads(text)
@@ -78,7 +77,7 @@ def json_fields(text: str, label: str, fields: str, records: str = "") -> tuple[
     keyed = bool(pairs) and not isinstance(pairs[0][0], int)
     where = f"{label}" + (f" → {records}" if records else "")
     rows = "\n".join(_field_rows(pairs, want, keyed))
-    # 174: a field no record has was a column of `-` with nothing saying so: name it, and those there
+    # A field no record has would be a silent column of `-`: name it, and those there
     if missing := [f for f in want if all(_cell(rec, f) == "-" for _, rec in pairs)] if pairs else []:
         there = sorted({k for _, rec in pairs if isinstance(rec, dict) for k in rec})
         rows += f"\n\nno record has {', '.join(missing)}; their fields: {', '.join(there) or 'none (not objects)'}"
@@ -98,10 +97,10 @@ def _rec_id(k, rec) -> str:
 
 
 def json_match(text: str, label: str, match: str, fields: str = "", records: str = "") -> tuple[str, bool]:
-    """171: the records of a JSON file holding `match` (case and spacing free, in any key or
-    value), whole, or only `fields` when given (helium-hustle 32 read research.json, events.json
-    and earth_tech.json whole for one row each). A record whose id is `match` comes first; past
-    `MATCH_RECORDS`, the first ones and the count; a miss names the record count and some ids."""
+    """The records of a JSON file holding `match` (case and spacing free, in any key or
+    value), whole, or only `fields` when given, so one row costs no read of the whole file.
+    A record whose id is `match` comes first; past `MATCH_RECORDS`, the first ones and the
+    count; a miss names the record count and some ids."""
     try:
         data = json.loads(text)
     except ValueError as exc:

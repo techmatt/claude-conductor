@@ -7,13 +7,13 @@ command at once over the whole range. Otherwise the range is split into shards w
 not a worker is connected, so one that joins mid-job takes those still pending; the main
 box claims shards too (`main_slots` at once) and copies one still out on a worker once
 that worker is late (`board.Board._overdue`; the first copy back wins). The main box hands
-its shard outputs over as files in the job's folder, never as bytes in a request (126).
+its shard outputs over as files in the job's folder, never as bytes in a request.
 
 A broker that restarts part-way is waited for (`PATIENCE`) and the job carries on. One
 that stays gone, refuses the job's calls or no longer knows the job is looked for once more
 (`broker.json` may name a new one); failing that, the shards not yet in are finished on the
 main box (`main_slots` at once, those it already ran kept), and stderr says so. A run never
-ends with shards missing (126: aicomplete's job 221 did, at exit 3)."""
+ends with shards missing."""
 
 from __future__ import annotations
 
@@ -50,8 +50,7 @@ NO_WINDOW = {"creationflags": subprocess.CREATE_NO_WINDOW} if WIN else {}
 
 class BrokerDown(Exception):
     """The broker not answering a call (`refused` None), or answering it with an HTTP status
-    other than 503 (`refused`: 413 for a body over `broker.MAX_BODY`, which every one of
-    aicomplete job 221's 35 MB shard results got, 126)."""
+    other than 503 (`refused`: 413 for a body over `broker.MAX_BODY`)."""
 
     def __init__(self, op: str, refused: int | None = None, cause: object = ""):
         self.op, self.refused = op, refused
@@ -554,8 +553,8 @@ def _farm(r: settings.Remote, cwd: Path, key: str, broker: Broker, first: int, c
         say(f"{len(state['errors'])} shard(s) failed on {who} and ran again elsewhere; why: {folder / 'logs'}")
     missing = [(a, k) for a, k in ranges if not shard_path(folder, a).exists()]
     if missing:
-        # Never a failure for want of the broker (126), and never silent or one shard at a
-        # time (aicomplete 209-211 lost 6-12 min each to that): `main_slots` at once, said.
+        # Never a failure for want of the broker, and never silent or one shard at a
+        # time: `main_slots` at once, said.
         _close(broker, jid)                      # no worker writes into this job any more
         why = (f"the broker dropped out mid-job: {lost[0][0]}" if lost
                else "a main-box slot stopped (main.log has why)" if errors else "the broker handed out no more shards")
@@ -673,7 +672,7 @@ def main(argv: list[str] | None = None) -> int:
         say(f"no [remote] settings (${settings.CONTROL_VAR} unset or no section)")
         return 2
     try:
-        out.parent.mkdir(parents=True, exist_ok=True)    # aicomplete 238, 240: a missing out/keep/ crashed the merge
+        out.parent.mkdir(parents=True, exist_ok=True)    # a missing output folder would crash the merge
     except OSError as exc:
         say(f"can't make the output folder {out.parent}: {exc}")
         return 2
@@ -689,8 +688,8 @@ def main(argv: list[str] | None = None) -> int:
 
 
 def options(argv: list[str]) -> tuple[dict, list[str]]:
-    """The leading options: `--at <commit>` (133), `--native-only` and `--shard-seeds N` (147:
-    a costly agent's browser shards took 60-90+ min for 2 games, aicomplete 316). ValueError
+    """The leading options: `--at <commit>`, `--native-only` and `--shard-seeds N` (for
+    costly runs whose browser shards would take far longer than native). ValueError
     for one missing its value."""
     opts: dict = {}
     while argv and argv[0].startswith("--"):
@@ -768,13 +767,13 @@ SEEDS = "seeds.jsonl"       # under the remote state folder: every finished run'
 
 
 def note_seeds(r: settings.Remote, first: int, count: int, args: list[str]) -> None:
-    """One line per finished run: the item's *Kept reads* rows name the seeds its read spent
-    (aicomplete 209 checked 204's r90 read for reuse; its seeds were spent)."""
+    """One line per finished run: the item's *Kept reads* rows name the seeds its read spent,
+    so a later read can tell whether they are fresh."""
     try:
         r.state.mkdir(parents=True, exist_ok=True)
         with open(r.state / SEEDS, "a", encoding="utf-8", newline="\n") as fh:
             fh.write(json.dumps({"item": os.environ.get(settings.ITEM_VAR, ""), "first": first, "count": count,
-                                 "args": args, "range": r.range,      # seeds or cases (161)
+                                 "args": args, "range": r.range,      # seeds or cases
                                  "at": time.strftime("%Y-%m-%dT%H:%M:%S")}) + "\n")
     except OSError:
         pass
@@ -785,7 +784,7 @@ DIRTY = "warning: uncommitted changes"   # its stderr line on a dirty tree
 
 def source(root: Path, key: str) -> None:
     """Say which commit the native command runs from; on a dirty tree, warn: no commit holds
-    that code, and a wasm build that took only committed code would differ (aicomplete 213)."""
+    that code, and a wasm build that took only committed code would differ."""
     head, _, dirty = key.partition("-")
     if not dirty:
         say(f"native from commit {head}")
@@ -841,15 +840,15 @@ def _dispatch(r: settings.Remote, first: int, count: int, out: Path, args: list[
 
 def _dispatch_at(r: settings.Remote, first: int, count: int, out: Path, args: list[str], rev: str,
                  opts: dict) -> int:
-    """`--at <rev>` (133): build and farm that commit, not the working tree, so both sides of a
-    paired read farm (aicomplete 270 ran its old side natively). Always in a farm tree, `pin` or not."""
+    """`--at <rev>`: build and farm that commit, not the working tree, so both sides of a
+    paired read farm. Always in a farm tree, `pin` or not."""
     try:
         root, sha = rev_key(Path.cwd(), rev)
     except (subprocess.CalledProcessError, OSError):
         say(f"--at {rev}: not a commit in this repo")
         return 2
     key = sha[:12]
-    named = "" if sha.startswith(rev.lower()) else f", resolved now: give later queued runs {key}"   # 184
+    named = "" if sha.startswith(rev.lower()) else f", resolved now: give later queued runs {key}"
     say(f"native from commit {key} (--at {rev}{named}; the working tree is not used)")
     try:
         pinned, copied = tree.take(r.state, root, key, rev=sha)
@@ -868,7 +867,7 @@ def _dispatch_in(r: settings.Remote, root: Path, key: str, first: int, count: in
                  pinned: Path | None, opts: dict | None = None) -> int:
     cwd = root / r.dir if r.dir else root
     opts = dict(opts or {})
-    if r.build_inputs and key:                   # 175: bundles (and the tree's native build) keyed on inputs
+    if r.build_inputs and key:                   # bundles (and the tree's native build) keyed on inputs
         opts["inputs"] = inputs.digest(r.build_inputs, root, pinned)
     if r.native_build and (code := inputs.native_build(r, cwd, pinned, opts.get("inputs", ""), run_simple, say)):
         return code

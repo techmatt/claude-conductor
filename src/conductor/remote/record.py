@@ -1,8 +1,8 @@
 """A farm job's record in its folder (`.conductor/remote/jobs/<id>/`): `job.json` from the job's
-start (147: a stopped job's shards had no record of their args or out file), its `state`
+start (so a stopped job's shards still have a record of their args and out file), its `state`
 when it ends without one, the provenance record that replaces it on success, and `header`,
 the `[remote] header` command's output (only a job's first shard leads with the project's spec
-header, and a reader of the others misread a cell, aicomplete 316)."""
+header, so a reader of the others needs it to read a cell right)."""
 
 from __future__ import annotations
 
@@ -72,7 +72,7 @@ def write_text_lf(path: Path, text: str) -> None:
 
 
 def split(state: Path, item: str) -> dict | None:
-    """Where an item's farm shards ran (181): `{remote, local, jobs, whole}` over its job folders
+    """Where an item's farm shards ran: `{remote, local, jobs, whole}` over its job folders
     still kept (`jobs/*/job.json` naming the item; each kept shard's `.who.json`, none: the main
     box) and its runs whole on the main box (`whole`, each one local). None when it farmed nothing."""
     remote = local = jobs = whole = 0

@@ -21,10 +21,10 @@ ultracode: true          # launch with Claude Code's ultracode on (see ultracode
 audit: true              # keep audit notes beside the report (see templates.md)
 template: cleanup        # a conductor-owned prompt (templates.md): cleanup, general_cleanup, test_cleanup, …
 resume: sandbox/001_x    # ask a finished item's own session, forked; readonly unless `template: self_audit` (resume.md)
-model: opus              # a resume item only: its fork runs on this model, not its source's (144; resume.md)
-rules: true              # it bumps the rules revision (the preamble's calibration line; `[rules]` parked edits ride any serial item since 143)
+model: opus              # a resume item only: its fork runs on this model, not its source's (resume.md)
+rules: true              # it bumps the rules revision (the preamble's calibration line; `[rules]` parked edits ride any serial item)
 needs_pick: card_fonts   # a picker's name, or a list [a, b]: waits for every one's saved choices, then carries them in order (picks-after.md)
-remote: true             # `farm-seeds` on its PATH, in a project with `[remote]` (remote-workers.md); holds without (160); unset: `[remote] default`
+remote: true             # `farm-seeds` on its PATH, in a project with `[remote]` (remote-workers.md); holds without; unset: `[remote] default`
 external_data: true      # changes data outside git: told to commit before each step; a red one offers `land:` (restart.md)
 ---
 Prompt body.
@@ -32,7 +32,7 @@ Prompt body.
 
 A body's top-level numbered parts (`1.`, `2.` at column 0) are each owed a line in the report,
 done / partly / not done with why, as is each amendment; one missing is a `parts:` warning
-(182, `reports.md`, *Parts*).
+(`reports.md`, *Parts*).
 
 Unknown fields, a mismatched `repo`, bad values or an empty body (allowed with
 `template:`, whose text is the prompt) make the item **invalid**: logged once (and again whenever the file changes) and its queue holds
@@ -42,24 +42,22 @@ until the file is fixed — an item not yet started may be rewritten freely.
 of an item that has not launched takes effect: the launch reads the file as it is then.
 Each change to a queued file's bytes logs an `edited` event (an Activity event, so the
 planner and the Events tab see that the rewrite landed) whose `changes` say what conductor
-now holds (128, `daemon_queue.changes`): each front-matter field added, removed or changed
+now holds (`daemon_queue.changes`): each front-matter field added, removed or changed
 (`needs_pick: art_alts_183 added`, `max_hours: 2 → 3`), then `body +A −R line(s)`, or
 `whitespace only`; the receipt repeats them, so a planner checks there that its edit
-arrived (Word Warriors 184: a rewrite meant to add `needs_pick` reached the file without
-it, and launched on the old text). A rewrite adding or changing `needs_pick` whose picker
+arrived. A rewrite adding or changing `needs_pick` whose picker
 is already saved carries those choices at launch (`choices`; the receipt says so). A write
 of identical bytes (a newer mtime, nothing else) logs `edited` with `identical: true` and a
 receipt saying nothing changed, with a warning to resend or amend. A stage belongs to the text it
 read, so a rewrite of a staging or staged item discards the stage (a staging executor is
 killed) and stages it again from the new text when it still waits (`warning` *stage
-discarded … it starts again from the new text*; `worktrees.md`, *Staging*). Except (161):
+discarded … it starts again from the new text*; `worktrees.md`, *Staging*). Except:
 a rewrite changing only front-matter the stage never reads (`audit`, `after_red`,
 `depends_on`, `locks`, `needs_planner`, `alongside`: `items.STAGE_FREE`) keeps the stage,
 and the launch reads the new flags; `edited` carries `stage_kept: true` (`staged: false`),
 the receipt says `its stage is kept (only front-matter the stage doesn't read changed)`.
-The stage record's `stage_hash` is the file's hash less those keys (helium-hustle 185:
-`audit: true` added after staging cost a finished stage, ~2 min and $0.48). Amendments
-already sent stand (105): the new stage's prompt shows them, its resume message carries
+The stage record's `stage_hash` is the file's hash less those keys. Amendments
+already sent stand: the new stage's prompt shows them, its resume message carries
 them, and the receipt, warning and `edited` (`amendments`) name each. A rewrite
 that lands mid-launch, between the tick's scan and the move into `running/`, undoes that
 launch (its worktree or stage discarded, `edited` with `launching: true`) and the next
@@ -74,7 +72,7 @@ An unquoted `depends_on: 001` is the YAML integer 1; conductor matches bare numb
 numerically, so it still resolves. A number two items share (`receipts.md`)
 names neither: a `depends_on` on it holds.
 
-**A new item never takes a number in use** (115): a queue file whose number an item of its
+**A new item never takes a number in use**: a queue file whose number an item of its
 repo already has (queued and enqueued, running or done; cancelled ones aside) is renamed
 to the repo's next number (`nightshift.queue_name`) before it is enqueued; its `enqueue`
 carries `renumbered_from` and `number_taken_by`, and its receipt stays at the name written
@@ -86,7 +84,7 @@ rewritten, not only as a hold once it is the head: the receipt stays `accepted` 
 a `warning` naming each such dependency and why (later in the same queue; already ended
 `partial`, `red` or the like; cancelled, which holds only this item: `scheduling.md`), and
 the `enqueue` event carries it too (`state.dependency_warning`). A dependency not written
-yet is not flagged. Through the MCP `queue_item` (153), a `depends_on` naming an item later
+yet is not flagged. Through the MCP `queue_item`, a `depends_on` naming an item later
 in the same repo's queue is refused before anything is written (`state.later_in_queue`):
 the refusal says to queue it after that item (and drop `depends_on`) or `reorder:` first.
 
@@ -99,7 +97,7 @@ short item the full ceremony, set `max_hours`.
 Items move `queue → running → done` by atomic rename.
 
 **max_hours** is enforced by the daemon; an item with none is killed only at the backstop
-(`backstop_hours`, 8: ends a hung run; the preamble says it has no time limit, 165), and the
+(`backstop_hours`, 8: ends a hung run; the preamble says it has no time limit), and the
 kill reason says which (`daemon.kill_what`). Past the deadline (stored in `.run.json`, so
 it survives restarts) the executor's whole process tree is killed (`kill` event). Time
 blocked on a question does not count: no kill while a blocking ask is open, and when it

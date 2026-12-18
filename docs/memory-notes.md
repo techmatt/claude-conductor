@@ -8,10 +8,7 @@ shares its repo's.
 
 No executor may write there: the PreToolUse hook refuses a file tool under `~/.claude`
 that is memory or a `CLAUDE.md` (`rules.home_claude`, `hooks.md`). Matt doesn't edit by
-hand either, so before 143 a note an audit ruled wrong had no route:
-`fractal-wallpapers`' `final-statement-ends-with-report-filename` was flagged by 060, 062
-and 063 and stayed. 143 fixed that note by hand (now `reports-copied-to-drive`, its
-last-line rule gone, the Drive copy kept) and gave the planner a route.
+hand either; a note an audit rules wrong is changed through the planner's route below.
 
 ## `memory_note`
 
@@ -22,7 +19,7 @@ request. `memory-edits/` is runtime and ignores itself.
 
 | `op` | takes | does |
 |---|---|---|
-| `read` | — | returns the note's path, its `MEMORY.md` line and its text, at once: the server reads it, no request or event (153) |
+| `read` | — | returns the note's path, its `MEMORY.md` line and its text, at once: the server reads it, no request or event |
 | `write` | `body`: the whole note; `description`: its index line (needed for a new note) | writes the note; sets its `MEMORY.md` line when `description` is given |
 | `edit` | `edits`: `[{old, new}]`, each `old` a piece of the note found exactly once | applies them in order, all or none |
 | `delete` | — | removes the note and its `MEMORY.md` line |

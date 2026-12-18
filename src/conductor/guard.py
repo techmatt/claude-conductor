@@ -73,8 +73,8 @@ def take(control: Path, state_dir: Path, taken: str) -> Snapshot:
     (new / "meta.json").write_text(json.dumps(snap.to_json(), indent=1), encoding="utf-8", newline="\n")
     cur, old = _dir(state_dir), state_dir / "snapshot.old"
     shutil.rmtree(old, ignore_errors=True)
-    # Retried: a self-restart's first take once died here on a held handle (wordwarriors,
-    # 2026-11-02), leaving the daemon down for 21 minutes.
+    # Retried: a held handle can fail the rename (a self-restart's first take), which would
+    # leave the daemon down.
     if cur.exists():
         retry_io(os.replace, cur, old, seconds=RENAME_SECONDS)
     retry_io(os.replace, new, cur, seconds=RENAME_SECONDS)
@@ -105,7 +105,7 @@ def diff(control: Path, snap: Snapshot) -> list[str]:
         changes.append(f"HEAD moved to {git.symbolic_head(control) or 'detached'} (was {snap.branch})")
     if git.head(control) != snap.head:
         changes.append(f"new commit: HEAD {(git.head(control) or '-')[:10]} (was {(snap.head or '-')[:10]})")
-    now_refs, was = _guarded(git.refs(control)), _guarded(snap.refs)     # a snapshot from before 43 has them
+    now_refs, was = _guarded(git.refs(control)), _guarded(snap.refs)     # an older snapshot has them
     for ref in sorted(set(now_refs) | set(was)):
         if now_refs.get(ref) != was.get(ref) and ref != snap.branch:
             changes.append(f"ref {ref} changed")
@@ -117,10 +117,10 @@ def diff(control: Path, snap: Snapshot) -> list[str]:
         cur = _sha(p.read_bytes()) if p.is_file() else ""
         if cur != sha:
             changes.append(f"{rel}: {'deleted' if not cur else 'modified'}")
-    # A staged-only change shows up nowhere else; with any other change it is noise. 167: the
+    # A staged-only change shows up nowhere else; with any other change it is noise. The
     # index's content against the snapshot's tree, read-only: another process's stat refresh
-    # rewrites the index's bytes (and, while it holds the lock, failed the `write-tree` this
-    # was), and is never a change.
+    # rewrites the index's bytes (and, while it holds the lock, would fail a `write-tree`),
+    # and is never a change.
     if not changes and snap.tree and git.index_matches(control, snap.tree) is False:
         changes.append("index changed")
     return changes
@@ -148,8 +148,7 @@ def named(touched: list[str], changes: list[str]) -> bool:
 
 
 def suspects(control: Path, roots: dict[str, object]) -> list[str]:
-    """For a tamper red's `by` (160: helium-hustle 185's red never said what changed the
-    index): the processes still alive under each item's executor (`roots`: item -> psutil
+    """For a tamper red's `by`: the processes still alive under each item's executor (`roots`: item -> psutil
     process) whose command line names the control folder or whose working directory is in
     it, as `<item>: <name> (pid N): <command line>`. Never raises."""
     import psutil

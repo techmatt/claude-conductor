@@ -43,7 +43,7 @@ USES_NOTES = _named("cleanup", "general_cleanup")          # take unused notes; 
 # What they are handed is fixed at launch, so they never stage.
 NO_STAGE = _named("cleanup", "general_cleanup", "disk_cleanup", "watch", "emergency")
 # Repo-wide templates that run alone in their repo: nothing starts beside one save a readonly
-# item once it runs (183: it touches no checkout and never merges), and nothing behind one in
+# item once it runs (it touches no checkout and never merges), and nothing behind one in
 # its queue starts early (`state.early_starts`), so they are never starved.
 EXCLUSIVE = _named("cleanup", "general_cleanup", "test_cleanup", "disk_cleanup", "claude_md_cleanup",
                    "content_cleanup")
@@ -75,8 +75,7 @@ def note_path(cfg: Config, repo: str, name: str) -> Path:
 
 def writes_notes(meta: dict) -> bool:
     """An item (its front-matter or run record) that keeps audit notes: `audit: true`, a
-    note-keeping template, or a readonly item that isn't a watch or an emergency response
-    (146, helium-hustle 045)."""
+    note-keeping template, or a readonly item that isn't a watch or an emergency response."""
     return (bool(meta.get("audit")) or meta.get("template") in NOTE_TEMPLATES
             or bool(meta.get("readonly")) and meta.get("template") not in ("watch", "emergency"))
 
@@ -129,7 +128,7 @@ NOTHING = re.compile(r"\W*(nothing to note|none)\W*", re.IGNORECASE)
 def decisions(path: Path) -> list[str]:
     """The bullets under a notes file's *Needs a decision* heading, up to the next heading:
     the planner rules on them at review, rather than a cleanup deferring them back as
-    "planner's call" two hops later (aicomplete 123, 129; 84). "Nothing to note" isn't one."""
+    "planner's call" two hops later. "Nothing to note" isn't one."""
     try:
         lines = read_text(path).splitlines()
     except (OSError, UnicodeDecodeError):
@@ -145,7 +144,7 @@ def decisions(path: Path) -> list[str]:
         elif inside and (m := re.match(r"^\s*[-*]\s+(.*\S)", line)):
             out.append(m.group(1))
         elif inside and out and line.strip():
-            out[-1] += " " + line.strip()   # a bullet wrapped onto the next line (helium-hustle 362)
+            out[-1] += " " + line.strip()   # a bullet wrapped onto the next line
     return [n for n in out if not NOTHING.fullmatch(n)]
 
 
@@ -156,7 +155,7 @@ PICK_RE = re.compile(r"\bpick\b\s*[:(]?", re.IGNORECASE)
 def decision_gist(note: str) -> str:
     """A *Needs a decision* note as the brief inbox shows it: its first sentence whole, then
     the sentence giving its default (`Pick: …`) when that is a later one; never a cut-off
-    fragment (helium-hustle 362, 364 were cut at 160 characters, mid-sentence, defaults lost)."""
+    fragment, which can lose the default."""
     sentences = SENTENCE_END.split(note.strip())
     first = sentences[0]
     if PICK_RE.search(first):
@@ -193,7 +192,7 @@ def _bullet_words(text: str) -> list[frozenset[str]]:
 
 def render_notes(cfg: Config, ids: list[str], finishes: dict[str, Event], handled: list[Path] = ()) -> str:
     """The notes a cleanup was handed, inlined for its prompt: executors never see the
-    control folder. Deduped (122): a bullet raising what one of the `handled` notes (those
+    control folder. Deduped: a bullet raising what one of the `handled` notes (those
     an earlier cleanup used) raised is left out, so a cleanup never re-raises it; a bullet
     repeating an earlier one in this batch is merged into it, which then names every
     item that raised it, so the cleanup fixes the class at once."""

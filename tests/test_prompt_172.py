@@ -138,5 +138,5 @@ def test_a_heredoc_path_through_a_variable_set_in_the_command_resolves():
 
 
 def test_the_preamble_and_stage_make_a_prompts_aim_the_outlines_target():
-    assert "\"aim for about N hours\") is your outline's target" in executor.TIME_STOP
-    assert executor.TIME_AIM in executor.TIME_STOP
+    assert "\"aim for about N hours\") is your outline's target" in executor.time_stop()
+    assert executor.time_aim() in executor.time_stop()

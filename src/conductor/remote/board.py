@@ -31,7 +31,7 @@ WORKER_FORGET_SECONDS = 3600.0
 LEASE_FLOOR = 60.0              # a derived lease is never shorter than this
 LEASE_FACTOR = 4.0              # a derived lease: this many times a shard's expected time
 POLL_FRESH = 5.0                # a worker's free cores not polling for this long aren't waited for (placement)
-OVERDUE = 1.5                   # a remote shard out this many times its worker's expected time: a main slot copies it (103)
+OVERDUE = 1.5                   # a remote shard out this many times its worker's expected time: a main slot copies it
 PAST_KEPT = 200                 # forgotten workers whose counts are kept for a reconnect
 
 
@@ -52,7 +52,7 @@ class Worker:
     why: dict[str, str] = field(default_factory=dict)     # key -> why its gate failed (`gate_why`)
     hw: int = 0                 # a browser's hardware cores (its hello); 0: an old page, no plan (`cores.py`)
     cap: int = 0                # its slider's cap; 0: none
-    box: int = 0                # a browser on the main box: the threads left it beside `main_slots` (161); 0: elsewhere
+    box: int = 0                # a browser on the main box: the threads left it beside `main_slots`; 0: elsewhere
     polled: float = 0.0         # its last poll (a free core asking for work)
 
     @property
@@ -75,7 +75,7 @@ class Shard:
     count: int
     leases: dict[str, float] = field(default_factory=dict)   # worker id -> leased at, or its last renewal (`renew`)
     done: dict | None = None     # {worker, kind, engine, ms}
-    started: dict[str, float] = field(default_factory=dict)  # worker id -> leased at, never renewed: how long it has run (126)
+    started: dict[str, float] = field(default_factory=dict)  # worker id -> leased at, never renewed: how long it has run
 
     def since(self, wid: str) -> float:
         return self.started.get(wid, self.leases.get(wid, 0.0))
@@ -96,9 +96,9 @@ class Job:
     rates: dict[str, float] = field(default_factory=dict)   # worker id -> its ms a seed in this job (moving average)
     tags: dict[str, int] = field(default_factory=dict)      # "shard:worker" -> a browser's cores when it was handed out
     failed: list[str] = field(default_factory=list)         # workers that failed a shard here: no more of its shards
-    tally: dict[str, dict] = field(default_factory=dict)    # worker id -> offered, finished, credited, ms, overtaken, mismatched (124)
-    errors: list[dict] = field(default_factory=list)        # workers' failed shards with their output's tail (134)
-    native_only: bool = False    # `farm-seeds --native-only` (147): no browser gets its shards
+    tally: dict[str, dict] = field(default_factory=dict)    # worker id -> offered, finished, credited, ms, overtaken, mismatched
+    errors: list[dict] = field(default_factory=list)        # workers' failed shards with their output's tail
+    native_only: bool = False    # `farm-seeds --native-only`: no browser gets its shards
 
     @property
     def complete(self) -> bool:
@@ -151,7 +151,7 @@ def _report(report, now: float) -> dict:
     if report["state"] == "error":
         out["error"] = str(report.get("error", ""))[:200]
     if report["state"] == "draining" and report.get("why") == "memory":
-        out["why"] = "memory"           # 116: reloading after a Wasm out-of-memory, not for a new page
+        out["why"] = "memory"           # reloading after a Wasm out-of-memory, not for a new page
     return out
 
 
@@ -180,8 +180,8 @@ class Board(Views):
                  threads: int | None = None):
         """`lease_seconds` None: each lease is sized to its shard (`lease_for`). `main_slots`:
         the main box's shards at once over every job (None: no cap, one slot to place by).
-        `start_cores`: a new browser name's count; a known name keeps its learned plan (103).
-        `threads`: the main box's hardware threads, which cap a browser tab on the same box (161)."""
+        `start_cores`: a new browser name's count; a known name keeps its learned plan.
+        `threads`: the main box's hardware threads, which cap a browser tab on the same box."""
         self.threads = max(1, threads or os.cpu_count() or 1)
         self.root = Path(root)
         self.main_slots = main_slots if main_slots and main_slots > 0 else None
@@ -202,7 +202,7 @@ class Board(Views):
         self._handed: set[tuple[str, str]] = set()   # (job, worker): its first shard is in the steps log
         self.plans: dict[str, policy.Plan] = {}       # a browser's name -> its core count (`cores.py`)
         self.start_cores = max(1, start_cores)
-        self.past: dict[str, dict] = {}    # a forgotten worker's counts, by id: a reconnect takes them up (124)
+        self.past: dict[str, dict] = {}    # a forgotten worker's counts, by id: a reconnect takes them up
         self._n = 0
         self._notes = 0
         self.credit_day, self.credits = "", {}   # wins by worker id on that local date (`today`, `recount`)
@@ -216,7 +216,7 @@ class Board(Views):
         browser's hardware cores) and `cap` (its slider, None for none): the reply's `cores`
         is the count the broker chose for it under its name (`cores.py`). `same_box`: the
         page runs on the main box, so its count stays within the threads `main_slots` leaves
-        (helium-hustle 185: a tab grown to 12 beside 6 slots ran 18 threads on 12)."""
+        (the box is never oversubscribed)."""
         if not ID_RE.match(wid) or kind not in KINDS or kind == "main":
             raise ValueError("bad worker id or kind")
         with self.lock:
@@ -253,13 +253,12 @@ class Board(Views):
             return reply
 
     def box_left(self) -> int:
-        """Threads a browser tab on the main box may run: the box's, less `main_slots` (161)."""
+        """Threads a browser tab on the main box may run: the box's, less `main_slots`."""
         return max(1, self.threads - (self.main_slots or 1))
 
     def _remember(self, w: Worker) -> None:
         """A worker forgotten after an hour's silence keeps its counts under its id, so a
-        reconnect (a laptop asleep overnight) carries on from them. aicomplete's b370663d983
-        won 35 shards at 4:25-4:54am, slept, and rejoined at 8:31am credited with 0 (124)."""
+        reconnect (a laptop asleep overnight) carries on from them rather than at 0."""
         self.past[w.id] = {"kind": w.kind, "shards": w.shards, "day": w.day, "today": w.today,
                            "first_seen": w.first_seen, "last_seen": w.last_seen}
         for old in sorted(self.past, key=lambda x: self.past[x]["last_seen"])[:-PAST_KEPT]:
@@ -281,15 +280,15 @@ class Board(Views):
 
     @property
     def _patience(self) -> float:
-        """How long a job's main box is waited for. A gate has its own deadline (GATE_SECONDS):
-        aicomplete's `lease_seconds = 600` held a gate no core answered for 10 minutes (98)."""
+        """How long a job's main box is waited for. A gate has its own deadline (GATE_SECONDS),
+        so a long `lease_seconds` never holds a gate no core answers."""
         return self.lease_seconds if self.lease_seconds is not None else LEASE_FLOOR
 
     def lease_for(self, job: Job, shard: Shard) -> float:
         """How long one worker may hold a shard: `lease_seconds` when set, else LEASE_FACTOR
         times the shard at the slowest rate measured in this job (any worker), or at
-        `seed_seconds` before any is, never under LEASE_FLOOR. aicomplete's 4 seeds at 28 s
-        is 448 s, where the old flat 60 s re-ran 33 of 48 shards (161)."""
+        `seed_seconds` before any is, never under LEASE_FLOOR (4 seeds at 28 s
+        is 448 s), so a slow shard is not re-run while it still runs."""
         if self.lease_seconds is not None:
             return self.lease_seconds
         ms = max([*job.rates.values(), self.seed_seconds * 1000])
@@ -414,10 +413,10 @@ class Board(Views):
         return not (job.native_only or bad) if w.engine == "wasm" else bool(job.native)
 
     def _remote_first(self, job: Job, now: float) -> bool:
-        """Remote first (181): while the main box is loaded (the stretch that sends `load_high`,
+        """Remote first: while the main box is loaded (the stretch that sends `load_high`,
         `broker.main_load`) and a worker will take this job, the main box takes none of its free
-        shards; they queue for the workers, a second job's too. Helium-hustle 339-346: the laptop
-        sat joined while farms ran on the main box at 1-3 threads beside another project's renders."""
+        shards; they queue for the workers, a second job's too, so a joined worker never
+        sits idle while farms crawl on a busy main box."""
         return bool((self.load or {}).get("high")) and any(self._will_serve(w, job, now) for w in self.workers.values())
 
     def _share(self, job: Job, wid: str, free: int, jobs: list[Job], now: float) -> int:
@@ -506,9 +505,9 @@ class Board(Views):
     def result(self, wid: str, job_id: str, shard_id: int, ok: bool, output: bytes = b"", log: str = "",
                ms: float = 0.0, source: Path | None = None, error: str = "") -> bool:
         """A shard's output (bytes, kept exactly), or its failure. The first good copy wins.
-        `source`: the output as a file in the job's folder (the main box's, 126), moved into
+        `source`: the output as a file in the job's folder (the main box's), moved into
         `shards/` when it wins and left where it is when it doesn't. `error`: a failure's
-        output tail, kept on the job for `state` and in the worker's log (134)."""
+        output tail, kept on the job for `state` and in the worker's log."""
         with self.lock:
             job, w = self.jobs.get(job_id), self.workers.get(wid)
             if job is None or w is None or not 0 <= shard_id < len(job.shards):
@@ -545,21 +544,21 @@ class Board(Views):
                             self.ratios[x] = r / job.rates["main"]
             self._plan_result(job, s, w, ok, ms)
             if not ok and w.kind != "main" and wid not in job.failed:
-                job.failed.append(wid)             # 167: a laptop failed every shard of a spec its bundle lacked
+                job.failed.append(wid)             # a worker whose bundle lacks the spec fails every shard of it
             if ok:
                 job.count(wid, "finished")
                 job.count(wid, "ms", ms)
             if s.done or not ok:
                 return False
             job.count(wid, "credited")
-            if w.kind == "main":                   # the main box's copy beat these workers' (124)
+            if w.kind == "main":                   # the main box's copy beat these workers'
                 for x in holders:
                     job.count(x, "overtaken")
             done = {"worker": wid, "kind": w.kind, "engine": w.engine, "label": w.label, "ms": round(ms)}
             path = job.folder / "shards" / f"{s.first:012d}.out"
             path.parent.mkdir(parents=True, exist_ok=True)
             # Who ran the copy that is kept, beside it: the job's record reads these, so it
-            # matches the output even when the broker is gone by the end (162's did not).
+            # matches the output even when the broker is gone by the end.
             write_who(path, done)
             tmp = path.with_suffix(f".{wid}.tmp")
             if source is None:
@@ -678,7 +677,7 @@ class Board(Views):
             if self.main_slots and self._main_out(jobs) >= self.main_slots:
                 return {"wait": True}              # every main slot is busy, in this job or another
             if self._older_first(job, jobs, now):
-                return {"wait": True}              # an older job's free shards take the slot first (147)
+                return {"wait": True}              # an older job's free shards take the slot first
             free = [s for s in job.shards if not s.done and not self._leased(job, s, now)]
             if free and not self._share(job, "main", len(free), jobs, now):
                 late = self._overdue(job, now) if rerun else []
@@ -700,8 +699,8 @@ class Board(Views):
     def _older_first(self, job: Job, jobs: list[Job], now: float) -> bool:
         """Main slots go to jobs in the order they were made: a free slot waits for an older open
         job that still has shards nobody holds and that the deal gives the main box. Spread over
-        every open job, no row of a multi-row farm landed early enough to steer the rest
-        (aicomplete 314: ~2h10m, all rows ending together)."""
+        every open job, no row of a multi-row farm landed early enough to steer the rest:
+        all rows ended together."""
         for older in jobs:
             if older.id == job.id or older.created > job.created:
                 return False
@@ -717,10 +716,9 @@ class Board(Views):
         took the shard, not its last check-in. At the `tail` (nothing left unleased), also
         one the main box would finish in under half the time its holder still needs.
 
-        A read waits for its slowest shard: aicomplete's laptop ran 2-seed shards of one job 7
-        to 11 min (j1794328936-30) while free shards still went its way (103). But the tail
-        once copied every shard still out: 126's browser took 110-176 s a heavy shard against
-        the main box's 90 s, and 8 of the 9 copies lost."""
+        A read waits for its slowest shard, so a slow holder's shards are copied. But not every
+        shard still out at the tail: a browser only somewhat slower than the main box wins most
+        such races, and the copies are wasted."""
         late = []
         for s in job.shards:
             holders = [x for x in s.leases if self._live(job, s, x, s.leases[x], now)]
@@ -767,9 +765,8 @@ class Board(Views):
 
     def _failing(self, w: Worker) -> str:
         """Why this worker's latest gate failed, or "" when it passed (or answered) since: a
-        failure for a key it has passed a newer one after is history, not its state (130:
-        aicomplete's *Now* said at 7:52pm that its browser failed a 6:09pm gate, five passes
-        later). A bundle that wouldn't load in Node either is named as the build's fault."""
+        failure for a key it has passed a newer one after is history, not its state.
+        A bundle that wouldn't load in Node either is named as the build's fault."""
         decided = [(at, k, s) for k, (s, at) in w.gates.items() if s in ("pass", "fail")]
         if not decided:
             return ""
@@ -885,7 +882,7 @@ class Board(Views):
             _drop_failed(w)
         with self.lock:
             self.workers, self.keys, self.jobs, self._n, self.plans = workers, keys, jobs, n, plans
-            self.ratios = ratios          # a known name keeps its plan whatever `start_cores` is now (103)
+            self.ratios = ratios          # a known name keeps its plan whatever `start_cores` is now
             self.past = past
             self.gate_fails, self.reruns = list(data.get("gate_fails") or []), list(data.get("reruns") or [])
         return True

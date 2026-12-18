@@ -14,8 +14,8 @@ from . import procs
 
 READ_BYTES = 1 << 20        # a log is read in steps of this, from where the last check stopped
 TAIL_CHARS = 200            # the last line a timed-out wait quotes
-# 170: failure lines, not every "error" (helium-hustle 281 stopped on a passing
-# `test ..._is_an_error_not_a_panic ... ok`): a panic, a line starting `error`, `error:` or
+# Failure lines, not every "error" (a passing `test ..._is_an_error_not_a_panic ... ok`
+# is no failure): a panic, a line starting `error`, `error:` or
 # `error[E…]:`, an `XxxError` name, `FAILED`, a line starting `ERROR`, a Python traceback.
 FAIL_DEFAULT = (r"\bpanicked\b|^\s*(?i:error)\b|(?<![\w])(?i:error)(?:\[\w+\])?:|\b[A-Z]\w*Error\b"
                 r"|\bFAILED\b|^\s*ERROR\b|^Traceback \(most recent call last\)")
@@ -41,7 +41,7 @@ class PathTarget:
 
 class PidTarget:
     """`group`: the `start` that made this pid (`procs.spawn_detached(group=True)`): it has
-    exited only once its whole group has (180, geodes 001: the wrapper gone, Blender ran on)."""
+    exited only once its whole group has (a wrapper can exit while what it started runs on)."""
 
     def __init__(self, pid: int, group: procs.Detached | None = None):
         self.pid, self.group = pid, group
@@ -133,7 +133,7 @@ class Worker:
 
 
 class AgentTarget:
-    """`agent` alone: only the named subagent (or `any`) finishing ends the wait (151); the
+    """`agent` alone: only the named subagent (or `any`) finishing ends the wait; the
     server watches the SubagentStop record (`talk.subagents_done`, `named`)."""
 
     def __init__(self, agent: str):

@@ -79,14 +79,13 @@ class Manifest:
     intro: str
     rows: tuple[Row, ...]
     root: Path | None = None         # the repo's main checkout, as `_inside` judges it
-    on_pick: str = ""                # a command run in the repo after each save (174, `on_pick`)
+    on_pick: str = ""                # a command run in the repo after each save (`on_pick`)
 
     def row(self, row_id: str) -> Row | None:
         return next((r for r in self.rows if r.id == row_id), None)
 
     def file(self, row: Row, key: str) -> str | None:
-        """The option's image, repo-relative with `/` (166: a planner guessed `raw/6.png`
-        from key `6`; it was `raw/lab.png`)."""
+        """The option's image, repo-relative with `/` (a key need not name its file)."""
         opt = next((o for o in row.options if o.key == key), None)
         if opt is None or self.root is None:
             return None
@@ -397,7 +396,7 @@ def _with_file(manifest: Manifest, r: dict) -> dict:
 
 def with_files(cfg: Config, saved: dict) -> dict:
     """Saved choices for `read picks`: each row's chosen file, the one saved with it, else
-    found in the manifest if it still loads (a save from before 166). `repo` names the
+    found in the manifest if it still loads (an older save without one). `repo` names the
     repo the paths are relative to."""
     try:
         manifest = load_manifest(cfg, saved["manifest"])
@@ -466,7 +465,7 @@ def saved_at(cfg: Config, view: View) -> dict[str, str]:
 def problem(cfg: Config, log: EventLog, name: str) -> str | None:
     """Why an item's `needs_pick: <name>` can never be met: the picker is retired unsaved,
     or conductor has never seen it (no report named it, no `pick:` opened it, nothing
-    saved). A retired one with saved choices is fine (168): its picks stay in place."""
+    saved). A retired one with saved choices is fine: its picks stay in place."""
     if name in retired(log):
         if load_choices(cfg.control, name) is None:
             return f"`needs_pick`: picker {name} is retired with no choices saved"
@@ -496,7 +495,7 @@ def _chosen(key: str, labels: dict[str, str]) -> str:
 def section(cfg: Config, names: list[str] | str | None) -> str:
     """What a `needs_pick` item's prompt gains: each named picker's saved choices, in the
     order given (`_one`). Two rounds of one series (a partial redo wired with the round it
-    redoes, 168): the later round's row wins where both have one, and each section says so."""
+    redoes): the later round's row wins where both have one, and each section says so."""
     names = [names] if isinstance(names, str) else list(names or [])
     rounds = {n: s for n in names if (s := series(n))}
     def later(n: str) -> list[str]:
@@ -607,7 +606,7 @@ def superseded(cfg: Config, log: EventLog) -> list[tuple[str, str, str]]:
     return out
 
 
-TO_DELETE = "_to_delete"          # one per repo: where retiring moves files (168)
+TO_DELETE = "_to_delete"          # one per repo: where retiring moves files
 DATE_RE = re.compile(r"\d{4}-\d{2}-\d{2}")
 
 
@@ -633,8 +632,7 @@ def to_delete_bases(cfg: Config, repo: str) -> list[Path]:
 def picked_files(cfg: Config, repo: str) -> set[Path]:
     """Every image a saved choices file names as chosen (`file`, a many row's `files`, or
     found in a manifest that still loads for an older save), of any picker in `repo`, any
-    round: retiring never moves one (168: helium-hustle's r1 picks went when a partial r2
-    was saved)."""
+    round: retiring never moves one, even when a later partial round is saved."""
     root = _absolute(cfg.repos[repo])
     pdir = Path(cfg.control) / "picks"
     out: set[Path] = set()
@@ -651,7 +649,7 @@ def picked_files(cfg: Config, repo: str) -> set[Path]:
 
 
 def retire(cfg: Config, log: EventLog, name: str, ref: str) -> tuple[list[str], list[str], str | None]:
-    """Retire a picker's files: (moved, kept, to), repo-relative. Nothing is deleted (168):
+    """Retire a picker's files: (moved, kept, to), repo-relative. Nothing is deleted:
     a picked image (any saved choices file's), a file git tracks (moving it would leave the
     main checkout dirty) and an image another live picker still shows stay in place;
     everything else, the manifest included, moves under `to`

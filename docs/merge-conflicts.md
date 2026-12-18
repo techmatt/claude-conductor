@@ -23,17 +23,16 @@ conflict is `worktrees.md`'s *Rebase conflict*: red, branch and worktree kept.
   (its log) and the failed check as `error`. While it runs, later merges in that
   repo wait, and the tamper guard counts it as a running executor. A restart adopts
   it by pid. A conflict touching any non-prose file is never handed to it.
-- *Append-only files* (79): a repo's `append_only` globs (`control-folder.md`) name logs
+- *Append-only files*: a repo's `append_only` globs (`control-folder.md`) name logs
   that items only add rows to (aicomplete's `experiments/history.md`). Each rebase runs with
   `-c core.attributesFile=` a file in `.conductor/merge-attributes/` giving those files,
   by exact path from `main`'s and the branch's trees, git's `merge=union` driver: both
   sides' added rows are kept (main's first) and the file never stops the rebase. Nothing is
   written into the repo, so Matt's own merges are unchanged; a repo `.gitattributes` setting
-  `merge` for the path wins. A conflict in any other file stops it as before (prose to a
-  merge executor, anything else red). Aicomplete 112 and 114 both appended a row; 112's
-  rebase conflicted, was held red and needed a third item (115) to land. Union suits rows
+  `merge` for the path wins. A conflict in any other file stops it (prose to a
+  merge executor, anything else red). Union suits rows
   only: a file whose lines are edited in place belongs in `prose`, not here.
-- *Generated files* (176, `regen.py`): a repo's `regenerate` table (`control-folder.md`)
+- *Generated files* (`regen.py`): a repo's `regenerate` table (`control-folder.md`)
   names files a command rewrites from the tree, and the project's tests. When every file a
   rebase stops on matches its `files`, conductor gives each main's side of its conflicting
   hunks, keeping both sides' other changes (`git merge-file --ours` on the three index
@@ -45,6 +44,4 @@ conflict is `worktrees.md`'s *Rebase conflict*: red, branch and worktree kept.
   failing command or test, a timeout, a change outside `files` or markers left is a
   rebase conflict (red; `conflict` with `regen_log`). Later merges in the repo wait while
   it runs; a restart mid-run aborts the stopped rebase and lands again from the branch.
-  Helium-hustle 310 and 315 (Dec 9) went red, each with an emergency, only for its golden
-  pins, which `scripts/set_golden.py` rewrites. A stop mixing these with other files is
-  handled as before.
+  A stop mixing these with other files is handled as a stop without them.

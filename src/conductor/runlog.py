@@ -1,6 +1,6 @@
 """Run logs on disk: where a finished item's log is (plain or gzipped), its result line,
-and shrinking it once the item is done (compacting, then gzip). Moved out of `executor.py`
-(conductor 114, its size budget); `executor` re-exports the names its callers use."""
+and shrinking it once the item is done (compacting, then gzip). Kept out of `executor.py`
+for its size budget; `executor` re-exports the names its callers use."""
 
 from __future__ import annotations
 
@@ -35,7 +35,7 @@ def open_log(log: Path):
 def message_content(obj) -> list:
     """A stream-json line's `message.content` blocks that are dicts; [] for any other shape.
     Not every line's `message` is an object: a `system` `permission_denied` line carries the
-    denial as a plain string (helium-hustle 189, Dec 1: it took the daemon down in `open_wait`)."""
+    denial as a plain string."""
     msg = obj.get("message") if isinstance(obj, dict) else None
     content = msg.get("content") if isinstance(msg, dict) else None
     return [b for b in content if isinstance(b, dict)] if isinstance(content, list) else []
@@ -145,8 +145,8 @@ def steps_path(log: Path) -> Path:
 
 
 def index_log(log: Path) -> Path | None:
-    """Write `<name>.steps.md` beside a finished run log (151: fractals 091's post-audit of an
-    `audit: false` run had only a 480 KB gzip with no index by step). Returns its path, or
+    """Write `<name>.steps.md` beside a finished run log, so a later reader
+    has an index by step, not only the gzip. Returns its path, or
     None when there is no log or the index is already there."""
     from datetime import datetime
     from .util import clock
@@ -211,9 +211,8 @@ def _result_time(raw: bytes):
 
 
 def last_result_time(log: Path):
-    """When the run log's last tool result came, the executor's last sign of life (153: the
-    log's mtime on Windows can stay at its open, so a restart said 116 was cut at its 8:54am
-    start when tool results ran to ~9:05am). None when there is none or no log."""
+    """When the run log's last tool result came, the executor's last sign of life (the
+    log's mtime on Windows can stay at its open, so it cannot say). None when there is none or no log."""
     try:
         with open(log, "rb") as fh:
             size = fh.seek(0, os.SEEK_END)
@@ -235,7 +234,7 @@ WAIT_TAIL_BYTES = 1 << 20       # a hung wait's log grows by a ~300-byte heartbe
 def open_wait(log: Path) -> dict | None:
     """The lead's `wait` or `wait_for` call still open at the end of the run log: {id, tool,
     seconds}, `seconds` from Claude Code's last heartbeat for it (0 when it has none yet).
-    None when the last such call has its result, or there is no log (155)."""
+    None when the last such call has its result, or there is no log."""
     try:
         with open(log, "rb") as fh:
             size = fh.seek(0, os.SEEK_END)

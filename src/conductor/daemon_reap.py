@@ -99,7 +99,7 @@ class ReapMixin:
 
     # ---------------------------------------------------------------- leftover worktrees
     def keep_disk(self) -> None:
-        """The disk sweep (`disk.py`, 147): hourly, the first `DISK_FIRST_SECONDS` after
+        """The disk sweep (`disk.py`): hourly, the first `DISK_FIRST_SECONDS` after
         start, in a thread with its own event-log connection, so walking gigabytes never
         holds the loop. A sweep still running is never doubled."""
         now = time.time()

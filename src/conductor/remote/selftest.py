@@ -1,4 +1,4 @@
-"""The built-in worker test (124): a synthetic farm job conductor ships itself, so remote
+"""The built-in worker test: a synthetic farm job conductor ships itself, so remote
 workers can be tested on any project's broker with no project build, gate or `native_build`.
 
     conductor remote test <control>        (also the app's Workers tab: **Test workers**)

@@ -33,7 +33,7 @@ def main(argv: list[str] | None = None) -> int:
     app.setQuitOnLastWindowClosed(False)      # closing the window hides it to the tray
     win = MainWindow(folders)
     win.server = single.listen(win.open_forwarded)
-    win.stale = stale.Watcher(model.app_code())   # restarts itself onto a new commit (83)
+    win.stale = stale.Watcher(model.app_code())   # restarts itself onto a new commit
     win.show()
     if not win.has_tray():
         app.setQuitOnLastWindowClosed(True)

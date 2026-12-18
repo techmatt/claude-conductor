@@ -41,8 +41,8 @@ IN_PROGRESS = {"rebase-merge": "a rebase", "rebase-apply": "a rebase", "MERGE_HE
 
 def _git(root: Path, *args: str) -> str | None:
     try:
-        # UTF-8 pinned: under the locale's cp1252 a subject like `◐` killed the reader
-        # thread, stdout came back None, and every daemon died in startup (77's commit).
+        # UTF-8 pinned: under the locale's cp1252 a subject like `◐` kills the reader
+        # thread and stdout comes back None.
         out = subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True, timeout=30,
                              encoding="utf-8", errors="replace", **git.NO_WINDOW)
     except (OSError, subprocess.SubprocessError):
@@ -235,7 +235,7 @@ class RestartMixin:
         lives in memory); or, for a code change, what it would run that is not committed
         (`checkout_blockers`: an asked restart runs the tree as it is, as a stop and start would)."""
         out = [] if self._restart_asked is not None else list(self.checkout_probe())
-        for path in [*sorted(self.cfg.path("running").glob("*/*.json")),        # 177: and `land:` records
+        for path in [*sorted(self.cfg.path("running").glob("*/*.json")),        # and `land:` records
                      *sorted((self.cfg.state_dir / "landing").glob("*.json"))]:
             try:
                 rec = json.loads(path.read_text(encoding="utf-8"))

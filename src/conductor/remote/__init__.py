@@ -9,14 +9,14 @@ says `remote: true`), and none able to raise:
 - `keep_broker`, from `Daemon.tick`: a broker that died is started again (checked every
   `KEEP_SECONDS`), and a section added or changed since gets its token pinned;
 - `launch_hold`, from `state._hold`: a `remote: true` item holds while its project has no
-  loadable `[remote]` (160);
+  loadable `[remote]`;
 - `item_launch`, from `_start_exec` for an item `wants` says farms (`remote: true`, or no
   `remote:` under `[remote] default = true`): the `farm-seeds` command on its PATH, and one
-  paragraph naming it at the end of its prompt; there too `launch_alone` (161), the toast
-  when no worker is joined, also appended to the prompt (184); `item_no_farm` (184) for any
+  paragraph naming it at the end of its prompt; there too `launch_alone`, the toast
+  when no worker is joined, also appended to the prompt; `item_no_farm` for any
   other item: a `farm-seeds` that only says it has no farm;
 - `farms_cases`, from the executor's preamble: a `range = "cases"` project gets no
-  seed-ledger line (161).
+  seed-ledger line.
 
 The app imports `app.py` (its chip and Workers tab) if it is there, and shows nothing for a
 project without `[remote]`. Deleting this folder, those hooks, that import (and
@@ -63,11 +63,11 @@ box is fine only if starting it writes nothing in the control folder.
 CASES = """In this project `<first seed> <count>` index cases, not seeds (`[remote] range = "cases"`):
 farming them spends no seeds, and no seed ledger takes them.
 """
-# 184 (helium-hustle 378): the no-worker notice reached only Matt, so every farm ran on the main box.
+# The no-worker notice goes to the item too, not only to Matt, so it can ask before a long farm.
 ALONE = """**No remote worker had joined at launch**: farms run on the main box alone until one does.
 Before a farm over ~15 minutes, `ask` Matt (`design: true`, default: run locally) to {where}.
 """
-# 184 (helium-hustle 381, exit 127): an item without the farm still finds `farm-seeds`, saying why.
+# An item without the farm still finds `farm-seeds`, saying why, never a bare `command not found`.
 NO_FARM = ("farm-seeds: this item runs without the farm (no `remote: true`, and its prompt names no "
            "farm-seeds); run the native command directly at your thread cap, and say in the report "
            "that the farm was missing so the planner can add `remote: true`.")
@@ -78,7 +78,7 @@ def start_broker(control: Path, warn, repos: dict | None = None) -> None:
     """At daemon start: the broker for a project with `[remote]`, unless one under the same
     settings is already serving (a daemon restart keeps it). `warn(note)` logs a problem;
     nothing here can stop the daemon starting. With `repos`, the contract is checked too
-    (`contract.py`, 175: a dead one warns)."""
+    (`contract.py`: a dead one warns)."""
     if repos:
         from . import contract
         contract.check(control, repos, warn, start=True)
@@ -104,7 +104,7 @@ def keep_broker(control: Path, warn, repos: dict | None = None) -> None:
         did, r = _start_broker(control, lambda note: None)
         _watch[str(control)] = (time.monotonic() + KEEP_SECONDS, did != "started")
         if r is not None:
-            pin_token(r)                         # a `[remote]` added or changed since the daemon started (160)
+            pin_token(r)                         # a `[remote]` added or changed since the daemon started
         if did == "started" and was_up:
             warn("remote workers: the broker was not running (killed or crashed); started it again")
     except Exception:                            # noqa: BLE001 - never in the daemon's way
@@ -173,9 +173,8 @@ def pin_token(r) -> None:
 
 
 def launch_hold(control: Path, item) -> str | None:
-    """Why an explicit `remote: true` item may not launch yet (160): its project has no
-    `[remote]` section, or one that fails to load. Helium Hustle 184 launched before the
-    planner added the section and ran locally. None otherwise; never raises."""
+    """Why an explicit `remote: true` item may not launch yet: its project has no
+    `[remote]` section, or one that fails to load (it would run locally). None otherwise; never raises."""
     if item.remote is not True:
         return None
     try:
@@ -189,10 +188,9 @@ def launch_hold(control: Path, item) -> str | None:
 
 
 def launch_alone(control: Path, item: str, prompt: Path | None = None) -> str | None:
-    """At a farm item's launch (161): the line telling Matt no worker has joined, so its
-    farms run on the main box alone, or None while one is joined (or without `[remote]`).
-    helium-hustle 185 searched 27 minutes on the main box; the laptop joined after. With
-    `prompt`, the item hears it too (`ALONE` appended, 184). Never raises."""
+    """At a farm item's launch: the line telling Matt no worker has joined, so its
+    farms run on the main box alone, or None while one is joined (or without `[remote]`). With
+    `prompt`, the item hears it too (`ALONE` appended). Never raises."""
     try:
         from . import settings
         r = settings.load(control)
@@ -221,7 +219,7 @@ def _where(status: dict, fresh: bool) -> str:
 
 def farms_cases(control: Path) -> bool:
     """`[remote] range = "cases"`: farmed ranges are case indices, not seeds, so no seed
-    ledger takes them (161, helium-hustle's `hh-sim farm`). Never raises."""
+    ledger takes them. Never raises."""
     try:
         from . import settings
         r = settings.load(control)
@@ -233,7 +231,7 @@ def farms_cases(control: Path) -> bool:
 def wants(control: Path, item) -> bool:
     """Whether an item gets `farm-seeds`: its `remote:` when it says, else `[remote] default`
     for an item that is neither readonly nor a template; with no `remote:`, also an item whose
-    prompt names farm-seeds (184: helium-hustle 381 called it without the farm, exit 127). Never raises."""
+    prompt names farm-seeds (it would otherwise call a command it lacks). Never raises."""
     if item.remote is not None:
         return bool(item.remote)
     if item.template:
@@ -249,7 +247,7 @@ def wants(control: Path, item) -> bool:
 
 
 def item_no_farm(control: Path) -> dict[str, str]:
-    """For an item `wants` gives no farm, in a project with `[remote]` (184): a `farm-seeds` on
+    """For an item `wants` gives no farm, in a project with `[remote]`: a `farm-seeds` on
     its PATH that only says so (`NO_FARM`, exit 2), never a bare `command not found`. Nothing
     without the section, nothing on any error."""
     try:
@@ -273,8 +271,8 @@ def item_no_farm(control: Path) -> dict[str, str]:
 
 
 def native_hint(control: Path) -> tuple[list[str], list[str]]:
-    """For the message hook's farm reminder (`rules.native_run`, 124): the `[remote] native`
-    executable's base name, and the flags it puts before `{first}` and `{count}` (aicomplete:
+    """For the message hook's farm reminder (`rules.native_run`): the `[remote] native`
+    executable's base name, and the flags it puts before `{first}` and `{count}` (e.g.
     `--seed`, `--games`). Empty on any error or without the section."""
     try:
         from . import settings

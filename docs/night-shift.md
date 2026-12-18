@@ -7,12 +7,12 @@ daemon's side), `nightshift.py` (the facts the inbox shares), `templates/watch.m
 
 ## The check (no tokens)
 
-Every `watch_check_minutes` (default 5, 10 before 165; 0 turns the check off, and the watch with it) the
+Every `watch_check_minutes` (default 5; 0 turns the check off, and the watch with it) the
 daemon flags:
 
 | flag | when | key (one event per key) |
 |---|---|---|
-| `quiet` | an executing item has posted no progress line for `watch_quiet_minutes` (15; 20 before 165, when helium-hustle 202 idled 20 minutes unseen and the watch came 33 minutes after its last line), since its last line or its start; not while it waits on a blocking question, nor while a process of its own is still writing (`memory.md`, *Writes*: found live, it fired twice on aicomplete 009 as its experiment log advanced; sampling off, it fires as before), nor while its outline's next row or latest `eta` is still ahead, plus 5 minutes (`QUIET_GRACE`; 048 was flagged at 3:43am with a row due 3:50am). A far-off `eta` holds it that long; the routine watch still looks in | item + its last progress event |
+| `quiet` | an executing item has posted no progress line for `watch_quiet_minutes` (15), since its last line or its start; not while it waits on a blocking question, nor while a process of its own is still writing (`memory.md`, *Writes*; sampling off, it fires regardless), nor while its outline's next row or latest `eta` is still ahead, plus 5 minutes (`QUIET_GRACE`). A far-off `eta` holds it that long; the routine watch still looks in | item + its last progress event |
 | `eta` | it is past its newest ETA: a progress `eta` or its outline's last row, whichever is newer; a clock time (`5:40pm`, `17:40`; on the day it was posted, the next day if that is over an hour before the posting) or a duration from the posting (`25m`, `1h30m`) | item + the progress event that posted it |
 | `question` | a question open 10 minutes (`QUESTION_FLAG_MINUTES`; the check interval when that is longer) | question id |
 | `blocked` | a blocking question unanswered for `watch_blocked_minutes` (15): its item does nothing meanwhile | `blocked:` + question id |
@@ -25,7 +25,7 @@ nor a paused repo's items or questions.
 
 A flag only informs; a watch's tell reaches an executor after its next tool call, so it can't
 reach one stuck inside a call. An executor stuck in a `wait`/`wait_for` for 30 min is the
-daemon's to end, every minute: interrupted, then killed red (`hung_wait`, `hung-wait.md`; fractals 124 and 125). An item a watch called stuck is the stuck
+daemon's to end, every minute: interrupted, then killed red (`hung_wait`, `hung-wait.md`). An item a watch called stuck is the stuck
 escalation's (below).
 
 ## The watch item
@@ -39,7 +39,7 @@ anything but a watch is invalid. It is `readonly`, `max_hours` = `watch_max_hour
 
 - when a check raises a new `quiet`, `eta` or `blocked` flag (the stall's repo); the other
   flags are logged only, and the next watch sees them;
-- only if `watch_every_minutes` is set (0, the default since 185: watches run on flags
+- only if `watch_every_minutes` is set (0, the default: watches run on flags
   only), routinely while any item executes: that long after the later of the last watch and
   the earliest start among those running (a paused item doesn't count);
 - by the `watch: now` signal (**watch now**; `signals.md`).
@@ -65,15 +65,12 @@ drifting. Its report (short: **Items**, **Recommend**, **Actions**) never waits 
 (not when red), at most six, attributed `by: watch` (`none` and the closing `Report written
 to …` line, which sits under `## Actions` as the last heading, are not actions):
 - `tell: <repo>/<NNN_name> <line>`: a `tell` (`progress.md`, *Messages*; it never answers a
-  question: `questions.md`). **Scope** (159): time, commits, stalls and process only, never
-  design, sizing or content (helium-hustle 177, #5275: a watch read Matt's design answer and
-  told the item to "shrink the binding costs until a typical seed finishes", an unchecked
-  design call that shipped a capstone cheaper than a minor project). A possible conflict
+  question: `questions.md`). **Scope**: time, commits, stalls and process only, never
+  design, sizing or content. A possible conflict
   between an answer and a result goes to the planner as a `notify:` and the report's
   **Recommend**, never to the item. Conductor can't judge a tell's subject; the template
   forbids it. A tell on time quotes the item's own spare-time or time line, never pushes it
-  to stop early or hold time for its tail (184: helium-hustle 378's watch said "hold time for
-  the fresh confirm" and ~1 h of 4 went idle). **Round cap** (122): the watch's view lists every tell each item
+  to stop early or hold time for its tail. **Round cap**: the watch's view lists every tell each item
   got; the template forbids repeating one, however worded, and after two on one issue asks
   for `notify:` instead. Conductor can't judge "the same issue", so its backstop counts: an
   item that already had `WATCH_TELLS` (2) watch tells gets none more, and the line becomes a
@@ -90,12 +87,12 @@ to …` line, which sits under `## Actions` as the last heading, are not actions
   already answered. Conductor can't check the source: the template forbids anything new;
 - `notify: <line>`: a line for Matt in the panel (`notify` event), no toast; `notify!: <line>`
   is the urgent form (`urgent: true`), the only watch notify that toasts: red or stuck, a
-  decision blocking work, a check past its cap (179, `toasts.md`). A held tell is urgent too.
+  decision blocking work, a check past its cap (`toasts.md`). A held tell is urgent too.
 
-Anything else there (cancel, kill, amend; `draw:` since 185) is never carried out: a
+Anything else there (cancel, kill, amend, `draw:`) is never carried out: a
 `warning` says so. It recommends those, and any answer nobody has given yet, in its report.
 
-## Stuck: killed red (185)
+## Stuck: killed red
 
 An item a watch sent a `stuck:` tell to, that posts no progress line in the
 `watch_stuck_minutes` (15; 0: never) after it, is killed: its process tree ends, a
@@ -137,7 +134,7 @@ The inbox and the session digest have a **Night shift** section: since the read 
 flags, the watch's tells and answers, stuck kills, and one count line for routine watches
 (launches and `done` reports; any other report is listed): `inbox.md`.
 
-The backlog, its draws and nightly budget, and autopilot are gone (185: nobody used them).
+The backlog, its draws and nightly budget, and autopilot are gone.
 An old `backlog/` folder is left alone and unread; old `backlog_draw`, `backlog_sleep` and
 `autopilot` events stay in the log (`stats` still counts a drawn item as conductor's own);
 `backlog_night_hours` in `[defaults]` is ignored.

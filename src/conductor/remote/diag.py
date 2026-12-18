@@ -244,7 +244,7 @@ def render(project: str, panel: dict, state: Path, now: float | None = None) -> 
     prep = [r for r in runs if r["step"] in ("build", "reference", "fallback")][-8:]
     out += ["", "## Bundle steps (main box)", ""]
     out += [f"- {_step_text(r, now)}" for r in prep] or ["None in the last 6 hours."]
-    from . import selftest                       # the built-in worker test's last result (124)
+    from . import selftest                       # the built-in worker test's last result
     test = selftest.read(state)
     out += ["", "## Worker test", ""]
     if not test:

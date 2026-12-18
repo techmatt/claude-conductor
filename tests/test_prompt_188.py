@@ -4,6 +4,7 @@ the preambles say a long wait belongs to the lead."""
 
 from conductor import executor
 from conductor.util import read_text
+from conductor.preambles import texts
 
 
 def test_launch_env_carries_the_subagent_pins_and_the_port_when_given():
@@ -23,5 +24,5 @@ def test_an_executor_runs_with_the_subagent_pins(env):
 
 
 def test_both_preambles_keep_long_waits_in_the_lead():
-    assert "never a subagent's" in executor.CALLS and "for your `wait_for`" in executor.CALLS
-    assert "Wait yourself, never in a helper:" in executor.CALLS_LIGHT
+    assert "never a subagent's" in texts()["calls"] and "for your `wait_for`" in texts()["calls"]
+    assert "Wait yourself, never in a helper:" in texts()["calls_light"]

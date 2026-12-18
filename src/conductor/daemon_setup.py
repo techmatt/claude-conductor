@@ -134,7 +134,7 @@ class SetupMixin:
 
     def _link_later(self, rec: dict) -> None:
         """The shared folders missing from the main checkout at creation, linked now that
-        setup ran (`worktrees.link_after_setup`, 180)."""
+        setup ran (`worktrees.link_after_setup`)."""
         rels = rec.pop("shared_later", None)
         if not rels or not rec.get("worktree"):
             return
@@ -207,7 +207,7 @@ class SetupMixin:
     # ---------------------------------------------------------------- second halves
     def _ignore_scratch(self, item: items.Item) -> None:
         """The preambles name `out/` as git-ignored scratch: make it so in the item's repo
-        (wordwarriors 172 and 175 tripped on a repo that didn't ignore it). Silent when it works."""
+        too. Silent when it works."""
         try:
             git.ignore_locally(self.cfg.repos[item.repo], executor.SCRATCH)
         except (git.GitError, OSError) as exc:
@@ -221,7 +221,7 @@ class SetupMixin:
         paths = executor.RunPaths.for_item(cfg, item)
         stage, resume = rec.get("staged"), rec.get("resume")
         cwd = Path(rec["worktree"]) if rec["worktree"] else cfg.repos[item.repo]
-        try:                                # the preamble's `out/<item>/` (fractals 008, 010: old `out/` read as fresh)
+        try:                                # the preamble's `out/<item>/`, so an old `out/` never reads as fresh
             (cwd / executor.SCRATCH / item.name).mkdir(parents=True, exist_ok=True)
         except OSError:
             pass
@@ -239,7 +239,7 @@ class SetupMixin:
                              for n, e in enumerate(parked.take(cfg.control, item), 1)]
         # Fixed at the first launch, so a restart's new launch or a later round can't change them.
         rec.setdefault("choices", picks.section(cfg, item.needs_pick))
-        if stage and "stage_defaults" not in rec:         # unanswered staging questions (120)
+        if stage and "stage_defaults" not in rec:         # unanswered staging questions
             rec["stage_defaults"] = questions.unanswered_stage(self.log, item.id)
         write_text(paths.prompt, executor.build_prompt(cfg, item, paths, rec.get("max_hours") or item.max_hours or cfg.max_hours,
                                                        parse_stamp(rec["deadline"]), rec, resume,
@@ -255,10 +255,10 @@ class SetupMixin:
         if remote.wants(cfg.control, item) and (farm := remote.item_launch(cfg.control, paths.prompt, item.id)):
             env |= farm
             rec["remote"] = True                 # what it ran with, `remote:` or the default (its start event)
-            if alone := remote.launch_alone(cfg.control, item.id, paths.prompt):    # the item hears it too (184)
-                self.log.append("notify", item=item.id, text=alone, by="conductor")   # a toast and an inbox line (161)
+            if alone := remote.launch_alone(cfg.control, item.id, paths.prompt):    # the item hears it too
+                self.log.append("notify", item=item.id, text=alone, by="conductor")   # a toast and an inbox line
         elif item.template != executor.WATCH_TEMPLATE:
-            env |= remote.item_no_farm(cfg.control)  # `farm-seeds` says why it can't farm (184)
+            env |= remote.item_no_farm(cfg.control)  # `farm-seeds` says why it can't farm
         try:
             run.popen = procs.spawn(executor.command(cfg, rec["session_id"], paths.mcp, resume=bool(stage),
                                                      settings=paths.settings, fork_of=rec.get("resume_session"),
@@ -289,7 +289,7 @@ class SetupMixin:
         if rec.get("resume_of"):
             extra |= {"resume_of": rec["resume_of"], "resume_session": rec["resume_session"]}
         if rec.get("model"):
-            extra["model"] = rec["model"]       # what ran it (models.py); none from a pre-135 stage
+            extra["model"] = rec["model"]       # what ran it (models.py); none from an older stage record
         if rec["beside"]:
             extra["beside"] = rec["beside"]
         if rec["parked"]:
@@ -310,7 +310,7 @@ class SetupMixin:
             o = self.runs.get(other)
             if (o and o.rec.get("phase", "exec") == "exec" and not o.exited()
                     and item.id not in o.rec.get("warned", [])):
-                text = executor.BESIDE_TELL.format(item=item.id, gist=item.gist())
+                text = executor.beside_tell(item)
                 ev = self.log.append("tell", item=other, text=text, by="conductor", beside=item.id)
                 talk.post(cfg.control, other, ev.id, text, "conductor")
 

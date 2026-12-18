@@ -14,8 +14,9 @@ from conftest import git  # noqa: E402
 from test_planner_mcp import alive  # noqa: E402
 from test_signals import held, send  # noqa: E402
 
-from conductor import daemon_merge, executor, inbox, planner_mcp, planner_read, state  # noqa: E402
+from conductor import daemon_merge, inbox, planner_mcp, planner_read, state  # noqa: E402
 from conductor.util import now, stamp  # noqa: E402
+from conductor.preambles import texts
 
 
 def test_a_reorder_shows_as_one_write_and_its_renames_as_none_over_the_bridge(env):
@@ -123,4 +124,4 @@ def test_a_partial_for_time_that_finishes_early_gets_the_inbox_note(env):
 
 def test_the_ultracode_review_of_a_rename_is_a_grep():
     assert "renames or changes a term is reviewed by a grep for the old term" in " ".join(
-        executor.REVIEW_ULTRA.split())
+        texts()["review_ultra"].split())

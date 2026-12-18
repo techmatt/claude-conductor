@@ -28,7 +28,7 @@ WRITING_SAMPLES = 3             # or this many samples, on a box sampling more s
 
 LOAD_SAMPLES = 3                # samples in a row short of threads before a warning: never one spike
 LOAD_CAUTION = "a rate or timing read now is inflated: don't set a budget from it"
-# Information, not an order (82): executors killed and relaunched renders on it (fractals 022, 026, 028).
+# Information, not an order: an executor read as an order kills and relaunches running work.
 LOAD_TELL = ("Conductor, for information: the box has {free:g} hardware threads free, under {keep}, and your "
              "processes are a large share of it ({load}). Let the unit in flight finish and start the next one "
              "with fewer threads; never kill and relaunch running work for load alone. Meanwhile "
@@ -41,8 +41,8 @@ class MemoryMixin:
         process tree by kind (stored in `.conductor/memory.jsonl`), the heartbeat, and a
         `memory` event (`memory_critical` at the top level) when the level changes.
         Between samples, every tick reads the box alone (microseconds): a level that
-        rises samples at once. Found live 2026-10-24 (wordwarriors 142): commit went
-        from 84% to 95% inside one 30s interval, so ok jumped straight to critical."""
+        rises samples at once: commit can go from 84% to 95% inside one 30s interval, from ok
+        straight to critical."""
         every = self.cfg.memory_sample_seconds
         if not every:
             return
@@ -67,7 +67,7 @@ class MemoryMixin:
                 trees[item_id] = memory.tree(run.resolver.pid)      # its merge executor
             elif phase in ("exec", "staging", "setup") and not run.exited():     # setup: the runner's tree
                 # Plus what it detached in its worktree (`( cmd & )`, a server): an orphan
-                # is outside the tree. Found live: the prompt-20 proof's hog was.
+                # is outside the tree.
                 left = [p.pid for p in procs.strays(Path(run.rec["worktree"]), parse_stamp(run.rec["started"]).timestamp() - 5,
                                                     time.time(), claimed)] if run.rec.get("worktree") else []
                 trees[item_id] = memory.tree(run.pid(), *left)
@@ -103,13 +103,12 @@ class MemoryMixin:
             self._memory_changed(was, rec, trees)
 
     def _check_load(self, load: dict | None) -> dict | None:
-        """Awareness, not a limit (80). Under `load_warn_free_threads` free for `LOAD_SAMPLES`
-        samples and `load_warn_seconds`: a `load_high` event (inbox only, no toast: 70) carrying
+        """Awareness, not a limit. Under `load_warn_free_threads` free for `LOAD_SAMPLES`
+        samples and `load_warn_seconds`: a `load_high` event (inbox only, no toast) carrying
         the inflated-timing caution, again every `load_tell_minutes` while it lasts. Only a
         running item whose own tree is a real share of the load (`load.own_share`) is
-        messaged, once per stretch (130: aicomplete 249 got eight in one) and never twice
-        inside `load_tell_minutes`; load from outside is logged, no item told (aicomplete 121
-        was told to cut its threads beside Defender and Chrome). Returns the stretch
+        messaged, once per stretch and never twice inside `load_tell_minutes`; load from
+        outside (Defender, a browser) is logged, no item told. Returns the stretch
         (`{since, free}`) for the sample to carry, None when the box has room."""
         cfg, at = self.cfg, time.monotonic()
         short = load is not None and load_mod.free_threads(load) < cfg.load_warn_free_threads

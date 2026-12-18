@@ -40,7 +40,7 @@ OUT_OF_TIME = re.compile(r"out of time|ran out|time ?box|time budget|time cap|no
 
 def early_partial(rec: dict, out: dict) -> int | None:
     """Minutes still left before its cap when a `partial: … out of time` executor exited, if
-    EARLY_PARTIAL_MINUTES or more (157: fractal-website 036 stopped a sample with 42 min to go)."""
+    EARLY_PARTIAL_MINUTES or more."""
     if out.get("status") != "partial" or not OUT_OF_TIME.search(str(out.get("partial") or "")):
         return None
     try:
@@ -61,7 +61,7 @@ FARM_KEY = "farm:"
 
 
 def farm_split(control: Path, item_id: str) -> str | None:
-    """Where the item's farm shards ran, `18 remote, 2 local shards (3 jobs)` (181), from the
+    """Where the item's farm shards ran, `18 remote, 2 local shards (3 jobs)`, from the
     remote state's job records; None when it farmed nothing."""
     from .remote import record, settings as remote_settings
     s = record.split(control.joinpath(*remote_settings.STATE), item_id)
@@ -86,7 +86,7 @@ def stamp_header(report: Path, key: str, value: str) -> bool:
 class MergeMixin:
     def main_checkout_busy(self, repo: str) -> str | None:
         """Why `repo`'s main checkout is in use (an item running in it, a merge or `land:`), or
-        None: a picker's `on_pick` waits for it (174)."""
+        None: a picker's `on_pick` waits for it."""
         for run in [*self.runs.values(), *self.landings.values()]:
             if run.rec.get("repo") != repo:
                 continue
@@ -113,14 +113,14 @@ class MergeMixin:
                 pending.setdefault(run.rec["repo"], []).append(run)
         for repo, runs in pending.items():
             if self.on_pick.busy_repo(repo):
-                continue                # 174: a picker's on_pick reads the main checkout; it ends in ≤2 min
+                continue                # a picker's on_pick reads the main checkout; it ends in ≤2 min
             for run in sorted(runs, key=lambda r: (r.rec["phase"] == "land", r.rec["exited"], r.item_id)):
                 if not self._merge(run):
                     break
 
     def _squash_subject(self, run: Run) -> str:
         """The landed commit's subject: the item id and the branch's final commit's subject,
-        which says what landed (a title goes stale: 051's "Rules revision 21" on r22 code).
+        which says what landed (a title goes stale).
         A branch already squashed keeps its subject. With no commit of its own: the title
         (the body's first heading, less a leading item number)."""
         repo = run.rec["repo"]
@@ -187,7 +187,7 @@ class MergeMixin:
             return self._merge_hold(run, m.reason)
         out = rec["outcome"]
         if m.outcome == "conflict":
-            # 177: no files means the worktree itself refused (not on its branch, uncommitted
+            # No files means the worktree itself refused (not on its branch, uncommitted
             # changes): say that, not a rebase conflict that never happened.
             self._conflict(run, m.files, m.reason,
                            f"rebase onto {self.cfg.opts(rec['repo']).main} conflicted" if m.files else m.reason,
@@ -199,7 +199,7 @@ class MergeMixin:
         commits = git.commits_between(repo_path, since, m.sha) if m.sha else []
         extra = {"resolved": rec["resolved"]} if rec.get("resolved") else {}
         if rec.get("regenerated"):
-            extra["regenerated"] = rec["regenerated"]       # 176: generated files rewritten over a conflict
+            extra["regenerated"] = rec["regenerated"]       # generated files rewritten over a conflict
         if m.squashed:
             extra["squashed"] = m.squashed
         if rec["phase"] == "land":
@@ -242,7 +242,7 @@ class MergeMixin:
         self._worktree_op(rec, "kept", "conflict: branch and worktree kept for inspection")
         self._conclude(run)
 
-    # ---------------------------------------------------------------- generated files (176, regen.py)
+    # ---------------------------------------------------------------- generated files (regen.py)
     REGEN_STEPS = 3         # stops regenerated in one landing before it is a conflict
 
     def _start_regen(self, run: Run, m: worktrees.Merge) -> bool:
@@ -460,18 +460,18 @@ class MergeMixin:
             stamp_model(Path(rec["report"]), rec["model"])
             extra["model"] = rec["model"]
             if len(rec.get("models") or []) > 1:
-                extra["models"] = rec["models"]         # 144: a `retry: … model:` moved it, oldest first
-        if farmed := farm_split(cfg.control, item_id):   # 181: the planner sees the remote/local split unasked
+                extra["models"] = rec["models"]         # a `retry: … model:` moved it, oldest first
+        if farmed := farm_split(cfg.control, item_id):   # the planner sees the remote/local split unasked
             stamp_header(Path(rec["report"]), FARM_KEY, farmed)
             extra["farm"] = farmed
         if text := self._outcome_stamp(rec):
             stamp_report(Path(rec["report"]), text)
-        # A readonly resume item (an ask) has nothing to protect, so its red never holds; a self-audit writes (113).
+        # A readonly resume item (an ask) has nothing to protect, so its red never holds; a self-audit writes.
         after_red = "continue" if rec.get("resume_of") and rec.get("readonly") else rec.get("after_red", "stop")
         if out["status"] == "red":
             # Its data outside git now matches the kept branch, not main: the inbox offers `land:`.
             outside = {"external_data": rec["branch"]} if rec.get("external_data") and rec.get("branch") else {}
-            # 169: before it holds, an emergency response (daemon_emergency); saved, so a restart
+            # Before it holds, an emergency response (daemon_emergency); saved, so a restart
             # here never queues a second.
             if "emergency" not in rec:
                 rec["emergency"] = self._launch_emergency(rec, after_red)
@@ -487,10 +487,10 @@ class MergeMixin:
         if len(out.get("picks") or []) > 1:
             extra["picks"] = out["picks"]               # one per `pick:` line; `pick` is the first
         if left := early_partial(rec, out):
-            extra["early_partial"] = left               # 157: the inbox asks whether the rest would have fit
-        extra |= {k: out[k] for k in SPEND_KEYS if out.get(k)}     # 186: tokens and yield, for `stats`
+            extra["early_partial"] = left               # the inbox asks whether the rest would have fit
+        extra |= {k: out[k] for k in SPEND_KEYS if out.get(k)}     # tokens and yield, for `stats`
         if out.get("status_note"):
-            extra["status_note"] = out["status_note"]   # 169: what followed the status word on its line
+            extra["status_note"] = out["status_note"]   # what followed the status word on its line
         self.log.append(
             "finish", item=item_id, paths=report_paths,
             status=out["status"], report_status=out["report_status"], reasons=out["reasons"],
@@ -503,7 +503,7 @@ class MergeMixin:
         self._retry_cleared(run)                # daemon_api: a `retry:` that landed lifts its red's hold
         self.note_retro_skip(item_id)           # daemon_retros: a `partial` only waiting on Matt
         if rec.get("template") == "watch" and out["status"] != "red":
-            self._watch_actions(rec)            # its tell, notify and draw lines (daemon_watch)
+            self._watch_actions(rec)            # its tell, notify and stuck lines (daemon_watch)
         if rec.get("template") == "emergency":
             self._emergency_verdict(rec)        # land, release or hold its red's queue (daemon_emergency)
         rec["phase"] = "done"
@@ -597,14 +597,14 @@ class MergeMixin:
                         sha=sha, commits=commits, state="landed", note=note,
                         hashes=report_hashes(self.cfg, item_id), **extra)
         self._end_landing(run)
-        self._emergency_landed(rec, sha)        # its emergency response's verdict, carried out (169)
+        self._emergency_landed(rec, sha)        # its emergency response's verdict, carried out
         if (ev := state.scan(self.cfg, self.log).red_hold.get(repo)) and ev.item == item_id:
             self.log.append("clear", repo=repo, paths=[rec["land_signal"]], by="conductor",
                             note=f"{item_id}, whose red held the queue, landed")
 
     def _reclaim_parked(self, rec: dict) -> dict:
         """Its work is on main now: the parked edits its report answered `done`, which its red
-        put back, come out of `parked/<repo>.md` again (164), so `land X` alone recovers it."""
+        put back, come out of `parked/<repo>.md` again, so `land X` alone recovers it."""
         try:
             text = read_text(Path(rec["report"]))
         except (OSError, UnicodeDecodeError):

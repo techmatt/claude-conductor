@@ -3,7 +3,7 @@
 A resume item puts questions to a finished item's **own session**, so the answer comes
 from what that executor actually saw and decided, and comes back as a report. The
 planner's **ask X: …** queues one with Matt's words as the body; **post-audit X** queues
-one with `template: self_audit` (`templates.md`). Before this, the only way to ask was
+one with `template: self_audit` (`templates.md`). The other way to ask is
 the app's **Terminal** button or `conductor open` (`progress.md`), by hand.
 
 ## The item
@@ -19,7 +19,7 @@ template: self_audit          # optional; the only template a resume item may us
 
 - **Checked when it is parsed** (`items._resume`): the value is `<repo>/<NNN_name>` and
   names this item's own repo; an ask is always readonly (`readonly: false` refused); a
-  self-audit writes (113: it fixes what it finds and lands, *Self-audits write* below)
+  self-audit writes (it fixes what it finds and lands, *Self-audits write* below)
   unless `readonly: true`; any template but `self_audit` is refused, and `template: self_audit`
   without `resume:` is refused. A body is required unless it is a self-audit.
 - **Checked against the queue** (`resume.problem`, from `state.scan` every tick): the
@@ -35,18 +35,17 @@ template: self_audit          # optional; the only template a resume item may us
   original of a queued or proposed resume item is refused, as for `depends_on`. It
   **never stages** (a stage is a new session). Unlike other items it is **not held by
   a red**: asking a red item why it went red is the point. The red hold still stands for
-  everything else in the queue. Its own red **never holds** (111: its `red` carries
-  `after_red: continue`): it is readonly, so there is nothing to protect; aicomplete 216, a
-  post-audit launched into an API outage, held the queue a second time.
-- **Self-audits write** (113, Matt: fix the obvious in place, don't leave audit notes). A
+  everything else in the queue. Its own red **never holds** (its `red` carries
+  `after_red: continue`): it is readonly, so there is nothing to protect.
+- **Self-audits write** (Matt: fix the obvious in place, don't leave audit notes). A
   self-audit not marked `readonly: true` is scheduled like any serial item instead: it takes
   the repo, waits behind a red hold like the rest, follows `worktrees` (main checkout when
   `false`), merges its fixes, and its red holds as any item's. Everything else here (fork,
   record, *Resumed*, never staging, labels) is the same.
 
-- **Model** (144). The fork keeps its source's model, unless the item says `model: opus`
+- **Model**. The fork keeps its source's model, unless the item says `model: opus`
   (or `fable`): then it runs on that one, as when the source stopped on its model's usage
-  limit (aicomplete 297). `model:` on any other item is refused: a new session takes the
+  limit. `model:` on any other item is refused: a new session takes the
   machine-wide setting. A red item's own session moves with `retry: <item> model: …`
   (`api-retry.md`).
 
@@ -94,8 +93,7 @@ also its notes and its fixes.
 Its `start` event carries `resume_of` and `resume_session`; its `finish` carries
 `resume_of` (and the new session id as `session_id`, so it can itself be resumed). Its
 `cost_usd` is the fork's own: the result's `total_cost_usd` counts the original's session,
-so the original's `cost_usd` at launch (`resume_cost`) is taken off (111; 216 reported 211's
-$9.48).
+so the original's `cost_usd` at launch (`resume_cost`) is taken off.
 Every view names it the same way (`resume.label`): `resume of <orig>`, or
 `post-audit of <orig>` for a self-audit.
 

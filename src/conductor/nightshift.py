@@ -13,7 +13,7 @@ from .events import Event, EventLog
 from .state import View
 from .util import clock, now, parse_stamp
 
-# The *Night shift* section's own kinds; the digest's *Other* leaves them out (`inbox.NIGHT_KINDS`, 177).
+# The *Night shift* section's own kinds; the digest's *Other* leaves them out (`inbox.NIGHT_KINDS`).
 KINDS = ("watch_flag", "watch", "stuck_kill")
 
 WATCH = "watch"         # the watch item's template

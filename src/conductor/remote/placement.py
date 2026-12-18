@@ -2,9 +2,8 @@
 Pure: `Board` gives it each worker's slots (when each is free next) and its time a shard,
 and asks how many of a job's free shards fall to a worker's free slots.
 
-Aicomplete 168 (Nov 10): placement was first-come, and the main box's 6 slots took a
-4-shard job whole while the laptop, faster a core, sat idle; two jobs at once ran 12 main
-processes, each shard 160 s there against the laptop's 85 s.
+First-come placement would let the main box's slots take a small job whole while a worker
+faster a core sits idle.
 
 The rule: the free shards are dealt out one at a time, each to the slot that would finish it
 first (its free time plus the worker's time a shard). A worker asking for work (a browser

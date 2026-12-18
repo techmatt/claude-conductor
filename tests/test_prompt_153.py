@@ -15,8 +15,9 @@ sys.path.insert(0, str(Path(__file__).parent))
 from conftest import git  # noqa: E402
 from test_planner_mcp import alive  # noqa: E402
 
-from conductor import ask_server, audits, daemon_machine, executor, memory_notes, planner_mcp, runlog, state  # noqa: E402
+from conductor import ask_server, audits, daemon_machine, memory_notes, planner_mcp, runlog, state  # noqa: E402
 from conductor.util import stamp  # noqa: E402
+from conductor.preambles import texts
 
 
 def server_call(env, tool: str, args: dict) -> str:
@@ -104,4 +105,4 @@ def test_a_commit_in_a_companion_repo_is_announced_once(env):
 def test_the_self_audit_and_picker_round_lines():
     text = audits.template_text("self_audit")
     assert "would outlast your own time limit is not yours to run" in text and "restricted read" in text
-    assert "in a picker round,\nkeep the build and draw the change as a candidate" in executor.PREAMBLE
+    assert "in a picker round,\nkeep the build and draw the change as a candidate" in texts()["full"]

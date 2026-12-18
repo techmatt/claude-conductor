@@ -165,7 +165,7 @@ class MessagesMixin:
         running there is told to commit, stop what it started and `wait`; its clock (max_hours,
         the stall checks) stops until `resume:`."""
         if ev := state.scan(self.cfg, self.log).paused.get(repo):
-            self._noop(f"{repo} is already paused (since {clock(ev.ts)}); nothing changed")     # 129
+            self._noop(f"{repo} is already paused (since {clock(ev.ts)}); nothing changed")
             return
         runs = self._pausable(repo)
         self.log.append("pause", repo=repo, paths=[rel], items=[r.item_id for r in runs], by=self._by or "unknown")
@@ -178,7 +178,7 @@ class MessagesMixin:
         """`resume: <repo>`: the queue is released, and each paused item's deadline moves
         later by its pause before it is told to carry on."""
         if repo not in state.scan(self.cfg, self.log).paused:
-            self._noop(f"{repo} is not paused; nothing changed")      # 129
+            self._noop(f"{repo} is not paused; nothing changed")
             return
         runs = [r for r in self._pausable(repo) if r.rec.get("paused_at")]
         held = {r.item_id: (now() - parse_stamp(r.rec["paused_at"])).total_seconds() for r in runs}
@@ -192,8 +192,7 @@ class MessagesMixin:
                                                   deadline=clock(deadline)), rel, resume=True)
 
     def _extend(self, ref: str, hours: float, rel: str) -> None:
-        """`extend: <item> <hours>` (172: Matt wanted fractal-wallpapers/142's 8 h to be 24 h
-        mid-run): `hours` replace the running item's `max_hours`, its kill time moving by the
+        """`extend: <item> <hours>`: `hours` replace the running item's `max_hours`, its kill time moving by the
         difference (time blocked or paused stays credited), and the executor is told."""
         run = self._running_target(ref, "extend")
         rec = run.rec
@@ -270,7 +269,7 @@ class MessagesMixin:
                               "is a new item")
                 elif reason is None and not text:
                     reason = "the amendment is empty"
-                # 178: it closes only the staging questions its `answers` names, none without
+                # It closes only the staging questions its `answers` names, none without
                 _, still, done = questions.stage_status(self.log, item_id)
                 n_staged = len(still) + len(done)
                 answers: list[int] | str = []
