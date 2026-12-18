@@ -570,7 +570,7 @@ class Daemon(SignalsMixin, ReorderMixin, MessagesMixin, ReapMixin, MergeMixin, S
                     os.replace(d, d.with_name(d.name + request.FAILED_SUFFIX))
                     continue
                 self.log.append("request", paths=req.targets, request=d.name, message=req.message,
-                                targets=req.targets, no_change=sha is None, **session.state_size(self.cfg.control, req.targets, self.cfg.state_budget_kb),
+                                targets=req.targets, no_change=sha is None, **session.state_size(self.cfg.control, req.targets, self.cfg.state_budget_kb, session.budgets(self.cfg)),
                                 **({"identical": True} if req.identical else {}))
                 if sha:
                     self.log.append("commit", paths=req.targets, scope="control", sha=sha,

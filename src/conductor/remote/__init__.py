@@ -46,7 +46,7 @@ none is). Run seeded batches through it, not the native command. While this box 
 broker gives a joined worker every shard it can take, two farms at once included: leave placement
 to it. Its last stderr line says where
 the shards ran; its first, the commit the native exe is built from. Commit before you farm a change:
-a project's build may take only committed code (aicomplete 204 ran every read natively); on a dirty
+a project's build may take only committed code and so run something other than your change; on a dirty
 tree it warns (`farm-seeds: warning: uncommitted changes`). `farm-seeds --at <commit> <first seed> …`
 builds and farms that commit instead, not your working tree: a paired read's older side farms too.
 `--at HEAD` reads HEAD when that farm-seeds starts: for a queue of runs (arms), pin each sha once

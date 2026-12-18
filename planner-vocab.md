@@ -11,7 +11,7 @@ The rest of `planner.md`'s **Vocab**: read only when Matt uses one of these phra
 | **postmortem Y** | Y's events, prompt, report: what went wrong. |
 | **reorder R: X Y** | Only when Matt asks. Signal `reorder: <repo or proposed> X Y` (only the items that swap, listed in their **new** order; the current order is a no-op): numbers swap, each renamed item is a new id. Fix old names in `state.md`. |
 | **test cleanup R** / **claude.md cleanup R** / **disk space cleanup R** | Queues `template: test_cleanup` / `claude_md_cleanup` / `disk_cleanup` (body: Matt's extras). |
-| **process all** / **review all** | `read` `inbox` (brief) for what is due, once; signal `review: all`; `read` `review` once its header names that signal (an older one: read again, once). **process X** for each report in order, then conductor's past the marker (what each changes here, *Deferred* calls ruled as for a cleanup); then `note(kind="reviewed_mark")`. |
+| **process all** / **review all** | `read` `inbox` (brief) for what is due, once; signal `review: all`; `read` `review` once its header names that signal (an older one: read again, once); each report is its brief, more by `read` `report`. **process X** for each report in order, then conductor's past the marker (what each changes here, *Deferred* calls ruled as for a cleanup); then `note(kind="reviewed_mark")`. |
 | **defaults all** [except …] | Every open question but the exceptions takes its default: those needing work → one follow-up item, the rest → `state.md` rulings; flags any Matt should really look at. |
 | **ultracode X** | Queued: rewrites its front-matter. Running: offers the rest as a new item with `ultracode: true`. |
 | **retry X** [on opus / fable] | Signal `retry: <repo>/<NNN_name>` [`model: opus`]: a finished red item's kept session resumes in its kept worktree (on that model), then finishes and merges as usual, releasing its red's hold (`docs/api-retry.md`). For an `API error` red once the API is back (outages retry by themselves first; a usage limit waits for its reset if it fits). **ask X on opus**: the resume item with `model: opus`. |
@@ -29,7 +29,8 @@ The rest of `planner.md`'s **Vocab**: read only when Matt uses one of these phra
 | **full bug hunt R** [Nh] … | The same, body led by "Full bug hunt: every lens.": each lens gets one real round, then stop on yield. |
 | **trim state** | One `edit_state` rewriting `state.md` to the wavefront (plan, status, queue, next, Matt's items, maintenance, pending fixes), dropping histories and what the repo's docs hold. |
 | **fold state** | One `edit_state` `bullets` folding each line the receipt names into one line as it now stands, its sub-bullets gone. |
-| **trim habits** | The next workflow retro or post-audit prunes `habits.md` to 15; none due: offer **post-audit X**. |
+| **trim habits** | The next workflow retro or post-audit prunes `habits.md` to 15 and its 6 KB budget; none due: offer **post-audit X**. |
+| **trim paged** | One `edit_state` rewriting `paged.md` under its 15 KB budget: settled or superseded calls go (an item's "defaults stand" once reviewed); each open call keeps one line with its default. |
 | **doc trim** | The digest's **due** doc trim: offer an item trimming that doc under its budget. |
 | **split state** | Once per project: one `edit_state` on `state.md` with `sections` moving *Planner habits* to `habits.md` and *Paged* to `paged.md`, plus a parked edit or item per repo writing its rulings to `docs/rulings.md`, then `sections` deleting *Standing rulings* once it lands. |
 | **memory?** / **how's the box?** | The memory line; under pressure, the latest `memory` event's biggest. |

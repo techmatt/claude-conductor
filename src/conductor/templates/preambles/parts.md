@@ -39,7 +39,7 @@ outputs a later item could reuse, go in `out/keep/{{item_name}}/` (nothing you w
 
 <!-- run_checks -->
 run them before the report, alone in their own foreground call, output to a file in your
-`out/` folder, never chained or backgrounded (200's result was lost so); no such section is fine
+`out/` folder, never chained or backgrounded, or the result can be lost; no such section is fine
 
 <!-- run_checks_readonly -->
 readonly: skip them and write `warnings: as on main`,

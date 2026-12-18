@@ -1,14 +1,16 @@
 """`review.md`: the bundle a `review:` signal writes, so a planner reviews in one read.
-The unreviewed-reports summary, then each report inlined whole (with a red item's reasons
-and the paths of its amendments, audit notes and setup log), then, for `review: all`, conductor's own reports past
-the planner's marker (`planner-notes.md`). It marks nothing reviewed: that stays `reviewed:`."""
+The unreviewed-reports summary, then each report (with a red item's reasons and the paths
+of its amendments, audit notes and setup log), then, for `review: all`, conductor's own
+reports past the planner's marker (`planner-notes.md`). `review: all` gives each report's
+brief (`planner_read.brief`: header, the sections that ask Matt or block, the rest by name),
+a red one whole; `review: <item>` gives it whole. It marks nothing reviewed: that stays `reviewed:`."""
 
 from __future__ import annotations
 
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import inbox, picks, questions, session
+from . import inbox, picks, planner_read, questions, session
 from .config import Config
 from .events import Event, EventLog
 from .executor import RunPaths
@@ -24,16 +26,27 @@ class Bundle:
     conductor: list[str] = field(default_factory=list)      # conductor's own reports inlined
 
 
-def _inline(path: Path) -> list[str]:
+def _demote(text: str, level: str) -> str:
+    """A report's headings under the bundle's own: its `# ` title bold, `## ` as `level`."""
+    extra = "#" * (level.count("#") - 2)
+    return "\n".join(f"**{ln[2:].strip()}**" if ln.startswith("# ") else extra + ln if ln.startswith("##") else ln
+                     for ln in text.splitlines())
+
+
+def _inline(path: Path, call: str = "", level: str = "### ") -> list[str]:
+    """The report at `path`: whole, or with `call` (the read that names it) its brief."""
     try:
-        return ["", read_text(path).strip()]
+        text = read_text(path).strip()
+        if call and planner_read.sections(text):
+            text = planner_read.brief(text, call).strip()
+        return ["", _demote(text, level)]
     except FileNotFoundError:
         return [f"- the report file is missing: `{path}`"]
     except (OSError, UnicodeDecodeError) as exc:
         return [f"- the report file could not be read: {exc!r}"]
 
 
-def _item_section(cfg: Config, view: View, ev: Event, log: EventLog | None = None) -> list[str]:
+def _item_section(cfg: Config, view: View, ev: Event, log: EventLog | None = None, brief: bool = False) -> list[str]:
     repo, name = ev.item.split("/", 1)
     paths = RunPaths.for_name(cfg, repo, name)
     reviewed = f" · reviewed #{r.id}" if (r := view.reviews.get(ev.item)) and view.reviewed(ev.item) else ""
@@ -54,7 +67,8 @@ def _item_section(cfg: Config, view: View, ev: Event, log: EventLog | None = Non
         out.append(f"- launched {clock(st.ts)} on the defaults of {len(qs)} staging question{'s' * (len(qs) != 1)} "
                    "(reviewing this report settles them; a ruling against one is a follow-up):")
         out += questions.default_lines(qs)
-    return out + _inline(paths.report)
+    brief = brief and ev.detail.get("status") != "red"        # a red comes whole
+    return out + _inline(paths.report, f'`read(what="report", name="{ev.item}")`' if brief else "")
 
 
 def render(cfg: Config, view: View, rel: str, item_id: str | None = None, root: Path | None = None,
@@ -68,7 +82,9 @@ def render(cfg: Config, view: View, rel: str, item_id: str | None = None, root: 
     rulings = inbox.staged_questions(log, view, {ev.item for ev in finishes}) if log else []
     out = [f"# Review — {cfg.project}", "",
            f"Written for `{rel}` at {clock(now())}: `review: {what}`. Nothing is marked reviewed: "
-           "`reviewed:` comes only from processing a report read in full, as process X / process all does.",
+           "`reviewed:` comes only from processing a report, as process X / process all does."
+           + (" Each report below is its brief (header, what asks Matt or blocks; a red whole): "
+              "read any other section by name." if not item_id else ""),
            f"Now: {inbox.model_line()}.",
            *(["", "## Warnings", *warned] if (warned := inbox.warning_lines(view, finishes)) else []),
            *(["", "## Staging questions: open rulings", *rulings] if rulings else []),
@@ -76,7 +92,7 @@ def render(cfg: Config, view: View, rel: str, item_id: str | None = None, root: 
            *(inbox.unreviewed_lines(view, finishes, picks.saved_at(cfg, view), cfg) or ["- none"])]
     bundle = Bundle("", items=[ev.item for ev in finishes])
     for ev in finishes:
-        out += _item_section(cfg, view, ev, log)
+        out += _item_section(cfg, view, ev, log, brief=not item_id)
     if not item_id:
         out += ["", "## Conductor reports"]
         if (past := session.reports_past_marker(root)) is None:
@@ -86,6 +102,7 @@ def render(cfg: Config, view: View, rel: str, item_id: str | None = None, root: 
             out.append(session.reports_head(root, marker, found))
             for name, p in found:
                 bundle.conductor.append(name)
-                out += ["", f"### {name}", f"- report: `{p}`", *_inline(p)]
+                call = f'`read(what="conductor-report", name="{name}")`'
+                out += ["", f"### {name}", f"- report: `{p}`", *_inline(p, call, "#### ")]
     bundle.text = "\n".join(out) + "\n"
     return bundle

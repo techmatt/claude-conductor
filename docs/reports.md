@@ -146,8 +146,8 @@ The signals that mark a report read (`signals.md` has the file format and *Tidy-
   the app's **Terminal** and `conductor open`, logs `session_opened` (`session_id`, `by`)
   for a later `report_changed` to name.
 - **review** — `review: all` or `review: <ref>` (one token; the ref resolves as for
-  `reviewed:`, so `code/2` works) rewrites `review.md` whole: the unreviewed reports
-  (or that one finished item's, reviewed or not) inlined, plus conductor's own past
+  `reviewed:`, so `code/2` works) rewrites `review.md` whole: the unreviewed reports'
+  briefs (a red whole), or that one finished item's report whole, reviewed or not, plus conductor's own past
   the planner's marker for `all` (layout: `inbox.md`, *Review bundle*), and logs `review`.
   It marks nothing reviewed. A queued or running item, an unknown or ambiguous ref, or
   a non-repo prefix is refused (`review: code/003_x has not finished; only a finished

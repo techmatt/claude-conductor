@@ -83,7 +83,7 @@ GRACE_KEYS = ("design_grace_minutes", "planner_active_minutes")     # `grace.py`
 DEFAULT_KEYS = {"max_hours", "backstop_hours", "poll_seconds", "ask_default_minutes", "stage_minutes",
                 "setup_minutes", "merge_minutes", "foreground_seconds", "toasts", "auto_retros",
                 "emergency_response", "emergency_minutes", "api_retry_minutes", "api_retry_night_minutes",
-                "doc_budget_kb", "state_budget_kb", "to_delete_days", *MEMORY_KEYS, *NIGHT_KEYS, *GRACE_KEYS,
+                "doc_budget_kb", "state_budget_kb", "paged_budget_kb", "habits_budget_kb", "to_delete_days", *MEMORY_KEYS, *NIGHT_KEYS, *GRACE_KEYS,
                 *RETIRED_KEYS}
 
 
@@ -106,6 +106,8 @@ class Config:
     toasts: bool = True
     doc_budget_kb: float = 15.0      # a tracked repo doc past this shows **due** in the digest (session.doc_facts)
     state_budget_kb: float = 15.0    # `state.md` past this: receipt warning, **due** split state or trim state (session.state_size)
+    paged_budget_kb: float = 15.0    # `paged.md` past this: receipt warning, **due** trim paged (session.state_size)
+    habits_budget_kb: float = 6.0    # `habits.md` past this: receipt warning, **due** trim habits
     to_delete_days: float = 7.0      # a repo's `_to_delete/<date>/` folder is purged past this age (picks.purge)
     auto_retros: bool = True         # conductor queues a due workflow retro itself (daemon_retros, docs/retros.md)
     emergency_response: bool = True  # an item-level red first gets an emergency response item (daemon_emergency)
@@ -475,6 +477,8 @@ def parse(control: Path, text: str, claim: bool = False) -> Config:
         api_retry_night_minutes=_num(defaults, "api_retry_night_minutes", 90.0),
         doc_budget_kb=_num(defaults, "doc_budget_kb", 15.0),
         state_budget_kb=_num(defaults, "state_budget_kb", 15.0),
+        paged_budget_kb=_num(defaults, "paged_budget_kb", 15.0),
+        habits_budget_kb=_num(defaults, "habits_budget_kb", 6.0),
         to_delete_days=_num(defaults, "to_delete_days", 7.0),
         **{k: _num(defaults, k, getattr(Config, k)) for k in MEMORY_KEYS + NIGHT_KEYS + GRACE_KEYS},
         command=[str(x) for x in command],

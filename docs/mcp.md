@@ -118,7 +118,8 @@ size in bytes is refused, naming both sizes and the accepted form, unless `shrin
   amendments and staging questions), `file` (a tracked control file): `read-items.md`;
 - `report` (`name`: `NNN`, `NNN_name`, `repo/NNN_name`): first its header lines (bar
   `model:` and those saying `none`), title, the sections asking Matt or saying what blocks
-  whole (*For Matt*, decisions, defaults, staging questions, blocks, partial: `planner_read.brief`) and the
+  whole (*For Matt*, decisions, defaults, questions, deferred, blocks, partial, red: `planner_read.brief`; `review: all`
+  gives each report so) and the
   rest by name and size; `section` reads one, `"all"` the whole bar a diff review's found /
   fixed / rejected lists and the `Report written to` line (`compact`), `"full"` the file
   as written; `audit`: its notes. A report with no `## ` sections comes as `"all"` at once. A

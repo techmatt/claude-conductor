@@ -18,7 +18,7 @@ retry: sandbox/003           # resume a finished red item's kept session in its 
 approve: 007                 # proposed/007_x.md → queue/<its repo>/007_x.md
 cancel: sandbox/004          # a queued item (or a proposed one: `cancel: 007`)
 reorder: sandbox 006 004     # the listed items swap numbers; unlisted ones stay
-review: all                  # write review.md: every unreviewed report inlined (or `review: sandbox/003`)
+review: all                  # write review.md: every unreviewed report's brief (or `review: sandbox/003`, whole)
 reviewed: sandbox/003        # the planner has acted on that finished item's report (or a comma list)
 tell: sandbox/005 use sqlite # a message to running sandbox/005 (see progress.md)
 outline: sandbox/005         # ask running sandbox/005 for an updated outline (a tell of fixed text)

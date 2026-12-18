@@ -310,8 +310,8 @@ def outline(text: str) -> str:
             + f"\n\nWhole: {len(text.encode('utf-8'))} bytes. Read one with `section`, or `section: \"all\"`.")
 
 
-# A report's sections a first read returns whole: what Matt decides and what blocks.
-DECIDES = re.compile(r"for matt|decision|default|staging question|block|partial", re.I)
+# A report's sections a first read (and `review: all`) returns whole: what Matt decides and what blocks.
+DECIDES = re.compile(r"for matt|decision|default|question|deferred|block|partial|\bred\b", re.I)
 REVIEW_LIST = re.compile(r"^\s*(- )?\**diff review\b", re.I)
 
 
@@ -331,9 +331,9 @@ def compact(text: str) -> str:
     return "\n".join(out).rstrip() + "\n"
 
 
-def brief(text: str) -> str:
+def brief(text: str, call: str = "") -> str:
     """A report's first read: its header, the sections that ask Matt or say what blocks,
-    whole, and the rest by name and size."""
+    whole, and the rest by name and size. `call`: the read that names it (`review: all`)."""
     body = compact(text)
     lines = body.splitlines()
     n = next((i for i, ln in enumerate(lines) if not re.match(r"^[a-z_]+:", ln)), len(lines))
@@ -350,7 +350,7 @@ def brief(text: str) -> str:
     if whole:
         out += "\n\n" + "\n\n".join(whole)
     return (out + "\n\nOther sections:\n" + ("\n".join(listed) or "- (none)")
-            + f"\n\nRead one with `section`; `\"all\"`: the report bar diff-review lists ({len(body.encode('utf-8'))}"
+            + f"\n\nRead one with {call + ' and ' if call else ''}`section`; `\"all\"`: the report bar diff-review lists ({len(body.encode('utf-8'))}"
             f" bytes); `\"full\"`: as written ({len(text.encode('utf-8'))} bytes).")
 
 
@@ -631,7 +631,7 @@ def conductor_report(name: str, section: str, part: int, again: str, match: str 
     tail = f"\n\n{unreviewed()}"
     if not section and not match and sections(text):
         return outline(text) + tail, False
-    got, err = _file(reports[hits[0]], "" if section == "all" else section, part, again, match)
+    got, err = _file(reports[hits[0]], "" if section in ("all", "full") else section, part, again, match)
     return (got if err else got + tail), err
 
 

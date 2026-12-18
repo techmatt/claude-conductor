@@ -58,7 +58,10 @@ events: [812, 813]
   request event, in place of `fold`). That warning comes once a session (since the newest
   `session:` checkpoint), then again only when `state.md` is `STATE_WARN_STEP_KB` (1 KB) past
   the size last warned at or a fold turns into a split (`session.state_warn_due`); the request
-  event always carries the fields.
+  event always carries the fields. A request leaving `paged.md` past `paged_budget_kb` (15 KB) or
+  `habits.md` past `habits_budget_kb` (6 KB) adds `paged.md is 17.3 KB, past its 15 KB budget: trim
+  paged is due` (**trim habits** for habits.md) on the same once-then-1-KB-worse terms (`over` on
+  the event; `session.size_warnings`).
   A signal refused part-way also has `applied`: the lines that applied before the one
   that failed (they stay applied). A request held by an earlier one on the same targets
   is `pending`, its `result` what it waits for, replaced by the final receipt; so is one

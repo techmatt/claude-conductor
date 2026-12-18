@@ -171,7 +171,7 @@ class ReceiptsMixin:
                 # A cancel with queued dependents says so: each now holds by itself.
                 warning = "; ".join(e.detail["warning"] for e in got if e.kind == "cancel" and e.detail.get("warning"))
                 # Fold before it grows: once a session, then a step worse
-                if request and session.state_warn_due(self.log, request) and (fold := session.state_warning(request.detail)):
+                if request and (fold := session.size_warnings(self.log, request)):
                     warning = "; ".join(filter(None, [warning, fold]))
                 self._write_receipt(rel, got, result=result, warning=warning or None)
 

@@ -136,9 +136,9 @@ def test_a_report_reads_header_first_then_one_section(env):
         "status: done\nblocks: none\ncarry: none\n\n# 007: menus\n\n## Fixed\n\n- the back button\n\n"
         "## Deferred\n\n- the font (Matt's call)\n", encoding="utf-8")
     text, is_error = call(env, "read", {"what": "report", "name": "7"})
-    # 154: header lines saying `none` go; sections that ask Matt or block come whole (none here)
-    assert not is_error and text.startswith("status: done\n# 007: menus\n\nOther sections:\n- Fixed (")
-    assert "- Deferred (" in text and "the back button" not in text
+    # 154: header lines saying `none` go; sections that ask Matt or block come whole (190: Deferred too)
+    assert not is_error and text.startswith("status: done\n# 007: menus\n\n## Deferred\n\n- the font (Matt's call)\n\nOther sections:\n- Fixed (")
+    assert "the back button" not in text
     text, _ = call(env, "read", {"what": "report", "name": "code/007_menus", "section": "deferred"})
     assert text == "## Deferred\n\n- the font (Matt's call)"
 

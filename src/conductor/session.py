@@ -193,11 +193,12 @@ def maintenance(cfg: Config, log: EventLog, view: View, repo: str,
 
 
 def doc_sizes(cfg: Config) -> dict[str, int]:
-    """Bytes of the control `state.md` (key `state.md`) and of each repo's tracked docs
+    """Bytes of the control `state.md`, `paged.md` and `habits.md` (keyed by name) and of each repo's tracked docs
     (`docbudget.repo_sizes`) in its main checkout (key `<repo>:<path>`)."""
     out = {}
-    if (state_md := cfg.control / "state.md").is_file():
-        out["state.md"] = state_md.stat().st_size
+    for name in ("state.md", *TRIMS):
+        if (path := cfg.control / name).is_file():
+            out[name] = path.stat().st_size
     for repo in cfg.repos:
         out |= {f"{repo}:{rel}": n for rel, n in docbudget.repo_sizes(cfg, repo).items()}
     return out
@@ -501,21 +502,33 @@ def fold_candidates(text: str) -> list[str]:
     return [line for _, line in sorted(found, key=lambda f: -f[0])[:FOLD_SHOW]]
 
 
-def state_size(control: Path, targets: list[str], budget_kb: float) -> dict:
+TRIMS = {"paged.md": "trim paged", "habits.md": "trim habits"}     # control files with a KB budget, and the op
+
+
+def budgets(cfg: Config) -> dict[str, float]:
+    """`TRIMS`' files and their `[defaults]` budgets in KB."""
+    return {"paged.md": cfg.paged_budget_kb, "habits.md": cfg.habits_budget_kb}
+
+
+def state_size(control: Path, targets: list[str], budget_kb: float, others: dict[str, float] | None = None) -> dict:
     """For a request that wrote `state.md` and left it past `budget_kb` (`[defaults] state_budget_kb`):
-    its size, the budget and the lines to fold (`fold_candidates`), for the request event and its receipt; else {}."""
+    its size, the budget and the lines to fold (`fold_candidates`), for the request event and its receipt;
+    and under `over`, each of `others` (`budgets`) it wrote past its budget, as [KB, budget]; else {}."""
+    over = {name: [round(n / 1024, 1), kb] for name, kb in (others or {}).items()
+            if name in targets and (path := control / name).is_file() and (n := path.stat().st_size) > kb * 1024}
+    out = {"over": over} if over else {}
     if "state.md" not in targets:
-        return {}
+        return out
     try:
         text = read_text(control / "state.md")
     except (OSError, UnicodeDecodeError):
-        return {}
+        return out
     size = len(text.encode("utf-8"))
     if size <= budget_kb * 1024:
-        return {}
+        return out
     if split := unsplit(text):
-        return {"state_kb": round(size / 1024, 1), "state_budget_kb": budget_kb, "split": split}
-    return {"state_kb": round(size / 1024, 1), "state_budget_kb": budget_kb, "fold": fold_candidates(text)}
+        return out | {"state_kb": round(size / 1024, 1), "state_budget_kb": budget_kb, "split": split}
+    return out | {"state_kb": round(size / 1024, 1), "state_budget_kb": budget_kb, "fold": fold_candidates(text)}
 
 
 def split_text(sections: list[str]) -> str:
@@ -539,17 +552,22 @@ def state_warning(detail: dict) -> str | None:
 STATE_WARN_STEP_KB = 1.0    # a receipt warns again once state.md is this much past the last warning
 
 
-def state_warn_due(log: EventLog, request: Event) -> bool:
-    """Whether `request`'s receipt carries the state.md size warning (not on every receipt,
+def _kb(detail: dict, name: str) -> float | None:
+    """The size a request event logged for `name` past its budget, else None."""
+    return detail.get("state_kb") if name == "state.md" else ((detail.get("over") or {}).get(name) or [None])[0]
+
+
+def state_warn_due(log: EventLog, request: Event, name: str = "state.md") -> bool:
+    """Whether `request`'s receipt carries `name`'s size warning (not on every receipt,
     which would repeat the same fold list): the first over-budget request
     since the newest session start does, then one that is `STATE_WARN_STEP_KB` past the size
     last warned at, or that asks a split where the last asked a fold."""
-    if not request.detail.get("state_kb"):
+    if not _kb(request.detail, name):
         return False
     cp = log.last("checkpoint", has="session")
     warned = None                       # (kb, split?) at the last warning
     for ev in log.query(since_id=cp.id if cp else None, kinds=["request"]):
-        if ev.id > request.id or not (kb := ev.detail.get("state_kb")):
+        if ev.id > request.id or not (kb := _kb(ev.detail, name)):
             continue
         split = bool(ev.detail.get("split"))
         due = warned is None or kb >= warned[0] + STATE_WARN_STEP_KB or (split and not warned[1])
@@ -558,6 +576,16 @@ def state_warn_due(log: EventLog, request: Event) -> bool:
         if due:
             warned = (kb, split)
     return True
+
+
+def size_warnings(log: EventLog, request: Event) -> str | None:
+    """A request receipt's size warnings, each once a session then a step worse: state.md's
+    (`state_warning`), then each `TRIMS` file's (`paged.md is 21 KB, past its 15 KB budget: trim paged is due`)."""
+    out = [w for w in [state_warning(request.detail)] if w and state_warn_due(log, request)]
+    out += [f"{name} is {kb:g} KB, past its {budget:g} KB budget: {TRIMS[name]} is due"
+            for name, (kb, budget) in (request.detail.get("over") or {}).items()
+            if name in TRIMS and state_warn_due(log, request, name)]
+    return "; ".join(out) or None
 
 
 def due_items(lines: list[str]) -> list[str]:
@@ -711,6 +739,7 @@ def render(cfg: Config, log: EventLog, view: View, cp: Event, rel: str, top: int
             out += [f"  - fold: {f}" for f in fold_candidates(state_text)]
     if habits_cap := habits_line(cfg.control):
         out.append(habits_cap)
+    out += [ln for name, kb in budgets(cfg).items() if (ln := size_line(name, *docs, kb, TRIMS[name]))]
     for repo in cfg.repos:
         out += maintenance(cfg, log, view, repo, docs)
     return "\n".join(out) + "\n"

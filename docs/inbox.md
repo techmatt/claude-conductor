@@ -70,7 +70,9 @@ the planner reads one file instead of round-tripping a checkpoint, a re-stage an
      or *Standing rulings* with content (`session.unsplit`), one line naming each and
      where it goes (`habits.md`, `paged.md`, the code repo's `docs/rulings.md`); then
      `**due** trim habits` when the planner habits hold more than 15 top-level bullets
-     (`session.HABITS_CAP`), naming the file and count, for the next retro to prune; then per repo, with no judgement: for each template (bug hunt,
+     (`session.HABITS_CAP`), naming the file and count, for the next retro to prune;
+     `**due** trim paged` / `**due** trim habits` when `paged.md` / `habits.md` is past
+     `paged_budget_kb` (15 KB) / `habits_budget_kb` (6 KB), with its growth; then per repo, with no judgement: for each template (bug hunt,
      general cleanup, cleanup, test cleanup, claude.md cleanup, disk space cleanup; an item run under an old name, `general_audit`, `test_perf` or `disk_audit`, counts as the new one) the
      last finished item that ran it, when and its status, or *never*, the number of
      non-template items finished since (or in all), and any in flight; the repo's
@@ -106,12 +108,15 @@ marks nothing reviewed. Layout:
 3. Per report, oldest first: `## <repo>/<NNN_name> — **<status>**, finished <clock>
    (#<id>)` (plus ` · reviewed #N` if it already is), ``- report: `reports/…md` ``, a
    red item's `- red: <reasons>`, then `- amendments:`, `- audit notes:` and `- setup
-   log:` paths only when those files exist (never their contents), then the report
-   inlined whole and raw. A missing report is one line (`- the report file is missing: …`).
+   log:` paths only when those files exist (never their contents), then the report: for
+   `review: <ref>` whole; for `all` its brief (`planner_read.brief`, as `read` `report` gives
+   it first: header, the sections asking Matt or saying what blocks, the rest by name and
+   size, with the `read(what="report", name=…)` that reads them), a red one whole. Its `# `
+   title goes bold and its headings one level down. A missing report is one line (`- the report file is missing: …`).
 4. `all` only: `## Conductor reports`: the marker line from conductor's `planner-notes.md`
    (or `: none.`), then each of conductor's reports past it (*Conductor reports*, under
-   *Inbox*), as `### <name>`, its absolute path and its text
-   inlined whole. No notes file or marker line: one line saying so.
+   *Inbox*), as `### <name>`, its absolute path and its brief (as above, read by
+   `read(what="conductor-report", name=…)`). No notes file or marker line: one line saying so.
 
 ## Inbox
 

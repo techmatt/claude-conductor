@@ -49,7 +49,7 @@ Live, by area (the doc named holds the detail):
 - **Planner MCP tools** (136–142; `docs/mcp.md`): `conductor mcp` in the Claude desktop app is the planner's surface: `start_session`, `status`, `read`, and writes of the bridge's files `by: planner`, `via: mcp`, each returning its receipt. A launcher runs the server fresh per code change; `--selftest`; a traffic log; calls answer in 65 s, a project's writes in order. The bridge is the exception (images).
 - **Scoreboard, dead daemons** (139, 149): `conductor stats` / `read(what="stats")` (`docs/stats.md`); the app toasts a dead or hung daemon once, and since 149 restarts a dead one, naming Windows' reason; `autostart` (`memory.md`).
 - **143–153**: `memory_note`; API-red stubs; `locks: [quiet]`; `retry: X model:`; usage-limit waits; hourly disk sweep (`retention.md`); farm job options; `needs_pick: [a, b]`; per-repo `results`; *Doc budget*; "accumulate" = `park`.
-- **154–187** (each report has the detail): lean reads and receipts, `hung_wait`, hooked control-folder writes, brief `read` `inbox`, `match` (JSON, paragraph), order-free report headers, 8 h backstop, quiet 15 min, `_to_delete/`, outline per step. 169: lax status line; a red gets `E<n>_emergency` (`emergency.md`). 170–172: `MAX_AGENTS` 10; `start` `cwd`; `fail`; `read` `progress`/`item`/`file`; `extend:`. 173: `worktree_skip`. 174: compact picks; `on_pick`; **fold state**, **trim habits**, **doc trim**. 175: `[remote] build_inputs`. 176: `regenerate` (`merge-conflicts.md`). 177: review (ref-busy retries, `[defaults]` validated). 178: amend `answers`. 179: `notify!:` toasts. 180: `stop` ends a job's group; `push` on by default. 181: loaded box farms remote first. 182: design-question grace (`grace.py`); `parts:`. 184: `spare time` rows; render review. 185: watches on flags only; `stuck:` kill; backlog and autopilot removed. 186: `stats` $ by token part and subagents (`spend.py`), safety yield, conductor's own $ (ledger). 187: `friction: … ~N min`, under 15 min or 10% reads `none`; `stats` share over the bar. 188: subagents on Opus, 1-hour cache; long waits in the lead. 189: preambles as text in `src/conductor/templates/preambles/` (`preambles.py`, `{{name}}`, read per launch); incident history out of docs and comments.
+- **154–190** (each report has the detail): lean reads and receipts, `hung_wait`, hooked control-folder writes, brief `read` `inbox`, `match` (JSON, paragraph), order-free report headers, 8 h backstop, quiet 15 min, `_to_delete/`, outline per step. 169: lax status line; a red gets `E<n>_emergency` (`emergency.md`). 170–172: `MAX_AGENTS` 10; `start` `cwd`; `fail`; `read` `progress`/`item`/`file`; `extend:`. 173: `worktree_skip`. 174: compact picks; `on_pick`; **fold state**, **trim habits**, **doc trim**. 175: `[remote] build_inputs`. 176: `regenerate` (`merge-conflicts.md`). 177: review (ref-busy retries, `[defaults]` validated). 178: amend `answers`. 179: `notify!:` toasts. 180: `stop` ends a job's group; `push` on by default. 181: loaded box farms remote first. 182: design-question grace (`grace.py`); `parts:`. 184: `spare time` rows; render review. 185: watches on flags only; `stuck:` kill; backlog and autopilot removed. 186: `stats` $ by token part and subagents (`spend.py`), safety yield, conductor's own $ (ledger). 187: `friction: … ~N min`, under 15 min or 10% reads `none`; `stats` share over the bar. 188: subagents on Opus, 1-hour cache; long waits in the lead. 189: preambles as text in `src/conductor/templates/preambles/` (`preambles.py`, `{{name}}`, read per launch); incident history out of docs and comments. 190: `review: all` gives report briefs (a red whole); `paged.md`/`habits.md` KB budgets (**trim paged**); executors read Claude Docs themselves.
 
 Planner docs: `planner.md` (`start_session` returns it whole), `planner-bridge.md`, `planner-vocab.md` (rare ops, 125), `claude-ai-new-project.md`.
 
@@ -66,8 +66,7 @@ Chores:
 - **188**, unseen live: `stats`' `sub` share under Fable leads should fall.
 - helium-hustle, geodes, fractals: drop `watch_every_minutes = 0` from `[defaults]`, now the default (planner, 185).
 - Matt's rule (Dec 17, checkpoint #2713): a closed or superseded planner session never reviews, queues or writes state without his explicit exception (geodes session 1, closed Dec 15, reviewed 027 and queued 028 on Dec 17 beside session 2). Planner suggests: say so in planner.md; conductor refuses or warns on writes from an older session unless a signal flags the exception.
-- Audit Dec 17, token leaks (Matt agreed, each an Open line too): executors read the design doc; lean `review: all`; `paged.md` warning; `habits.md` budget; *Finished* one line an item.
-- Audit Dec 17, structure (Matt agreed): (a) done in 189; (b) one event registry driving `inbox.describe`, toasts, hiding and `docs/events.md`, signal/front-matter/config tables from code; (c) `Daemon`'s 21 mixins (49 shared fields) into components owning their state, one concern at a time; (d) `test_prompt_NNN.py` regrouped by area alongside.
+- Audit Dec 17, structure (Matt agreed): one event registry driving `inbox.describe`, toasts, hiding and `docs/events.md`, signal/front-matter/config tables from code; `test_prompt_NNN.py` regrouped by area. The daemon stays mixins (Matt, Dec 18).
 - **After "restart all"**: file 173's request (its report) for helium-hustle's `worktree_skip`.
 - `needs_pick` on a picker a queued item will make is refused (helium s35: 304 on 303's): accept it, hold till saved. #10040, as is the next
 - Helper worktrees (helium-hustle 253, 266; 168 deferred): refused; the copy recipe (165) or a `git apply --3way` patch (266) stands in. Allow them, or preamble the patch.
@@ -79,11 +78,9 @@ Chores:
 - Staging `Questions:` deciding a rule's shape could block launch (156's Q1 cost a rework); since 120, open rulings. (aicomplete 164, #7341, as are the next three)
 - Remind an executor whose outline ETA trails its `eta` by ⅓ (156).
 - 116's OOM fix (`index.html`'s recycle, reload) is unrun in a browser: check aicomplete's laptop tab (`coresReplaced`, no `load failed` gate).
-- paged.md grows unwarned (helium s30: ~56 KB, cut to ~10 by hand): a "trim paged" line like state.md's; maybe drop an item's "defaults stand" calls at review. #8849.
 - An item-file edit that only appends answers to the stage's own questions should keep the stage and deliver once (177 restaged, got two copies). (aicomplete 193, due from #8636, as are the next two)
 - A browser result refused (HTTP 4xx) is dropped; its shard waits out its lease (10 min). Rare since 126. If it bites: post `ok: false` after a 4xx.
 - `farm-seeds`: no worker → one native run at the item's threads (30 vs ~10 min). Shards below a seed (260: 2 h → ~20 min) need `native`/`run` `--part p/P` (contiguous cells): agree with aicomplete's planner. #32.
-- Design-doc text crosses the planner twice (helium s22, ~12k tokens a way): 165 proposes executors read the Claude Doc tab themselves. Matt's call.
 - **A `bars:` header line** (Matt agreed 11-11, #8636; 114 built the status half, 131 `partial:` for a partial's misses): unmet soft bars of a `done` (`bars: 2 of 6 unmet — d0 88.5 vs ≥90`) for the digests. Not built.
 - farm-seeds' help: name `.conductor\remote\jobs\<id>\shards` (kept after a stop; pruned after `keep_jobs_days`). (aicomplete 202, #8974, as is the next)
 - A calibration item `partial` with a named next lever gets a hint to queue it as a follow-up (192's d0 pick waited for 196).
@@ -92,7 +89,6 @@ Chores:
 - Preamble: a tool's `Connection closed` (restart) means retry, never end the turn (009 red); "detached" is `start` only; a long item reports per milestone. (workbench 013, #265)
 - aicomplete 290 (#13203): `recover` lists the cut session's background commands; the `remote` hook advises farming only on seeded `aic-sim experiment`/`farm`; a self-audit names its merge.
 
-- `review: all` bundles whole reports (s17: ~25k tokens): header, blocks, For Matt, Deferred inline, the rest by name. #5038.
 - Promote **process all** / **review all** into planner.md when room frees.
 - fractals s7 (#2150): 1-5 scores in pickers; idle repos' old parked edits draw an item; `read` image contact sheets.
 - One cleanup template with a scope knob (notes | + repo audit), both due → the broad one (fractals s8: 069 + 070). Matt agreed 11-22; #2582.
@@ -111,15 +107,15 @@ Chores:
 2. A `regenerate` child outlives a crash or `--force` restart (plain `Popen`): record its pid, kill its tree on cut-off.
 3. `_fast_forward`'s retries wrap `git.run`'s: 16 tries, ~7 s blocking. `retry=False` there.
 4. `self.holds` keeps lifted holds: a stale `next (held)` toast; a repeat hold unlogged.
-5. `habits.md` is capped by count only (helium: 15 bullets, 7.5 KB): add a KB budget.
-6. When room is needed: `inbox.describe()` (~500 lines) to `event_text.py`; `remote/client.py`'s bundle code to `remote/bundle.py`.
-7. Emergency facts lack `regenerate` and `regen_log`; `{report}` paths `.as_posix()` (fractals W216); `stats` counts emergency lands as corrections; one `util.tree_size`.
+5. When room is needed: `inbox.describe()` (~500 lines) to `event_text.py`; `remote/client.py`'s bundle code to `remote/bundle.py`.
+6. Emergency facts lack `regenerate` and `regen_log`; `{report}` paths `.as_posix()` (fractals W216); `stats` counts emergency lands as corrections; one `util.tree_size`.
 
 Still not live:
 
 - **105**: a cut run's resume, the update-restart warning, `external_data`'s red line.
 - Unseen live: `◐ 1 running` on a cut taskbar button (127); `matt:` only on real hand-offs (131–132); the revisit nudge, `--at` old sides (133); aicomplete's cause in a sim's last 20 lines (134).
 - **119–124**: the worker test with the laptop joined; the farm reminder only on real direct runs (124); anything lost in *Dropped in 123*, diff reviews' worth; unseen: **Run game** (119), `UNCHANGED_RE` over-catching (121), legit denials (122).
+- **190**, unseen live: an item reading its design doc tab itself (a headless probe read helium's); `review: all` briefs enough for **process all**?
 - **172**, unseen live: does `SessionStart` `compact` fire in `-p`?
 - **182**, unseen live: does a `Stop` hook block in `-p`, and does Claude Code honour its 660 s timeout? A `parts:` false positive on a prompt's numbered method steps?
 - **184**, unseen live: do executors keep to the `spare time` row?
@@ -142,7 +138,6 @@ Still not live:
 - **Farm load** (aicomplete 168, #7341): no broker → `run_local` at full `--threads`: cap at `main_slots`, which a `remote` item's load warning names; a worker offline mid-item should raise a flag (watch or *Now*).
 - A spec newer than a worker's bundle fails every shard (167): rebuild the bundle when a job names a spec it lacks. #7341.
 - **Remote workers** (87–89): the laptop joined *Public* only via an old Allow rule (uv's `python.exe`); *Keep screen awake* hides on the LAN URL.
-- Inbox *Finished* repeats friction and carry (*Unreviewed reports* has them): one line an item. #5344.
 - A picker row swapping its options in place (a key per version), so comparisons stay in the picker (workbench 018-019). #784.
 - helium-hustle 331 farmed ~2 h on the main box with a worker joined: find why. #11117.
 - 180's stop test flakes (psutil `NoSuchProcess`).
