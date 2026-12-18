@@ -29,4 +29,4 @@ def test_the_light_preamble_carries_them_short(env):
     text = flat(render(env, SHORT))
     assert "Conflicts: locked rulings, goal, done-when bars, method; report what gave way, don't ask" in text
     assert "Score bars strictly; check a numeric target is reachable before chasing it" in text
-    assert len(text.split()) <= 400
+    assert len(text.split()) <= 450

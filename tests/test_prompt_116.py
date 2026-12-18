@@ -14,7 +14,7 @@ def test_every_preamble_names_the_items_own_scratch_folder(env):
     assert "Scratch and run output go in `out/001_a/`" in full
     assert "anything else in `out/` is an earlier item's, never a fresh result" in full
     assert "Scratch: `out/001_a/`." in light
-    assert len(light.split()) <= 400
+    assert len(light.split()) <= 450
     watch = flat(render(env, SHORT, template="watch"))
     assert "Scratch goes in `out/001_a/`" in watch
 

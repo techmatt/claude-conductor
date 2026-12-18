@@ -72,7 +72,7 @@ report lists as a top-level bullet under a `## For Matt` heading (conductor chec
 bare label counts as plain). Anything else (missed on the work, skipped, out of time) is
 plain. Every part `matt:` and no stall queues no workflow retro (`retros.md`). The `finish`
 event carries it, with `matt_on` (what each part names, or null), and the inbox's finish line adds ` · partial: …`. A `partial:` for time ("out of time", "ran out", "timebox", …: `daemon_merge.OUT_OF_TIME`) whose executor exited 30 min or more before its cap (`early_partial`) adds ` · **it stopped for time with N min left before its cap**: would the unmet part have fit in that?`. Only the full preamble
-asks for it (the light one is at its word cap), and a report without it is treated as
+asks for it, and a report without it is treated as
 all plain: its `partial` queues a retro.
 
 `bars:` is a `done`'s soft bars not all met: `bars: 2 of 6 unmet — d0 88.5 vs ≥90` (the worst or

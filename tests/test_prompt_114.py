@@ -43,7 +43,7 @@ def test_a_soft_band_only_miss_reported_done_queues_no_retro(env):
 def test_both_preambles_carry_the_clock_line(env):
     full, light = flat(render(env, SHORT * 3)), flat(render(env, SHORT))
     assert CLOCK in full and "Plan by the last tool return's clock." in light
-    assert len(light.split()) <= 400
+    assert len(light.split()) <= 450
 
 
 def _toml(env, line: str) -> config.Config:

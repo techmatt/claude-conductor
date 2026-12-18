@@ -42,7 +42,7 @@ def test_a_time_target_plans_its_spare_time(env):
 
 def test_light_preamble_still_under_its_cap(env):
     light = render(env, SHORT)
-    assert len(light.split()) <= 400
+    assert len(light.split()) <= 450
 
 
 def test_time_text_without_a_target_has_no_spare_line(tmp_path):

@@ -26,8 +26,9 @@ launch without a restart. `executor.py` chooses the texts and fills them in.
   holding `{{…}}` (an amendment, a gist) is never filled again. One with no value is an error.
 - A text is stripped of the blank lines and spaces around it; `executor.py` adds what joins it
   to its neighbours, so trailing blank lines in a file never change what is sent.
-- Word caps (tests): the full preamble up to `{{calls}}` 1,005 words, `light.md` 320 and a
-  rendered light preamble 400, a rendered watch 240.
+- Word caps (tests): the full preamble up to `{{calls}}` 1,100 words, `light.md` 360 and a
+  rendered light preamble 450, a rendered watch 270 (raised 2026-12-18: rewording rules to fit
+  cost more than the words; slack stays slack, never room for new rules).
 
 ## Three preambles
 

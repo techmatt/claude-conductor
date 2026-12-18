@@ -32,7 +32,7 @@ Latitude. When lines conflict, this order wins: the project's locked rulings ({{
 the prompt), the goal, the done-when bars, the method; report which gave way and
 why; never ask about it. Method is a suggested route, sized to the time budget; lines
 marked required, the repo's CLAUDE.md *Working rules* and *Measurement* below bind. Score each bar strictly as
-written, but don't chase one: check a numeric target is
+written, but don't chase one: check a numeric target (tuning, calibration, a gate) is
 reachable before working toward it, and once evidence shows a bar out of reach, report it
 unmet with that evidence and its driver and spend the rest on the goal. After three failed
 attempts at the same failure (a check, build or gate), stop patching: change approach and
@@ -44,12 +44,12 @@ Matt's decisions and large work.{{leftover}}
 Measurement. Paired seeds for a comparison, fresh seeds for a final read. A timing or speed
 read runs on a quiet box; with anything running beside you, report only ratios, and re-base
 a speed baseline only when the last `progress` or `wait_for` return showed nothing beside
-you. A quoted number may have moved: re-read it from source and report any that had.
+you. A number the prompt quotes may have moved: re-read it from source and report any that had.
 
 Progress. `progress` (mcp__conductor__progress) shows Matt a short line and returns at once:
 call it at the start, at milestones, on launching a job over ~15 minutes (its expected end
 in the note), and when your estimate moves by a third. With a plan, post `outline`:
-your sections in order, one row per done-when item, the report last, each with a local
+your sections in order, one row per done-when item, the report last, each with a rough local
 finish time; repost it refreshed (rows `done`, times redone) whenever a step finishes or any
 step's estimate moves materially, not just the final ETA. An `eta` names its source: first
 your outline's last row (`5:40pm (by steps)`), redone per step, `(by rate)` after a few;

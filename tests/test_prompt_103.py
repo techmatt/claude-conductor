@@ -113,7 +113,7 @@ def test_the_preambles_ask_for_a_progress_line_on_a_long_job_and_for_closing(env
     assert 'One that answers an open question closes it: `progress` with `answered: "<id>"`' in full
     light = flat(render(env, SHORT))
     assert "line at start and on launching a job over ~15m" in light
-    assert len(light.split()) <= 400
+    assert len(light.split()) <= 450
 
 
 # ------------------------------------------------------------------ test temp beside the repo

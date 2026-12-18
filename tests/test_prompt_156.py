@@ -12,8 +12,8 @@ ROOT = Path(__file__).resolve().parents[1]
 def test_planner_md_carries_the_standing_call():
     text = " ".join((ROOT / "planner.md").read_text(encoding="utf-8").split())
     assert "**A question ends with its item's report**" in text
-    assert "each taken default and `(Matt's call)` goes to `paged.md` with its default" in text   # 190's wording
-    assert "acts only by a parked edit or a new item" in text
+    assert "every taken default and every `(Matt's call)` goes straight to `paged.md` with its default" in text   # 194
+    assert "takes effect only through a parked edit or a new item" in text
     assert "is a question" not in text
 
 

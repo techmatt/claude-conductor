@@ -25,4 +25,5 @@ def test_an_executor_runs_with_the_subagent_pins(env):
 
 def test_both_preambles_keep_long_waits_in_the_lead():
     assert "never a subagent's" in texts()["calls"] and "for your `wait_for`" in texts()["calls"]
-    assert "Wait yourself (a helper returns a job's pid or log)" in texts()["calls_light"]     # 192
+    light = " ".join(texts()["calls_light"].split())       # 194: the hand-back clause in full, as in `calls`
+    assert "A wait over a few minutes is yours, never a subagent's" in light and "for your `wait_for`" in light

@@ -65,10 +65,10 @@ def test_preamble_lines_for_baselines_status_fanout_and_seeds(env):
     assert "10 agents in any fan-out" in full
     assert "gets it before its fresh seeds, so its fixes need no second set; a self-check of the config diff is not it" in full  # 144, 152
     assert "`scripts/seeds.py`: `--take` or its like" in full
-    assert len(render(env, SHORT).split()) <= 400
+    assert len(render(env, SHORT).split()) <= 450
 
 
 def test_118_read_only_helpers_return_findings_inline(env):
     full = flat(render(env, "x " * 400, max_hours=2.0))
     assert "a read-only one (Explore, Plan) answers inline, so brief one that writes files as general-purpose" in full
-    assert len(render(env, SHORT).split()) <= 400
+    assert len(render(env, SHORT).split()) <= 450

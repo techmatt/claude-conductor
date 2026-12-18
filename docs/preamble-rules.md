@@ -66,7 +66,7 @@ hooked rules: `hooks.md`. The preambles' structure: `preambles.md`.
 | `warnings:` from the repo's *Warning checks*; `unchanged from main`; never changes status | full; light the header line |
 | Warning checks alone, foreground, to a file | full (`run_checks`); light header |
 | Readonly items skip the warning checks: `warnings: as on main` unless they ran a check their read depends on (read as `none`) | full (`run_checks_readonly`); light the readonly line |
-| `partial:` when partial: each unmet bar and why, `matt: ` on one only his call is left on, naming its question or `## For Matt` choice (all such: no retro; conductor checks the naming) | full only (light at its word cap) |
+| `partial:` when partial: each unmet bar and why, `matt: ` on one only his call is left on, naming its question or `## For Matt` choice (all such: no retro; conductor checks the naming) | full only |
 | Report: what changes for the planner first, ~60 lines, answer every message, flag a two-change comparison, tests only for an unfixed red | full; light answers by number |
 | Pickers: manifest schema, `pick:` line, never delete a round | *Pickers* block |
 | Audit notes under fixed headings, every readonly item but a watch | *Audit notes* block (`templates/audit.md`), in light too for a readonly item |

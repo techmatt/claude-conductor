@@ -17,7 +17,7 @@ def test_both_preambles_carry_the_new_lines(env):
     light = " ".join(render(env, SHORT).split())
     assert "hooks refuse `sed -i`, heredoc-fed Python, `-c`/`-e` writes" in light
     assert "`run_in_background` with a `timeout`" in light
-    assert len(render(env, SHORT).split()) <= 400
+    assert len(render(env, SHORT).split()) <= 450
 
 
 def test_the_load_message_is_information_not_an_order(env, monkeypatch):

@@ -25,5 +25,5 @@ def test_both_preambles_and_the_refusal_say_write_scripts_never_heredocs(env):
 def test_planner_md_carries_both_standing_calls():
     text = " ".join((ROOT / "planner.md").read_text(encoding="utf-8").split())
     assert "***Open questions* is only what waits on Matt right now** (rare)" in text   # 156
-    assert "each taken default and `(Matt's call)` goes to `paged.md`" in text   # 156, 190's wording
+    assert "every taken default and every `(Matt's call)` goes straight to `paged.md`" in text   # 156, 194
     assert "queue **post-audit X** at once, even with `auto_retros = false`" in text
