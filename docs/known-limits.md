@@ -41,6 +41,8 @@ Gaps nobody plans to fix unless they bite. Each says what would change that. A l
 - **Deferred design calls** live only in a cleanup report's **Deferred** and, once ruled, `state.md`. Conductor tracks none; a standing inbox section could, if they get lost.
 - **Audit notes are uncapped.** A cleanup template inlines every unused audit note into its prompt. If a repo collects dozens, cap the count per cleanup (oldest first). (Repeats are deduped: `templates.md`.)
 - **The planner action rules** (signals only from Matt's words, `reviewed:` only inside processing) are rules, not checks.
+- **`ask` holds its session for its window** (up to its minutes; a non-blocking `ask` answered later by message is not built: Matt, Dec 18). Start background work first, as the preamble says.
+- **Bridge writes carry no session**, so a closed or superseded session writing over the file bridge is not refused (`stale-sessions.md`); the MCP route is.
 
 ## App and pickers
 

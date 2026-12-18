@@ -117,6 +117,9 @@ value is ignored, except in `tell`, `checkpoint`, `session`, `notify`, `park` an
   `inbox.md`.
 - **session** — `session: <label>` (any text, or none): a checkpoint with that label,
   then `session.md`, then a `read` past it; see `inbox.md`, *Session start digest*.
+- **exception** — `exception: <Matt's words>`: an older planner session's writes accepted
+  for 30 minutes, logged and added to `session.md`; only on Matt's explicit word
+  (`stale-sessions.md`). No words is refused.
 - **run** — `run: <target>` or `run: <target> stop`: see `run-targets.md`. An unknown
   target is refused.
 - **tool** — `tool: <name>` or `tool: <name> stop`: what the Tools menu's entries do; see

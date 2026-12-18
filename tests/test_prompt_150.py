@@ -33,7 +33,8 @@ def test_an_unknown_picker_in_a_list_is_refused(env):
     picker(env)
     env.queue("002_x", "x", needs_pick="[art_alts, nope]")
     [item] = state.scan(env.cfg, env.d.log).queued["code"]
-    assert item.errors == ["`needs_pick`: no picker is named nope; queue the item once a report names it"]
+    [why] = item.errors
+    assert why.startswith("`needs_pick`: no picker is named nope, and no item running or queued ahead")
 
 
 def test_a_readonly_item_names_its_kept_path_not_out_keep(env):

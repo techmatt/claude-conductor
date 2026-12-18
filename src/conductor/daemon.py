@@ -1019,7 +1019,7 @@ class Daemon(SignalsMixin, ReorderMixin, MessagesMixin, ReapMixin, MergeMixin, S
             "picks": [r for v in (header or {}).get("picks", []) if (r := _pick_ref(repo, v))],
             **report_header.judge_friction((header or {}).get("friction"), _item_minutes(rec)),
             "warnings": _with_header_warning(header, _parts_warning(self.log, run, header)),
-            "partial": (header or {}).get("partial"), "status_note": (header or {}).get("status_note"),
+            "partial": (header or {}).get("partial"), "bars": (header or {}).get("bars"), "status_note": (header or {}).get("status_note"),
             "resolve": (header or {}).get("resolve"),
             "matt_on": session.finish_matt_on(self.log, item_id, (header or {}).get("partial"), Path(rec["report"])),
             "exit_code": exit_code, "cost_usd": own_cost(rec, result), **spend_fields(rec, result),

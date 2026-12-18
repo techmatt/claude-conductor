@@ -22,6 +22,9 @@ folder; with no receipt it says `failed: <reason>` for a request the daemon refu
 `written, no receipt yet` for a mark not taken. A request whose handling raised still
 gets its receipt.
 
+Every write tool but `start_session` and `note` takes `session`, the chat's own session
+number; a closed or superseded session's write is refused (`stale-sessions.md`).
+
 ## Attribution
 
 Before each write lands the server writes a mark, `receipts/.mcp/<the write's path, / as ~>`

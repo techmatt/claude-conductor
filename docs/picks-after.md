@@ -54,5 +54,10 @@ are lists.
 - **Refused**: a name retired with no choices saved (a `retire:` before any save), or one
   conductor has never seen (no choices file, no `pick_open`, no finish naming a manifest of
   that name), makes the item invalid: `invalid`, a `refused` receipt, its queue held until
-  the file is fixed. So it is queued once a report names the picker, not before. A name not shaped like a picker's is refused
+  the file is fixed. So it is queued once a report names the picker, or behind the item that
+  makes it: a picker no one has seen yet is accepted when an item running, or queued ahead
+  of it in its repo, names it in its prompt as a word (`picks.maker`). It then waits as for
+  any unsaved picker, the wait naming its maker (`picker x (once code/303_y makes it)`). If
+  the maker finishes and no report named the picker, the item turns invalid as above, the
+  reason saying the maker finished without making it. A name not shaped like a picker's is refused
   by the front-matter check, in `proposed/` too.

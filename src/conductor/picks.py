@@ -471,8 +471,17 @@ def problem(cfg: Config, log: EventLog, name: str) -> str | None:
             return f"`needs_pick`: picker {name} is retired with no choices saved"
         return None
     if load_choices(cfg.control, name) is None and name not in known(cfg, log):
-        return f"`needs_pick`: no picker is named {name}; queue the item once a report names it"
+        return (f"`needs_pick`: no picker is named {name}, and no item running or queued ahead of this one "
+                f"names it in its prompt (or the one that did finished without making it); queue the item "
+                f"behind the item that makes it, or once a report names it")
     return None
+
+
+def maker(ahead: list, name: str) -> str | None:
+    """The first of `ahead` (items running or queued before a `needs_pick` item) whose prompt
+    names picker `name` as a word: the item expected to make it."""
+    word = re.compile(rf"(?<![\w-]){re.escape(name)}(?![\w-])")
+    return next((i.id for i in ahead if word.search(i.body or "")), None)
 
 
 def awaited(cfg: Config, view: View, name: str) -> bool:

@@ -29,7 +29,7 @@ import yaml
 
 from . import config as config_mod
 from . import daemon_receipts as receipts
-from . import git, grace, items, memory_notes, questions, request, session, state
+from . import git, grace, items, memory_notes, questions, request, session, stale, state
 from . import planner_read as rd
 from .app import actions
 from .daemon_receipts import rel_for
@@ -74,6 +74,8 @@ def fresh(cfg: config_mod.Config, name) -> Path:
             return path
 
 P = {"type": "string", "description": "The project (its conductor.toml `project`)."}
+S = {"type": "integer", "description": "Your own session's number: the N in the `# <project> session N` heading "
+                                      "start_session returned. A closed or superseded session's writes are refused."}
 TOOLS = [
     {"name": "status", "description": (
         "Conductor's live state, read-only. With `project`: daemon (alive, heartbeat, last event), per repo the "
@@ -193,6 +195,10 @@ TOOLS = [
          "kind": {"type": "string"}, "project": P, "name": {"type": "string"},
          "body": {"type": "string"}, "text": {"type": "string"}}, "required": ["kind"]}},
 ]
+for _t in TOOLS:                        # every write but start_session and note names its session
+    if _t["name"] not in stale.EXEMPT:
+        _t["inputSchema"]["properties"]["session"] = S
+        _t["inputSchema"]["required"].append("session")
 TOOL_NAMES = [t["name"] for t in TOOLS]
 
 
@@ -435,7 +441,37 @@ class PlannerServer:
             if a.get("kind") not in NOTE_KINDS:
                 raise Refused(f"unknown kind {a.get('kind')!r}: {', '.join(NOTE_KINDS)}")
             return self.conductor_note(a)
-        return getattr(self, name)(self.project(a), a)
+        cfg = self.project(a)
+        if stale.checked(name, a):
+            self.check_session(cfg, name, a)
+        return getattr(self, name)(cfg, a)
+
+    def check_session(self, cfg: config_mod.Config, name: str, a: dict) -> None:
+        """Refuse a write from a closed or superseded session (`stale.py`); an `exception:`
+        signal passes, with the session written into its line for the daemon."""
+        n = stale.number(a)
+        if n is not None and name == "signal" and self.exception_lines(a, n):
+            return
+        log = EventLog(cfg.events_db)
+        try:                                # a project with no session yet has nothing to check
+            why = None if not stale.sessions(log) else stale.MISSING if n is None else stale.refusal(log, n, cfg.name)
+        finally:
+            log.close()
+        if why:
+            raise Refused(why)
+
+    @staticmethod
+    def exception_lines(a: dict, n: int) -> bool:
+        """Write `session <n>: ` into each `exception:` line of a signal call; whether there was one."""
+        lines = a.get("lines") or []
+        lines = [lines] if isinstance(lines, str) else list(lines)
+        found = False
+        for i, ln in enumerate(lines):
+            key, sep, value = str(ln).strip().partition(":")
+            if sep and key.strip().lower() == "exception":
+                lines[i], found = f"exception: session {n}: {value.strip()}", True
+        a["lines"] = lines
+        return found
 
     # ------------------------------------------------------------- tools
     def start_session(self, cfg: config_mod.Config, a: dict) -> str:

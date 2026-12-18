@@ -90,6 +90,7 @@ class View:
     set_aside: dict[str, str] = field(default_factory=dict)    # queued id → why it holds itself alone
     emergency: dict[str, str] = field(default_factory=dict)    # repo → the emergency response its red waits on
     emergency_said: dict[str, str] = field(default_factory=dict)  # repo → a held red's emergency diagnosis
+    pick_makers: dict[str, dict[str, str]] = field(default_factory=dict)  # queued id → picker → the item to make it
 
     def known(self) -> list[str]:
         ids = [i.id for q in self.queued.values() for i in q]
@@ -211,8 +212,16 @@ def scan(cfg: Config, log: EventLog) -> View:
     for item in (i for q in view.queued.values() for i in q if i.resume_of and not i.errors):
         if why := resume.problem(view, item):
             item.errors.append(why)
+    running = None
     for item in (i for q in view.queued.values() for i in q if i.needs_pick and not i.errors):
-        item.errors += [why for name in item.needs_pick if (why := picks.problem(cfg, log, name))]
+        running = running_items(cfg, view) if running is None else running
+        ahead = [i for i in view.queued[item.repo] if (i.num, i.name) < (item.num, item.name)] + running
+        for name in item.needs_pick:
+            if why := picks.problem(cfg, log, name):
+                if maker := picks.maker(ahead, name):       # a picker an item ahead will make: a wait
+                    view.pick_makers.setdefault(item.id, {})[name] = maker
+                else:
+                    item.errors.append(why)
     view.cancelled = {ev.item for ev in log.query(kinds=["cancel"]) if ev.item and ev.detail.get("from") == "queue"}
     known = view.known()
     for item in (i for q in view.queued.values() for i in q if i.depends_on):
@@ -261,11 +270,26 @@ def cancelled_dependency(view: View, item: Item, known: list[str]) -> str | None
     return None
 
 
+def running_items(cfg: Config, view: View) -> list[Item]:
+    """The running items, parsed from their files under `running/` (their prompts)."""
+    out = []
+    for item_id, rec in view.running.items():
+        path = cfg.path("running", rec["repo"], f"{rec['name']}.md")
+        try:
+            out.append(items.parse(path, rec["repo"]))
+        except (OSError, UnicodeDecodeError, ValueError):
+            continue
+    return out
+
+
 def pick_wait(cfg: Config, view: View, item: Item) -> str:
     """What a `needs_pick` item still waits on, or nothing. A wait, not a hold: the digest's
-    *Picks* already asks Matt, so no `hold` event and no toast."""
+    *Picks* already asks Matt, so no `hold` event and no toast. A picker an item ahead of it
+    will make (`View.pick_makers`) is named with its maker."""
     if waits := picks.waiting(cfg, view, item.needs_pick):
-        return f"Matt's choices for picker{'s' if len(waits) > 1 else ''} {', '.join(waits)} (`needs_pick`)"
+        makers = view.pick_makers.get(item.id, {})
+        named = [f"{n} (once {makers[n]} makes it)" if n in makers else n for n in waits]
+        return f"Matt's choices for picker{'s' if len(waits) > 1 else ''} {', '.join(named)} (`needs_pick`)"
     return ""
 
 

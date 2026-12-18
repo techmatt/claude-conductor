@@ -62,6 +62,7 @@ command (`docs/restart.md`).
 | `docs/progress.md` | `progress`, outlines, messages (`tell:`), short calls, amendments, opening a finished session |
 | `docs/signals.md` | Every signal verb; how a signal file applies |
 | `docs/open.md` | Desktop: `open:` (paths, URLs), `notify:` toasts |
+| `docs/stale-sessions.md` | A closed or superseded planner session's writes refused; the `session` argument, `exception:` |
 | `docs/receipts.md` | Each planner write's receipt: where, what it says, how long it lives |
 | `docs/inbox.md` | Checkpoints, the `session.md` and `review.md` digests, `inbox.md` |
 | `docs/toasts.md` | Desktop toasts: what toasts, what is panel only, coalescing |

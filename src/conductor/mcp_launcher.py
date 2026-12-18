@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import subprocess
 import sys
 import threading
@@ -430,10 +431,11 @@ def selftest(control: Path | None = None, out=None) -> int:
     p, repo = cfg.project, next(iter(cfg.repos))
     c = _Client(control)
     results: list[tuple[str, bool, str]] = []
+    mine: dict = {}                             # `session`: start_session's number, on every write after
 
     def check(tool: str, args: dict, ok, label: str = "") -> str:
         try:
-            text, err = c.call(tool, {"project": p, **args})
+            text, err = c.call(tool, {"project": p, **mine, **args})
             good = bool(ok(text, err))
         except Exception as exc:                # the launcher or the worker broke
             text, good = f"{type(exc).__name__}: {exc}", False
@@ -442,7 +444,7 @@ def selftest(control: Path | None = None, out=None) -> int:
 
     def together(label: str, calls: list[tuple[str, dict, object]]) -> list[str]:
         try:
-            got = c.together([(t, {"project": p, **a}) for t, a, _ in calls])
+            got = c.together([(t, {"project": p, **mine, **a}) for t, a, _ in calls])
             bad = [f"{t}: {' '.join(text.split())[:60]}" for (t, _, ok), (text, err) in zip(calls, got)
                    if not ok(text, err)]
             said = "; ".join(bad) if bad else f"{len(got)} sent together, {len(got)} answered"
@@ -459,7 +461,9 @@ def selftest(control: Path | None = None, out=None) -> int:
         if listed != planner_mcp.TOOL_NAMES:
             results.append(("tools/list", False, f"lists {listed}"))
         check("status", {}, lambda t, e: not e and t.startswith(f"{p} — daemon"))
-        check("start_session", {"label": "selftest"}, lambda t, e: not e and "\n=====\n" in t)
+        got = check("start_session", {"label": "selftest"}, lambda t, e: not e and "\n=====\n" in t)
+        if m := re.search(r"^# .* session (\d+)$", got, re.M):
+            mine["session"] = int(m.group(1))
         check("read", {"what": "repo", "name": repo}, lambda t, e: not e and "(tracked):" in t)
         got = check("queue_item", {"repo": repo, "name": PROBE, "body": "conductor mcp --selftest: never runs",
                                    "held": True}, lambda t, e: not e and t.startswith("accepted: proposed"))
@@ -482,7 +486,7 @@ def selftest(control: Path | None = None, out=None) -> int:
             ("status", {}, lambda t, e: not e and t.startswith(f"{p} — daemon"))])
         if got:                                 # the probe goes again, alone
             name = next((w.strip("`)") for w in got[0].split() if w.strip("`)").endswith(PROBE)), PROBE)
-            c.call("signal", {"project": p, "lines": [f"cancel: proposed/{name}"]})
+            c.call("signal", {"project": p, **mine, "lines": [f"cancel: proposed/{name}"]})
     finally:
         c.close()
     for label_, good, said in results:

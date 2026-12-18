@@ -6,7 +6,7 @@ import dataclasses
 from datetime import timedelta
 from pathlib import Path
 
-from . import audits, load, memory, models, nightshift, on_pick, parked, picks, questions, talk
+from . import audits, load, memory, models, nightshift, on_pick, parked, picks, questions, stale, talk
 from .config import Config
 from .inbox_questions import (GIST, STALE, gist, launch_defaults, read_since,  # noqa: F401  (callers' `inbox.*`)
                               resolved_lines, staged_questions)
@@ -162,6 +162,8 @@ def describe(ev: Event) -> str:
                 if left := d.get("early_partial"):     # out of time, yet well before its cap
                     text += (f" · **it stopped for time with {left} min left before its cap**: would the unmet "
                              "part have fit in that?")
+            if d.get("status") == "done" and (bars := (d.get("bars") or "").strip()):
+                text += f" · bars: {bars}"      # a done's unmet soft bars (docs/reports.md)
             if (friction := (d.get("friction") or "").strip()) and friction.lower().rstrip(".") != "none":
                 text += f" · friction: {friction}"
             if warned := warnings_text(d):     # unchanged from main throughout: not bold
@@ -505,6 +507,8 @@ def describe(ev: Event) -> str:
             text = f"push of {d.get('target')} {d.get('branch')} failed: {d.get('error')}"
             if d.get("output") and not d.get("rejected"):
                 text += " — git: " + " ⏎ ".join(d["output"].splitlines()[-3:])
+        case "exception":
+            text = stale.digest_line(ev)
         case "closeout_push":
             text = (f"closeout push: {', '.join(d.get('pushed', [])) or 'nothing'} pushed"
                     + (f"; FAILED: {', '.join(d['failed'])}" if d.get("failed") else ""))

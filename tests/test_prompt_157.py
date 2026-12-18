@@ -50,7 +50,7 @@ def test_an_mcp_reorder_carries_its_route_to_the_renames(env):
     env.d.log.append("checkpoint", label="start", by="planner", session="session.md", number=12)
     alive(env)
     planner_mcp.PlannerServer([env.control], receipt_seconds=0).call(
-        "signal", {"project": "test", "lines": ["reorder: code 003 002"]})
+        "signal", {"project": "test", "session": 12, "lines": ["reorder: code 003 002"]})
     env.tick_until(lambda: env.events("reorder"))
     env.d.tick()
     renamed = [e for e in env.events("enqueue") if e.detail.get("reordered_from")]

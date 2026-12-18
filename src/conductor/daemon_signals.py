@@ -13,7 +13,7 @@ from pathlib import Path
 
 from typing import TYPE_CHECKING
 
-from . import audits, daemon_api, desktop, executor, items, models, parked, picks, procs, questions, state, talk
+from . import audits, daemon_api, desktop, executor, items, models, parked, picks, procs, questions, stale, state, talk
 from .daemon_push import CONTROL
 from . import review as review_mod
 from . import session as session_mod
@@ -56,6 +56,7 @@ FORMS = {
     "audit_used": f"`audit_used: {ITEM}[, ...]` or `audit_used: <repo>/all`",
     "checkpoint": "`checkpoint: <label>`",
     "session": "`session: <label>`",
+    "exception": "`exception: <Matt's words>` (only on Matt's explicit word in the chat's latest message)",
     "run": "`run: <target>` or `run: <target> stop`",
     "tool": "`tool: <name>` or `tool: <name> stop`",
     "pick": "`pick: <repo>/<manifest path>`",
@@ -239,7 +240,7 @@ class SignalsMixin:
             key = key.strip().lower()
             # A message is free text: a ` # ` in it is part of it, not a comment.
             # So is `ack:`'s, whose `#<event>` ids would otherwise read as one.
-            value = (value.strip() if key in ("tell", "checkpoint", "session", "notify", "ack", "park")
+            value = (value.strip() if key in ("tell", "checkpoint", "session", "notify", "ack", "park", "exception")
                      else _strip_comment(value))
             if not sep or not key:
                 raise ValueError(f"line {n}: expected `key: value`, got {s!r}; use `<key>: <value>`, one per line")
@@ -300,6 +301,9 @@ class SignalsMixin:
                 if len(value.split(None, 1)) != 2 or value.split()[0].lower() not in desktop.VERBS:
                     raise ValueError(f"line {n}: open: expects `<{'|'.join(desktop.VERBS)}> <path or URL>`, "
                                      f"got {value!r}")
+            elif key == "exception":
+                if not stale.parts(value)[1]:
+                    raise ValueError(f"line {n}: exception: expects Matt's words")
             elif key == "notify":
                 if not value:
                     raise ValueError(f"line {n}: notify: expects a line of text")
@@ -371,6 +375,8 @@ class SignalsMixin:
             self._checkpoint(value, rel)
         elif key == "session":
             self._session(value, rel)
+        elif key == "exception":
+            self._exception(value, rel)
         elif key == "run":
             name, *stop = value.split()
             (self.runner.stop if stop else self.runner.request)(name, self._by)
@@ -652,6 +658,17 @@ class SignalsMixin:
         view = state.scan(self.cfg, self.log)
         write_text(self.cfg.path("session.md"), session_mod.render(self.cfg, self.log, view, cp, rel, top))
         self.log.append("read", paths=[rel, "session.md"], through=max(top, self.log.read_mark()), session=cp.id)
+
+    def _exception(self, value: str, rel: str) -> None:
+        """An older session's writes accepted for `stale.EXCEPTION_MINUTES` on Matt's word:
+        logged, and its line added to `session.md`, so the current chat sees it."""
+        n, words = stale.parts(value)
+        ev = self.log.append("exception", paths=[rel], session=n, words=words,
+                             minutes=stale.EXCEPTION_MINUTES)
+        digest = self.cfg.path("session.md")
+        if digest.exists():
+            text = read_text(digest).rstrip("\n")
+            write_text(digest, f"{text}\n\n**{stale.digest_line(ev)}** (#{ev.id}, {clock(ev.ts)})\n")
 
     def _tell(self, value: str, rel: str, **extra) -> None:
         """A message for a running executor: logged `tell`, then left in its mailbox for

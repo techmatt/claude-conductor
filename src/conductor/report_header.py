@@ -9,8 +9,8 @@ from pathlib import Path
 from .util import read_text
 
 HEADER_KEYS = ("status", "blocks", "carry")
-OPTIONAL_KEYS = ("slow", "friction", "warnings", "partial", "pick", "resolve")     # in the header block, any order
-TEXT_KEYS = ("slow", "friction", "warnings", "partial", "resolve")     # kept as written; `pick` is a path
+OPTIONAL_KEYS = ("slow", "friction", "warnings", "partial", "bars", "pick", "resolve")     # in the header block, any order
+TEXT_KEYS = ("slow", "friction", "warnings", "partial", "bars", "resolve")     # kept as written; `pick` is a path
 # `resolve:` is an emergency response's verdict (`daemon_emergency`).
 MAX_PICKS = 12                                   # `pick:` lines a header may carry, one per picker
 MAX_HEADER_LINES = 40                            # a header block longer than this ends there
@@ -51,7 +51,8 @@ def read_header(report: Path) -> tuple[dict | None, str | None]:
     """(header, problem). The header block (`header_block`) is read in any order: `status`, `blocks`,
     `carry`, then `slow:` (what took long), `friction:` (what cost the item time or tokens),
     `warnings:` (what its checks tripped), `partial:` (why each unmet bar is unmet, `matt:`
-    leading one that waits on his call: docs/retros.md) and `pick:` lines (a picker
+    leading one that waits on his call: docs/retros.md), `bars:` (a `done`'s unmet soft bars: `bars: 2 of 6
+    unmet — d0 88.5 vs ≥90`) and `pick:` lines (a picker
     manifest's path each: `pick` is the first, `picks` all of them).
     The first of each key counts; other keys (`model:`, `conductor:`) are passed over.
 

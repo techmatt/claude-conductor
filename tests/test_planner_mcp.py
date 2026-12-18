@@ -281,13 +281,13 @@ def test_each_server_write_carries_the_mark_and_stats_counts_it_beside_a_bridge_
     from conductor import stats
     alive(env)
     assert not call(env, "start_session", {})[1]
-    text, is_error = call(env, "queue_item", {"repo": "code", "name": "ask", "body": ask_line(
+    text, is_error = call(env, "queue_item", {"repo": "code", "name": "ask", "session": 1, "body": ask_line(
         question="Which store?", options=["sqlite", "postgres"], block=True)})
     assert not is_error, text
     env.tick_until(lambda: env.events("ask"))
-    assert not call(env, "amend", {"item": "1", "text": "Also: say hello."})[1]
-    assert not call(env, "answer", {"question": "001_ask__1", "text": "sqlite"})[1]
-    assert not call(env, "signal", {"lines": ["checkpoint: by the server"]})[1]
+    assert not call(env, "amend", {"item": "1", "session": 1, "text": "Also: say hello."})[1]
+    assert not call(env, "answer", {"question": "001_ask__1", "session": 1, "text": "sqlite"})[1]
+    assert not call(env, "signal", {"session": 1, "lines": ["checkpoint: by the server"]})[1]
     env.signal("planner-20261119-120000.signal", "by: planner\ncheckpoint: over the bridge\n")
     env.tick_until(lambda: len(env.events("checkpoint")) == 3)
     vias = {e.kind if e.kind != "checkpoint" else e.detail.get("label"): e.detail.get("via")

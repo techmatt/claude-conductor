@@ -38,7 +38,7 @@ A helper's brief quotes the prompt's rulings word for word, never a paraphrase.
 
 **No `isolation: worktree`.** Claude Code puts an Agent or Workflow helper's worktree in
 the main checkout's `.claude/worktrees`, even from an item's worktree,
-and the preamble forbids touching the main checkout. The hook refuses it (`hooks.md`), naming the way round for a helper in the lead's own crate (a `git archive HEAD <paths> | tar -x -C out/<item>/<helper>` copy, or after the lead);
+and the preamble forbids touching the main checkout. The hook refuses it (`hooks.md`), naming the way round for a helper in the lead's own crate (a `git archive HEAD <paths> | tar -x -C out/<item>/<helper>` copy that hands back a patch for `git apply --3way`, or after the lead; the full preamble says the same);
 there is no setting for the folder, only a `WorktreeCreate` hook that would take over
 creating the worktree.
 

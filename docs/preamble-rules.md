@@ -79,6 +79,6 @@ hooked rules: `hooks.md`. The preambles' structure: `preambles.md`.
 | Estimate in round trips (~15 s) plus measured run times | `progress` and `wait_for` returns carry the clock and time left. |
 | Never kill and relaunch work for load alone | Folded into "finish the unit in flight, start the next one smaller". |
 | Ultracode's "every substantive task" says when, never how big | The 10-agent cap is hooked. |
-| Split helpers by file (same crate: a `git archive` copy, or after the lead) | the `isolation: worktree` refusal |
+| Split helpers by file (same crate: a `git archive` copy handing back a `git apply --3way` patch, or after the lead) | the `isolation: worktree` refusal; the full preamble's helper line names the copy or patch |
 | Blocked time doesn't count toward the limit (in *Asking*) | The time-limit line says it. |
 | Light: 2 heavy subagents, `~/.claude`, elevation spelled out | A light item rarely fans out; the rest is hooked. |
