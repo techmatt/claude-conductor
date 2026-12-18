@@ -21,14 +21,14 @@ Every file over budget gets cut, deduplicated or split. A split doc gets its own
 | `planner-bridge.md` | 7 KB | the file-bridge fallback, read only by a chat without conductor's tools (138) |
 | `planner-vocab.md` | 7 KB | rare ops only, read when Matt uses one; a row a normal session needs moves to `planner.md` (4 → 5 KB 2026-11-12: read on demand, and every row was being squeezed; 5 → 7 KB 2026-11-16: prompt 125 moved nine rare rows here) |
 | `HANDOFF.md` | 30 KB | starts a claude.ai session on conductor, on demand; *Open* is a wavefront, not a log (20 → 24 KB 2026-11-12: prompts 104–108 each had to compress older lines to fit theirs; 24 → 30 KB 2026-12-18, prompt 194, a quarter more: same reason as `planner.md`) |
-| `CLAUDE.md` | 6 KB | read at every Claude Code session here |
+| `CLAUDE.md` | 8 KB | read at every Claude Code session here (6 → 8 KB, Matt, 2026-12-18, prompt 195: same reason as `planner.md`) |
 | `README.md` | 8 KB | an overview and an index into `docs/`, nothing more (7 → 8 KB 2026-12-09: the index grows a line per topic, and at 100% each new topic cost a trim elsewhere in it) |
-| `CLEANUP.md` | 9 KB | read whole by every cleanup |
+| `CLEANUP.md` | 11 KB | read whole by every cleanup (9 → 11 KB, Matt, 2026-12-18, prompt 195: same reason as `planner.md`) |
 | `claude-ai-new-project.md` | 12 KB | read with `planner.md` only to start, park or resume a project (10 → 12 KB 2026-11-12) |
 | `docs/events.md` | 24 KB | one table every kind, read by lookup, not whole; complete in one place for *show events* and the facts sweep (15 → 20 KB 2026-11-12; 20 → 24 KB 2026-12-18, prompt 194: same reason as `planner.md`) |
 | `docs/inbox.md` | 18 KB | a busy topic, at 97% (15 → 18 KB 2026-11-12); past it, split |
 | `docs/*.md` | 15 KB | one topic each, small enough to read whole |
-| `src/conductor/templates/preambles/*.md` | 10 KB | what executors are told; the word caps in the tests (`docs/preambles.md`) bind first: full up to `{{calls}}` 1,100 words, rendered light 450, rendered watch 270 (raised 2026-12-18, prompt 194: same reason as `planner.md`) |
+| `src/conductor/templates/preambles/*.md` | 10 KB | what executors are told; the word caps in the tests (`docs/preambles.md`) bind first: full up to `{{calls}}` 1,100 words, rendered light 450, rendered watch 300 (raised 2026-12-18, prompts 194 and 195: same reason as `planner.md`) |
 | `src/conductor/daemon.py` | 1100 lines | the loop, launch, stage and finish; the `daemon_*` mixins hold the rest |
 | `src/**/*.py` | 900 lines | a module that grows past this has more than one concern |
 | `tests/*.py` | 900 lines | one area per file |
