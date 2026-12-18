@@ -13,6 +13,10 @@ free number, moves it to `prompts/<NN>_<slug>.md` and appends the ledger's `star
 A claim prints `Running <NN_slug>` and the prompt's path. It refuses (exit 2) while the
 ledger has a `start` with no `done`/`stopped` after it, naming that run and its start;
 `--anyway` (Matt says it's stale) records `<time> stale <name> (run anyway)` and goes on.
+
+`done` puts the session's own dollars on its line, `[$12.34, 2026-12-17]` (186): the Claude
+Code transcript of `$CLAUDE_CODE_SESSION_ID` (and its subagents') from the run's `start`,
+priced by `conductor.spend`; `[$?: <why>]` when it can't be read. `conductor stats` sums them.
 """
 
 from __future__ import annotations
@@ -26,11 +30,14 @@ from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 
+from conductor import spend
+
 ROOT = Path(__file__).resolve().parent.parent
 STAMP = re.compile(r"^(\d{8}-\d{6})-([A-Za-z0-9_]+)-(.+)\.md$")
 STAMPISH = re.compile(r"^\d{8}-\d{1,6}-(.+)$")
 NUMBERED = re.compile(r"^(\d+)([a-z]*)_(.+)$")
 LINE = re.compile(r"^(\S+) (start|done|stopped|stale) (\S+)")
+START_AT = re.compile(r"\(at (\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})\)")
 CLOSES = {"done", "stopped", "stale"}
 
 
@@ -108,6 +115,50 @@ def append(root: Path, text: str) -> None:
         f.write(f"{clock()} {text}\n")
 
 
+def start_line(name: str) -> str:
+    return f"start {name} (at {datetime.now():%Y-%m-%dT%H:%M:%S})"
+
+
+def started(root: Path, name: str) -> datetime | None:
+    """When `name`'s latest start was: its `(at …)` stamp, else its clock time today (a
+    cleanup pass writes its own start line), else None."""
+    try:
+        lines = (root / "prompts" / "ledger.md").read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return None
+    for ln in reversed(lines):
+        m = LINE.match(ln)
+        if not m or m[2] != "start" or m[3] != name:
+            continue
+        if at := START_AT.search(ln):
+            return datetime.fromisoformat(at[1])
+        t = re.fullmatch(r"(\d{1,2}):(\d{2})(am|pm)", m[1])
+        if t:
+            h = int(t[1]) % 12 + (12 if t[3] == "pm" else 0)
+            got = datetime.now().replace(hour=h, minute=int(t[2]), second=0, microsecond=0)
+            return got if got <= datetime.now() else None
+        return None
+    return None
+
+
+def session_cost(root: Path, name: str, env=os.environ, projects: Path | None = None) -> str:
+    """The `done` line's `[$12.34, <date>]`, or `[$?: <why>]`."""
+    sid = env.get("CLAUDE_CODE_SESSION_ID")
+    if not sid:
+        return "[$?: no CLAUDE_CODE_SESSION_ID: not run from a Claude Code session]"
+    since = started(root, name)
+    if since is None:
+        return "[$?: no start time for it in the ledger]"
+    projects = projects or Path(env.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude") / "projects"
+    hits = sorted(projects.glob(f"*/{sid}.jsonl"))
+    if not hits:
+        return f"[$?: no transcript {sid}.jsonl under {projects}]"
+    usd, unpriced = spend.transcript_cost(spend.transcript_files(hits[0]), since.astimezone())
+    if unpriced:
+        return f"[$?: no prices for {', '.join(unpriced)}; ${usd:.2f} priced]"
+    return f"[${usd:.2f}, {datetime.now():%Y-%m-%d}]"
+
+
 def next_number(root: Path) -> int:
     """One past the highest number in `prompts/` or the ledger (duplicates are history)."""
     names = [p.stem for p in (root / "prompts").glob("*.md")] + [n for _, _, n in ledger(root)]
@@ -132,7 +183,7 @@ def claim(root: Path, w: Waiting) -> str:
     name = f"{n:02d}_{w.slug}"
     target = root / "prompts" / f"{name}.md"
     os.replace(w.path, target)
-    append(root, f"start {name}")
+    append(root, start_line(name))
     return name
 
 
@@ -188,7 +239,9 @@ def main(argv: list[str] | None = None, root: Path = ROOT) -> int:
             print(line)
         return 0
     if a.cmd == "done":
-        append(root, f"stopped {a.name}" if a.report == "stopped" else f"done {a.name} → {a.report}")
+        cost = session_cost(root, a.name)
+        append(root, f"stopped {a.name} {cost}" if a.report == "stopped" else f"done {a.name} → {a.report} {cost}")
+        print(f"{a.name}: {cost}")
         return 0
     if a.cmd == "migrate":
         print("\n".join(migrate(root)) or "Nothing to migrate: every numbered prompt has a ledger line or a report.")
@@ -213,7 +266,7 @@ def main(argv: list[str] | None = None, root: Path = ROOT) -> int:
             name = claim(root, hit)
         else:
             name = hit.stem
-            append(root, f"start {name}")
+            append(root, start_line(name))
         left = len(inbox(root))
     print(f"Running {name}\n{root / 'prompts' / (name + '.md')}\n{left} more waiting")
     return 0

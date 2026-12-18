@@ -15,6 +15,7 @@ friction: none | <what cost the item time or tokens>[; <another>]
 warnings: none | <kind>: <what tripped>[; <kind>: <another>]
 partial: <each unmet bar and why>[; <another>]      # optional: only when partial; `matt: ` leads a bar only his call is left on
 pick: <manifest path relative to the repo root>     # optional: only after writing a picker manifest
+findings: <N> found, <M> fixed                     # bug hunts and cleanups (186: `stats.md`, *Yield*)
 ```
 
 (Bare lines or inside a `---` block; `**status**:` is tolerated.) The header is a block,

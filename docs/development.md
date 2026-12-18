@@ -94,7 +94,9 @@ done <name> <report path|stopped> | migrate` is "run the next prompt" (`CLAUDE.m
 planner sessions write without seeing each other (78 and 91 were each written twice, and 91
 was skipped once 92 ran). A claim takes the oldest (or the one named), gives it one past
 the highest number in `prompts/` or the ledger, moves it to `prompts/NN_<slug>.md` and
-appends the ledger's `start`. It refuses while a `start` has no `done`/`stopped`/`stale`
+appends the ledger's `start` (with `(at <iso time>)`, 186). `done` and `stopped` end their line
+with the session's own dollars, `[$12.34, <date>]` or `[$?: <why>]` (`stats.md`, *Conductor's
+own prompts*). It refuses while a `start` has no `done`/`stopped`/`stale`
 after it; `--anyway` appends `<time> stale <name> (run anyway)` first. `migrate` sends a
 numbered prompt with neither a ledger line nor a report back to the inbox (none at 93).
 `list` and an empty `next` name every inbox `.md` not matching the stamped form

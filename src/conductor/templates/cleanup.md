@@ -15,7 +15,7 @@ what should be refactored, and what the repo's CLAUDE.md or README should say. A
    users, picks between real alternatives, or needs Matt's judgement. Never decide one.
    A deferred item is not a failure; record it and move on.
 
-The report, after its header, has:
+Its header also carries `findings: N found, M fixed` (N: the findings this run raised, M: those it fixed); `conductor stats` reads it. The report, after its header, has:
 - **Done**: what you changed, grouped by note, briefly.
 - **Deferred**: each design call you did not make — what it is, the options you see,
   which you would pick and why; mark a call that is Matt's own (taste, scope, a rules term) `(Matt's call)` — and anything else you left, with the reason.

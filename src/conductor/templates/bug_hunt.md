@@ -70,7 +70,7 @@ and stop on yield apply in full.
 
 ## The report
 
-After its header:
+Its header also carries `findings: N found, M fixed` (N: the findings this run raised, M: those it fixed in code; deferred and won't-fix are the rest); `conductor stats` reads it. After its header:
 - **Time**: start, scope (recent changes since <commit or date>, or full), actual end
   and why it ended (`stopped on yield` after rounds N and N+1, or `at the cap`), then
   one line per round: the lens or area, how long, what it found (counts of user-facing

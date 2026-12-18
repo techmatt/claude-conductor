@@ -3,6 +3,7 @@ guard against a second run while one is open (CLAUDE.md, *Run next prompt*)."""
 
 import importlib.util
 import os
+import re
 import sys
 import time
 from pathlib import Path
@@ -50,7 +51,8 @@ def test_two_stamped_prompts_run_in_write_order_with_consecutive_numbers(root, c
     assert code == 0 and "Running 94_late_one" in out and "0 more waiting"in out
     assert not list((root / "prompts" / "inbox").iterdir())
     lines = (root / "prompts" / "ledger.md").read_text(encoding="utf-8").splitlines()
-    assert [ln.split(" ", 1)[1] for ln in lines[2:]] == [
+    # 186: a start carries `(at <time>)`, a done the session's `[$…]`; neither is this test's.
+    assert [re.sub(r" (\(at [^)]*\)|\[\$[^\]]*\])$", "", ln.split(" ", 1)[1]) for ln in lines[2:]] == [
         "start 93_early_one", "done 93_early_one → reports/93_early_one_report.md", "start 94_late_one"]
 
 
@@ -64,7 +66,7 @@ def test_a_slug_runs_out_of_order_and_run_anyway_is_recorded(root, capsys):
     code, out = run(root, "run", "20261109-090000-corelight-first-written.md", "--anyway", capsys=capsys)
     assert code == 0 and "Running 94_first_written" in out
     text = (root / "prompts" / "ledger.md").read_text(encoding="utf-8")
-    assert "stale 93_wanted_now (run anyway)" in text and text.rstrip().endswith("start 94_first_written")
+    assert "stale 93_wanted_now (run anyway)" in text and "start 94_first_written (at " in text.splitlines()[-1]
     run(root, "done", "94_first_written", "stopped", capsys=capsys)
     assert run(root, "run", "nope", capsys=capsys)[0] == 1
 

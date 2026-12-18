@@ -6,13 +6,16 @@ Read-only: one pass over `events.db`, nothing written, no new events. Plain text
 
 from __future__ import annotations
 
+import os
 import re
 import statistics
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
+from pathlib import Path
 
 from .events import Event, EventLog
+from .spend import PARTS
 from .util import now, parse_stamp
 
 WEEKS = 4
@@ -37,6 +40,7 @@ class Run:
     cost: float
     asks: int = 0
     defaults: int = 0
+    spend: dict | None = None   # 186: `spend.breakdown`, the stage's added; None when unrecorded
 
 
 @dataclass
@@ -65,6 +69,7 @@ def runs(events: list[Event], since: datetime) -> list[Run]:
     first_start: dict[str, Event] = {}
     model: dict[str, str] = {}
     stage_cost: Counter = Counter()
+    stage_spend: dict[str, dict] = {}
     asks: Counter = Counter()
     defaults: Counter = Counter()
     finishes: dict[str, Event] = {}
@@ -77,6 +82,8 @@ def runs(events: list[Event], since: datetime) -> list[Run]:
                 model.setdefault(ev.item, ev.detail["model"])
         elif ev.kind == "staged":
             stage_cost[ev.item] += float(ev.detail.get("cost_usd") or 0)
+            if ev.detail.get("spend"):
+                stage_spend[ev.item] = ev.detail["spend"]
         elif ev.kind == "ask":
             asks[ev.item] += 1
         elif ev.kind == "default":
@@ -91,8 +98,111 @@ def runs(events: list[Event], since: datetime) -> list[Run]:
         hours = (parse_stamp(fin.ts) - parse_stamp(start.ts)).total_seconds() / 3600 if start else None
         out.append(Run(item, fin, fin.detail.get("template") or FEATURE,
                        short_model(fin.detail.get("model") or model.get(item)), hours,
-                       float(fin.detail.get("cost_usd") or 0) + stage_cost[item], asks[item], defaults[item]))
+                       float(fin.detail.get("cost_usd") or 0) + stage_cost[item], asks[item], defaults[item],
+                       _add_spend(fin.detail.get("spend"), stage_spend.get(item))))
     return out
+
+
+def _add_spend(a: dict | None, b: dict | None) -> dict | None:
+    """A finish's spend plus its stage's; None when the finish has none (a stage alone is
+    not the item's whole spend)."""
+    if not a or not b:
+        return a or None
+    out = {"usd": {k: a["usd"].get(k, 0) + b["usd"].get(k, 0) for k in PARTS}}
+    for key in ("sub_usd", "unpriced_usd"):
+        if key in a or key in b:
+            out[key] = a.get(key, 0) + b.get(key, 0)
+    return out
+
+
+def _shares(sp: dict) -> list[float] | None:
+    """An item's dollar shares: input, output, cache read, cache write, then subagents."""
+    usd = [float(sp["usd"].get(k) or 0) for k in PARTS]
+    total = sum(usd) + float(sp.get("unpriced_usd") or 0)
+    if total <= 0:
+        return None
+    return [u / total for u in usd] + [float(sp.get("sub_usd") or 0) / total]
+
+
+SHARE_NAMES = ("in", "out", "read", "write", "sub")
+
+
+def token_lines(done: list[Run], week_keys: list[datetime], wk) -> list[str]:
+    """Per week: the dollar share by token part over the items that recorded it, then the
+    median feature item's shares (186; watches, many and cheap, would set the median)."""
+    out = []
+    for w in week_keys:
+        rs = [r for r in done if week_of(r.finish.ts) == w]
+        got = [(r, s) for r in rs if r.spend and (s := _shares(r.spend))]
+        if not got:
+            out.append(f"  {wk(w)}  {'nothing finished' if not rs else f'unrecorded ({len(rs)} items)'}")
+            continue
+        cost = sum(r.cost for r, _ in got)
+        whole = [sum(r.cost * s[i] for r, s in got) / cost if cost else 0 for i in range(5)]
+        feats = [s for r, s in got if r.kind == FEATURE]
+        pct = lambda v: f"{round(100 * v)}%"
+        med = " ".join(pct(statistics.median(s[i] for s in feats)) for i in range(5)) if feats else "-"
+        out.append(f"  {wk(w)}  {len(got)} of {len(rs)}, ${cost:.0f}: "
+                   + " ".join(f"{n} {pct(v)}" for n, v in zip(SHARE_NAMES, whole))
+                   + f"; median feature {med}")
+    return out
+
+
+def _is_safety(kind: str) -> str | None:
+    if kind == "bug_hunt":
+        return "bug hunts"
+    if kind.endswith("cleanup") and kind != "disk_cleanup":
+        return "cleanups"
+    return None
+
+
+def yield_lines(done: list[Run], week_keys: list[datetime], wk) -> list[str]:
+    """Per week: bug hunts' and cleanups' dollars per finding fixed (their `findings:` header
+    line) and the diff review's totals (each report's `Diff review:` line) (186)."""
+    out = []
+    for w in week_keys:
+        rs = [r for r in done if week_of(r.finish.ts) == w]
+        parts = []
+        for label in ("bug hunts", "cleanups"):
+            group = [r for r in rs if _is_safety(r.kind) == label]
+            if not group:
+                continue
+            counted = [r for r in group if r.finish.detail.get("findings")]
+            found = sum(r.finish.detail["findings"][0] for r in counted)
+            fixed = sum(r.finish.detail["findings"][1] for r in counted)
+            cost = sum(r.cost for r in counted)
+            per = f", ${cost / fixed:.0f}/fix" if fixed else ""
+            miss = f" ({len(group) - len(counted)} unrecorded)" if counted and len(counted) < len(group) else ""
+            parts.append(f"{label} {len(group)}: {found} found {fixed} fixed{per}{miss}" if counted
+                         else f"{label} {len(group)} unrecorded")
+        dr = [r.finish.detail["diff_review"] for r in rs if r.finish.detail.get("diff_review")]
+        if dr:
+            tot = [sum(d[i] for d in dr) for i in range(3)]
+            none = sum(d[0] == 0 for d in dr)
+            parts.append(f"diff review {len(dr)} items: {tot[0]} found {tot[1]} fixed {tot[2]} rejected, "
+                         f"found nothing {round(100 * none / len(dr))}%")
+        out.append(f"  {wk(w)}  " + ("; ".join(parts) if parts else "nothing recorded"))
+    return out
+
+
+# Conductor's own prompts: `tools/prompts.py done` puts the session's dollars on the ledger's
+# `done` (or `stopped`) line (`[$12.34, 2026-12-17]`); the ledger is this checkout's, git-ignored,
+# or `$CONDUCTOR_LEDGER` (the test suite's) (186).
+LEDGER = Path(__file__).resolve().parents[2] / "prompts" / "ledger.md"
+LEDGER_COST = re.compile(r" (?:done|stopped) \S+ .*\[\$([\d.]+), (\d{4}-\d{2}-\d{2})\]")
+
+
+def conductor_lines(week_keys: list[datetime], wk, ledger: Path | None = None) -> list[str]:
+    try:
+        text = Path(ledger or os.environ.get("CONDUCTOR_LEDGER") or LEDGER).read_text(encoding="utf-8")
+    except OSError:
+        return []
+    by_week: dict[datetime, list[float]] = defaultdict(list)
+    for line in text.splitlines():
+        if m := LEDGER_COST.search(line):
+            by_week[week_of(datetime.strptime(m[2], "%Y-%m-%d").astimezone())].append(float(m[1]))
+    got = [f"{wk(w).strip()} ${sum(c):.0f} ({len(c)})" for w in week_keys if (c := by_week.get(w))]
+    return ["  " + (", ".join(got) if got else "unrecorded") + (" (earlier weeks unrecorded)" * bool(got and not by_week.get(week_keys[0])))]
 
 
 def corrections(events: list[Event], since: datetime) -> dict[datetime, list[tuple[str, str]]]:
@@ -251,6 +361,17 @@ def report(log: EventLog, project: str, weeks: int = WEEKS, today: datetime | No
             share = f"{round(100 * cost / total)}% " if total else ""
             parts.append(f"{k} {share}(${cost:.0f}, {_hours(hrs)})")
         lines.append(f"  {wk(w)}  ${total:.0f}: " + ", ".join(parts))
+
+    lines.append("")
+    lines.append("Where the $ went (share by token part: in, out, cache read and write; subagents' share):")
+    lines.extend(token_lines(done, week_keys, wk))
+    lines.append("")
+    lines.append("Yield of the safety work (`findings:` header, `Diff review:` line):")
+    lines.extend(yield_lines(done, week_keys, wk))
+    if own := conductor_lines(week_keys, wk):
+        lines.append("")
+        lines.append("Conductor's own prompts ($ and runs per week, this checkout's ledger):")
+        lines.extend(own)
 
     lines.append("")
     fixes = corrections(events, since)

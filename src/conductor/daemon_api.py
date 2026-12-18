@@ -18,7 +18,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from . import executor, git, items, models, procs, state, talk
+from . import executor, git, items, models, procs, report_header, spend, state, talk
 from . import resume as resume_items
 from .util import clock, now, parse_stamp, retry_io, stamp, write_text
 
@@ -139,6 +139,18 @@ def own_cost(rec: dict, result: dict | None) -> float | None:
     if cost is None or not rec.get("resume_of"):
         return cost
     return round(max(0.0, float(cost) - float(rec.get("resume_cost") or 0)), 4)
+
+
+SPEND_KEYS = ("spend", "findings", "diff_review")      # 186: a finish's fields `stats` reads
+
+
+def spend_fields(rec: dict, result: dict | None) -> dict:
+    """The finish's `spend` (`spend.breakdown`: tokens and dollars by part, the subagents'
+    share) and its report's counts (`report_header.counts`), each only when there is one."""
+    out = dict(report_header.counts(Path(rec["report"]))) if rec.get("report") else {}
+    if got := spend.breakdown(result, rec.get("model"), own_cost(rec, result)):
+        out["spend"] = got
+    return out
 
 
 def api_only(reasons) -> bool:

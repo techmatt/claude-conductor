@@ -34,7 +34,7 @@ from . import (audits, desktop, executor, git, globs, grace, guard, inbox, items
 from . import resume as resume_items
 from . import config as config_mod
 from .config import RUNTIME, Config
-from .daemon_api import ApiMixin, own_cost, stub_report
+from .daemon_api import ApiMixin, own_cost, spend_fields, stub_report
 from .daemon_machine import MachineMixin
 from .daemon_memory import MemoryMixin
 from .daemon_merge import MergeMixin
@@ -880,7 +880,7 @@ class Daemon(SignalsMixin, ReorderMixin, MessagesMixin, ReapMixin, MergeMixin, S
         plan = str(result.get("result") or "").strip()
         asked = questions.plan_questions(plan)
         self.log.append("staged", item=run.item_id, paths=[self.cfg.rel(Path(rec["log"]))],
-                        session_id=rec["session_id"], plan=plan[:500], cost_usd=result.get("total_cost_usd"),
+                        session_id=rec["session_id"], plan=plan[:500], cost_usd=result.get("total_cost_usd"), spend=spend_fields(rec, result).get("spend"),
                         worktree=str(wt), questions=asked, questions_parsed=len(asked))
 
     def _stage_dirty(self, rec: dict) -> bool:
@@ -1020,7 +1020,7 @@ class Daemon(SignalsMixin, ReorderMixin, MessagesMixin, ReapMixin, MergeMixin, S
             "partial": (header or {}).get("partial"), "status_note": (header or {}).get("status_note"),
             "resolve": (header or {}).get("resolve"),
             "matt_on": session.finish_matt_on(self.log, item_id, (header or {}).get("partial"), Path(rec["report"])),
-            "exit_code": exit_code, "cost_usd": own_cost(rec, result),
+            "exit_code": exit_code, "cost_usd": own_cost(rec, result), **spend_fields(rec, result),
             "turns": (result or {}).get("num_turns"), "launch_failed": bool(launch_error),
         }
         rec["exited"] = stamp()

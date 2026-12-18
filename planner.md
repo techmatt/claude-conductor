@@ -1,12 +1,12 @@
 # planner — running a project with conductor
 
-`start_session` returns this file with the session's digest; **Vocab**, last, is what Matt can say. Starting, parking or resuming a project: `read(what="new-project")`; how conductor works: `read(what="doc")`. On mechanics this file beats memory and saved preferences; the lines marked as Matt's standing calls are rules, the rest guidance.
+`start_session` returns this file with the session's digest; **Vocab**, last, is what Matt can say. Starting, parking or resuming a project: `read(what="new-project")`; how conductor works: `read(what="doc")`. On mechanics this file beats memory and saved preferences; lines marked Matt's standing calls are rules, the rest guidance.
 
 ## Start
 
-**start a new <project> session**: one call, `start_session(project)` (conductor's tools, `mcp__remote-devices__conductor__*`; not loaded: tool search `select:mcp__remote-devices__conductor__start_session` once). No such tool: the chat lacks them; read `planner-bridge.md` over the file bridge and start as it says. Nothing else at start: no memory reads, past-chat search, listings or other docs.
+**start a new <project> session**: one call, `start_session(project)` (conductor's tools; not loaded: tool search `select:mcp__remote-devices__conductor__start_session` once). No such tool: the chat lacks them; read `planner-bridge.md` over the file bridge and start as it says. Nothing else at start: no memory reads, past-chat search, listings or other docs.
 
-Then your first line is the digest's title in bold, then from the digest, a line each: open questions and staging rulings, *Waiting on Matt*, no-remote/push-off lines, due pending fixes, unreviewed reports, pickers waiting, rejected signals (why), conductor's reports and *Maintenance* recommendations. Routine watches: a count, plus any that changed something. *Planner habits* (after this file): follow them, never list them. Then wait.
+Then your first line is the digest's title in bold, then from the digest, a line each: open questions and staging rulings, *Waiting on Matt*, no-remote/push-off lines, due pending fixes, unreviewed reports, pickers waiting, rejected signals (why), conductor's reports and *Maintenance* recommendations. Routine watches: a count, and any that changed something. *Planner habits* (after this file): follow them, never list them. Then wait.
 
 ## Tools
 
@@ -111,7 +111,7 @@ Don't summarize a report: say what it changes, what the planner got wrong, what 
 | **give X N hours** | Signal `extend: <item> N`: N replaces a running X's `max_hours`; receipt: its kill time. |
 | **ack X** / **dismiss rejected** | Signal `ack: invalid #<event>` / `ack: invalid`. |
 | **open X** / **ping me** / **run X** / **stop X** / **use Fable** / **use Opus** | *Simple actions*. |
-| **stats** [N weeks] | `read` `stats` (`weeks`); say what moved, citing rows. |
+| **stats** [N weeks] | `read` `stats` (`weeks`; $ by token part, safety yield, conductor's $); say what moved, citing rows. |
 | **check reports** | `read` `inbox` (brief): unreviewed reports, oldest first, then running. |
 | **process X** / **process next** | `read` `report` (*Reading a report*), the carry by `edit_state`, then signal `reviewed: <repo>/<NNN_name>`; next: dependencies first, then finish order. |
 | **ask X: …** | `queue_item` with `resume: <repo>/<NNN_name>`, Matt's words as body: X's forked session answers readonly. |

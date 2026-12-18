@@ -104,3 +104,35 @@ def header_warning(missing: list[str]) -> str:
     """The finish's `warnings:` part for a report whose header lacked `blocks` or `carry`."""
     return (f"{HEADER_WARNING_KIND}: report header missing {', '.join(missing)} "
             "(judged on its status: not a red)")
+
+
+# 186: the counts `stats` reads for the yield of the safety work (docs/stats.md, *Yield*).
+# `findings: N found, M fixed` is a bug hunt's or cleanup's header line (its template asks);
+# `Diff review: N found, M fixed, K rejected (why)` is the diff review's body line, read as
+# written in practice: `12 found (8 distinct), 7 fixed`, `3 not fixed`; no rejected count is
+# found less fixed.
+FINDINGS_RE = re.compile(r"^[*_]*findings[*_\s]*:[*_\s]*(\d+)\s+found\W+(\d+)\s+fixed", re.IGNORECASE)
+DIFF_REVIEW_RE = re.compile(r"^[-*_>\s]*diff review[*_\s]*:[*_\s]*(.*)", re.IGNORECASE)
+COUNT_RE = {k: re.compile(rf"(\d+)\s+(?:\w+\s+){{0,2}}?{w}", re.IGNORECASE)
+            for k, w in (("found", "found"), ("fixed", "fixed"), ("rejected", r"(?:rejected|not fixed)"))}
+
+
+def counts(report: Path) -> dict:
+    """`{"findings": [found, fixed], "diff_review": [found, fixed, rejected]}`, each only when
+    the report carries it (the first `findings:` header line; the first `Diff review:` line)."""
+    if not report.is_file():
+        return {}
+    lines = read_text(report).splitlines()
+    out: dict = {}
+    for n in header_block(lines):
+        if m := FINDINGS_RE.match(lines[n].strip()):
+            out["findings"] = [int(m[1]), int(m[2])]
+            break
+    for line in lines:
+        if (m := DIFF_REVIEW_RE.match(line)) and (found := COUNT_RE["found"].search(m[1])) \
+                and (fixed := COUNT_RE["fixed"].search(m[1].replace("not fixed", "not_fixed"))):
+            n, k = int(found[1]), int(fixed[1])
+            rej = COUNT_RE["rejected"].search(m[1])
+            out["diff_review"] = [n, k, int(rej[1]) if rej else max(0, n - k)]
+            break
+    return out

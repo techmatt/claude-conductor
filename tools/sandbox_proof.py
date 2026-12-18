@@ -29,6 +29,11 @@ from conductor.util import stamp
 
 ROOT = Path(__file__).resolve().parent.parent
 FAKE = ROOT / "tests" / "fake_claude.py"
+# 186: a run's tokens as Claude Code reports them, and a diff review line, for `stats`.
+USAGE = ("FAKE cost 1.3008\nFAKE note Diff review: 3 found, 2 fixed, 1 rejected (proof)\nFAKE usage "
+         '{"usage": {"input_tokens": 100, "output_tokens": 10000, "cache_read_input_tokens": 1000000, '
+         '"cache_creation_input_tokens": 50000}, "modelUsage": {"claude-opus-5-5": {"inputTokens": 200, '
+         '"outputTokens": 20000, "cacheReadInputTokens": 2000000, "cacheCreationInputTokens": 100000, "costUSD": 1.3008}}}\n')
 
 
 def next_number(control: Path) -> int:
@@ -66,7 +71,7 @@ def daemon_steps(control: Path) -> None:
         q.parent.mkdir(parents=True, exist_ok=True)
         q.write_text(f"---\nrepo: {repo}\n---\nCleanup proof: commit one line, then report.\n"
                      f"FAKE progress {{\"note\": \"proving\", \"eta\": \"1m\"}}\n"
-                     f"FAKE commit cleanup-proof.txt {stamp()}\n", encoding="utf-8", newline="\n")
+                     f"FAKE commit cleanup-proof.txt {stamp()}\n{USAGE}", encoding="utf-8", newline="\n")
         until(f"{item} finished", lambda: d.log.last("finish", item=item))
         until(f"{item} merged", lambda: d.log.last("merge", item=item))
         sig = actions.session(control, "cleanup proof", by="cleanup")

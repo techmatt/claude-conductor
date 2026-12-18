@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from . import audits, executor, git, items, merge_prompt, models, parked, procs, regen, state, talk, worktrees
+from .daemon_api import SPEND_KEYS
 from .util import file_hash, now, parse_stamp, read_text, stamp, write_text
 
 if TYPE_CHECKING:
@@ -487,6 +488,7 @@ class MergeMixin:
             extra["picks"] = out["picks"]               # one per `pick:` line; `pick` is the first
         if left := early_partial(rec, out):
             extra["early_partial"] = left               # 157: the inbox asks whether the rest would have fit
+        extra |= {k: out[k] for k in SPEND_KEYS if out.get(k)}     # 186: tokens and yield, for `stats`
         if out.get("status_note"):
             extra["status_note"] = out["status_note"]   # 169: what followed the status word on its line
         self.log.append(

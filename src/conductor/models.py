@@ -23,6 +23,11 @@ from .util import stamp
 MODELS = {"opus": "claude-opus-5-5", "fable": "claude-fable-5-2"}
 DEFAULT = "opus"
 LABELS = {"opus": "Opus", "fable": "Fable"}
+# $ per million tokens: input, output, cache read, cache write (5 min), cache write (1 h).
+# Fitted exactly (zero residual) from the `modelUsage` of 650 run results (186); `spend.py`
+# splits a run's dollars with them. A model missing here leaves its share unsplit.
+PRICES = {"claude-opus-5-5": (4.0, 20.0, 0.2, 5.0, 8.0),
+          "claude-fable-5-2": (8.0, 40.0, 0.2, 10.0, 16.0)}
 ENV = "CONDUCTOR_MODEL_FILE"
 
 

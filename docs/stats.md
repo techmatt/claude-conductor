@@ -4,11 +4,13 @@
 read from one project's `events.db`, so changes to how items run (a preamble rewrite, the
 diff review, the Opus / Fable toggle, a template's rules) are judged by numbers, not feel.
 A planner gets the same text from `read(what="stats", project, weeks?)` (`mcp.md`; `name`
-may carry the weeks too). It only reads: no events, no files, nothing a daemon does changes.
+may carry the weeks too). It only reads: no events, nothing a daemon does changes; past
+`events.db` it reads only this checkout's `prompts/ledger.md` (*Conductor's own prompts*).
 
 `project` is a name the app remembers (or a `*-control` folder beside this checkout holds),
 or a control folder; with none, `$CONDUCTOR_CONTROL`, then the current folder. `--weeks`
-(default 4) counts this week; weeks start Monday, local time. The text stays near 2 KB.
+(default 4) counts this week; weeks start Monday, local time. The text stays near 4 KB
+(2.7 KB before 186's three sections; 3.9 KB after, on helium-hustle's four weeks).
 
 ## What it shows
 
@@ -22,6 +24,18 @@ or a control folder; with none, `$CONDUCTOR_CONTROL`, then the current folder. `
   template (`bug_hunt`, `self_audit` for retros, `watch`, the cleanups), largest first, with
   its share of the week's dollars and its executor hours; past five kinds the rest are
   summed as `other`.
+- **Where the $ went** (186, *Tokens* below): per week, over the items whose `finish` has a
+  `spend`, the dollar share by token part (`in`, `out`, cache `read`, cache `write`) and
+  the subagents' share (`sub`, of the whole, across parts), then the median feature
+  item's same five shares (watches, many and cheap, would set an all-item median).
+- **Yield of the safety work** (186, *Yield* below): per week, bug hunts and cleanups
+  (`*_cleanup` but `disk_cleanup`): found, fixed and dollars per fix from their `findings:`
+  header, `unrecorded` without it; and the diff review over the items whose report has a
+  `Diff review:` line: found / fixed / rejected totals and the share where it found nothing.
+- **Conductor's own prompts**: dollars and runs per week from the `[$12.34, <date>]` that
+  `tools/prompts.py done` puts on the ledger's `done` and `stopped` lines (*Conductor's own
+  prompts* below); `unrecorded` without one. The same line in every project's stats;
+  `$CONDUCTOR_LEDGER` names another ledger (the test suite's).
 - **Corrections**: items queued in the week to fix a finished one, of the non-template
   items queued, with the reason and the item numbers.
 - **Planner writes per session**: a session runs from its `session:` checkpoint to the
@@ -57,3 +71,38 @@ named `planner-<stamp>-<nnnnnn>.signal` and requests named `…-mcp…` could be
 `bridge`. An item `approve:` moved into the queue counts as queued but on neither route:
 the approve signal was the write. Reads (`status`, `read`) leave no trace. Proposed
 and parked writes over the bridge log no event, so `bridge` misses them.
+
+## Tokens
+
+A `finish` (and a `staged`) carries `spend` (186, `spend.py`), from the result line Claude
+Code ends the run with: `tokens` and `usd` by part (`input`, `output`, `cache_read`,
+`cache_write`, 5-minute and 1-hour writes together), `sub_usd` (the subagents': the total
+less the lead session's `usage` priced at the lead model; a lead model the run's
+`modelUsage` lacks is taken as its costliest) and `unpriced_usd` (models `models.PRICES`
+lacks: their dollars, unsplit). The result's `modelUsage` gives each model's tokens; the
+prices (`models.PRICES`, $ per million: Opus 5.5 4 / 20 / 0.2 / 5 / 8, Fable 5.2 8 / 40 /
+0.2 / 10 / 16 for input, output, cache read, 5 min and 1 h write) were fitted from 650
+results with no residual. A resume fork's parts are scaled to its own cost. A new model
+goes into `PRICES` when it ships; until then its share is `unpriced_usd`. Old finishes
+have no `spend` and read as unrecorded.
+
+## Yield
+
+A finish carries `findings: [found, fixed]` from its report's header line `findings: N
+found, M fixed` (bug hunts, cleanup, general and content cleanups ask for it since 186; no
+count was machine-readable before), and `diff_review: [found, fixed, rejected]` from the
+first body line starting `Diff review:` (`report_header.counts`): `N found` and `M fixed`
+anywhere on it (`12 found (8 distinct), 7 fixed`), `K rejected` or `K not fixed`, else
+found less fixed. 361 of the 365 such lines in three projects' reports read; the rest say
+`none run` or `skipped`.
+
+## Conductor's own prompts
+
+`tools/prompts.py done <name> <report>` (and `stopped`) prices the Claude Code session it
+runs in: `$CLAUDE_CODE_SESSION_ID`'s transcript under `~/.claude/projects/*/` (or
+`$CLAUDE_CONFIG_DIR`) and its subagents' and workflow agents' (`<id>/subagents/**`), each
+assistant message once, from the run's start (`start` lines carry `(at <iso time>)` since
+186; a cleanup pass's own start line, its clock time today). Checked against 174 executor
+sessions' `total_cost_usd`: the median differs by 0.001%; the misses were sessions resumed
+across processes and post audits (forks), neither of which a prompt session is. With no
+session id, start or transcript, or a model without prices, the line says `[$?: <why>]`.

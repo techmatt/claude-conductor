@@ -179,6 +179,16 @@ def no_conductor_reports(tmp_path, monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def no_own_session(tmp_path, monkeypatch):
+    """186: `tools/prompts.py done` never prices the Claude Code session running the suite,
+    and `stats` never reads this checkout's real ledger."""
+    from conductor import stats
+    monkeypatch.delenv("CLAUDE_CODE_SESSION_ID", raising=False)
+    monkeypatch.setattr(stats, "LEDGER", tmp_path / "no-conductor" / "ledger.md")
+    monkeypatch.setenv("CONDUCTOR_LEDGER", str(tmp_path / "no-conductor" / "ledger.md"))   # the MCP server's too
+
+
+@pytest.fixture(autouse=True)
 def no_update_pending(monkeypatch):
     """This box's own Windows Update state never reaches a test's events (105)."""
     from conductor import winupdate

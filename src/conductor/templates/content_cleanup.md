@@ -22,7 +22,7 @@ default, or docs (a docs trim: what the project's readers, people or agents, rea
 4. Defer every design-level call: a set that needs new content, a change to who it is
    for, a rule about what content may contain. Never decide one.
 
-The report, after its header, has:
+Its header also carries `findings: N found, M fixed` (N: the findings this run raised, M: those it fixed); `conductor stats` reads it. The report, after its header, has:
 - **Moved**: each item stored, moved, cut, reworded or flagged, grouped by set, with the
   reason in a few words (reworded: old → new; moved: from → to).
 - **Pools**: each set's size before and after (items in a pool, KB or lines in a doc).

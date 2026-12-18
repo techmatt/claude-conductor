@@ -28,6 +28,8 @@
                                              `resets <reset>`, as aicomplete 297 did
     FAKE cost <usd>                          add to the session's `total_cost_usd`, which counts every
                                              prompt in its transcript, a fork's original's included
+    FAKE usage <json>                        merge into the result (`usage`, `modelUsage`: a run's
+                                             tokens as Claude Code reports them; the last one counts)
     FAKE ask <json arguments>                call the ask tool through --mcp-config;
                                              the result text goes into the report
     FAKE progress <json arguments>           call the progress tool; its text goes into the report
@@ -113,11 +115,13 @@ def emit(obj):
 told = [json.loads(ln)["prompt"] for ln in mine.read_text(encoding="utf-8").splitlines()]     if mine is not None and mine.is_file() else [prompt]
 told_lines = [ln for p in told for ln in p.splitlines()]
 COST = sum(float(ln.split()[2]) for ln in told_lines if ln.startswith("FAKE cost "))
+USAGE = [json.loads(ln.split(" ", 2)[2]) for ln in told_lines if ln.startswith("FAKE usage ")]
 
 
 def result(text="ok", is_error=False):
     emit({"type": "result", "subtype": "error_during_execution" if is_error else "success",
-          "is_error": is_error, "session_id": session, "result": text, "num_turns": 1, "total_cost_usd": COST})
+          "is_error": is_error, "session_id": session, "result": text, "num_turns": 1, "total_cost_usd": COST,
+          **(USAGE[-1] if USAGE else {})})
 
 
 API_FAILS = max([int(ln.split()[2]) for ln in told_lines if ln.startswith("FAKE api-error ")] or [0])
