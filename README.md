@@ -87,7 +87,7 @@ command (`docs/restart.md`).
 | `docs/read-picks.md` | `read` `picks` (compact), `kept`; a picker's `on_pick` command |
 | `docs/mcp-launcher.md` | The MCP launcher: calls sent together, the call budget, the traffic log |
 | `docs/events.md` | `events.db` and every event kind with its detail |
-| `docs/stats.md` | `conductor stats`: items per week and model, spend by kind, corrections, planner writes per session |
+| `docs/stats.md` | `conductor stats`: items per week and model, spend by kind and token part, safety yield, conductor's own $, corrections, planner writes per session |
 | `docs/restart.md` | The restart rule, self-restart on a code change; process groups, detached launches |
 | `docs/development.md` | The test suite, its lanes and the fake executor |
 | `docs/known-limits.md` | Accepted gaps, by area |

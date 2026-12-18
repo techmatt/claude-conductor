@@ -20,6 +20,14 @@ from conftest import add_seed_ledger, git
 PY = Path(sys.executable).as_posix()
 
 
+def _gone(pid: int) -> bool:
+    """Not running: no such pid, or a zombie (a pid check, then an open, races its exit)."""
+    try:
+        return psutil.Process(pid).status() == psutil.STATUS_ZOMBIE
+    except psutil.NoSuchProcess:
+        return True
+
+
 def _pid_in(path: Path, seconds: float = 30) -> int:
     end = time.time() + seconds
     while time.time() < end:
@@ -37,15 +45,16 @@ def test_stop_ends_what_a_started_job_runs_even_once_its_shell_is_gone(tmp_path)
     assert not err and "`stop` (pid " in text, text
     pid = int(text.split("pid ")[1].split(",")[0])
     orphan = _pid_in(tmp_path / "child.pid")
-    psutil.Process(pid).kill()                           # what geodes 001's executor did: the wrapper only
-    psutil.Process(pid).wait(10) if psutil.pid_exists(pid) else None
+    wrapper = psutil.Process(pid)
+    wrapper.kill()                                       # what geodes 001's executor did: the wrapper only
+    wrapper.wait(10)                                     # one handle: a check-then-open races the exit
     assert psutil.pid_exists(orphan)
     target, why = waitfor.target({"pid": pid}, tmp_path, groups=server._started)
     assert not why and target.check() is None            # still running: something it started runs
     assert "has exited but" in target.state() and "`stop` ends them" in target.state()
     text, err = server.stop({"pid": pid})
     assert not err and "nothing it started still runs" in text, text
-    assert not psutil.pid_exists(orphan) or psutil.Process(orphan).status() == psutil.STATUS_ZOMBIE
+    assert _gone(orphan)
     assert server.stop({"pid": pid})[0].startswith(f"pid {pid} is not running")
 
 

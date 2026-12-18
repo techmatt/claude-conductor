@@ -15,7 +15,7 @@ uv run conductor audits [<control folder>] [--all]         # unused audit notes 
 uv run conductor answer <id> <text…> [--control <folder>]  # writes the answer file
 uv run conductor tell <item> <text…> [--control <folder>]  # a message to a running executor
 uv run conductor outline <item> [--control <folder>]       # ask a running executor for an updated outline
-uv run conductor amend <item> <text…|file> [--control <folder>]  # add to an item's instructions (progress.md)
+uv run conductor amend <item> <text…|file> [--answers N[,N…]|all] [--control <folder>]  # add to an item's instructions (progress.md); --answers: only those staging questions close (questions.md)
 uv run conductor checkpoint [<label…>] [--control <folder>]   # a new checkpoint (inbox.md)
 uv run conductor session [<label…>] [--control <folder>]      # a checkpoint plus the session.md digest (inbox.md)
 uv run conductor stats [<project or control folder>] [--weeks N]   # the scoreboard (stats.md)

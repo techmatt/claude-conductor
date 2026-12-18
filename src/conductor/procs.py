@@ -407,7 +407,15 @@ def stop_group(d: Detached, grace: float = 5.0, wait: float = 10.0) -> set[int]:
     """Stop everything a `group` start runs: elsewhere SIGTERM to its process group,
     then after `grace` SIGKILL; on Windows its job is terminated outright (no console to
     signal); anything outside the group still under the root is killed too. Returns
-    once none is left, or after `wait` with the pids still alive."""
+    once none is left, or after `wait` with the pids still alive. A process the job no longer
+    lists may still be exiting (a terminated job empties first), so each process seen at the
+    start is waited on too (183, cleanup 2026-12-17: `stop` said none ran while one did)."""
+    seen = []
+    for pid in group_pids(d):
+        try:
+            seen.append(psutil.Process(pid))
+        except psutil.Error:
+            pass
     if not WINDOWS:
         import signal
         try:
@@ -431,7 +439,8 @@ def stop_group(d: Detached, grace: float = 5.0, wait: float = 10.0) -> set[int]:
     end = time.time() + wait
     while (left := group_pids(d)) and time.time() < end:
         time.sleep(0.2)
-    return left
+    _, alive = psutil.wait_procs(seen, timeout=max(0.0, end - time.time()))
+    return left | {q.pid for q in alive}
 
 
 def release_group(d: Detached) -> None:

@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 
 from conductor import executor, grace, items, parts, talk, warns
-from conductor.util import stamp, write_text
+from conductor.util import write_text
 
 ITEM = "code/349_intro_lines"
 

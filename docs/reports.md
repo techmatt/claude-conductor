@@ -114,7 +114,8 @@ How a planner reads the header (`planner.md`, *Reading a report*, points here):
 
 The item's final status is the report's status unless something makes it
 red: no report, no readable `status:`, no `result` line in the log, `is_error` in the result,
-killed at `max_hours`, interrupted (restart rule), control-folder tamper, a readonly
+killed at `max_hours` (or `backstop_hours` with none set), in a hung wait or as
+stuck after a watch's `stuck:` (185), interrupted (restart rule), control-folder tamper, a readonly
 item that changed its repo, a launch failure (worktree or setup included), a
 `paths` violation, uncommitted changes left in the worktree, or a rebase conflict
 (including a prose conflict its merge executor failed to resolve).

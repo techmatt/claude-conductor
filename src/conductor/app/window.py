@@ -22,7 +22,7 @@ from .proposed_panel import ProposedPanel
 from .questions_panel import QuestionsPanel
 from .repos_panel import ReposPanel
 from .tools_menu import ToolsMenu
-from .widgets import confirm, muted
+from .widgets import confirm
 
 try:                            # opt-in remote workers: a chip and a Workers tab, only with `[remote]`
     from ..remote import app as remote_app
