@@ -849,7 +849,8 @@ def _dispatch_at(r: settings.Remote, first: int, count: int, out: Path, args: li
         say(f"--at {rev}: not a commit in this repo")
         return 2
     key = sha[:12]
-    say(f"native from commit {key} (--at {rev}; the working tree is not used)")
+    named = "" if sha.startswith(rev.lower()) else f", resolved now: give later queued runs {key}"   # 184
+    say(f"native from commit {key} (--at {rev}{named}; the working tree is not used)")
     try:
         pinned, copied = tree.take(r.state, root, key, rev=sha)
     except tree.TreeError as exc:

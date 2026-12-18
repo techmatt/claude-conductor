@@ -13,7 +13,8 @@ says `remote: true`), and none able to raise:
 - `item_launch`, from `_start_exec` for an item `wants` says farms (`remote: true`, or no
   `remote:` under `[remote] default = true`): the `farm-seeds` command on its PATH, and one
   paragraph naming it at the end of its prompt; there too `launch_alone` (161), the toast
-  when no worker is joined;
+  when no worker is joined, also appended to the prompt (184); `item_no_farm` (184) for any
+  other item: a `farm-seeds` that only says it has no farm;
 - `farms_cases`, from the executor's preamble: a `range = "cases"` project gets no
   seed-ledger line (161).
 
@@ -48,6 +49,8 @@ the shards ran; its first, the commit the native exe is built from. Commit befor
 a project's build may take only committed code (aicomplete 204 ran every read natively); on a dirty
 tree it warns (`farm-seeds: warning: uncommitted changes`). `farm-seeds --at <commit> <first seed> …`
 builds and farms that commit instead, not your working tree: a paired read's older side farms too.
+`--at HEAD` reads HEAD when that farm-seeds starts: for a queue of runs (arms), pin each sha once
+with `git rev-parse` when you queue them, so a commit made mid-queue changes no later run.
 To stop a run, `farm-seeds --cancel`
 (this item's runs): it closes the broker job and kills the native shards, which killing the shell
 may not. If the broker drops out mid-job, it finishes the remaining shards on the main box and
@@ -60,6 +63,15 @@ box is fine only if starting it writes nothing in the control folder.
 CASES = """In this project `<first seed> <count>` index cases, not seeds (`[remote] range = "cases"`):
 farming them spends no seeds, and no seed ledger takes them.
 """
+# 184 (helium-hustle 378): the no-worker notice reached only Matt, so every farm ran on the main box.
+ALONE = """**No remote worker had joined at launch**: farms run on the main box alone until one does.
+Before a farm over ~15 minutes, `ask` Matt (`design: true`, default: run locally) to {where}.
+"""
+# 184 (helium-hustle 381, exit 127): an item without the farm still finds `farm-seeds`, saying why.
+NO_FARM = ("farm-seeds: this item runs without the farm (no `remote: true`, and its prompt names no "
+           "farm-seeds); run the native command directly at your thread cap, and say in the report "
+           "that the farm was missing so the planner can add `remote: true`.")
+FARM_NAME_RE = re.compile(r"farm-seeds|\bremote workers?\b", re.IGNORECASE)   # as planner_mcp.FARM_RE
 
 
 def start_broker(control: Path, warn, repos: dict | None = None) -> None:
@@ -176,10 +188,11 @@ def launch_hold(control: Path, item) -> str | None:
     return None
 
 
-def launch_alone(control: Path, item: str) -> str | None:
+def launch_alone(control: Path, item: str, prompt: Path | None = None) -> str | None:
     """At a farm item's launch (161): the line telling Matt no worker has joined, so its
     farms run on the main box alone, or None while one is joined (or without `[remote]`).
-    helium-hustle 185 searched 27 minutes on the main box; the laptop joined after. Never raises."""
+    helium-hustle 185 searched 27 minutes on the main box; the laptop joined after. With
+    `prompt`, the item hears it too (`ALONE` appended, 184). Never raises."""
     try:
         from . import settings
         r = settings.load(control)
@@ -192,11 +205,18 @@ def launch_alone(control: Path, item: str) -> str | None:
         fresh = time.time() - float(status.get("at") or 0) <= STATUS_STALE_SECONDS
         if fresh and any(w.get("kind") != "main" and w.get("fresh") for w in status.get("workers") or []):
             return None
-        where = f"open {status.get('url')} on another machine" if fresh and status.get("url") else "open the worker page"
+        where = _where(status, fresh)
+        if prompt is not None:
+            with open(prompt, "a", encoding="utf-8", newline="\n") as f:
+                f.write(ALONE.format(where=where))
         return (f"{item} launched to farm with no remote worker joined: its farms run on the main box alone; "
                 f"{where} to share them")
     except Exception:                            # noqa: BLE001 - a note, never in the way of a launch
         return None
+
+
+def _where(status: dict, fresh: bool) -> str:
+    return f"open {status.get('url')} on another machine" if fresh and status.get("url") else "open the worker page"
 
 
 def farms_cases(control: Path) -> bool:
@@ -212,17 +232,44 @@ def farms_cases(control: Path) -> bool:
 
 def wants(control: Path, item) -> bool:
     """Whether an item gets `farm-seeds`: its `remote:` when it says, else `[remote] default`
-    for an item that is neither readonly nor a template. Never raises."""
+    for an item that is neither readonly nor a template; with no `remote:`, also an item whose
+    prompt names farm-seeds (184: helium-hustle 381 called it without the farm, exit 127). Never raises."""
     if item.remote is not None:
         return bool(item.remote)
-    if item.readonly or item.template:
+    if item.template:
         return False
     try:
         from . import settings
         r = settings.load(control)
-        return bool(r and r.default)
+        if r and FARM_NAME_RE.search(getattr(item, "body", "") or ""):
+            return True
+        return bool(r and r.default and not item.readonly)
     except Exception:                            # noqa: BLE001 - a bad [remote] warns at daemon start
         return False
+
+
+def item_no_farm(control: Path) -> dict[str, str]:
+    """For an item `wants` gives no farm, in a project with `[remote]` (184): a `farm-seeds` on
+    its PATH that only says so (`NO_FARM`, exit 2), never a bare `command not found`. Nothing
+    without the section, nothing on any error."""
+    try:
+        from . import settings
+        r = settings.load(control)
+        if r is None:
+            return {}
+        from .. import procs
+        off = r.state / "nofarm"
+        off.mkdir(parents=True, exist_ok=True)
+        (off / settings.COMMAND).write_text(f"#!/bin/sh\necho '{NO_FARM}' >&2\nexit 2\n",
+                                            encoding="utf-8", newline="\n")
+        (off / f"{settings.COMMAND}.cmd").write_text(f"@echo {NO_FARM} 1>&2\r\n@exit /b 2\r\n",
+                                                     encoding="utf-8", newline="")
+        os.chmod(off / settings.COMMAND, 0o755)
+        env = procs.child_env()
+        path_key = next((k for k in env if k.upper() == "PATH"), "PATH")
+        return {path_key: os.pathsep.join([str(off), env.get(path_key, "")])}
+    except Exception:                            # noqa: BLE001 - never in the way of a launch
+        return {}
 
 
 def native_hint(control: Path) -> tuple[list[str], list[str]]:

@@ -73,7 +73,10 @@ before: its `partial` queues a retro.
 A report accounts for every top-level numbered part of its prompt and every amendment (182:
 helium-hustle 351's part 2 was never built nor mentioned after an amendment widened part 1;
 the planner took three reads to notice): one line each, `<n>: done | partly | not done — <why>`,
-`A<id>: …` for an amendment (`Part 2:`, `**2.**`, `amendment #<id>:`, a table row read too).
+`A<id>: …` for an amendment (`Part 2:`, `**2.**`, `amendment #<id>:`, a table row read too;
+since 184, `A#<id>:`, a title in brackets before the colon, `A14863 (Blocks display): done`, and
+a heading naming it with a status word on it or opening the next line: helium-hustle 385, 388
+and 391 each covered their amendment under its own heading and still drew the warning).
 Both preambles ask for it. At the finish conductor reads the item's body (`parts.prompt_parts`:
 lines `1.` / `2)` at column 0, outside code fences, two or more from 1; template items are
 skipped) and the item's `amended` events, and adds a `parts:` part to the finish's `warnings`

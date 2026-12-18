@@ -10,7 +10,11 @@ main box keeps working and runs whatever no worker takes. All of it lives in
 - The project's `conductor.toml` has a `[remote]` section, and
 - the item's front-matter says `remote: true`, or says nothing under `[remote] default =
   true` (105: aicomplete's rule is every mechanics item farms, and 175-178 forgot the flag).
-  The default skips readonly and template items; `remote: false` opts one out.
+  The default skips readonly and template items; `remote: false` opts one out. Since 184 an
+  item with no `remote:` whose body names `farm-seeds` or remote workers farms too, readonly
+  included (helium-hustle 381 called `farm-seeds` without it: exit 127, one native seed); any
+  other non-watch item gets a `farm-seeds` (`.conductor/remote/nofarm/`) that only says it has
+  no farm and exits 2 (`remote.item_no_farm`).
 
 Without the section: no broker, no port, no build, and an item's prompt, environment,
 inbox and digest are the same text as before (`test_remote_hooks.py` checks this).
@@ -113,7 +117,10 @@ broker serving), the daemon logs one `notify` (`by: conductor`): a toast `from t
 conductor` and the inbox line `toast: <item> launched to farm with no remote worker joined:
 its farms run on the main box alone; open <join URL> on another machine to share them`
 (`remote.launch_alone`). helium-hustle 185 searched 27 minutes on the main box; the laptop
-joined after. The preamble and the staging template say a default needing Matt to act goes
+joined after. Since 184 the item hears it too: the same check appends `ALONE` to its prompt
+(no worker at launch; before a farm over ~15 minutes, `ask` Matt, `design: true`, default
+local, to open the page), as helium-hustle 378's notice reached only Matt and every farm ran on
+the main box. The preamble and the staging template say a default needing Matt to act goes
 through `progress` or `ask`, never PushNotification, which reaches no one headless.
 
 A `remote` item that runs the native sim itself (the `native` executable's name, or any

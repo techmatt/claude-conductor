@@ -13,8 +13,11 @@ KIND = "parts"
 PART_RE = re.compile(r"^\**(\d{1,2})[.)]\**\s+\S")
 FENCE_RE = re.compile(r"^\s*(```|~~~)")
 STATUS = r"(?:done|partly|partially|partial|not\s+done|not\s+built|skipped|dropped)\b"
-LEAD = r"^[\s>*\-+|]*(?:\*\*)?"
+LEAD = r"^[\s>*\-+|#]*(?:\*\*)?"                    # a bullet, quote, table cell or heading
+TITLE = r"(?:\s*[(\[][^)\]\n]{0,120}[)\]])?"        # `A14863 (Blocks display): done` (184)
 SEP = r"[\s*`]*[:.)|\-–—][\s*`:.)|\-–—]*"          # `: `, `. `, `.** | `, ` — `, …
+HEADING = r"^\s*#{1,6}\s+(?:\*\*)?"
+FLAGS = re.IGNORECASE | re.MULTILINE
 
 
 def prompt_parts(body: str) -> list[int]:
@@ -32,17 +35,28 @@ def prompt_parts(body: str) -> list[int]:
 
 
 def _line(report: str, label: str) -> bool:
-    return re.search(LEAD + label + SEP + STATUS, report, re.IGNORECASE | re.MULTILINE) is not None
+    """A `<label>[ (title)]: <status>` line, or a heading naming the label (184: helium-hustle 385,
+    388, 391 wrote `## A14863 (Blocks display): done`) with a status word on it or opening the
+    next non-blank line."""
+    if re.search(LEAD + label + TITLE + SEP + STATUS, report, FLAGS):
+        return True
+    for m in re.finditer(HEADING + label + r"(?!\d)(.*)$", report, FLAGS):
+        if re.search(r"\b" + STATUS, m.group(1), re.IGNORECASE):
+            return True
+        nxt = report[m.end():].lstrip("\r\n \t")
+        if re.match(r"[\s>*\-+|]*(?:\*\*)?(?:status\s*:\s*)?" + STATUS, nxt, re.IGNORECASE):
+            return True
+    return False
 
 
 def accounted(report: str, n: int) -> bool:
-    """Does the report have a `<n>: <status>` line (`Part n`, `**n.**`, a table cell too)?"""
+    """Does the report have a `<n>: <status>` line (`Part n`, `**n.**`, a table cell, a heading)?"""
     return _line(report, rf"(?:part\s*)?{n}")
 
 
 def amend_accounted(report: str, aid: int) -> bool:
-    """`A<id>: …`, `amendment #<id>: …` or `#<id>: …`."""
-    return _line(report, rf"(?:A|amendment\s*#?|#){aid}")
+    """`A<id>: …`, `A#<id>: …`, `amendment #<id>: …`, `#<id>: …`, or a heading naming one."""
+    return _line(report, rf"(?:A\s*#?|amendment\s*#?|#){aid}")
 
 
 def missing(body: str, report: str, amendments: list[int]) -> str | None:

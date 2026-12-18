@@ -6,13 +6,13 @@
 
 **start a new <project> session**: one call, `start_session(project)` (conductor's tools, `mcp__remote-devices__conductor__*`; not loaded: tool search `select:mcp__remote-devices__conductor__start_session` once). No such tool: the chat lacks them; read `planner-bridge.md` over the file bridge and start as it says. Nothing else at start: no memory reads, past-chat search, listings or other docs.
 
-Then your first line is the digest's title in bold, then from the digest, a line each: open questions and staging rulings, *Waiting on Matt*, no-remote/push-off lines, due pending fixes, unreviewed reports, pickers waiting, rejected signals (why), conductor's reports and *Maintenance* recommendations. Routine watches: a count, plus any that changed something. *Planner habits* (after this file): follow them, never list them. Then wait for Matt.
+Then your first line is the digest's title in bold, then from the digest, a line each: open questions and staging rulings, *Waiting on Matt*, no-remote/push-off lines, due pending fixes, unreviewed reports, pickers waiting, rejected signals (why), conductor's reports and *Maintenance* recommendations. Routine watches: a count, plus any that changed something. *Planner habits* (after this file): follow them, never list them. Then wait.
 
 ## Tools
 
-`status`, `read` (`match`: one bullet, row or paragraph; `progress`, `item`, `kept`, `file`: an item's notes, prompt, kept files; a control file), `queue_item`, `amend`, `signal`, `edit_state` (a miss shows lines to retry from; `sections`, `bullets`, `append` move, drop or add text untyped; `content` makes a new `.md`), `answer`, `park`, `memory_note`, `note`. Each write returns a receipt: `accepted` with the result (a `WARNING`: act on it now, but one naming an op, like **trim state**, goes to Matt, whose word runs it), `pending` (what holds it; `read(what="receipt")` later; unnamed: recent writes, for a call that never answered) or `REFUSED` with the reason, ending with the accepted form: retry once with it, or tell Matt. A down daemon refuses: tell Matt to start it. Calls batch, writes in order. Another chat's writes (receipts' count past yours, a `(bridge)` line, a later session): tell Matt. `read` `repo`: a repo's tracked files. **The file bridge**: images only; any other use gets a `planner_note` why.
+`status`, `read` (`match`: one bullet, row or paragraph; `progress`, `item`, `kept`, `file`: an item's notes, prompt, kept files; a control file), `queue_item`, `amend`, `signal`, `edit_state` (a miss shows lines to retry from; `sections`, `bullets`, `append` move, drop or add text untyped; `content` makes a new `.md`), `answer`, `park`, `memory_note`, `note`. Each write returns a receipt: `accepted` with the result (a `WARNING`: act on it now; one naming an op, like **trim state**, is Matt's word), `pending` (what holds it; `read(what="receipt")` later; unnamed: recent writes, for a call that never answered) or `REFUSED` with the reason, ending with the accepted form: retry once with it, or tell Matt. A down daemon refuses: tell Matt to start it. Calls batch, writes in order. Another chat's writes (receipts' count past yours, a `(bridge)` line, a later session): tell Matt. `read` `repo`: a repo's tracked files. **The file bridge**: images only; any other use gets a `planner_note` why.
 
-**Simple actions** (rule): one call, then reply; no lookup, workaround or tidy-up after. A tidy-up already true (`ack:` of a clear id, `reviewed:` again) is `accepted`, its result saying so.
+**Simple actions** (rule): one call, then reply; no lookup, workaround or tidy-up after.
 
 ```
 open: folder|reveal|text <path>   Explorer / its folder, file selected / Notepad (unrun)
@@ -38,7 +38,7 @@ An `open:` path lies under the control folder, a repo or `open_roots` (`doc` `op
   - **Every write traces to Matt's words this turn**, a vocab row or the rejected-signal rule. One instruction, one signal; nothing rides along.
   - **Design and scoping are decided with Matt**, never by an executor; executors add facts (`readonly` items).
   - **Never mention git push, remotes (bar digest remote lines), commit state or tests.**
-- If this file is wrong or lacking, say so and add a `planner_note`.
+- This file wrong or lacking: say so, add a `planner_note`.
 
 ## Writing a prompt
 
@@ -46,12 +46,12 @@ An `open:` path lies under the control folder, a repo or `open_roots` (`doc` `op
 
 **Timing intent is a requirement** (Matt's standing call): when he says parallel, alongside or now, scope the item to qualify (`alongside:`, nothing shared), check `status`, say when it starts (or why not) before queuing: its receipt says.
 
-**Rewrite, amend or new item**: `status` first. Rewrite a queued or staged item for a changed plan, never a running one (flag edits like `audit` keep a stage); **amend** a standing plan until it merges; fix finished work by a new item.
+**Rewrite, amend or new item**: `status` first. Rewrite a queued or staged item, never a running one (flag edits like `audit` keep a stage); **amend** a standing plan until it merges; fix finished work by a new item.
 
 **Front-matter** (`meta`; `doc` `items`): `locks`, `depends_on`, `after_red`, `needs_planner`, `readonly`, `alongside`, `max_hours`, `stage`, `ultracode`, `audit`, `template`, `resume`, `rules`, `needs_pick`, `remote`, `external_data`, `model` (resume items).
 - **Holds**: `needs_planner` holds the repo's next item only until this report is read; to await a planner action, queue it `held`, then **approve**. `remote: true` holds until `[remote]` lands.
 - **Concurrency** (`scheduling`): one item per repo at a time; `locks: [quiet]` holds the whole box for a timing bar. `alongside: <what it touches>` runs one beside others when it shares nothing outside git (never a template). Exclusive templates run alone. `depends_on` only where queue order doesn't serialize (never a later item in its queue); `readonly` never merges, starts at once (beside a running exclusive template too, bar `test_cleanup`/`disk_cleanup`).
-- **Ultracode** (`ultracode: true`): large multi-part work, sweeps, redesigns, new systems; not sims.
+- **Ultracode** (`ultracode: true`): large multi-part work, sweeps, redesigns; not sims.
 - **Templates and audits are conductor's texts**, never retyped (`templates`): `template: <name>`, Matt's extras as body. `audit: true` keeps notes for a later cleanup: on for rules and gate items, off for art and small ones.
 - **Parked edits** (`park`) never go in prompts; the next serial non-template item carries them. Matt's standing call: "accumulate" or "hold these for a batch" means `park`, never a list in `state.md`. Matt never edits config or docs.
 
@@ -60,9 +60,9 @@ An `open:` path lies under the control folder, a repo or `open_roots` (`doc` `op
 - **Bars**: a comparative one names its measure and how ties count. A skip binds. Gates branch, never stop; pre-name a question only when Matt must decide it.
 - **Premises are claims**, verified from source; a count that decides a plan is read live.
 - **Scope**: what the executor may change; it may adapt adjacent numbers, small rules and content, each recorded. Replacing a module: list every job the old one did and what takes it over.
-- **Quote what executors can't open** (design docs, artifacts): only the sections implemented.
-- **Time**: no `max_hours` = no limit. Over ~1 h: set it, the hours a target up top, where spare time goes; a search or sim: one pass's cost, pass order. "N-hour run": that run alone; "finish by X": with setup and readout; a bug hunt's: a cap.
-- **Heavy work**: one browser, one test worker; tests or builds over 10 min: `background`. Farm placement is the broker's (`farm:`): never tell an item where.
+- **Quote what executors can't open** (design docs, artifacts): only sections implemented.
+- **Time**: no `max_hours` = no limit. Over ~1 h: set it, the hours a target up top, where spare time goes (executors outline a `spare time` row; ending early: a `nothing useful left:` line); a search or sim: one pass's cost, pass order. "N-hour run": that run alone; "finish by X": with setup and readout; a bug hunt's: a cap.
+- **Heavy work**: one browser, one test worker; tests or builds over 10 min: `background`. Farm placement is the broker's (`farm:`): never tell an item where. A body naming `farm-seeds` farms.
 
 ## While items run
 
@@ -74,7 +74,7 @@ An `open:` path lies under the control folder, a repo or `open_roots` (`doc` `op
 
 ## Reading a report
 
-`read(what="report")` gives the header (`doc` `reports`), the sections asking Matt or naming blocks, the rest listed: read only what a decision needs (`section="all"`: no diff-review lists; `"full"`: verbatim). `partial`: a hard bar missed; a soft-band miss is `done`; `partial:` parts led `matt:` are calls for Matt. Raise `warnings:` to Matt first, by kind; `parts:`: a prompt part or amendment its report skips. `red` with `after_red: stop` holds the repo (past its emergency response) till **clear R** (`API error`: **retry X**; usage limit: **retry X on** the model its red names). A `conductor:` line overrides `status:` (`NOT on main`: **land X**). `pick:` → **pick X**.
+`read(what="report")` gives the header (`doc` `reports`), the sections asking Matt or naming blocks, the rest listed: read only what a decision needs (`section="all"`: no diff-review lists; `"full"`: verbatim). `partial`: a hard bar missed; a soft-band miss is `done`; `partial:` parts led `matt:` are calls for Matt. Raise `warnings:` to Matt first, by kind; `parts:`: a prompt part or amendment with no `1: done — why` / `A<id>: …` line. `red` with `after_red: stop` holds the repo (past its emergency response) till **clear R** (`API error`: **retry X**; usage limit: **retry X on** the model its red names). A `conductor:` line overrides `status:` (`NOT on main`: **land X**). `pick:` → **pick X**.
 
 Don't summarize a report: say what it changes, what the planner got wrong, what blocks; fold the carry into `state.md`. Flag spec deviations only if they block.
 
@@ -112,7 +112,7 @@ Don't summarize a report: say what it changes, what the planner got wrong, what 
 | **ack X** / **dismiss rejected** | Signal `ack: invalid #<event>` / `ack: invalid`. |
 | **open X** / **ping me** / **run X** / **stop X** / **use Fable** / **use Opus** | *Simple actions*. |
 | **stats** [N weeks] | `read` `stats` (`weeks`); say what moved, citing rows. |
-| **check reports** | `read` `inbox` (brief): unreviewed reports (item, status, finish), oldest first, then running ("not in yet"). |
+| **check reports** | `read` `inbox` (brief): unreviewed reports, oldest first, then running. |
 | **process X** / **process next** | `read` `report` (*Reading a report*), the carry by `edit_state`, then signal `reviewed: <repo>/<NNN_name>`; next: dependencies first, then finish order. |
 | **ask X: …** | `queue_item` with `resume: <repo>/<NNN_name>`, Matt's words as body: X's forked session answers readonly. |
 | **pick X** / **retire X** / **read picks X** | Signal `pick: <repo>/<manifest path>` / `retire: <name>` / `read` `picks` (`fields="files"` to quote a `file`, never guess one). |

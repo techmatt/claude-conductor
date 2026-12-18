@@ -59,6 +59,10 @@ hooked rules: `hooks.md`. The preambles' structure: `preambles.md`.
 | **Diff review** before the report: one read-only subagent, the diff, rulings, done-when, *What failure looks like*; one more pass at most; a `Diff review:` line; a rules change gets it before fresh seeds, a config self-check is not it (144, from *Calibrate*: aicomplete 300) | 123, 144 | full, writable, not template; Ultracode's adversarial review counts |
 | Report header, statuses (`done` / `partial` / `red`, a soft-band miss is `done`), the report-path line | 74, 109, 114, 117 | both word for word |
 | Declared `max_hours` a target; none no limit; a stop for time names its limit | 165 (helium-hustle 200, 203) | `preambles.md` *Time* |
+| A `spare time` outline row; the final read ~40 min before the cap; an early end needs `nothing useful left:` | 184 (helium-hustle 378, 385; geodes 011-017) | full, with a time target (`SPARE`) |
+| A long Python CLI runs unbuffered (`python -u`) | 184 (fractals 175: a `start`ed log empty 10 min) | full, *The box* |
+| An art or render round gets the diff review and a whole-record check before its final high-res pass | 184 (fractals 176: two full redraws, one ~50 min) | full, *Diff review* (both forms) |
+| Parts lines exactly `1: done — <why>`, `A<id>: …`, not a bullet | 184 (helium-hustle 379) | both |
 | `warnings:` from the repo's *Warning checks*; `unchanged from main`; never changes status | 109, 113, 121 | full; light the header line |
 | Warning checks alone, foreground, to a file | 165 (helium-hustle 200) | full (`RUN_CHECKS`); light header |
 | Readonly items skip the warning checks: `warnings: as on main` unless they ran a check their read depends on (read as `none`) | 146 (helium-hustle 045: a 100 s wasm build measuring nothing it touched) | full (`RUN_CHECKS_READONLY`); light the readonly line |

@@ -117,6 +117,10 @@ key is the commit's first 12 hex digits, as a clean tree there would have, so th
 cache is shared. An argument naming a file the commit lacks is copied in from the working
 tree; one it has keeps the commit's version. Its first line reads `farm-seeds: native from
 commit <sha> (--at <rev>; the working tree is not used)`; a rev that isn't a commit exits 2.
+A symbolic rev (`HEAD`, a branch) resolves when that farm-seeds starts, so the line adds
+`resolved now: give later queued runs <sha>`, and the farm paragraph says to pin each sha once
+when queuing a run of arms (184: helium-hustle 385's arm queue read HEAD per arm, and a
+mid-queue cost arm and its revert changed later arms; conductor has no arm queue to pin it in).
 Synced from a commit, a tree compares files by hash, never size and mtime: `git archive`
 stamps every file with its commit time, so two commits in the same second looked unchanged.
 

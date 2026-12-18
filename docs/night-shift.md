@@ -72,7 +72,9 @@ to …` line, which sits under `## Actions` as the last heading, are not actions
   design call that shipped a capstone cheaper than a minor project). A possible conflict
   between an answer and a result goes to the planner as a `notify:` and the report's
   **Recommend**, never to the item. Conductor can't judge a tell's subject; the template
-  forbids it. **Round cap** (122): the watch's view lists every tell each item
+  forbids it. A tell on time quotes the item's own spare-time or time line, never pushes it
+  to stop early or hold time for its tail (184: helium-hustle 378's watch said "hold time for
+  the fresh confirm" and ~1 h of 4 went idle). **Round cap** (122): the watch's view lists every tell each item
   got; the template forbids repeating one, however worded, and after two on one issue asks
   for `notify:` instead. Conductor can't judge "the same issue", so its backstop counts: an
   item that already had `WATCH_TELLS` (2) watch tells gets none more, and the line becomes a

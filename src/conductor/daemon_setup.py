@@ -255,8 +255,10 @@ class SetupMixin:
         if remote.wants(cfg.control, item) and (farm := remote.item_launch(cfg.control, paths.prompt, item.id)):
             env |= farm
             rec["remote"] = True                 # what it ran with, `remote:` or the default (its start event)
-            if alone := remote.launch_alone(cfg.control, item.id):
+            if alone := remote.launch_alone(cfg.control, item.id, paths.prompt):    # the item hears it too (184)
                 self.log.append("notify", item=item.id, text=alone, by="conductor")   # a toast and an inbox line (161)
+        elif item.template != executor.WATCH_TEMPLATE:
+            env |= remote.item_no_farm(cfg.control)  # `farm-seeds` says why it can't farm (184)
         try:
             run.popen = procs.spawn(executor.command(cfg, rec["session_id"], paths.mcp, resume=bool(stage),
                                                      settings=paths.settings, fork_of=rec.get("resume_session"),

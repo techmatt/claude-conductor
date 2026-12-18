@@ -21,6 +21,13 @@ backstop (`backstop_hours`, 8), named as not a budget (`TIME_NONE`). Both add `T
 prompt's own "aim for about N hours" is the outline's target, whatever the limit (`TIME_AIM`,
 172: fractal-wallpapers 138 planned 2.5 h past its aim until a watch said so; the stage gets
 it too), and an item that stops for time names the limit it assumed and where it came from.
+With a declared `max_hours`, or a body naming spare time ("spare time", "a target, not a cap",
+"aim for about N"), `SPARE` follows (184: helium-hustle 378 left ~1 h of 4 idle, 385 ended ~50
+min early; geodes 011-017 stopped 1-2 h early with the rule in the prompt): the outline's last
+row before the report is a `spare time` row naming what the hours left go to, the final read
+starts ~40 min before the kill time (or the prompt's time) and work fills every minute before
+it, and finishing earlier needs a report line `nothing useful left: <why>`. A watch's tell about
+time quotes that line rather than pushing to protect the tail (`templates/watch.md`).
 Light says each in one line (`TIME_LIGHT`); staging and the resume head have their own pair
 (`STAGE_TIME`, `RESUME_TIME`). `extend:` (`signals.md`) moves a running item's limit; the
 executor is told. The warning checks run alone in a foreground call, output to a file in `out/`

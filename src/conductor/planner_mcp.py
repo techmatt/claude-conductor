@@ -750,9 +750,11 @@ def warn(text: str, meta: dict | None = None) -> str:
     if HOME_CLAUDE_RE.search(text):
         out.append("WARNING: this asks the executor to write under ~/.claude (memory or a CLAUDE.md), which the hook "
                    "refuses every item: change an executor memory note with `memory_note` instead")
-    if meta and meta.get("readonly") and not meta.get("remote") and FARM_RE.search(text):
-        out.append("WARNING: a readonly item gets no farm without `remote: true`, and this one names farm-seeds or "
-                   "remote workers: add `remote: true` to its meta (rewrite it with the same name)")
+    # 184: a body naming farm-seeds or remote workers farms, readonly or not (`remote.wants`),
+    # so the readonly warning (143) went; only `remote: false` still keeps such a body off the farm.
+    if meta and meta.get("remote") is False and FARM_RE.search(text):
+        out.append("WARNING: `remote: false` keeps this item off the farm, and it names farm-seeds or remote "
+                   "workers: drop the flag (rewrite it with the same name)")
     return "".join(f"\n{w}" for w in out)
 
 

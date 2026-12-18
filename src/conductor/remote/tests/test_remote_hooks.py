@@ -70,7 +70,12 @@ def test_without_both_opt_ins_nothing_changes(project, launches, no_broker):
     assert not no_broker
     configured = project("configured", remote_section())                # the project opts in, the item not
     assert len(no_broker) == 1                                           # (its broker, stood in)
-    assert run_one(configured, launches) == base
+    got = run_one(configured, launches)
+    # 184: the only change is a `farm-seeds` stub first on PATH that says it has no farm.
+    path_key = next(k for k in got["env"] if k.upper() == "PATH")
+    stub = configured.control / ".conductor" / "remote" / "nofarm"
+    assert got["env"].pop(path_key).split(os.pathsep)[0] == str(stub)
+    assert got == base
     for p in (plain, flagged):                                           # no broker, build or state at all
         assert not (p.control / ".conductor" / "remote").exists()
         assert not (p.control / ".conductor" / "now").exists()
@@ -103,7 +108,8 @@ def test_a_remote_item_gets_farm_seeds_on_its_path(project, launches, no_broker)
     assert "Its last stderr line says where\nthe shards ran; its first, the commit the native exe is built from. Commit before you farm" in prompt
     assert "To stop a run, `farm-seeds --cancel`" in prompt                     # 114
     assert "a slower run, not a failure." in prompt                              # 126: no exit 3 any more
-    assert prompt.rstrip().endswith("writes nothing in the control folder.")     # 160: workers are Matt's
+    assert "writes nothing in the control folder.\n" in prompt                   # 160: workers are Matt's
+    assert prompt.rstrip().endswith("to open the worker page.")                  # 184: no worker joined, told
     assert "`farm-seeds <first seed> <count> <out file> [args…]`" in prompt
     # The command on that PATH works: no broker answers, so it runs locally.
     exe = shutil.which(settings.COMMAND, path=env[path_key])

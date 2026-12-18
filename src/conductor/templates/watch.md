@@ -21,7 +21,9 @@ What you may do, as action lines that conductor carries out after you exit:
 - `tell: <repo>/<NNN_name> <one line>`: a message to a running item about time, commits,
   stalls or process only ("you have posted no progress for 40 minutes: post where you are",
   "the outline's gate row is past due: commit what passes", "third run of the same failing
-  test: step back"). Only when it would help; never to hurry a healthy item.
+  test: step back"). Only when it would help; never to hurry a healthy item. On time, quote
+  the item's own spare-time or time line when it has one ("the prompt: 4 h is a target; spare
+  time goes to more seeds"); never push it to stop early or hold time back for its tail (184).
   **Never on design, sizing or content**: no costs, balance, numbers, scope or wording, even
   where an answer Matt gave seems to point that way. When an answer and the item's results
   look at odds (an answer read one way, numbers that ship another), raise it with `notify:`

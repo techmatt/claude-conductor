@@ -85,8 +85,9 @@ def test_queue_item_and_amend_warn_what_the_executor_cannot_do():
         r"Delete the last-line rule from C:\Users\me\.claude\projects\x\memory\note.md")
     assert "memory_note" in planner_mcp.warn("update the memory note about reports")
     meta = {"repo": "code", "readonly": True}
-    assert "add `remote: true`" in planner_mcp.warn("Read 2000 seeds with farm-seeds on the remote workers.", meta)
-    assert planner_mcp.warn("Read 2000 seeds with farm-seeds.", meta | {"remote": True}) == ""
+    # 184: a body naming farm-seeds farms, readonly too; only `remote: false` is warned.
+    assert planner_mcp.warn("Read 2000 seeds with farm-seeds on the remote workers.", meta) == ""
+    assert "drop the flag" in planner_mcp.warn("Read 2000 seeds with farm-seeds.", meta | {"remote": False})
     assert planner_mcp.warn("Read the tiles.", meta) == ""
 
 

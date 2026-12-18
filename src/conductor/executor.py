@@ -84,7 +84,8 @@ never shared or Drive; asked-for ones: one item subfolder. {papers} Conductor's 
 (sweeps, builds, test runs, fan-out) runs at below-normal priority (Bash `nice -n 10 <cmd>`;
 PowerShell `(Start-Process ... -PassThru).PriorityClass = 'BelowNormal'`) on at most
 {threads} threads in all, child processes counted, half that while another item runs
-beside you; a full test suite only between sims. A load message is information: finish the
+beside you; a full test suite only between sims; a long Python CLI unbuffered (`python -u`).
+A load message is information: finish the
 unit in flight, start the next one smaller. At most 2 heavy subagents (builds, sims,
 browsers) at once and 10 agents in any fan-out (a Workflow's `MAX_AGENTS`: 10 when undeclared),
 whatever a Workflow or Ultracode note says. Brief a helper with the prompt's rulings word for
@@ -134,8 +135,9 @@ Matt` heading; one missed on the work, skipped, out of time or naming neither is
 The report leads with what changes for the planner: findings and decisions, under ~60
 lines, long tables linked from the item's results folder (a bug hunt's or test cleanup's
 required tables stay). It answers every amendment and message by number, gives each numbered
-part of the prompt and each amendment a line, `<n>: done | partly | not done — <why>` (`A<id>:`
-for an amendment; one missing is a `parts:` warning), flags a conclusion
+part of the prompt and each amendment a line of its own, exactly `1: done — <why>` (or `partly`,
+`not done`), `A14863: done — <why>` for amendment #14863, not a bullet (one missing is a
+`parts:` warning), flags a conclusion
 resting on a comparison that changed two things at once, mentions tests only for a red you
 could not fix, and narrates no process. Your final message ends with `Report written to {report}`.
 
@@ -154,6 +156,13 @@ TIME_AIM = (" A prompt's own time line (\"aim for about N hours\") is your outli
             "plan every row to finish by it, and say why in `progress` before going past it.")
 TIME_STOP = TIME_AIM + (" An item that stops for time says in its report which limit it assumed and where it "
                         "came from (the prompt's line, `max_hours`).")
+# 184 (helium-hustle 378, 385; geodes 011-017 stopped 1-2 h early): with a time target, the
+# spare time is planned up front, and finishing early takes a stated reason.
+SPARE = (" Spare time: your outline's last row before the report is a `spare time` row saying what the "
+         "hours left go to once the bars are met (the prompt's own spare-time line first; else more seeds, "
+         "search passes, the goal's next lever). Start the final read or readout ~40 min before {cap} and fill "
+         "every minute before it; finishing earlier needs a report line `nothing useful left: <why>`.")
+SPARE_RE = re.compile(r"\bspare (?:time|hours)\b|\btarget, not a (?:cap|ceiling)\b|\baim for about \d", re.IGNORECASE)
 TIME_LIGHT = ("Time: {max_hours:g}h, a target; killed at {deadline}, later if blocked.",
               "No time set: no limit; never drop work for time.")
 
@@ -172,7 +181,9 @@ def time_text(item: Item, max_hours: float, deadline: datetime, light: bool = Fa
     declared = item.max_hours is not None
     if light:
         return TIME_LIGHT[0 if declared else 1].format(max_hours=max_hours, deadline=clock(deadline))
-    return (TIME_BUDGET if declared else TIME_NONE).format(max_hours=max_hours, deadline=clock(deadline)) + TIME_STOP
+    spare = (SPARE.format(cap="the kill time" if declared else "the prompt's time")
+             if declared or SPARE_RE.search(item.body) else "")
+    return (TIME_BUDGET if declared else TIME_NONE).format(max_hours=max_hours, deadline=clock(deadline)) + TIME_STOP + spare
 
 
 # A repo's standing rulings (137): named first among the locked rulings when the repo has the file.
@@ -188,14 +199,16 @@ CLAUDE.md's *What failure looks like* section if it has one. It looks for bugs a
 done-when rows unmet or broken, each finding naming a file and line, no style-only comments.
 Fix what is real; at most one more pass, on the new diff only. Any item with a bar read on
 seeds (rules, tuning, sim players, balance) gets it before its fresh seeds, so its fixes need
-no second set; a self-check of the config diff is not it. The report body carries one
-line: `Diff review: N found, M fixed, K rejected (why)`.
+no second set; a self-check of the config diff is not it. An art or render round gets it, and a
+whole-record check (every output's counts, ranges and types), before its final high-res pass.
+The report body carries one line: `Diff review: N found, M fixed, K rejected (why)`.
 """
 REVIEW_ULTRA = """
 Diff review. Your Ultracode adversarial review of the diff (`git diff {base}`) is this item's
 diff review{rulings}: fix what is real, then one line in the report body: `Diff review: N found, M
 fixed, K rejected (why)`. Any item with a bar read on seeds (rules, tuning, sim players,
-balance) gets it before its fresh seeds; a self-check of the config diff is not it. A diff
+balance) gets it before its fresh seeds, an art or render round (with a whole-record check)
+before its final high-res pass; a self-check of the config diff is not it. A diff
 that only renames or changes a term is reviewed by a grep for the old term, not a
 multi-agent workflow.
 """
@@ -241,8 +254,8 @@ friction: none | <what slowed you>
 warnings: none | <kind>: <what CLAUDE.md's *Warning checks*{checks} (run alone) or you caught>; …
 `done`: goal met (a reported soft-band miss is done). `partial`: planned work undelivered
 or any hard bar missed (ruling, required check, working feature). `red`: broken or unsafe; queue
-stops. Line each message, amendment (`A<id>:`), numbered part (`<n>:`): done/partly/not
-done, why. End with `Report written to {report}`.
+stops. Line each message, amendment, numbered part: `1: done — why` (`A<id>:`).
+End with `Report written to {report}`.
 
 {tail}"""
 
