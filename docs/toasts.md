@@ -1,7 +1,10 @@
 # Toasts
 
-The daemon raises a Windows toast (library: `windows-toasts`, WinRT in-process) only for
-what Matt acts on (`notify.note`); everything else is panel only:
+The daemon raises a Windows toast (library: `windows-toasts`, WinRT) only for
+what Matt acts on (`notify.note`); everything else is panel only. Each toast is shown by a
+child process of its own (`python -m conductor.notify`, never waited for; a failed one is a
+`warning` at the next toast), so a native fault in WinRT can't end the daemon or the app
+(`memory.md`, *Surviving memory pressure*):
 
 - **An item finishing**, one toast per item with its repo's queue state merged in:
   `fractals: 051_drop_wording_checks done · queue now empty` (or `· 052_x started`,

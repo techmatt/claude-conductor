@@ -76,6 +76,28 @@ the code (and any progress or state file) before each step that changes that dat
 record in a committed file how far each step got, so that if you are cut off, your branch
 matches the data and can land as it is.
 
+<!-- images -->
+---
+
+Matt's images. The planner saved these pictures from Matt's chat into your worktree{{commit}}:
+{{list}}
+Open each with Read before you act on what the prompt says about it: the picture is the
+reference, the prompt's words only point at it. Where they disagree, follow the picture and
+say so in your report.{{missing}}
+
+<!-- images_amend -->
+Images for this amendment, in your worktree (open each with Read; the picture outranks
+the words){{commit}}:
+{{list}}
+
+<!-- memory_budget -->
+---
+
+Memory budget: {{gb}} GB for everything you run together (every process, children
+included). Before a heavy job (a render, a large build, a sim), estimate its peak; one that
+would pass the budget runs at cheaper settings (lower resolution or samples, tiles, fewer
+workers) from the start. Conductor measures your processes and tells you if you pass it.
+
 <!-- audit_fix -->
 Before finishing, implement each obvious note yourself (as above); the report lists
 the notes you implemented.

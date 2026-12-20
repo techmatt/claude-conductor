@@ -49,10 +49,10 @@ counts both per session (`stats.md`).
 | `status(project?)` | `state.scan`, `daemon.json`, `events.db` | the planner writes since the newest session start (count; lines only for the bridge's, the newest 4: *Two chats*); per repo the running item (elapsed, kill time, the newest progress line *with a note*, the outline), staged, queue (six names, why the head waits), red hold; proposed; open questions; `unreviewed reports: N (ids)`; ≤1.5 KB. No project: a line each |
 | `start_session(project, label?)` | signal `session: <label>` | `planner.md` whole, the project's *Planner habits*, `=====`, then `session.md` (paged) once its header names the signal. `project="conductor"` (a chat on conductor itself): no signal; `planner.md`, the conductor reports past the mark, the ledger, `planner-notes.md`, HANDOFF *Open* |
 | `read(project?, what, name?, section?, part?, weeks?, fields?, records?, match?)` | see below | the text, ≤8 KB a part (`CAP`), cut at a line, `[part 1 of 3; next: read(…, part=2)]` |
-| `queue_item(project, repo, name, body, meta?, held?)` | `queue/<repo>/NNN_name.md` or `proposed/` | the receipt: `queued as <id>; <start>`, or a rewrite's `rewritten: … (what changed)` |
-| `amend(project, item, text)` | `queue/<repo>/NNN_name.amend[.N].md` (`actions.amend`) | the receipt |
+| `queue_item(project, repo, name, body, meta?, held?)` | `queue/<repo>/NNN_name.md` or `proposed/` | the receipt: `queued as <id>; <start>`, or a rewrite's `rewritten: … (what changed)`; `meta.images` naming a picture not in `images/` is refused (`images.md`) |
+| `amend(project, item, text, answers?, images?)` | `queue/<repo>/NNN_name.amend[.N].md` (`actions.amend`) | the receipt; `images` as `queue_item`'s |
 | `signal(project, lines)` | `signals/planner-<stamp>-<n>.signal` (`actions.write_signal`) | the receipt |
-| `edit_state(project, file, edits? \| sections? \| bullets? \| append? (+ section?) \| content? (+ shrink?), message?)` | `requests/<YYYYMMDD-HHMM>-mcp<SS><n>/` | the receipt (`committed <sha>`) |
+| `edit_state(project, file, edits? \| sections? \| bullets? \| append? (+ section?) \| content? (+ shrink?) \| delete?, message?)` | `requests/<YYYYMMDD-HHMM>-mcp<SS><n>/` | the receipt (`committed <sha>`) |
 | `answer(project, question, text)` | `questions/<id>.answer.md` | the receipt |
 | `park(project, repo, line?, op?, match?)` | add: a line appended to `parked/<repo>.md`; remove / replace: a `park:` signal | the receipt, with what waits |
 | `memory_note(project, repo, note, op, body?, description?, edits?)` | `memory-edits/<stamp>-<n>.md`, applied by the daemon (`memory-notes.md`); op `read` writes nothing | the receipt; `read`: the note |
@@ -103,6 +103,9 @@ after that section's, with no anchor typed: a bullet straight under a bullet, an
 `content` to `state.md`, `paged.md` or `habits.md` that would leave it under half its
 size in bytes is refused, naming both sizes and the accepted form, unless `shrink: true`
 (`planner_edit.shrink_guard`). `sections` and `bullets` trims are unaffected.
+
+`delete: true` removes a tracked top-level `.md` (a request with `delete:`, `requests.md`,
+*Deletes*); `state.md`, `paged.md`, `habits.md` and `conductor.toml` are refused.
 
 **`read`** `what`:
 - control files: `state`, `paged`, `habits` (an unsplit project's `state.md` section when the

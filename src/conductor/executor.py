@@ -13,6 +13,7 @@ from datetime import datetime
 from pathlib import Path
 
 from . import audits, docbudget, git, kept, load, questions, worktrees
+from . import images as images_mod
 from . import parked as parked_mod
 from .config import Config
 from .items import Item
@@ -241,7 +242,10 @@ def build_prompt(cfg: Config, item: Item, paths: RunPaths, max_hours: float, dea
         checks=checks_text(cfg.opts(item.repo).warning_checks),
         tail="" if resume else PROMPT_FOLLOWS,
     )
-    extra = (choices + parked_mod.section(list(parked)) + ("\n\n" + t["external"] + "\n" if item.external_data else "")
+    gb = memory_budget(cfg, item)
+    extra = (choices + images_text(item, run.get("images") or [], run.get("images_missing") or [])
+             + ("\n\n" + fill(t["memory_budget"], gb=f"{gb:g}") + "\n" if gb and not watch else "")
+             + parked_mod.section(list(parked)) + ("\n\n" + t["external"] + "\n" if item.external_data else "")
              + ("" if watch else kept.section(cfg, item.repo))
              + ("" if watch or item.readonly else docbudget.section(
                  cfg, item.repo, item.body + (audits.template_text(item.template) if item.template else ""))))
@@ -346,6 +350,29 @@ def wants_calibrate(item: Item) -> bool:
     """The calibration line goes in for a `rules: true` item or a body naming a gate, band,
     target or seed count."""
     return item.rules or bool(CALIBRATE_RE.search(item.body))
+
+
+def memory_budget(cfg: Config, item: Item) -> float:
+    """The item's memory budget in GB (`memory_gb`, else `[defaults] memory_budget_gb`); 0: none."""
+    return item.memory_gb if item.memory_gb is not None else cfg.memory_budget_gb
+
+
+def _commit_line(readonly: bool) -> str:
+    return " (read them; a readonly item commits nothing)" if readonly else "; commit them with your work"
+
+
+def images_text(item: Item, rels: list[str], gone: list[str]) -> str:
+    """The prompt's *Matt's images* block: the pictures placed in the worktree (`images.place`)."""
+    if not rels and not gone:
+        return ""
+    lost = (f"\nNot found in the control folder's images/, so not placed: {', '.join(gone)}. Say so in your "
+            "report's first lines." if gone else "")
+    return "\n\n" + fill(texts()["images"], commit=_commit_line(item.readonly), list=images_mod.listing(rels),
+                         missing=lost) + "\n"
+
+
+def amend_images_text(rels: list[str], readonly: bool) -> str:
+    return fill(texts()["images_amend"], commit=_commit_line(readonly), list=images_mod.listing(rels))
 
 
 def build_stage_prompt(cfg: Config, item: Item, run: dict, choices: str = "", amends: list[dict] = ()) -> str:

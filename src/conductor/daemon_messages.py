@@ -8,7 +8,7 @@ from datetime import timedelta
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from . import daemon_signals, executor, items, nightshift, questions, state, talk
+from . import daemon_signals, executor, images, items, nightshift, questions, state, talk
 from .util import (FrontMatterError, clock, duration, file_hash, now, parse_stamp, read_text, retry_io,
                    split_front_matter, stamp)
 
@@ -278,17 +278,32 @@ class MessagesMixin:
                         answers = questions.parse_answers(meta["answers"], n_staged)
                     except ValueError as exc:
                         reason = f"{exc}; nothing was delivered"
+                names: list[str] = []
+                if reason is None and (meta or {}).get("images") is not None:
+                    errs: list[str] = []
+                    names = items.image_names(meta["images"], errs)
+                    if errs or (gone := images.missing(self.cfg.control, names)):
+                        reason = (errs[0] if errs else f"images not in the control folder's images/: "
+                                  f"{', '.join(gone)}; save them there first") + "; nothing was delivered"
                 if reason:
                     self.amend_refused.add((rel, digest))
                     self.log.append("amend_refused", item=item_id, paths=[rel], path=rel, hash=digest,
                                     state=where, reason=reason, by=by)
                     continue
+                if names:           # a running item's copies now; a later launch places them (`_start_exec`)
+                    run = self.runs.get(item_id) if where == "running" else None
+                    rels = (self._place_images(item_id, run.rec, Path(run.rec.get("worktree") or self.cfg.repos[repo]),
+                                               names) if run else
+                            [f"{self.cfg.opts(repo).images}/{n}" for n in names])
+                    readonly = run is not None and items.parse(run.md_path, repo).readonly
+                    text += "\n\n" + executor.amend_images_text(rels, readonly)
                 left = [(i, q) for i, q in still if answers != "all" and i not in answers]
                 staging = ({"stage_questions": n_staged, "open_questions": questions.open_summary(left),
                             "open_numbers": [i for i, _ in left]} if n_staged else {})
                 ev = self.log.append("amended", item=item_id, paths=[rel], text=text, by=by, state=where,
                                      delivery=AMEND_DELIVERY[where], answers=answers, **staging)
-                talk.post(self.cfg.control, item_id, ev.id, text, by, kind="amend", state=where)
+                talk.post(self.cfg.control, item_id, ev.id, text, by, kind="amend", state=where,
+                          **({"images": names} if names else {}))
                 retry_io(p.unlink)
         return fresh
 

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import faulthandler
 import os
 import sys
 from pathlib import Path
@@ -77,6 +78,10 @@ def cmd_run(args) -> int:
         # A daemon restarting itself started this one first; the lock refuses while it lives.
         print(f"conductor: pid {args.after} still running after {AFTER_WAIT_SECONDS}s", file=sys.stderr)
     print(f"conductor: {cfg.project} at {cfg.control} — Ctrl+C stops the daemon, not the executors")
+    try:            # a native crash (no Python exception) leaves its stack in daemon.out.log (daemon_crash)
+        faulthandler.enable()
+    except (RuntimeError, ValueError):      # no usable stderr
+        pass
     try:
         Daemon(cfg).run_forever()
     except DaemonError as exc:

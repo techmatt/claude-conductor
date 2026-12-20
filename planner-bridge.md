@@ -39,6 +39,7 @@ C:\Code\<project>-control\
   reports\<repo>__NNN_name.md      read: executor reports (.audit.md: audit notes)
   picks\<name>.choices.json        read: Matt's picker choices
   parked\<repo>.md                 write: parked edits, one `- ` line each
+  images\<name>.png                write: a picture Matt pasted, cited by an item's `images:` (planner.md, *Images*)
   events.db, events.db-wal         stage both, query together (alone, hours stale)
 C:\Code\claude-conductor\
   prompts\inbox\<YYYYMMDD-HHMMSS>-<project>-<slug>.md   a conductor prompt (read prompts\ledger.md's tail first)
@@ -61,4 +62,4 @@ message: "state: v0.2"
 >>>>>>>
 ```
 
-Edits (the default for `state.md`) are whole lines of the staged file, each old side unique; an empty new side deletes; one miss refuses it all. Every changed file is a target; quote a `message:` holding a colon. `nothing to commit: … identical to HEAD` means the copy sent was unedited: resend from a fresh path.
+Edits (the default for `state.md`) are whole lines of the staged file, each old side unique; an empty new side deletes; one miss refuses it all. Every changed file is a target; quote a `message:` holding a colon. `delete: [x.md]` (also in `targets:`) removes a top-level `.md`, never `state.md`, `paged.md`, `habits.md` or `conductor.toml`. `nothing to commit: … identical to HEAD` means the copy sent was unedited: resend from a fresh path.

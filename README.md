@@ -34,7 +34,7 @@ command (`docs/restart.md`).
 | `docs/commands.md` | Every `conductor` command and flag; `--since`; the default control folder |
 | `docs/control-folder.md` | Layout, `.gitignore`, `conductor.toml`, `conductor init` |
 | `docs/guard.md` | The control-folder guard: snapshot, drift, tamper, index races and failed rollbacks |
-| `docs/requests.md` | Planner requests: applying, waits, failures and order, edit blocks |
+| `docs/requests.md` | Planner requests: applying, waits, failures and order, edit blocks, deletes |
 | `docs/rename-repo.md` | `conductor rename-repo` |
 | `docs/runtime.md` | The `.conductor/` folder: lock, heartbeat, journals, scratch |
 | `docs/retention.md` | Disk retention: a reviewed kept worktree's build output, old farm jobs, bundles, trees; `conductor prune` |
@@ -67,6 +67,7 @@ command (`docs/restart.md`).
 | `docs/inbox.md` | Checkpoints, the `session.md` and `review.md` digests, `inbox.md` |
 | `docs/toasts.md` | Desktop toasts: what toasts, what is panel only, coalescing |
 | `docs/run-targets.md` | `[run.<name>]` targets: start, open, stop |
+| `docs/images.md` | Matt's pictures for executors: `images/`, an item's or amendment's `images:` |
 | `docs/picks.md` | Picker manifests, picker server and page, saved choices |
 | `docs/picks-after.md` | After a save: pending pickers, retiring a round, `needs_pick` items |
 | `docs/remote-workers.md` | Remote workers: `[remote]`, `farm-seeds`, local-remote worker, removal |

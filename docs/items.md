@@ -26,6 +26,8 @@ rules: true              # it bumps the rules revision (the preamble's calibrati
 needs_pick: card_fonts   # a picker's name, or a list [a, b]: waits for every one's saved choices, then carries them in order (picks-after.md)
 remote: true             # `farm-seeds` on its PATH, in a project with `[remote]` (remote-workers.md); holds without; unset: `[remote] default`
 external_data: true      # changes data outside git: told to commit before each step; a red one offers `land:` (restart.md)
+images: [021_1.png]      # Matt's pictures in the control folder's images/: copied into the worktree, cited in the prompt (images.md)
+memory_gb: 16            # its memory budget, stated in the prompt and held at each sample; 0: none (memory.md, *Budget*)
 ---
 Prompt body.
 ```

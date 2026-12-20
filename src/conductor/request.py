@@ -53,11 +53,27 @@ class Request:
     identical: bool = False     # every target matched HEAD when it was applied
     edits: dict[str, list[tuple[str, str]]] = field(default_factory=dict)   # target → (old, new) blocks
     edited: dict[str, str] = field(default_factory=dict)    # target → its text once the edits apply
+    deletes: list[str] = field(default_factory=list)        # targets removed (`delete:`)
 
     @property
     def files(self) -> list[str]:
-        """The targets sent as whole files in the folder (the rest are edited in place)."""
-        return [t for t in self.targets if t not in self.edits]
+        """The targets sent as whole files in the folder (the rest are edited in place or deleted)."""
+        return [t for t in self.targets if t not in self.edits and t not in self.deletes]
+
+
+# What `delete:` may never remove: the planner's own files and the config. Only a top-level
+# `.md` control file goes (a stray handoff note, a catch-up file).
+UNDELETABLE = ("state.md", "paged.md", "habits.md", CONFIG_NAME)
+
+
+def check_delete(t: str) -> str:
+    """`t` checked as a `delete:` target: a top-level `.md`, not one of `UNDELETABLE`."""
+    if t in UNDELETABLE:
+        raise RequestError(f"{t} can't be deleted: state.md, paged.md, habits.md and {CONFIG_NAME} always stay "
+                           "(trim one with edits instead)")
+    if "/" in t or not t.endswith(".md"):
+        raise RequestError(f"{t!r} can't be deleted: only a top-level .md control file can")
+    return t
 
 
 # An edit block in request.md's body: whole lines, git's conflict markers.
@@ -213,14 +229,23 @@ def parse(d: Path) -> Request:
     present = {p.relative_to(d).as_posix() for p in d.rglob("*") if p.is_file()} - {"request.md"}
     if both := sorted(present & set(edits)):
         raise RequestError(f"targets sent both as a file and as edits: {both}; send one")
-    whole = set(targets) - set(edits)
+    raw = meta.get("delete") or []
+    raw = [raw] if isinstance(raw, str) else raw
+    if not isinstance(raw, list) or not all(isinstance(t, str) for t in raw):
+        raise RequestError("`delete:` is a list of top-level .md control files")
+    deletes = [check_delete(_check_target(t)) for t in raw]
+    if stray := sorted(set(deletes) - set(targets)):
+        raise RequestError(f"`delete:` names files not listed as targets: {stray}")
+    if both := sorted(set(deletes) & (present | set(edits))):
+        raise RequestError(f"targets both deleted and sent: {both}; send one")
+    whole = set(targets) - set(edits) - set(deletes)
     missing = sorted(whole - present)
     if missing:
         raise MissingTargets(missing)
     extra = sorted(present - whole)
     if extra:
         raise RequestError(f"files in the request folder not listed as targets: {extra}")
-    return Request(d, message, targets, edits=edits)
+    return Request(d, message, targets, edits=edits, deletes=deletes)
 
 
 def _settled(d: Path, names: list[str]) -> float:
@@ -271,6 +296,10 @@ def ready(d: Path, control: Path | None = None) -> Request | Waiting:
             raise RequestError(f"edits for {t}: the control folder has no readable copy ({exc}); "
                                "send it as a whole file") from None
         req.edited[t] = apply_edits(current, t, blocks)
+    if req.deletes:
+        tracked = set(git.ls_files(control))
+        if gone := [t for t in req.deletes if t not in tracked]:
+            raise RequestError(f"nothing to delete: {', '.join(gone)} is not a tracked control file")
     if CONFIG_NAME in req.targets:      # refused before it lands, not committed and then ignored
         new = req.edited.get(CONFIG_NAME)
         if new is None:
@@ -279,7 +308,7 @@ def ready(d: Path, control: Path | None = None) -> Request | Waiting:
             config_mod.parse(control, new)
         except config_mod.ConfigError as exc:
             raise RequestError(f"the new {CONFIG_NAME} would not load: {exc}; nothing was applied") from None
-    if not req.edits and identical(control, req):
+    if not req.edits and not req.deletes and identical(control, req):
         if _settled(d, req.files) < SAME_WAIT_SECONDS:
             return Waiting(f"a changed copy: every target is identical to HEAD so far ({', '.join(req.targets)})", waited)
         req.identical = True
@@ -310,13 +339,18 @@ def apply(cfg: Config, req: Request) -> str | None:
     """Copy and commit. Returns the new commit sha, or None when nothing changed."""
     control = cfg.control          # `ready(d, control)` worked out `edited` against the live copies
     for t in req.targets:
+        if t in req.deletes:
+            continue
         dest = control / t
         dest.parent.mkdir(parents=True, exist_ok=True)
         if t in req.edited:
             dest.write_bytes(req.edited[t].encode("utf-8"))
         else:
             dest.write_bytes(_normalize((req.dir / t).read_bytes()))
-    git.run(control, "add", "--", *req.targets)
+    if req.deletes:
+        git.run(control, "rm", "-q", "-f", "--", *req.deletes)
+    if kept := [t for t in req.targets if t not in req.deletes]:
+        git.run(control, "add", "--", *kept)
     staged = git.run(control, "diff", "--cached", "--name-only", "--", *req.targets).split()
     if not staged:
         return None

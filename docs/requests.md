@@ -75,3 +75,12 @@ like any other; one sent both as a file and as edits, or edits for a path not li
 refused. Edits are never `identical`-waited: they apply against the live copy. Why: a review
 took 6-8 planner calls (stage, copy, edit, copy to a fresh path, commit, receipt), and the
 whole-file form is where the bridge's stale copies came in.
+
+## Deletes
+
+`delete: [catchup-from-session1.md]` in the front-matter removes those files (`git rm`) in
+the request's commit; each is also listed in `targets:` and sent neither whole nor as edits.
+Only a tracked top-level `.md` goes: `state.md`, `paged.md`, `habits.md` and `conductor.toml`
+never do (`request.UNDELETABLE`), and an untracked or nested path is refused. The `request`
+event carries `deleted`. The planner's route is `edit_state` with `delete: true` (`mcp.md`).
+Why: the planner cannot delete over the bridge, so a stray handoff file stayed tracked.

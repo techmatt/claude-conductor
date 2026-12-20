@@ -106,6 +106,49 @@ def describe_ends(xml: str) -> str | None:
     return None
 
 
+_CRASH_CODES = {"c0000005": "access violation", "c00000fd": "stack overflow", "c0000409": "stack buffer overrun",
+                "c0000374": "heap corruption", "c0000017": "out of memory"}
+_CRASH_RE = re.compile(r"<Event .*?</Event>", re.S)
+_DATA_RE = re.compile(r"<Data>([^<]*)</Data>")
+
+
+def crashed(pid: int | None, since: datetime, until: datetime) -> str | None:
+    """A native crash Windows logged for `pid` (Application log, event 1000) between `since`
+    and `until`, in words, or None. A daemon that dies that way leaves no Python traceback."""
+    if not WINDOWS or not pid:
+        return None
+    def z(t: datetime) -> str:
+        return t.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z")
+    q = f"*[System[(EventID=1000) and TimeCreated[@SystemTime>='{z(since)}' and @SystemTime<='{z(until)}']]]"
+    try:
+        out = subprocess.run(["wevtutil", "qe", "Application", f"/q:{q}", "/f:xml"], capture_output=True, text=True,
+                             timeout=15, creationflags=subprocess.CREATE_NO_WINDOW).stdout
+    except Exception:                            # noqa: BLE001
+        return None
+    return describe_crash(out, pid)
+
+
+def describe_crash(xml: str, pid: int) -> str | None:
+    """`crashed natively: access violation (c0000005) in unknown at 11:09pm`: the first
+    Application Error event in `xml` whose process id (its 9th data field, hex) is `pid`."""
+    for ev in _CRASH_RE.findall(xml):
+        data = _DATA_RE.findall(ev)
+        if len(data) < 9 or not re.fullmatch(r"[0-9a-fA-F]+", data[8]) or int(data[8], 16) != pid:
+            continue
+        code = data[6].lower().removeprefix("0x")
+        what = f"{_CRASH_CODES[code]} ({code})" if code in _CRASH_CODES else f"exception {code}"
+        at = re.search(r"SystemTime='([^']+)'", ev)
+        when = ""
+        if at:
+            try:
+                t = datetime.fromisoformat(at[1][:26].rstrip("Z") + "+00:00").astimezone()
+                when = f" at {t.strftime('%I:%M%p').lstrip('0').lower()}"
+            except ValueError:
+                pass
+        return f"crashed natively: {what} in {data[3] or 'unknown'}{when} (Windows' Application log)"
+    return None
+
+
 def hours_text(active: tuple[int, int] | None) -> str:
     """`8am-5pm`, or "" when unknown."""
     if not active:

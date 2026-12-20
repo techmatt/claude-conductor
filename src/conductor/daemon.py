@@ -29,7 +29,7 @@ from pathlib import Path
 
 import psutil
 
-from . import (audits, desktop, executor, git, globs, grace, guard, inbox, items, load, memory_notes, models, notify, on_pick, quiet, parked, parts, picker, picks, procs, questions,
+from . import (audits, desktop, executor, git, globs, grace, guard, images, inbox, items, load, memory_notes, models, notify, on_pick, quiet, parked, parts, picker, picks, procs, questions,
                report_header, request, runlog, session, state, talk, targets, warns, worktrees)
 from . import resume as resume_items
 from . import config as config_mod
@@ -202,6 +202,7 @@ class Daemon(SignalsMixin, ReorderMixin, MessagesMixin, ReapMixin, MergeMixin, S
         self._writes: dict[str, tuple[int, float | None]] = {}   # item → its tools' bytes written, when that last moved
         self._mem_clear_since: float | None = None  # below the level since (monotonic), not yet calm
         self.mem_told: dict[str, str] = {}          # running item → level it was last told about
+        self.budget_told: dict[str, float] = {}     # running item → GB it was over its budget at, when told
         self._load_short = 0                        # samples in a row under cfg.load_warn_free_threads
         self._load_since: float | None = None       # short of threads since (monotonic)
         self._load_high: dict | None = None         # the sustained stretch: {since, logged, told} (`_check_load`)
@@ -291,6 +292,7 @@ class Daemon(SignalsMixin, ReorderMixin, MessagesMixin, ReapMixin, MergeMixin, S
         self._prepare_receipts()
         parked.prepare(self.cfg.control)
         memory_notes.prepare(self.cfg.control)
+        images.ensure(self.cfg.control)                 # the bridge saves Matt's pictures there
         self._read_code()
         self.log.append("daemon_start", pid=os.getpid(), control=str(self.cfg.control), code=self.code_version,
                         **self._note_previous())        # daemon_crash
@@ -575,7 +577,8 @@ class Daemon(SignalsMixin, ReorderMixin, MessagesMixin, ReapMixin, MergeMixin, S
                     continue
                 self.log.append("request", paths=req.targets, request=d.name, message=req.message,
                                 targets=req.targets, no_change=sha is None, **session.state_size(self.cfg.control, req.targets, self.cfg.state_budget_kb, session.budgets(self.cfg)),
-                                **({"identical": True} if req.identical else {}))
+                                **({"identical": True} if req.identical else {}),
+                                **({"deleted": req.deletes} if req.deletes else {}))
                 if sha:
                     self.log.append("commit", paths=req.targets, scope="control", sha=sha,
                                     subject=req.message.splitlines()[0])

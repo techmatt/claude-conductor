@@ -90,11 +90,12 @@ def outline(control: Path, item_id: str, by: str = BY) -> Path:
     return write_signal(control, f"outline: {item_id}", by=by)
 
 
-def amend(control: Path, item_id: str, text: str, by: str = BY, before=None, answers=None) -> Path:
+def amend(control: Path, item_id: str, text: str, by: str = BY, before=None, answers=None, images=None) -> Path:
     """An addition to queued, staged or running `item_id`'s instructions, any length:
     `queue/<repo>/NNN_name.amend[.N].md` (after any already waiting), written as `.tmp`
     then renamed. The daemon logs `amended` and delivers it by the item's state. `answers`
-    is the staging questions it answers, by number (or `all`); it closes only those."""
+    is the staging questions it answers, by number (or `all`); it closes only those. `images`:
+    picture file names in the control folder's `images/` it cites (docs/images.md)."""
     text = text.strip()
     if not text:
         raise ValueError("the amendment is empty")
@@ -111,7 +112,8 @@ def amend(control: Path, item_id: str, text: str, by: str = BY, before=None, ans
     final = qdir / (f"{name}.amend.md" if n == 1 else f"{name}.amend.{n}.md")
     tmp = final.with_name(final.name + ".tmp")
     with open(tmp, "w", encoding="utf-8", newline="\n") as fh:
-        head = f"by: {by}\n" + (f"answers: {json.dumps(answers)}\n" if answers not in (None, "", []) else "")
+        head = (f"by: {by}\n" + (f"answers: {json.dumps(answers)}\n" if answers not in (None, "", []) else "")
+                + (f"images: {json.dumps(list(images))}\n" if images else ""))
         fh.write(f"---\n{head}---\n\n{text}\n")
     if before:                          # as `write_signal`'s
         before(final)

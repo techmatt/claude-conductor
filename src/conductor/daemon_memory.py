@@ -5,6 +5,8 @@ from __future__ import annotations
 import time
 from pathlib import Path
 
+import psutil
+
 from . import load as load_mod
 from . import memory, procs, talk
 from .util import parse_stamp, stamp
@@ -23,7 +25,22 @@ MEMORY_TELLS = {
 }
 
 
-WRITING_SECONDS = 90            # a tool that wrote this recently is still at work (`still_writing`)
+BUDGET_REARM = 0.8              # an item told it passed its budget is told again only after falling under this share
+BUDGET_TELL = ("Conductor: your processes use {used} GB, over this item's memory budget of {budget} GB ({top}). "
+               "If the job in flight is nearly done, let it finish; otherwise stop it and run it again at cheaper "
+               "settings (lower resolution or samples, tiles, fewer workers) that fit the budget. Run nothing "
+               "else heavy beside it. Conductor will not kill you; say in your report what you changed.")
+
+
+def own_mb() -> int | None:
+    """The daemon's own private MiB (its footprint in each sample)."""
+    try:
+        return round(procs.usage(psutil.Process())[0] / 2 ** 20)
+    except (psutil.Error, OSError):
+        return None
+
+
+WRITING_SECONDS = 90          # a tool that wrote this recently is still at work (`still_writing`)
 WRITING_SAMPLES = 3             # or this many samples, on a box sampling more slowly
 
 LOAD_SAMPLES = 3                # samples in a row short of threads before a warning: never one spike
@@ -39,7 +56,7 @@ class MemoryMixin:
     def _forget_run(self, item_id: str | None = None) -> None:
         """An item's executor exited (`finish`): drop what was kept per item. With no id,
         every item no longer in `runs` (a recovery rebuilt them)."""
-        for told in (self.mem_told, self.load_told, self._writes):
+        for told in (self.mem_told, self.load_told, self._writes, self.budget_told):
             for i in [item_id] if item_id else [i for i in told if i not in self.runs]:
                 told.pop(i, None)
 
@@ -101,6 +118,8 @@ class MemoryMixin:
         load = self._load.sample(owned)
         high = self._check_load(load)
         rec = memory.sample(status, self.mem_level, trees, {**load, "high": high} if high else load)
+        rec["daemon"] = own_mb()                    # its own footprint, so a growing daemon shows
+        self._check_budgets(trees)
         try:
             memory.store(self.cfg.state_dir, rec, self.cfg.memory_keep_hours)
         except OSError as exc:
@@ -144,6 +163,29 @@ class MemoryMixin:
             talk.post(self.cfg.control, item_id, ev.id, text, "conductor")
             self.load_told[item_id] = at
         return {"since": high["since"], "free": free}
+
+    def _check_budgets(self, trees: dict) -> None:
+        """An item with a memory budget (`memory_budget_gb` / `memory_gb`, kept on its run record)
+        whose tree passes it: a `memory_budget` event and a tell, once until it falls back under
+        `BUDGET_REARM` of it. Never a kill: the box's own levels keep their guard."""
+        for item_id, run in self.runs.items():
+            budget, t = run.rec.get("memory_budget_gb"), trees.get(item_id)
+            if not budget or t is None or run.rec.get("phase", "exec") != "exec":
+                continue
+            used = memory.gb(t.private)
+            if item_id in self.budget_told:
+                if used < budget * BUDGET_REARM:
+                    self.budget_told.pop(item_id)
+                continue
+            if used <= budget:
+                continue
+            self.budget_told[item_id] = used
+            top = ", ".join(f"{k}×{c} {round(b / 2 ** 20)} MiB"
+                            for k, (c, b) in sorted(t.kinds.items(), key=lambda kv: -kv[1][1])[:3])
+            self.log.append("memory_budget", item=item_id, used=used, budget=budget, top=top)
+            text = BUDGET_TELL.format(used=f"{used:g}", budget=f"{budget:g}", top=top)
+            ev = self.log.append("tell", item=item_id, text=text, by="conductor")
+            talk.post(self.cfg.control, item_id, ev.id, text, "conductor")
 
     def still_writing(self, item_id: str) -> bool:
         """Has a tool of this item written anything lately? From the samples, so a box with

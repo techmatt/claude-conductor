@@ -83,6 +83,26 @@ subagents or workflows); at critical, one process at a time and commit work so f
 back at ok, it may return to normal. A running executor is **never** killed for
 memory. A critical level also says, in its event and toast, to close what Matt can.
 
+**Budget.** `[defaults] memory_budget_gb` (0, off), or an item's own `memory_gb`, gives
+each item a memory budget. Its prompt says it (*Memory budget*, `blocks.md`: estimate a
+heavy job's peak and start one that would pass at cheaper settings), its run record keeps
+it (`memory_budget_gb`), and each sample holds the item's tree to it: past it, a
+`memory_budget` event (used, budget, the three biggest kinds) and a `tell` to let a nearly
+done job finish or rerun at cheaper settings; once, until the tree falls under 80% of the
+budget (`BUDGET_REARM`). Never a kill, and the box's levels keep their own guard. Why:
+geodes' Blender jobs held 17-25 GB each and took the box to critical four times.
+
+**Surviving memory pressure.** The daemon died once at critical (geodes, Dec 19): an access
+violation in native code (Windows' Application log, event 1000), in the second it toasted
+`memory_critical`, with no Python traceback. Since 197: toasts run in a child process
+(`toasts.md`), so WinRT faulting under pressure kills only that child; `cmd_run` turns on
+`faulthandler`, so a native crash's stack ends `daemon.out.log` and `daemon_died` names it
+(`Windows fatal exception: access violation (notify.py:40 show)`); with no dump either,
+`daemon_died` takes the crash Windows logged for the dead pid (`winupdate.crashed`:
+`crashed natively: access violation (c0000005) in unknown at 11:09pm`). Each sample also
+stores the daemon's own private MiB (`daemon`), so a growing daemon shows. The app still
+restarts a dead daemon and the new one adopts running items (below).
+
 **Leftovers.** When an item's executor exits (any outcome), and when a stage is
 discarded, conductor kills what it left running in its worktree (`reaped`, with each
 process and the MiB freed). A leftover is an **orphan** (its parent is gone: it

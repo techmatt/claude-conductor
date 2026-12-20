@@ -54,10 +54,36 @@ def out_log_error(out_log: Path) -> str | None:
     except OSError:
         return None
     lines = [ln.rstrip() for ln in text.splitlines() if ln.strip()]
+    while lines and lines[-1].startswith("conductor: "):    # the next daemon's banner (`cmd_run`), printed first
+        lines.pop()
+    if fault := fault_error(lines):
+        return fault
     if not lines or "Traceback (most recent call last):" not in text:
         return None
     last = lines[-1]
     return last if _EXC_LINE.match(last) and not last.startswith((" ", "\t")) else None
+
+
+_FAULT_HEAD = re.compile(r"^(Windows fatal exception|Fatal Python error): .+")
+_FAULT_FRAME = re.compile(r'^\s+File "(?P<file>[^"]+)", line (?P<line>\d+) in (?P<fn>\S+)')
+
+
+def fault_error(lines: list[str]) -> str | None:
+    """A native crash's stack dump (`faulthandler`, `cli.cmd_run`) ending the log: its head line
+    and the current thread's innermost frame, `Windows fatal exception: access violation
+    (notify.py:40 show)`. Only thread stacks may follow the head, else that run went on."""
+    heads = [i for i, ln in enumerate(lines) if _FAULT_HEAD.match(ln)]
+    if not heads:
+        return None
+    i = heads[-1]
+    tail = lines[i + 1:]
+    if not all(ln.startswith(("Thread 0x", "Current thread 0x", "  ", "Extension modules:", "<no Python frame>"))
+               or ln.endswith("(most recent call first):") for ln in tail):
+        return None
+    cur = next((j for j, ln in enumerate(tail) if ln.startswith("Current thread")), 0)
+    frame = next((m for ln in tail[cur:] if (m := _FAULT_FRAME.match(ln))), None)
+    where = f" ({Path(frame['file']).name}:{frame['line']} {frame['fn']})" if frame else ""
+    return lines[i] + where
 
 
 class CrashMixin:
@@ -100,6 +126,9 @@ class CrashMixin:
     def _previous(self, d: dict) -> dict:
         """How the dead daemon's run ended: {ended, error, where} (error None when unknown)."""
         error = d.get("error") or out_log_error(self.cfg.state_dir / "daemon.out.log")
+        if not error and (last := d.get("beat") or d.get("started")):     # a native crash leaves no traceback
+            error = winupdate.crashed(d.get("pid"), parse_stamp(last) - timedelta(minutes=1),
+                                      parse_stamp(last) + timedelta(minutes=5))
         return {"ended": d.get("error_at") or d.get("beat") or d.get("started"), "error": error,
                 "where": d.get("error_where") if d.get("error") else None}
 

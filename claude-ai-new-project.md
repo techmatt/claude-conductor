@@ -67,7 +67,7 @@ A repo that changes name or folder alone (not the set) is one command with the d
 
 ## Memory
 
-The memory line (*Now*'s first line, the app header, `conductor status`) reads `memory 29.4 of 36.6 GiB committed (80%), 10.9 GiB free · biggest <repo>/<NNN> 2.1 GiB · ok`; "committed" (RAM plus page file) is what runs out on Windows. Thresholds are `conductor.toml` `[defaults]` keys and change by request; what each level does, `reaped` and `daemon_died` are in `docs/memory.md`.
+The memory line (*Now*'s first line, the app header, `conductor status`) reads `memory 29.4 of 36.6 GiB committed (80%), 10.9 GiB free · biggest <repo>/<NNN> 2.1 GiB · ok`; "committed" (RAM plus page file) is what runs out on Windows. Thresholds are `conductor.toml` `[defaults]` keys and change by request; what each level does, `reaped` and `daemon_died` are in `docs/memory.md`. Item budgets: `memory_budget_gb`.
 
 ## Run targets
 

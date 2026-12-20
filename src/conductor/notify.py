@@ -8,6 +8,7 @@ logs a failure as a `warning` and carries on.
 
 from __future__ import annotations
 
+import subprocess
 import sys
 import time
 from collections import Counter
@@ -19,22 +20,50 @@ WINDOW_SECONDS = 60     # toasts within this of the last one shown become one
 BODY_CHARS = 250
 
 
+def show(title: str, body: str, tag: str) -> None:
+    """Show one toast in this process (WinRT). Only `python -m conductor.notify` calls it: a
+    native fault in WinRT kills whoever calls it, and a daemon died that way (Dec 19, an
+    access violation in the second it toasted memory critical)."""
+    from windows_toasts import InteractableWindowsToaster, Toast
+    # The default AUMID (Command Prompt's) is registered on every Windows box, so the
+    # toast shows without installing a shortcut; "Conductor" is the attribution line.
+    toast = Toast([title, body], group="conductor")
+    toast.tag = tag[:64]        # `<project>#<event id>`: what the Action Center history records
+    InteractableWindowsToaster(APP_TEXT).show_toast(toast)
+
+
 class Toaster:
-    def __init__(self):
-        self._toaster = None
+    """Each toast in a child process of its own (`python -m conductor.notify`), never waited
+    for. A child that failed is said at the next toast (`RuntimeError`), as a failure in
+    process was."""
+
+    def __init__(self, popen=subprocess.Popen):
+        self._popen = popen
+        self._kids: list = []
 
     def __call__(self, title: str, body: str, tag: str) -> None:
         if sys.platform != "win32":
             raise RuntimeError("desktop toasts are implemented for Windows only")
-        from windows_toasts import InteractableWindowsToaster, Toast
-        if self._toaster is None:
-            # The default AUMID (Command Prompt's) is registered on every Windows box, so the
-            # toast shows without installing a shortcut; "Conductor" is the attribution line.
-            self._toaster = InteractableWindowsToaster(APP_TEXT)
-        # The tag (`<project>#<event id>`) is what the Action Center history records.
-        toast = Toast([title, body], group="conductor")
-        toast.tag = tag[:64]
-        self._toaster.show_toast(toast)
+        failed = self._reap()
+        self._kids.append(self._popen([sys.executable, "-m", "conductor.notify", title, body, tag],
+                                      stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
+                                      creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)))
+        if failed:
+            raise RuntimeError(f"an earlier toast failed: {failed}")
+
+    def _reap(self) -> str:
+        """Drop the children that exited; the last line a failed one wrote, else ""."""
+        failed, kids = "", []
+        for p in self._kids:
+            if p.poll() is None:
+                kids.append(p)
+            elif p.returncode:
+                err = (p.stderr.read() if p.stderr else b"").decode("utf-8", errors="replace").strip()
+                failed = f"exit {p.returncode}" + (f": {err.splitlines()[-1]}" if err else "")
+            if p.returncode is not None and p.stderr:
+                p.stderr.close()
+        self._kids = kids
+        return failed
 
 
 @dataclass
@@ -197,3 +226,7 @@ class Toasts:
         title = f"{self.project}: " + ", ".join(_plural(c, label) for label, c in counts.items())
         body = "\n".join(line + (f": {b}" if b else "") for line, b in lines)
         return title, body[:BODY_CHARS * 2], tag
+
+
+if __name__ == "__main__":      # the child a `Toaster` starts: title, body, tag
+    show(*sys.argv[1:4])

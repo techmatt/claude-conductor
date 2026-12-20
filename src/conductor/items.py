@@ -22,8 +22,10 @@ EMERGENCY_RE = re.compile(r"^E(\d+)_")     # an emergency response's (`E3_emerge
 LOOKERS = ("watch", "emergency")
 FIELDS = {"repo", "locks", "depends_on", "after_red", "needs_planner", "readonly", "max_hours",
           "paths", "stage", "ultracode", "audit", "template", "alongside", "resume", "rules", "needs_pick",
-          "remote", "external_data", "model"}
+          "remote", "external_data", "model", "images", "memory_gb"}
 GIST_CHARS = 160
+# An image in the control folder's `images/` (docs/images.md): a plain file name
+IMAGE_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]*\.(png|jpe?g|webp|gif)$", re.IGNORECASE)
 
 
 @dataclass
@@ -50,6 +52,8 @@ class Item:
     resume_of: str | None = None                        # `resume:` the finished item whose session it forks
     needs_pick: list[str] = field(default_factory=list)  # pickers' names: waits for their choices, then carries them
     model: str | None = None                            # a resume item's model (`opus`), not its source's
+    images: list[str] = field(default_factory=list)     # Matt's pictures in `images/`, copied in at launch
+    memory_gb: float | None = None                      # its memory budget; None: `[defaults] memory_budget_gb`
     body: str = ""
     errors: list[str] = field(default_factory=list)
 
@@ -110,6 +114,16 @@ def _list(value, what: str, errors: list[str]) -> list[str]:
         return [str(x) for x in value]
     errors.append(f"`{what}` must be a name or a list of names")
     return []
+
+
+def image_names(value, errors: list[str]) -> list[str]:
+    """`images:` (an item's or an amendment's): file names in the control folder's `images/`."""
+    names = [value] if isinstance(value, str) else value if isinstance(value, list) else None
+    if names is None or not all(isinstance(n, str) and IMAGE_RE.fullmatch(n) for n in names):
+        errors.append(f"`images`: {value!r} must be a list of image file names in the control folder's images/ "
+                      "(`021_1.png`; png, jpg, webp or gif)")
+        return []
+    return list(dict.fromkeys(names))
 
 
 def parse(path: Path, repo: str) -> Item:
@@ -185,6 +199,15 @@ def parse(path: Path, repo: str) -> Item:
             item.errors.append(f"`needs_pick`: {value!r} must be a picker's name or a list of them")
         else:
             item.needs_pick = list(dict.fromkeys(names))      # several pickers at once, each once
+    if meta.get("images") is not None:
+        item.images = image_names(meta["images"], item.errors)
+    if meta.get("memory_gb") is not None:
+        try:
+            item.memory_gb = float(meta["memory_gb"])
+            if item.memory_gb < 0:
+                raise ValueError
+        except (TypeError, ValueError):
+            item.errors.append("`memory_gb` must be a number of GB (0: no budget)")
     if meta.get("model") is not None:
         value = str(meta["model"]).strip().lower()
         if meta.get("resume") is None:

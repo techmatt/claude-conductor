@@ -19,7 +19,7 @@ import os
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from . import executor, git, items, parked, picks, procs, questions, talk, worktrees
+from . import executor, git, images, items, parked, picks, procs, questions, talk, worktrees
 from . import resume as resume_items           # `resume` here is a staged item's move record
 from .util import now, parse_stamp, retry_io, stamp, write_text
 
@@ -213,6 +213,23 @@ class SetupMixin:
         except (git.GitError, OSError) as exc:
             self.log.append("warning", item=item.id, note=f"could not git-ignore `{executor.SCRATCH}/`: {exc}")
 
+    def _place_images(self, item_id: str, rec: dict, cwd: Path, names: list[str]) -> list[str]:
+        """Matt's pictures (`images.py`) copied into the item's checkout; `rec["images"]` keeps
+        every one placed, for the prompt. Returns the repo-relative paths of `names`."""
+        if not names:
+            return []
+        try:
+            placed, gone = images.place(self.cfg.control, cwd, self.cfg.opts(item_id.split("/", 1)[0]).images, names)
+        except OSError as exc:
+            placed, gone = [], list(names)
+            self.log.append("warning", item=item_id, note=f"images not placed: {exc!r}")
+        rec["images"] = list(dict.fromkeys([*(rec.get("images") or []), *placed]))
+        if gone:
+            rec["images_missing"] = list(dict.fromkeys([*(rec.get("images_missing") or []), *gone]))
+            self.log.append("warning", item=item_id, note=f"images not in the control folder's images/: "
+                                                          f"{', '.join(gone)}; the prompt says so")
+        return placed
+
     def _start_exec(self, run: Run, item: items.Item) -> None:
         """The second half of a launch, once the worktree and its setup are ready: the
         prompt (with any amendments written meanwhile), then the executor."""
@@ -239,6 +256,10 @@ class SetupMixin:
                              for n, e in enumerate(parked.take(cfg.control, item), 1)]
         # Fixed at the first launch, so a restart's new launch or a later round can't change them.
         rec.setdefault("choices", picks.section(cfg, item.needs_pick))
+        if budget := executor.memory_budget(cfg, item):
+            rec["memory_budget_gb"] = budget            # what each sample holds its tree to (daemon_memory)
+        self._place_images(item.id, rec, cwd, [*item.images, *(n for m in amends if talk.is_amend(m)
+                                                             for n in m.get("images") or [])])
         if stage and "stage_defaults" not in rec:         # unanswered staging questions
             rec["stage_defaults"] = questions.unanswered_stage(self.log, item.id)
         write_text(paths.prompt, executor.build_prompt(cfg, item, paths, rec.get("max_hours") or item.max_hours or cfg.max_hours,

@@ -19,8 +19,9 @@ RUNTIME = (
 )
 
 REPO_KEYS = {"path", "worktrees", "stage", "main", "shared", "setup", "prose", "background", "push", "append_only",
-             "doc_budget_exempt", "warning_checks", "rebuildable", "results", "worktree_skip", "regenerate"}
+             "doc_budget_exempt", "warning_checks", "rebuildable", "results", "worktree_skip", "regenerate", "images"}
 DEFAULT_RESULTS = "experiments/results"     # where the full preamble files working papers
+DEFAULT_IMAGES = "references/feedback"      # where an item's `images:` (Matt's pictures) are placed
 DEFAULT_REBUILDABLE = ["target", "node_modules"]   # build output a kept worktree loses once reviewed (disk.py)
 
 # Shared prose nearly every item touches: exempt from `paths`, merged textually.
@@ -49,6 +50,7 @@ class RepoOptions:
     rebuildable: list[str] = field(default_factory=lambda: list(DEFAULT_REBUILDABLE))  # folder names trimmed from a reviewed kept worktree ([] off)
     worktree_skip: list[str] = field(default_factory=list)      # tracked-file globs new worktrees leave out (sparse)
     results: str = DEFAULT_RESULTS   # committed working papers' folder; git-ignored or "out/keep": papers kept, not committed
+    images: str = DEFAULT_IMAGES     # the folder an item's `images:` are copied into (docs/images.md)
     regenerate: regen.Regenerate | None = None   # generated files a rebase conflict in is regenerated, not red
 
     def is_prose(self, path: str) -> bool:
@@ -75,7 +77,8 @@ TOOL_KEYS = {"label", "run", "cwd", "url"}
 
 MEMORY_KEYS = ("memory_sample_seconds", "memory_keep_hours", "memory_pressure_percent",
                "memory_pressure_free_gb", "memory_critical_percent", "memory_critical_free_gb",
-               "memory_calm_seconds", "load_warn_free_threads", "load_warn_seconds", "load_tell_minutes")
+               "memory_calm_seconds", "load_warn_free_threads", "load_warn_seconds", "load_tell_minutes",
+               "memory_budget_gb")
 NIGHT_KEYS = ("watch_check_minutes", "watch_quiet_minutes", "watch_every_minutes", "watch_planner_minutes",
               "watch_blocked_minutes", "watch_max_hours", "watch_stuck_minutes", "night_start_hour", "night_end_hour")
 RETIRED_KEYS = {"backlog_night_hours"}     # keys no longer read: an old `[defaults]` line is ignored
@@ -127,6 +130,7 @@ class Config:
     memory_critical_percent: float = 95.0
     memory_critical_free_gb: float = 1.5
     memory_calm_seconds: float = 300.0   # a level falls only after the box stays clear this long
+    memory_budget_gb: float = 0.0        # each item's own budget (its preamble says it, a sample past it tells it); 0 off
     # The load warning (`daemon_memory._check_load`, docs/memory.md): under this many threads
     # free for this long logs `load_high`, again every N minutes; an item causing it is told at most as often.
     load_warn_free_threads: float = 2.0
@@ -215,11 +219,12 @@ def _repo_options(name: str, table: dict) -> RepoOptions:
         if not isinstance(table["main"], str) or not table["main"]:
             raise ConfigError(f"{where}.main must be a branch name")
         opts.main = table["main"]
-    if "results" in table:
-        rel = table["results"]
-        if not isinstance(rel, str) or not rel.strip("/") or Path(rel).is_absolute() or ".." in Path(rel).parts:
-            raise ConfigError(f"{where}.results must be a folder inside the repo")
-        opts.results = rel.replace("\\", "/").strip("/")
+    for key in ("results", "images"):
+        if key in table:
+            rel = table[key]
+            if not isinstance(rel, str) or not rel.strip("/") or Path(rel).is_absolute() or ".." in Path(rel).parts:
+                raise ConfigError(f"{where}.{key} must be a folder inside the repo")
+            setattr(opts, key, rel.replace("\\", "/").strip("/"))
     for key in ("shared", "setup", "prose", "background", "append_only", "doc_budget_exempt", "warning_checks",
                 "rebuildable", "worktree_skip"):
         value = table.get(key, getattr(opts, key))

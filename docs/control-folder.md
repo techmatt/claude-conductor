@@ -106,6 +106,7 @@ memory_pressure_free_gb = 3   # ... or free RAM at or under this (0 = off)
 memory_critical_percent = 95  # critical: the same, further on
 memory_critical_free_gb = 1.5
 memory_calm_seconds = 300     # a level falls only once the box is clear this long (rises at once)
+memory_budget_gb = 0          # each item's memory budget (front-matter `memory_gb` overrides); 0 = none (memory.md, *Budget*)
 load_warn_free_threads = 2    # load_high: under this many hardware threads free ...
 load_warn_seconds = 180       # ... for this long (see memory.md)
 load_tell_minutes = 15        # how often a stretch logs again; an item causing it is messaged once a stretch, never twice in this
@@ -137,6 +138,7 @@ regenerate = { files = ["src/tests/golden.rs"], command = "python scripts/set_go
                               # generated files: a rebase conflicting only there regenerates and lands (minutes = 30; worktrees.md)
 rebuildable = ["target", "node_modules"]  # the default: ignored folders a reviewed kept worktree loses ([] off; retention.md)
 results = "experiments/results"  # the default: committed working papers; under out/ or git-ignored: out/keep/<item>/ (preambles.md)
+images = "references/feedback"   # the default: where an item's `images:` land in its worktree (images.md)
 
 [executor]                    # optional
 command = ["claude"]          # the executable (resolved on PATH)

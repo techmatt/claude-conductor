@@ -30,7 +30,7 @@ import yaml
 
 from . import config as config_mod
 from . import daemon_receipts as receipts
-from . import git, grace, items, memory_notes, questions, request, session, stale, state
+from . import git, grace, images, items, memory_notes, questions, request, session, stale, state
 from . import planner_read as rd
 from .app import actions
 from .daemon_receipts import rel_for
@@ -114,18 +114,21 @@ TOOLS = [
         "required": ["what"]}},
     {"name": "queue_item", "description": (
         "Write a queue item (or, `held`, a proposed one). `name`: a slug (numbered next) or NNN_slug (an existing "
-        "one is rewritten). `meta`: front-matter beyond repo (template, max_hours, alongside, …). Returns the "
+        "one is rewritten). `meta`: front-matter beyond repo (template, max_hours, alongside, images: picture "
+        "files saved in the control folder's images/, copied into the item's worktree, …). Returns the "
         "receipt: the id taken and when it starts, or what a rewrite changed."),
      "inputSchema": {"type": "object", "properties": {
          "project": P, "repo": {"type": "string"}, "name": {"type": "string"}, "body": {"type": "string"},
          "meta": {"type": "object"}, "held": {"type": "boolean"}}, "required": ["project", "repo", "name", "body"]}},
     {"name": "amend", "description": (
         "Add to a queued, staged or running item's instructions. `answers`: the staging questions it rules on, "
-        "by the number the digests show (`[2]`, or \"all\"); only those close. Without it none close. Returns "
+        "by the number the digests show (`[2]`, or \"all\"); only those close. Without it none close. `images`: "
+        "picture files saved in the control folder's images/ it cites, copied into the item's worktree. Returns "
         "the receipt, which lists the staging questions still open."),
      "inputSchema": {"type": "object", "properties": {
          "project": P, "item": {"type": "string", "description": "repo/NNN_name, NNN_name or NNN"},
          "text": {"type": "string"},
+         "images": {"type": "array", "items": {"type": "string"}, "description": "file names in images/"},
          "answers": {"description": "staging question numbers this answers, or \"all\"",
                      "anyOf": [{"type": "array", "items": {"type": "integer"}}, {"type": "string"}]}},
         "required": ["project", "item", "text"]}},
@@ -147,8 +150,9 @@ TOOLS = [
         "a replace's new bullet}: the bullet and its sub-bullets go untyped; `append`, text added after the "
         "file's last line, or with `section` (a ## heading) after that section's, no anchor read or typed; "
         "or `content`, the whole file (under half the size of state.md, paged.md or habits.md is refused "
-        "unless `shrink: true`); `content` naming a new top-level .md creates it, tracked from then on. "
-        "Returns the receipt."),
+        "unless `shrink: true`); `content` naming a new top-level .md creates it, tracked from then on; "
+        "or `delete: true`, the file removed (a top-level .md only, never state.md, paged.md, habits.md or "
+        "conductor.toml). Returns the receipt."),
      "inputSchema": {"type": "object", "properties": {
          "project": P, "file": {"type": "string"},
          "bullets": {"type": "array", "items": {"type": "object", "properties": {
@@ -162,6 +166,7 @@ TOOLS = [
          "append": {"type": "string"}, "section": {"type": "string", "description": "with `append`: the ## section"},
          "content": {"type": "string"}, "shrink": {"type": "boolean", "description": "with `content`: the shrink "
                                                     "is intended"},
+         "delete": {"type": "boolean", "description": "true: remove the file (a top-level .md, not a core file)"},
          "message": {"type": "string"}}, "required": ["project", "file"]}},
     {"name": "answer", "description": "Answer an open question (its id or a suffix). Returns the receipt.",
      "inputSchema": {"type": "object", "properties": {
@@ -519,6 +524,7 @@ class PlannerServer:
             existing = [p.stem for p in [*items.item_files(cfg.path("queue", repo)), *items.item_files(cfg.path("proposed"))]
                         if p.stem.split("_", 1)[-1] == name]
             name = existing[0] if len(existing) == 1 else queue_name(cfg, self.view(cfg), repo, name)
+        self.check_images(cfg, meta.get("images"))
         path = folder / f"{name}.md"
         other = (cfg.path("queue", repo) if held else cfg.path("proposed")) / f"{name}.md"
         if other.is_file():
@@ -544,12 +550,27 @@ class PlannerServer:
         if len(hits) != 1:
             raise Refused(f"{ref!r} is ambiguous: {', '.join(hits)}" if hits else
                           f"no queued, staged or running item {ref!r}; a correction to finished work is a new item")
+        names = self.check_images(cfg, a.get("images"))
         try:
             path = actions.amend(cfg.control, hits[0], a.get("text") or "", by=BY, before=self.marker(cfg),
-                                 answers=a.get("answers"))
+                                 answers=a.get("answers"), images=names)
         except ValueError as exc:
             raise Refused(str(exc)) from None
         return self.wait(cfg, cfg.rel(path)) + warn(a.get("text") or "")
+
+    @staticmethod
+    def check_images(cfg: config_mod.Config, value) -> list[str]:
+        """An `images` list: names well formed and every file saved in the control folder's `images/`."""
+        if value in (None, [], ""):
+            return []
+        errs: list[str] = []
+        names = items.image_names(value, errs)
+        if errs:
+            raise Refused(errs[0])
+        if gone := images.missing(cfg.control, names):
+            raise Refused(f"images not saved yet: {', '.join(gone)}. Commit each over the file bridge to "
+                          f"{cfg.control / images.DIR}\\<name> first (planner.md, *Images*); nothing was written")
+        return names
 
     def signal(self, cfg: config_mod.Config, a: dict) -> str:
         lines = a.get("lines") or []
@@ -635,11 +656,20 @@ class PlannerServer:
         name = (a.get("file") or "").replace("\\", "/").strip("/")
         rel = self.tracked_file(cfg, name, tracked, new_ok=a.get("content") is not None and "/" not in name)
         edits, content, ops = op_list(a, "edits"), a.get("content"), op_list(a, "sections")
-        bullet_ops, append = op_list(a, "bullets"), a.get("append")
-        if sum((bool(edits), content is not None, bool(ops), bool(bullet_ops), append is not None)) != 1:
+        bullet_ops, append, delete = op_list(a, "bullets"), a.get("append"), a.get("delete") is True
+        if sum((bool(edits), content is not None, bool(ops), bool(bullet_ops), append is not None, delete)) != 1:
             raise Refused("give one of `edits` (old/new pairs), `sections` (section operations), `bullets` "
-                          "(bullet operations), `append` (text to add) or `content` (the whole file), one kind per call: "
-                          "for two, send two edit_state calls together (they apply in order)")
+                          "(bullet operations), `append` (text to add), `content` (the whole file) or `delete: "
+                          "true`, one kind per call: for two, send two edit_state calls together (they apply in order)")
+        if delete:
+            try:
+                request.check_delete(rel)
+            except request.RequestError as exc:
+                raise Refused(str(exc)) from None
+            if rel not in tracked:
+                raise Refused(f"{rel} is not tracked: nothing to delete")
+            return self.send_request(cfg, {}, {}, " ".join((a.get("message") or f"{Path(rel).stem}: deleted").split()),
+                                     deletes=[rel])
         if a.get("section") and append is None:
             raise Refused("`section` goes with `append`; a section operation is `sections`")
         current = rd._text(cfg.control / rel)
@@ -725,9 +755,10 @@ class PlannerServer:
         return (*blocks_or_whole(rel, text, pairs[rel], texts[rel], whole), "; ".join(said))
 
     def send_request(self, cfg: config_mod.Config, pairs: dict[str, list[tuple[str, str]]],
-                     whole: dict[str, str], message: str) -> str:
+                     whole: dict[str, str], message: str, deletes: list[str] = ()) -> str:
         """One request (`request.py`): edit blocks for `pairs` (applied by the daemon against the
-        live copy), whole files for `whole` (written before `request.md`); marked, waited for."""
+        live copy), whole files for `whole` (written before `request.md`), `deletes` removed;
+        marked, waited for."""
         if any(_marker(t) for ps in pairs.values() for p in ps for t in p):
             for t, ps in pairs.items():         # a conflict marker in the text: those go whole
                 whole[t] = request.apply_edits(rd._text(cfg.control / t) or "", t, ps)
@@ -738,7 +769,8 @@ class PlannerServer:
         for t, text in whole.items():           # whole files first, request.md last
             write_file(d / t, text)
         blocks = "".join(f"<<<<<<< {t}\n{old}=======\n{new}>>>>>>>\n" for t, ps in pairs.items() for old, new in ps)
-        head = yaml.safe_dump({"targets": [*pairs, *whole], "message": message}, sort_keys=False, allow_unicode=True)
+        head = yaml.safe_dump({"targets": [*pairs, *whole, *deletes], "message": message,
+                               **({"delete": list(deletes)} if deletes else {})}, sort_keys=False, allow_unicode=True)
         write_file(d / "request.md", f"---\n{head}---\n{blocks}")
         return self.wait(cfg, cfg.rel(d))
 
