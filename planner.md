@@ -18,7 +18,7 @@ Then your first line is the digest's title in bold, then from the digest, a line
 open: folder|reveal|text <path>   Explorer / its folder, file selected / Notepad (unrun)
 open: file <path>[?query][#frag]  default app; with a query: in the browser
 open: url <https | http://localhost | file:///>
-run: <target> [stop]              one: it; several, no match: ask; none: offer one; a remote URL is a job: runs once, opens on success
+run: <target> [stop]              one: it; several, no match: ask; none: offer one; a remote URL or none (`url` optional) is a job: runs once, opens any URL on success
 notify: <text>                    a toast (ping me)
 tell: <repo>/<NNN_name> <text>    a running item
 ack: invalid [#<event>]           a rejected signal dealt with (none: all)

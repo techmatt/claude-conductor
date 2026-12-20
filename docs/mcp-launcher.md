@@ -5,9 +5,14 @@ The app starts the server once and keeps it, so `conductor mcp` is a thin launch
 mcp --worker`, the server itself, `planner_mcp.main`) and, before an `initialize` or
 `tools/call`, starts a fresh worker when any `.py` under `src/conductor` changed (path,
 mtime, size) since the running one started, or it died, replaying the client's
-`initialize`. So a prompt that changes a tool's behaviour is live at the next call; a
-new or renamed tool, a changed description or schema, or a change to the launcher itself
-still takes a full quit and restart of the app, which lists tools once.
+`initialize`. So a prompt that changes a tool's behaviour is live at the next call. A
+new or renamed tool, a changed description or schema: the worker's `initialize` answer
+carries the tool list's fingerprint (`serverInfo.version`, `planner_mcp.TOOLS_VERSION`) and
+declares `tools.listChanged`, so when a fresh worker's differs from what the client was given,
+the launcher sends `notifications/tools/list_changed` and the client may list again. A client
+that ignores it, and any change to the launcher itself, still takes a full quit and restart
+of the app. A write's refusal for a missing `session` says it is a top-level argument, never
+inside `meta` (helium s44 sent it there, from a tool list read before 193).
 
 **Calls sent together**. A chat sends several calls in one turn by default. The
 launcher relays each as it arrives and routes each reply by its id (a thread per worker

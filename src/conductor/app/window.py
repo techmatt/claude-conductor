@@ -272,7 +272,8 @@ class ProjectView(QWidget):
                 b.setText(text)
                 b.setStyleSheet(f"QPushButton {{ color: {colours.get(st, theme.MUTED)}; font-weight: bold; }}")
             if t and t.job:
-                b.setToolTip(f"Run `{t.command}` once (a job); {t.url} opens when it succeeds "
+                b.setToolTip(f"Run `{t.command}` once (a job)"
+                             + (f"; {t.url} opens when it succeeds " if t.url else ", judged by its exit ") +
                              "(a `run:` signal; the daemon must be running)")
             else:
                 b.setToolTip(f"Something else holds {t.url if t else 'its port'}: a run says what (run_failed) "

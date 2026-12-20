@@ -7,7 +7,7 @@ A project's long-running thing (a dev server, a game) is a **run target** in
 [run.game]
 repo = "game"                  # run in this repo's main checkout; or cwd = "<folder>" (relative to the control folder)
 command = "npm run dev -- --port 5320 --strictPort"   # a string runs through the shell; or a list
-url = "http://localhost:5320/" # opened in the default browser; its port in the project's block
+url = "http://localhost:5320/" # opened in the default browser; its port in the project's block (none: a job, below)
 ready = "http://localhost:5320/health"   # optional: what must answer first (default: url)
 ready_seconds = 60             # optional: how long to wait for it
 ```
@@ -48,12 +48,14 @@ of a closed local port can take up to its timeout, twice over for `localhost` (`
 ## Jobs
 
 A target whose ready URL is on another host (`url = "https://<user>.github.io/<repo>/"`
-for `npm run deploy`) is a **job**: a one-shot command, not a server. Its URL answers
+for `npm run deploy`), or with no `url` at all (`repo` and `command` only; `ready` then
+refused), is a **job**: a one-shot command, not a server. A URL on another host answers
 whether or not anything runs, so it is never probed: status comes from the record alone,
 `running` or `idle`. `run: <name>` starts the command (waits on one still running:
 `run_start` with `reused`; a merge or an edited command never cuts it short); when the
 process ends, its exit decides: success is `run_ready` (`job: true`) and the URL opens,
-failure is `run_failed` with the log's tail. The launcher leaves no exit code to read, so
+failure is `run_failed` with the log's tail. Without a `url`, `run_ready` is the whole
+outcome: nothing opens. The launcher leaves no exit code to read, so
 conductor runs a job as `(<command>) && echo conductor-job-ok || echo conductor-job-failed`
 through the shell (`targets.job_command`; the same in cmd.exe and sh) and reads the marker
 back from the log. `ready_seconds` is how long it may run (default 1800); past it,

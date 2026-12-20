@@ -196,7 +196,11 @@ folder's name), so the next inbox and digest start after the ended session. The 
 grouped **Red** (tamper first,
 then the rest in event order: `red`, `conflict`, `paths_violation`, `kill`, `request_failed`, `invalid`, `run_failed`,
 `pick_failed`, `amend_refused`, `memory_critical`, `daemon_died`, `checkout_dirty`),
-**Holds**, **Finished** (status, blocks, carry, pick, report path; for one *Unreviewed
+showing only what is red now (`reds.py`): a `memory_critical` goes once a later
+`memory` event is back under critical, a `request_failed` once a later `request` on one of its
+files applied (its `targets`; an older event without them, its `requests/<name>.failed`'s).
+Each is counted `reds since cleared` and named on one header line, `Cleared reds: #<id> …,
+cleared <time> by #<id> (…)`. **Holds**, **Finished** (status, blocks, carry, pick, report path; for one *Unreviewed
 reports* lists, no carry, slow or pick, which that line already prints), **Questions resolved**
 (answers, defaults taken, late answers, closes: one line per question, its time, event,
 id, item, outcome and the answer's first 80 characters, a late answer as a tail, the full text

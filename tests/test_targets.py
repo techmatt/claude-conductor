@@ -17,12 +17,12 @@ def free_port() -> int:
         return s.getsockname()[1]
 
 
-def add_target(env, name: str, command, url: str, **extra) -> None:
+def add_target(env, name: str, command, url: str | None, **extra) -> None:
     site = env.root / "site"
     site.mkdir(exist_ok=True)
     (site / "index.html").write_text("hello\n", encoding="utf-8")
     lines = [f"\n[run.{name}]", f"cwd = {json.dumps(str(site))}", f"command = {json.dumps(command)}",
-             f"url = {json.dumps(url)}", *(f"{k} = {json.dumps(v)}" for k, v in extra.items())]
+             *([f"url = {json.dumps(url)}"] if url else []), *(f"{k} = {json.dumps(v)}" for k, v in extra.items())]
     toml = env.control / "conductor.toml"
     toml.write_text(toml.read_text(encoding="utf-8") + "\n".join(lines) + "\n", encoding="utf-8", newline="\n")
     git(env.control, "commit", "-qam", f"target {name}")
@@ -120,6 +120,17 @@ def test_a_job_runs_once_and_opens_its_site_when_it_succeeds(env):
 
 
 @pytest.mark.slow
+def test_a_job_without_a_url_runs_and_reports_its_exit(env):
+    add_target(env, "build", py("print('built')"), None)
+    assert env.d.cfg.targets["build"].job
+    urls = []
+    env.d.runner.opener = urls.append
+    send(env, "run: build")
+    env.tick_until(lambda: env.events("run_ready"))
+    assert env.events("run_ready")[0].detail["job"] and urls == [] and not env.events("run_open") and not env.events("run_failed")
+
+
+@pytest.mark.slow
 def test_a_failed_job_is_red_and_opens_nothing(env):
     add_target(env, "deploy", py("print('push rejected'); raise SystemExit(3)"), SITE)
     send(env, "run: deploy")
@@ -166,7 +177,10 @@ def test_config_checks(env):
     t = load('\n[run.game]\nrepo = "code"\ncommand = "npm run dev"\nurl = "http://localhost:5173/"\n')
     g = t.targets["game"]
     assert (g.cwd, g.command, g.ready, g.ready_seconds) == (env.repo.resolve(), "npm run dev", "http://localhost:5173/", 60)
+    d = load('\n[run.deploy]\nrepo = "code"\ncommand = "cd web && npm run deploy"\n').targets["deploy"]
+    assert d.job and (d.url, d.ready, d.ready_seconds) == ("", "", config.JOB_SECONDS)     # no url: a job
     for bad in ('\n[run.g]\ncommand = "x"\nurl = "http://h/"\n',                              # no repo or cwd
+                '\n[run.g]\nrepo = "code"\ncommand = "x"\nready = "http://h/"\n',             # ready, no url
                 '\n[run.g]\nrepo = "nope"\ncommand = "x"\nurl = "http://h/"\n',               # unknown repo
                 '\n[run.g]\nrepo = "code"\ncommand = "x"\nurl = "h"\n',                       # not a URL
                 '\n[run.g]\nrepo = "code"\nurl = "http://h/"\n',                              # no command

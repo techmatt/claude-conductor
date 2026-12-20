@@ -62,11 +62,11 @@ class RunTarget:
     name: str
     cwd: Path
     command: list[str] | str     # a string runs through the platform shell
-    url: str
+    url: str                     # "" for a target without one: a job that opens nothing
     ready: str                   # the URL that must answer before `url` opens (default: url)
     ready_seconds: float = 60.0
     label: str = ""              # a tool's button text
-    job: bool = False            # ready URL on another host: a one-shot command, judged by its exit (targets.py)
+    job: bool = False            # no url, or one on another host: a one-shot command, judged by its exit (targets.py)
 
 
 RUN_KEYS = {"repo", "cwd", "command", "url", "ready", "ready_seconds"}
@@ -344,12 +344,15 @@ def _targets(control: Path, repos: dict[str, Path], raw) -> dict[str, RunTarget]
         if not _is_command(command):
             raise ConfigError(f"{where}.command must be a shell command string or a list of strings")
         urls = {}
-        for key in ("url", "ready"):
+        if "url" not in table and "ready" in table:
+            raise ConfigError(f"{where}.ready needs a `url` (a target without one is a job, judged by its exit)")
+        for key in ("url", "ready") if "url" in table else ():    # no url: a job that opens nothing
             value = table.get(key, table.get("url"))
             if not isinstance(value, str) or not value.startswith(("http://", "https://")):
                 raise ConfigError(f"{where}.{key} must be an http(s) URL")
             urls[key] = value
-        job = not portblocks.is_local(urls["ready"])    # a deploy to a site: nothing local to answer
+        urls.setdefault("url", ""), urls.setdefault("ready", "")
+        job = not portblocks.is_local(urls["ready"])    # a deploy to a site, or no url: nothing local to answer
         try:
             ready_seconds = float(table.get("ready_seconds", JOB_SECONDS if job else 60))
             if ready_seconds <= 0:

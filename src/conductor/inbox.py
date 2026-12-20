@@ -6,7 +6,7 @@ import dataclasses
 from datetime import timedelta
 from pathlib import Path
 
-from . import audits, load, memory, models, nightshift, on_pick, parked, picks, questions, stale, talk
+from . import audits, load, memory, models, nightshift, on_pick, parked, picks, questions, reds, stale, talk
 from .config import Config
 from .inbox_questions import (GIST, STALE, gist, launch_defaults, read_since,  # noqa: F401  (callers' `inbox.*`)
                               resolved_lines, staged_questions)
@@ -744,6 +744,8 @@ def render(cfg: Config, log: EventLog, view: View, heading: str | None = None, r
     since_mark = log.query(since_id=mark)
     passed, live_bad = passed_over_id(since_mark), {e.id for e in live_invalids(log)}
     why = {e.id: w for e in since_mark if (w := settled_why(e, view, passed, live_bad))}
+    cleared = reds.cleared(cfg, log, [e for e in since_mark if e.id not in why])
+    why |= dict.fromkeys(cleared, "reds since cleared")
     events = [e for e in since_mark if e.id not in why]
     top = log.max_id()
     mark_ev = log.last("read")
@@ -782,6 +784,8 @@ def render(cfg: Config, log: EventLog, view: View, heading: str | None = None, r
     hidden = [f"{n} {w}" for w, n in counts.items()]
     out.append(f"Generated {clock(now())} · {len(since_mark)} event(s) {since}, through #{top}"
                + (f" · hidden as settled: {', '.join(hidden)}" if hidden else "") + ".")
+    if cleared:
+        out.append(reds.line(cleared))
     if heading is None:
         out.append(f"Mark read: write a file in `signals/` containing `read: {top}`.")
     if cp := view.checkpoint:

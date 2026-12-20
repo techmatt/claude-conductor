@@ -34,8 +34,9 @@ def number(args: dict) -> int | None:
         return None
 
 
-MISSING = ("not written: `session` is missing or not a number: send it again with `session` = your own "
-           "session's number, the N in the `# <project> session N` heading your start_session returned.")
+RESEND = ("send it again with `session` (a top-level argument, as in the tool's schema, never inside `meta`) = "
+          "your own session's number, the N in the `# <project> session N` heading your start_session returned.")
+MISSING = "not written: `session` is missing or not a number: " + RESEND
 
 
 def sessions(log: EventLog) -> list[Event]:
@@ -61,7 +62,7 @@ def refusal(log: EventLog, n: int, project: str) -> str | None:
     cur = cps[-1]
     cur_n = cur.detail.get("number")
     if n not in by_n or (isinstance(cur_n, int) and n > cur_n):
-        return (f"not written: session {n} has not started in {project}. " + MISSING.split(": ", 1)[1])
+        return (f"not written: session {n} has not started in {project}. " + RESEND)
     mine = by_n[n]
     later = [e for e in cps if e.id > mine.id]
     end = later[0].id if later else None

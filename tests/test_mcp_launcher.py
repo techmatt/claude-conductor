@@ -56,6 +56,34 @@ def test_a_batch_is_answered_as_one_array(env):
     assert sorted(r["id"] for r in got if isinstance(r, dict) and r.get("id") in (7, 8)) == [7, 8]
 
 
+def test_every_write_tool_declares_session_and_a_changed_tool_list_is_announced(tmp_path):
+    for t in planner_mcp.TOOLS:                         # queue_item's `session` (helium s44): every write's
+        if t["name"] not in ("status", "read", "start_session", "note"):
+            assert "session" in t["inputSchema"]["properties"] and "session" in t["inputSchema"]["required"], t["name"]
+    # A worker that answers initialize with a version read from a file: change it, then a call
+    # on a fresh worker makes the launcher tell the client to list tools again.
+    ver = tmp_path / "version"
+    ver.write_text("v1", encoding="utf-8")
+    code = ("import json, sys, pathlib\nfor line in sys.stdin:\n    m = json.loads(line)\n    if 'id' not in m: continue\n"
+            f"    v = pathlib.Path({str(ver)!r}).read_text()\n"
+            "    print(json.dumps({'jsonrpc': '2.0', 'id': m['id'], 'result': {'serverInfo': {'version': v}}}), flush=True)\n")
+    lz, out = launcher([sys.executable, "-c", code])
+    lz.feed(init_line())
+    lz.feed(call_line(1, "status", {}))
+    lz.worker.seen = ()                                 # as if the source changed: the next call starts fresh
+    lz.feed(call_line(2, "status", {}))
+    ver.write_text("v2", encoding="utf-8")
+    lz.worker.seen = ()
+    lz.feed(call_line(3, "status", {}))
+    end = time.time() + 10
+    while len([r for r in replies(out) if "id" in r]) < 4 and time.time() < end:
+        time.sleep(0.05)
+    lz.stop(wait=1)
+    got = replies(out)
+    notes = [r for r in got if r.get("method") == "notifications/tools/list_changed"]
+    assert lz.starts == 3 and len(notes) == 1 and lz.tools == "v2"      # v1 → v1 said nothing; v1 → v2 once
+
+
 SILENT = "import sys\nfor n, line in enumerate(sys.stdin):\n    if n == {n}: sys.exit(3)\n"
 
 

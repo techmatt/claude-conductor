@@ -15,6 +15,7 @@ reports are reachable. The desktop app runs `mcp_launcher`, which runs this code
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
@@ -200,6 +201,8 @@ for _t in TOOLS:                        # every write but start_session and note
         _t["inputSchema"]["properties"]["session"] = S
         _t["inputSchema"]["required"].append("session")
 TOOL_NAMES = [t["name"] for t in TOOLS]
+# The tool list's fingerprint, in serverInfo.version: the launcher tells the client to list again on a change
+TOOLS_VERSION = "2+" + hashlib.sha1(json.dumps(TOOLS, sort_keys=True).encode()).hexdigest()[:12]
 
 
 # ----------------------------------------------------------------- files
@@ -337,7 +340,8 @@ class PlannerServer:
         method, mid, params = msg.get("method"), msg.get("id"), msg.get("params") or {}
         if method == "initialize":
             result = {"protocolVersion": params.get("protocolVersion", "2025-06-18"),
-                      "capabilities": {"tools": {}}, "serverInfo": {"name": SERVER_NAME, "version": "2"}}
+                      "capabilities": {"tools": {"listChanged": True}},
+                      "serverInfo": {"name": SERVER_NAME, "version": TOOLS_VERSION}}
         elif method == "tools/list":
             result = {"tools": TOOLS}
         elif method == "tools/call":

@@ -554,7 +554,8 @@ class Daemon(SignalsMixin, ReorderMixin, MessagesMixin, ReapMixin, MergeMixin, S
                 try:
                     req = request.ready(d, self.cfg.control)
                 except request.RequestError as exc:
-                    self.log.append("request_failed", paths=[rel], request=d.name, error=str(exc))
+                    self.log.append("request_failed", paths=[rel], request=d.name, error=str(exc),
+                                    targets=sorted(request.listed_targets(d)))
                     os.replace(d, d.with_name(d.name + request.FAILED_SUFFIX))
                     continue
                 if isinstance(req, request.Waiting):
@@ -569,7 +570,7 @@ class Daemon(SignalsMixin, ReorderMixin, MessagesMixin, ReapMixin, MergeMixin, S
                     # A rollback that fails too is said on this red, never a crash
                     failed = self._restore() if self.snapshot else None
                     self.log.append("request_failed", paths=[rel], request=d.name, error=str(exc),
-                                    **({"restore_failed": failed} if failed else {}))
+                                    targets=req.targets, **({"restore_failed": failed} if failed else {}))
                     os.replace(d, d.with_name(d.name + request.FAILED_SUFFIX))
                     continue
                 self.log.append("request", paths=req.targets, request=d.name, message=req.message,

@@ -5,8 +5,9 @@ its code would need a full app restart after every conductor prompt that changes
 launcher holds no tool code: it relays each JSON-RPC message to a worker (`conductor mcp
 --worker`, `planner_mcp`) and, before a call, starts a fresh worker when conductor's source
 has changed since the running one started (or it has died), replaying the client's
-`initialize`. A changed tool's behaviour is live on the next call; a new or renamed tool, or
-a changed description, still needs the app restarted, since the app lists tools once.
+`initialize`. A changed tool's behaviour is live on the next call; a changed tool list (its
+fingerprint in `serverInfo.version`) is announced with `notifications/tools/list_changed`,
+which a client may or may not act on (else the app restarted).
 
 Calls are relayed as they arrive, never one at a time: the worker runs them together,
 each reply is routed back by its id, and a call never ends unanswered. A worker that exits,
@@ -72,6 +73,11 @@ def messages(line: str) -> list:
     return out
 
 
+def tools_version(reply: dict) -> str | None:
+    """An initialize reply's serverInfo.version: the worker's tool-list fingerprint."""
+    return ((reply.get("result") or {}).get("serverInfo") or {}).get("version")
+
+
 def key(mid) -> str:
     """An id as a dict key that keeps `1` and `"1"` apart."""
     return json.dumps(mid)
@@ -106,6 +112,7 @@ class Worker:
             pass                                # the worker ends at stdin's close anyway
         self.pending: dict[str, Call] = {}      # under the launcher's lock
         self.ready = threading.Event()
+        self.tools: str | None = None           # its initialize's serverInfo.version
         self.gone = False
         self.write_lock = threading.Lock()
         self.thread = threading.Thread(target=launcher._read_worker, args=(self,), daemon=True)
@@ -137,6 +144,7 @@ class Launcher:
         self.worker: Worker | None = None
         self.workers: list[Worker] = []         # the current one, and any retired still answering
         self.init: dict | None = None           # the client's `initialize`, replayed to a new worker
+        self.tools: str | None = None           # the tool list's version the client was last given
         self.starts = 0
         self.lock = threading.RLock()
         self.out_lock = threading.Lock()
@@ -163,6 +171,9 @@ class Launcher:
             if not w.ready.wait(READY_SECONDS):
                 self.log("start", "the replayed initialize had no answer")
             w.send({"jsonrpc": "2.0", "method": "notifications/initialized"})
+            if w.tools and self.tools and w.tools != self.tools:    # a tool or its schema changed
+                self.tools = w.tools
+                self._emit({"jsonrpc": "2.0", "method": "notifications/tools/list_changed"})
         else:
             w.ready.set()
         self.worker = w
@@ -201,6 +212,7 @@ class Launcher:
                 if not isinstance(msg, dict):
                     continue
                 if msg.get("id") == REPLAY_ID:
+                    w.tools = tools_version(msg)
                     w.ready.set()
                     continue
                 if "id" in msg and ("result" in msg or "error" in msg) and "method" not in msg:
@@ -209,6 +221,8 @@ class Launcher:
                     if call is None:
                         self.log("late", f"id {key(msg['id'])}: already answered (timed out); dropped")
                         continue
+                    if call.method == "initialize":
+                        self.tools = w.tools = tools_version(msg)
                     self.answer(call, msg)
                 else:
                     self._emit(msg)

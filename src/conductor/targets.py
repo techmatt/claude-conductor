@@ -272,7 +272,8 @@ class Runner:
         offset = log.stat().st_size if log.exists() else 0
         if rec := self._record(name):
             self.log.append("run_start", paths=[self.cfg.rel(log)], target=name, pid=rec["pid"], reused=True,
-                            note=f"pid {rec['pid']} is still running; its URL opens when it succeeds",
+                            note=f"pid {rec['pid']} is still running"
+                                 + ("; its URL opens when it succeeds" if t.url else ""),
                             **self._by(by))
             self.pending.setdefault(name, Pending(now + t.ready_seconds, now, by, offset))
             return
@@ -357,6 +358,8 @@ class Runner:
                         error=error, log_tail=log_tail(self.cfg, t.name, prefix=self.prefix), **self._by(by))
 
     def _open(self, t: RunTarget, by: str | None) -> None:
+        if not t.url:                       # a job without a url: its run_ready is the whole outcome
+            return
         try:
             ok = (self.opener or webbrowser.open)(t.url)
         except Exception as exc:            # noqa: BLE001 - a browser problem is an event, not a crash
