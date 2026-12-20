@@ -92,6 +92,63 @@ def test_ready_timeout_leaves_the_process_running(env):
             procs.kill_tree(rec["pid"])
 
 
+SITE = "https://example.invalid/helium/"       # a job's URL: another host, never probed
+
+
+def py(code: str) -> str:
+    return f'"{sys.executable}" -c "{code}"'
+
+
+@pytest.mark.slow
+def test_a_job_runs_once_and_opens_its_site_when_it_succeeds(env):
+    add_target(env, "deploy", py("print('published')"), SITE)
+    t = env.d.cfg.targets["deploy"]
+    assert t.job and t.ready_seconds == config.JOB_SECONDS
+    assert targets.status(env.d.cfg, t) == "idle"      # the site answering never makes it `up`
+    urls = []
+    env.d.runner.opener = urls.append
+    send(env, "by: app\nrun: deploy")
+    env.tick_until(lambda: env.events("run_open"))
+    assert env.events("run_start")[0].detail["job"] and env.events("run_ready")[0].detail["job"]
+    assert urls == [SITE] and not env.events("run_failed")
+    assert "published" in targets.log_tail(env.d.cfg, "deploy")
+    assert targets.status(env.d.cfg, t) == "idle" and targets.process(env.d.cfg, "deploy") is None
+    # Run again: it runs again (a site that answers is not "already up").
+    send(env, "run: deploy", "again")
+    env.tick_until(lambda: len(env.events("run_open")) == 2)
+    assert len(env.events("run_start")) == 2
+
+
+@pytest.mark.slow
+def test_a_failed_job_is_red_and_opens_nothing(env):
+    add_target(env, "deploy", py("print('push rejected'); raise SystemExit(3)"), SITE)
+    send(env, "run: deploy")
+    env.tick_until(lambda: env.events("run_failed"))
+    [failed] = env.events("run_failed")
+    assert "non-zero exit" in failed.detail["error"] and "push rejected" in failed.detail["log_tail"]
+    assert not env.events("run_open")
+
+
+@pytest.mark.slow
+def test_a_running_job_is_running_and_stops(env):
+    add_target(env, "deploy", py("import time; time.sleep(60)"), SITE)
+    t = env.d.cfg.targets["deploy"]
+    try:
+        send(env, "run: deploy")
+        assert targets.status(env.d.cfg, t) == "running"
+        send(env, "run: deploy", "again")                # waited on, not started twice
+        assert len(env.events("run_start")) == 2 and env.events("run_start")[1].detail["reused"]
+        pid = targets.process(env.d.cfg, "deploy")["pid"]
+        send(env, "by: app\nrun: deploy stop", "stop")
+        assert env.events("run_stop")[0].detail["pid"] == pid and not procs.alive(pid, None)
+        assert targets.status(env.d.cfg, t) == "idle"
+        env.d.tick()
+        assert not env.events("run_failed")              # a stop is not a failure
+    finally:
+        if rec := targets.process(env.d.cfg, "deploy"):
+            procs.kill_tree(rec["pid"])
+
+
 def test_run_refusals(env):
     for n, text in enumerate(["run: nope", "run: a b", "run:"]):
         send(env, text, f"r{n}")

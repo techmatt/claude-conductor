@@ -66,9 +66,11 @@ class RunTarget:
     ready: str                   # the URL that must answer before `url` opens (default: url)
     ready_seconds: float = 60.0
     label: str = ""              # a tool's button text
+    job: bool = False            # ready URL on another host: a one-shot command, judged by its exit (targets.py)
 
 
 RUN_KEYS = {"repo", "cwd", "command", "url", "ready", "ready_seconds"}
+JOB_SECONDS = 1800.0            # a job's default ready_seconds: how long it may run
 TOOL_KEYS = {"label", "run", "cwd", "url"}
 
 MEMORY_KEYS = ("memory_sample_seconds", "memory_keep_hours", "memory_pressure_percent",
@@ -347,13 +349,14 @@ def _targets(control: Path, repos: dict[str, Path], raw) -> dict[str, RunTarget]
             if not isinstance(value, str) or not value.startswith(("http://", "https://")):
                 raise ConfigError(f"{where}.{key} must be an http(s) URL")
             urls[key] = value
+        job = not portblocks.is_local(urls["ready"])    # a deploy to a site: nothing local to answer
         try:
-            ready_seconds = float(table.get("ready_seconds", 60))
+            ready_seconds = float(table.get("ready_seconds", JOB_SECONDS if job else 60))
             if ready_seconds <= 0:
                 raise ValueError
         except (TypeError, ValueError):
             raise ConfigError(f"{where}.ready_seconds must be a positive number") from None
-        out[name] = RunTarget(name, cwd, command, urls["url"], urls["ready"], ready_seconds)
+        out[name] = RunTarget(name, cwd, command, urls["url"], urls["ready"], ready_seconds, job=job)
     return out
 
 

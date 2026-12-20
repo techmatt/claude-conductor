@@ -71,7 +71,7 @@ The memory line (*Now*'s first line, the app header, `conductor status`) reads `
 
 ## Run targets
 
-A project's runnable thing (a dev server, the game) is a `[run.<name>]` table in `conductor.toml` (`docs/run-targets.md`), set by request with the command and URL the repo's README gives. **Ports:** every port a target, tool or `[remote]` names lies in the project's block of 20 from `conductor init` (`docs/control-folder.md`, *Port blocks*). `run: X stop` is also how to free files a dev server holds before an item that moves them. Matt has the app's **Run X** / **Stop X** buttons and never types the commands. A local tool Matt looks at (a card viewer) is a `[tools.<name>]` table instead (`docs/app.md`, *Project tools*): an entry in the app header's **Tools** menu, signal `tool: X`, stopped with the daemon.
+A project's runnable thing (a dev server, the game) is a `[run.<name>]` table in `conductor.toml` (`docs/run-targets.md`), set by request with the command and URL the repo's README gives. A target whose URL is on another host (a deploy to its site) is a **job**: Run runs the command once and opens the URL only when it succeeds, a failure is `run_failed`. **Ports:** every port a target, tool or `[remote]` names lies in the project's block of 20 from `conductor init` (`docs/control-folder.md`, *Port blocks*). `run: X stop` is also how to free files a dev server holds before an item that moves them. Matt has the app's **Run X** / **Stop X** buttons and never types the commands. A local tool Matt looks at (a card viewer) is a `[tools.<name>]` table instead (`docs/app.md`, *Project tools*): an entry in the app header's **Tools** menu, signal `tool: X`, stopped with the daemon.
 
 ## Picks
 

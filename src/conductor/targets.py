@@ -21,6 +21,8 @@ crash, leaves them to the next daemon, which finds them by their record.
 from __future__ import annotations
 
 import json
+import shlex
+import subprocess
 import time
 import urllib.error
 import urllib.parse
@@ -36,6 +38,7 @@ from .util import stamp, write_text
 LOG_TAIL_LINES = 20
 PROBE_SECONDS = 1.0
 FREE_SECONDS = 5.0
+JOB_OK, JOB_FAILED = "conductor-job-ok", "conductor-job-failed"     # `job_command`'s last line
 
 
 def head_of(cwd: Path) -> str | None:
@@ -121,9 +124,38 @@ def taken(cfg: Config, t: RunTarget, prefix: str = "run") -> str | None:
     return None
 
 
+def job_command(command: list[str] | str) -> str:
+    """A job's command through the shell, ending in a line that says how it exited: the
+    detached launcher leaves no exit code to read. `( )`, `&&` and `||` mean the same in
+    cmd.exe and sh."""
+    if not isinstance(command, str):
+        words = [procs.resolve(command[0]), *command[1:]]
+        command = subprocess.list2cmdline(words) if procs.WINDOWS else shlex.join(words)
+    return f"({command}) && echo {JOB_OK} || echo {JOB_FAILED}"
+
+
+def job_outcome(log: Path, offset: int) -> str | None:
+    """`ok` or `failed` from the marker `job_command` appends, in the log past `offset`."""
+    try:
+        with log.open("rb") as f:
+            f.seek(offset)
+            text = f.read().decode("utf-8", errors="replace")
+    except OSError:
+        return None
+    for line in reversed(text.splitlines()):
+        if line.strip() == JOB_OK:
+            return "ok"
+        if line.strip() == JOB_FAILED:
+            return "failed"
+    return None
+
+
 def status(cfg: Config, t: RunTarget, timeout: float = PROBE_SECONDS) -> str:
     """`up` (our process answers), `starting` (it is alive, not answering yet), `taken`
-    (something else holds its port) or `down`."""
+    (something else holds its port) or `down`. A job: `running` or `idle`, from its record
+    alone (its URL is a site that answers whether or not anything runs)."""
+    if t.job:
+        return "running" if process(cfg, t.name) else "idle"
     if taken(cfg, t):
         return "taken"
     if answers(t.ready, timeout):
@@ -150,6 +182,7 @@ class Pending:
     deadline: float
     started: float
     by: str | None
+    offset: int = 0                 # a job's log size at its start: its exit marker comes after
 
 
 class Runner:
@@ -185,6 +218,9 @@ class Runner:
 
     def request(self, name: str, by: str | None = None) -> None:
         t = self.target(name)
+        if t.job:
+            self._request_job(t, by)
+            return
         if why := taken(self.cfg, t, self.prefix):
             self.pending.pop(name, None)
             self._failed(t, by, f"{why}; nothing was started or opened")
@@ -228,6 +264,49 @@ class Runner:
                             command=t.command, cwd=str(t.cwd), **self._by(by))
         self.pending[name] = Pending(now + t.ready_seconds, now, by)
 
+    def _request_job(self, t: RunTarget, by: str | None) -> None:
+        """A job runs its command once; its URL opens when the command succeeds. One still
+        running is waited on, never restarted: a merge or an edited command does not cut a
+        deploy short."""
+        name, log, now = t.name, self._log_path(t.name), time.monotonic()
+        offset = log.stat().st_size if log.exists() else 0
+        if rec := self._record(name):
+            self.log.append("run_start", paths=[self.cfg.rel(log)], target=name, pid=rec["pid"], reused=True,
+                            note=f"pid {rec['pid']} is still running; its URL opens when it succeeds",
+                            **self._by(by))
+            self.pending.setdefault(name, Pending(now + t.ready_seconds, now, by, offset))
+            return
+        try:
+            p = procs.spawn_detached(job_command(t.command), t.cwd, log, below_normal=self.below_normal)
+        except OSError as exc:
+            self._failed(t, by, f"could not start: {exc}")
+            return
+        write_text(state_path(self.cfg, name, self.prefix), json.dumps({
+            "pid": p.pid, "create_time": procs.create_time(p.pid), "started": stamp(),
+            "command": t.command, "cwd": str(t.cwd), "head": None, "job": True}))
+        self.log.append("run_start", paths=[self.cfg.rel(log)], target=name, pid=p.pid,
+                        command=t.command, cwd=str(t.cwd), job=True, **self._by(by))
+        self.pending[name] = Pending(now + t.ready_seconds, now, by, offset)
+
+    def _poll_job(self, t: RunTarget, p: Pending) -> None:
+        name = t.name
+        if self._record(name) is not None:
+            if time.monotonic() > p.deadline:
+                self.pending.pop(name)
+                self._failed(t, p.by, f"still running after ready_seconds ({t.ready_seconds:g}); "
+                                      "the process is left running")
+            return
+        self.pending.pop(name)
+        state_path(self.cfg, name, self.prefix).unlink(missing_ok=True)
+        outcome = job_outcome(self._log_path(name), p.offset)
+        if outcome == "ok":
+            self.log.append("run_ready", target=name, waited_seconds=round(time.monotonic() - p.started, 1),
+                            job=True, **self._by(p.by))
+            self._open(t, p.by)
+        else:
+            self._failed(t, p.by, "the command failed (a non-zero exit); nothing was opened" if outcome
+                         else "the process ended without finishing (killed?); nothing was opened")
+
     def _moved(self, t: RunTarget, rec: dict) -> str | None:
         """Why a live target is stale: its repo's HEAD is not the one it started on."""
         if not self.fresh_code or not (was := rec.get("head")) or not (now := head_of(t.cwd)) or now == was:
@@ -255,7 +334,9 @@ class Runner:
             if t is None:                   # dropped from conductor.toml meanwhile
                 self.pending.pop(name)
                 continue
-            if why := taken(self.cfg, t, self.prefix):
+            if t.job:
+                self._poll_job(t, p)
+            elif why := taken(self.cfg, t, self.prefix):
                 self.pending.pop(name)
                 self._failed(t, p.by, f"{why}; nothing was opened (conductor's own process, if alive, is left running)")
             elif answers(t.ready):

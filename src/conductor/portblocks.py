@@ -58,6 +58,14 @@ def parse(value) -> range:
     return range(start, last + 1)
 
 
+def is_local(url: str) -> bool:
+    """Does a URL name this machine?"""
+    try:
+        return (urllib.parse.urlsplit(url).hostname or "").lower() in LOCAL_HOSTS
+    except ValueError:
+        return False
+
+
 def local_port(url: str) -> int | None:
     """The port a URL names on this machine; None for another host or no explicit port."""
     try:

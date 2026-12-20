@@ -45,6 +45,20 @@ of a closed local port can take up to its timeout, twice over for `localhost` (`
 (`model.TargetProbe`), since on the UI thread it froze typing. The planner adds or changes targets with a
 `conductor.toml` request.
 
+## Jobs
+
+A target whose ready URL is on another host (`url = "https://<user>.github.io/<repo>/"`
+for `npm run deploy`) is a **job**: a one-shot command, not a server. Its URL answers
+whether or not anything runs, so it is never probed: status comes from the record alone,
+`running` or `idle`. `run: <name>` starts the command (waits on one still running:
+`run_start` with `reused`; a merge or an edited command never cuts it short); when the
+process ends, its exit decides: success is `run_ready` (`job: true`) and the URL opens,
+failure is `run_failed` with the log's tail. The launcher leaves no exit code to read, so
+conductor runs a job as `(<command>) && echo conductor-job-ok || echo conductor-job-failed`
+through the shell (`targets.job_command`; the same in cmd.exe and sh) and reads the marker
+back from the log. `ready_seconds` is how long it may run (default 1800); past it,
+`run_failed`, the process left running. `run: <name> stop` kills it, and no failure follows.
+
 ## Who holds the port
 
 Before "already up" and before a start, and on each poll while starting, conductor

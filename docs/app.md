@@ -58,7 +58,8 @@ Each run target gets a **Run <name>** button beside them, reading `● up`, `●
 or `● down` (green, amber, grey; probed each refresh on a background thread, so a button shows the previous refresh's answer); a click writes `run: <name>`,
 which opens the URL (starting the target first when it is down). While a target is
 up or starting, a **Stop <name>** button beside its Run button writes `run: <name>
-stop` (no confirmation: a click is cheap to undo with Run).
+stop` (no confirmation: a click is cheap to undo with Run). A job (`run-targets.md`, *Jobs*)
+reads `● running` or `● idle` instead, from its record alone, with Stop while running.
 **Tools** are the same idea for what Matt looks at rather than what he tests, in the
 header's **Tools** menu (*Project tools*, below).
 **Pause** / **Resume** writes `pause: <repo>` / `resume: <repo>` (`night-shift.md`, *Pause*):

@@ -248,7 +248,8 @@ class TargetProbe:
                 self._out[t.name] = out
                 out.start()
         if known is None:
-            return "starting" if targets.process(cfg, t.name) else "down"
+            alive = targets.process(cfg, t.name)
+            return ("running" if alive else "idle") if t.job else ("starting" if alive else "down")
         return known
 
     def _probe(self, cfg: config_mod.Config, t) -> None:
