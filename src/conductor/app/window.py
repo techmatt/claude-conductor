@@ -14,7 +14,7 @@ from PySide6.QtWidgets import (QApplication, QFileDialog, QHBoxLayout, QLabel, Q
 from .. import config as config_mod
 from .. import winupdate
 from ..util import clock, parse_stamp
-from . import actions, heartbeat, icon, stale, status, theme
+from . import actions, blackbox, heartbeat, icon, stale, status, theme
 from .events_panel import EventsPanel
 from .model import PRIORITY, Project, Snapshot, overall, restart_due
 from .model_menu import ModelMenu
@@ -479,6 +479,7 @@ class MainWindow(QMainWindow):
                        "its daemon and executors keep running."):
             return
         folder = next(k for k, v in self.views.items() if v is view)
+        blackbox.note(f"removing project {view.project.name} ({folder})")
         self.tabs.removeTab(self.tabs.indexOf(view))
         del self.views[folder]
         self.unloaded = [p for p in self.unloaded if p != folder]
@@ -487,6 +488,7 @@ class MainWindow(QMainWindow):
         self._remember()
         self._show_empty()
         self.refresh()
+        blackbox.note(f"removed project {view.project.name}")
 
     def _show_empty(self) -> None:
         self.empty.setVisible(not self.views)
@@ -633,6 +635,7 @@ class MainWindow(QMainWindow):
         self.activateWindow()
 
     def quit(self) -> None:
+        blackbox.note("quit asked for")
         self._quitting = True
         for view in self.views.values():
             view.project.close()

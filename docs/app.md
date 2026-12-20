@@ -91,6 +91,17 @@ app runs the old code, what it waits for (or why it can't: an unsettled checkout
 error) and that "Restart all" fixes it now. A daemon on other code than a current app gets
 its own line.
 
+**Flight recorder** (`app/blackbox.py`). The app's stdout and stderr are its log
+(`.conductor/app.out.log` of the first control folder when started detached; the terminal
+or task output when run by hand). Every line it adds reads `app: <h:mm:ssam Mon D> <text>`:
+`started, pid N: <argv>` first, then any uncaught Python exception with its traceback (Qt
+slots and other threads too), Qt's warnings and fatal errors, breadcrumbs (`removing
+project` / `removed project`, `quit asked for`, `Qt event loop quitting`, `event loop
+ended, exit code N`) and `exited` from `atexit`. A native crash writes its `faulthandler`
+stack, every thread's. A `started` line with no `exited` after it and no stack means the
+process was killed from outside: Task Manager, or `restart_all`'s kill (its own
+`restart.out.log` or console says so).
+
 **Panels**: Repos (with each item's Conversation), Questions, Events and Proposed, in
 `docs/app-panels.md`.
 

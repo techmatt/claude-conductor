@@ -77,6 +77,7 @@ Chores:
 - The planner's MCP worker died mid-`edit_state` (helium s25, #7595; a retry worked). Log why it dies; a dropped write says so plainly.
 - Corelight's `.gitignore` lacks `picks/`, `session.md`, `review.md`; its control folder no remote (Matt's).
 - Check a first outline against its done-when (aicomplete 153).
+- **App closed unexplained** (Dec 20 10:35am): pid 33988 vanished ~20 s after Remove project (geodes), 24 s after "restart all" started it; no log line, no WER entry or dump, no event. Not reproduced in the sandbox (real dialog, tray, 2 projects, current or last tab). The flight recorder (`app/blackbox.py`, `docs/app.md`) now logs start, exceptions, Qt warnings, native stacks, breadcrumbs and exit: read `app.out.log` on the next one. Separately, a toast child (`python -m conductor.notify`) crashed natively in winrt Dec 19 11:09pm (BEX64); harmless to the app.
 - **Needs a human**: a toast click doesn't open the app (try a `conductor-app:` URI + `launch_action`); an app-started daemon's windows may open behind.
 - Remind an executor whose outline ETA trails its `eta` by ⅓ (156). (aicomplete 164, #7341, as is the next)
 - 116's OOM fix (`index.html`'s recycle, reload) is unrun in a browser: check aicomplete's laptop tab (`coresReplaced`, no `load failed` gate).
