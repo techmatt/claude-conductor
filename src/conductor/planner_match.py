@@ -10,6 +10,7 @@ CAP = 8000                  # planner_read.CAP: a paragraph longer than this is 
 NOTE_CHARS = 160
 ROWS_MAX = 3
 SHOWN = 8                   # candidates a miss with several hits lists
+FEW = 3                     # held by this many or fewer, a read returns them all whole
 
 
 def _cut(text: str, n: int = NOTE_CHARS) -> str:
@@ -112,6 +113,18 @@ def bullet_misses(text: str, hits: list[tuple[int, int]], match: str, where: str
     return f"{len(hits)} top-level bullets in {where} hold {match!r}: give a longer piece of one\n{shown}"
 
 
+def several(text: str, hits: list[tuple[int, int]], match: str, where: str, kind: str) -> tuple[str, bool] | None:
+    """A read's few hits (`FEW` or fewer, together within `CAP`) each whole under its place, so
+    a phrase held twice costs no second call; None when there are more (the caller refuses)."""
+    if len(hits) > FEW:
+        return None
+    lines = text.splitlines()
+    shown = [_at(where, heading_above(lines, a) if not HEADING_RE.match(lines[a]) else None, a) + "\n"
+             + "\n".join(lines[a:b]) for a, b in hits]
+    body = f"{len(hits)} {kind} in {where} hold {match!r}, each whole:\n\n" + "\n\n".join(shown)
+    return (body, False) if len(body.encode("utf-8")) <= CAP else None
+
+
 def _at(where: str, head: str | None, line: int) -> str:
     """`(file › heading, line N)`: the file from `where`, the heading found (not `where`'s)."""
     return f"({where.split(' › ', 1)[0]}{' › ' + head if head else ''}, line {line + 1})"
@@ -129,7 +142,7 @@ def bullet_read(text: str, match: str, where: str, span: tuple[int, int] | None 
     if not hits:
         return table_read(text, match, where, (lo, hi))
     if len(hits) != 1:
-        return bullet_misses(text, hits, match, where), True
+        return several(text, hits, match, where, "top-level bullets") or (bullet_misses(text, hits, match, where), True)
     a, b = hits[0]
     return _at(where, heading_of(text, a), a) + "\n" + "\n".join(text.splitlines()[a:b]), False
 
@@ -204,6 +217,8 @@ def paragraph_read(text: str, match: str, where: str, span: tuple[int, int]) -> 
     hits = [(a, b) for a, b in paragraphs(lines, lo, hi) if want and want in _squash(" ".join(lines[a:b]))]
     if not hits:
         return f"{match!r} is nowhere in {where}", True
+    if len(hits) > 1 and (got := several(text, hits, match, where, "paragraphs")):
+        return got
     if len(hits) > 1:
         shown = "\n".join(f"- line {a + 1} ({heading_above(lines, a) or 'top'}): "
                           f"{_cut(' '.join(lines[a].split()), 100)}" for a, _ in hits[:SHOWN])

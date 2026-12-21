@@ -117,7 +117,7 @@ size in bytes is refused, naming both sizes and the accepted form, unless `shrin
 - `match`, on any read of a file: the one top-level bullet holding the phrase, with
   its sub-bullets, headed `(<file> › <section>, line N)`; with `section`, only there. Held
   by several, the one whose bold lead is it (or, failing that, starts with it: `by_lead`, as
-  `bullets`), then the one whose first line has it; else refused, listing them. No bullet holds
+  `bullets`), then the one whose first line has it; else all whole if 3 or fewer (`several`), else refused, listing them. No bullet holds
   it: the table row(s) that do, under their table's header (`table_read`), rows whose first cell has it first, at most 3; no row
   either: its paragraph (`read-items.md`), else `'<phrase>' is nowhere in <file>`;
 - `progress` (an item's last 10 notes whole), `item` (an item's front-matter, prompt,
@@ -135,7 +135,8 @@ size in bytes is refused, naming both sizes and the accepted form, unless `shrin
   `on_pick` output; `fields="files"`, `section="json"`) and `kept` (an item's kept files): `read-picks.md`,
   `receipt` (a write's path; none: the server's writes of the last 2 h), `stats` (`weeks`, default 4: `conductor stats`' text, `stats.md`);
 - `repo` (`name`: `<repo>/<path>`): a tracked text file of a project's code repo, read-only;
-  a folder lists its names; a JSON file's records by `fields` or `match` (`read-repo.md`);
+  a folder lists its names; `section="search"` + `match`: every line holding it, `path:line`;
+  a JSON file's records by `fields` or `match` (`read-repo.md`);
 - conductor's own: `planner`, `vocab`, `bridge` (`planner-bridge.md`), `new-project`,
   `planner-notes`, `planner-ideas`, `ledger` (its last 12 lines and what waits in
   `prompts/inbox`), `doc` (`name`: a `docs/` topic; none names them all), `conductor-report`

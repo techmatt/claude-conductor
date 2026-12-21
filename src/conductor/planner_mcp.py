@@ -90,7 +90,8 @@ TOOLS = [
      "inputSchema": {"type": "object", "properties": {"project": P, "label": {"type": "string"}}, "required": ["project"]}},
     {"name": "read", "description": (
         "Read by name, capped ~8 KB a part (`part` for the next). `match` = a phrase: just the top-level bullet "
-        "(with its sub-bullets) holding it, else a table row under its header, else its paragraph, in any file read. "
+        "(with its sub-bullets) holding it, else a table row under its header, else its paragraph, in any file read; "
+        "held by 2 or 3, each whole. "
         "what: progress (name = an item: its last 10 notes whole, reply tags) | item (name = NNN: front-matter, "
         "prompt, amendments, staging questions) | file (name = a tracked control file) | state | paged | habits | inbox (brief: "
         "questions, reds, warnings, unreviewed reports; section=\"all\" for the whole) | review | "
@@ -100,7 +101,8 @@ TOOLS = [
         "the saved file) | kept (name = an item: its kept files, `.conductor/kept/` and `out/keep/`; <item>/<path>: one) | "
         "receipt (a write's path; no name: the server's writes of the last 2 h, for a call that never answered) | stats (`weeks`, default 4: items per week and model, spend by kind, "
         "corrections, planner writes per session by route) | repo (name = <repo>/<path>: a tracked text file of "
-        "a code repo, read-only; a folder lists its names; images stay on the file bridge; `fields` = \"a, b\" "
+        "a code repo, read-only; a folder lists its names; section=\"search\" with `match` on a folder or file: every "
+        "line holding it as path:line (40 shown); images stay on the file bridge; `fields` = \"a, b\" "
         "reads a JSON file's records as one row each, `records` the dotted path to them; `match` on a JSON file: "
         "the records holding it, whole or just `fields`) | planner | vocab | "
         "bridge | new-project | planner-notes | planner-ideas | ledger (conductor prompts run and waiting) | doc "

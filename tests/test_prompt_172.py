@@ -22,8 +22,9 @@ def test_match_falls_back_to_the_paragraph_under_its_heading_and_a_miss_says_now
     assert (text, err) == ("(rules/production.md › Rules, line 8)\n**Shipments raise output** (Matt): one of its\n"
                            "sources is `1 + launch_bonus_max × N`, a bonus.", False)
     text, err = planner_match.bullet_read(PROSE, "launch_bonus", "rules/production.md")
-    assert err and text.startswith("2 paragraphs in rules/production.md hold 'launch_bonus'")
-    assert "- line 8 (Rules): **Shipments raise output**" in text and "- line 16 (Params): The launch_bonus_half" in text
+    assert not err and text.startswith("2 paragraphs in rules/production.md hold 'launch_bonus', each whole")  # 198
+    assert "(rules/production.md › Rules, line 8)\n**Shipments raise output**" in text
+    assert "(rules/production.md › Params, line 16)\nThe launch_bonus_half is 3." in text
     assert planner_match.bullet_read(PROSE, "cap", "p.md")[0].endswith("- `cap`: 4")     # bullets as before
     assert planner_match.bullet_read(PROSE, "absent words", "p.md") == ("'absent words' is nowhere in p.md", True)
     # a heading alone holds the paragraph after it

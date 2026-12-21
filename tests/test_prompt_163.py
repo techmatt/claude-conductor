@@ -48,8 +48,9 @@ def test_match_reads_one_top_level_bullet_with_its_sub_bullets(env):
     assert not err and text.endswith("- **inbox churn**: 8 reads a review\n  - 3-4k each")
     text, err = planner_read.read(env.cfg, "state", match="inbox")     # 171: the one whose bold lead it is
     assert not err and text.endswith("- **inbox** brief form")
-    text, err = planner_read.read(env.cfg, "state", match="in")        # no lead is it: refused
-    assert err and "top-level bullets" in text
+    text, err = planner_read.read(env.cfg, "state", match="in")        # no lead is it: all 3 whole (198)
+    assert not err and text.startswith("3 top-level bullets in state.md hold 'in', each whole:")
+    assert "(state.md › Next, line 13)\n- **inbox** brief form" in text
     text, err = planner_read.read(env.cfg, "state", section="next", match="inbox")
     assert (text, err) == ("(state.md › Next, line 13)\n- **inbox** brief form", False)
     text, err = planner_read.read(env.cfg, "state", match="nowhere")

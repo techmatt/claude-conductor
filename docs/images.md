@@ -14,6 +14,13 @@ plain file name. The daemon makes `images/` at start with a `.gitignore` of `*`,
 ignores itself (as `receipts/` and `parked/` do): nothing there is tracked or guarded, and no
 request is needed.
 
+**The folder prompt stays (198).** A bridge commit needs folder access, which the desktop app
+asks Matt for once per chat (it keeps grants per chat, `remoteChatFolderGrants` in its config).
+Conductor can't drop it: its MCP server runs on the box and can't see the chat's sandbox
+(`/mnt/user-data/uploads/` is in the cloud), and a tool taking the bytes would make the model
+emit a screenshot as base64 text, a 200 KB picture being some 270K characters. A grant that outlives a chat is the app's
+to offer, not conductor's.
+
 **Citing.** A queue item's front-matter `images: [021_1.png, 021_2.png]`, or `amend`'s
 `images` (front-matter `images:` in the amend file), names them. The MCP server refuses a
 name not saved yet, writing nothing; the daemon refuses an amendment naming one

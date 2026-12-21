@@ -11,7 +11,18 @@ file with `## ` sections comes header-first as a report does (`section`, or `"al
 the text), unless it is 4 KB or less (`SMALL_DOC`): then whole. A `section` that matches no
 heading of such a page returns it whole when small, else its outline, not a refusal, so a
 guess costs no extra call. `match` on a text file reads one bullet, table row or paragraph, as on
-any file (`mcp.md`). `<repo>` or a folder (`<repo>/<dir>/`) lists its tracked names.
+any file (`mcp.md`); held by 2 or 3 (`FEW`), each comes whole under its place, within one part,
+rather than a refusal listing them. `<repo>` or a folder (`<repo>/<dir>/`) lists its tracked names.
+
+## Search
+
+`read(what="repo", name="<repo>/<folder or file>", section="search", match="<phrase>")`
+(`planner_search.search`): every line of the tracked text files there holding the phrase, case
+and spacing free, as `path:line: text`, a long line cut to 160 characters around its hit;
+headed with the hit, file and searched counts. Past 40 hits (`HITS`): the count and the files
+the rest are in. Images, binaries, non-UTF-8 and files over 2 MB are passed over; untracked
+and ignored files are never seen (`git ls-files`). Why: finding where a rule lives took about
+ten guessed-file `match` reads in helium-hustle session 46; now one search, then one `match`.
 
 Refused with the reason: a repo not the project's, a path outside it (`..`, `.git`),
 untracked, git-ignored, binary, not UTF-8, or an image (`.png`, `.jpg`, … `.svg`, `.pdf`:

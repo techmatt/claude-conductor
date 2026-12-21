@@ -425,7 +425,7 @@ def read(cfg: config_mod.Config | None, what: str, name: str = "", section: str 
     what = (what or "").strip().lower()
     again = f'read(what="{what}"' + (f', name="{name}"' if name else "") + (
         f', section="{section}"' if section else "") + (f', fields="{fields}"' if fields else "") + (
-        f', records="{records}"' if records else "") + ", part={part})"
+        f', records="{records}"' if records else "") + (f', match="{match.strip()}"' if match.strip() else "") + ", part={part})"
     match = match.strip()
     json_repo = what == "repo" and name.strip().lower().endswith(".json")
     if match and (what in ("stats", "picks", "ledger", "progress") or (what == "receipt" and not name.strip())
@@ -645,7 +645,8 @@ def conductor_report(name: str, section: str, part: int, again: str, match: str 
 def repo_file(cfg: config_mod.Config, name: str, section: str, part: int, again: str,
               fields: str = "", records: str = "", match: str = "") -> tuple[str, bool]:
     """A tracked text file of one of the project's code repos, read-only, by `<repo>/<path>`
-    (`section` a `## ` heading; `fields` a JSON file's records, `json_fields`); a folder
+    (`section` a `## ` heading, or `search` with `match`: every line holding it under a folder or
+    file; `fields` a JSON file's records, `json_fields`); a folder
     (`<repo>/<dir>/`, or `<repo>`) lists its tracked names. Refused: a path outside the repo,
     untracked or git-ignored, an image or binary."""
     from . import git
@@ -663,6 +664,12 @@ def repo_file(cfg: config_mod.Config, name: str, section: str, part: int, again:
     except Exception as exc:
         return f"{repo} doesn't answer git ({exc})", True
     tracked = [t for t in tracked if t]
+    if section.strip().lower() == "search":     # every line holding `match`, file:line (planner_search)
+        if not tracked:
+            return f"no tracked file or folder {repo}/{rel}", True
+        from .planner_search import search
+        got, err = search(root, f"{repo}/{rel}" if rel else repo, tracked, match, IMAGES)
+        return (got, True) if err else (paged(got, part, again), False)
     if rel not in tracked:
         if tracked:                         # a folder: its names, one level down
             cut = len(rel) + 1 if rel else 0
