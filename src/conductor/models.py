@@ -20,13 +20,15 @@ from .util import stamp
 
 # The one place to change when a new model ships. Full ids, not Claude Code's own aliases
 # (`opus`, `fable` resolve to the latest too): the id a run records then says exactly what ran.
-MODELS = {"opus": "claude-opus-5-5", "fable": "claude-fable-5-2"}
+MODELS = {"opus": "claude-opus-5-6", "fable": "claude-fable-5-2"}
 DEFAULT = "opus"
 LABELS = {"opus": "Opus", "fable": "Fable"}
 # $ per million tokens: input, output, cache read, cache write (5 min), cache write (1 h).
 # Fitted exactly (zero residual) from the `modelUsage` of 650 run results; `spend.py`
-# splits a run's dollars with them. A model missing here leaves its share unsplit.
-PRICES = {"claude-opus-5-5": (4.0, 20.0, 0.2, 5.0, 8.0),
+# splits a run's dollars with them. A model missing here leaves its share unsplit, so an old
+# id stays while sessions or transcripts still hold it.
+PRICES = {"claude-opus-5-6": (4.0, 20.0, 0.2, 5.0, 8.0),
+          "claude-opus-5-5": (4.0, 20.0, 0.2, 5.0, 8.0),
           "claude-fable-5-2": (8.0, 40.0, 0.2, 10.0, 16.0)}
 ENV = "CONDUCTOR_MODEL_FILE"
 
@@ -56,9 +58,11 @@ def name_of(model_id: str | None) -> str | None:
 
 
 def describe(name: str | None = None) -> str:
-    """`Fable (claude-fable-5-2)`."""
+    """`Fable (claude-fable-5-2)`; an id no longer in the table is itself."""
     name = name or current()
-    return f"{LABELS.get(name, name)} ({MODELS.get(name, name)})"
+    if name not in MODELS:
+        return name
+    return f"{LABELS.get(name, name)} ({MODELS[name]})"
 
 
 def set_model(name: str, by: str) -> str:

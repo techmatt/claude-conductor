@@ -143,9 +143,9 @@ tolerate an existing folder or link at that path.
 Which Claude model a new session runs on is one setting for the whole machine,
 `opus` (the default) or `fable`, in `~/.conductor/model.json` (`$CONDUCTOR_MODEL_FILE`
 names another; the test suite's). `models.py`'s `MODELS` table maps each name to a full id
-(`opus` → `claude-opus-5-5`, `fable` → `claude-fable-5-2`): when a model ships, that table is
-the one place to change. Claude Code's own aliases (`--model opus`, `--model fable`) resolve
-to the latest too (its `--help`, 2.1.328); conductor passes the full id so the id a run records
+(`opus` → `claude-opus-5-6`, `fable` → `claude-fable-5-2`): when a model ships, that table is
+the one place to change (`PRICES` beside it gains the id: `stats.md`, *Tokens*). Claude Code's
+own aliases (`--model opus`, `--model fable`) resolve to the latest too (its `--help`, 2.1.328); conductor passes the full id so the id a run records
 says exactly what ran.
 
 Every daemon reads the setting at each launch of a **new** session: an item, a stage, a watch,
@@ -174,5 +174,6 @@ the lead's, sharing its cache. `CLAUDE_CODE_SUBAGENT_PROMPT_CACHE_TTL=1h` (2.1.2
 cache otherwise lapses after 5 idle minutes and each gap rewrites its context; the lead has 1 hour
 already. So a wait over a few minutes belongs to the lead (both preambles, *Short calls*).
 Probed (2.1.349, Fable lead): general-purpose, Explore and a Workflow agent on Opus, every write 1-hour.
+The alias resolves in Claude Code, not `MODELS`: 2.1.354 gives `claude-opus-5-6`.
 
 The report it ends with, its header and the outcome: `reports.md`.

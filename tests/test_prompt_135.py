@@ -101,9 +101,14 @@ def test_a_signal_switches_new_sessions_only(env, setting):
 
 
 def test_the_inbox_line_names_the_setting(setting):
-    assert "**Opus (claude-opus-5-5)**" in inbox.model_line()
+    assert "**Opus (claude-opus-5-6)**" in inbox.model_line()
     models.set_model("fable", "test")
     assert "**Fable (claude-fable-5-2)**" in inbox.model_line()
+
+
+def test_every_model_is_priced_and_a_retired_id_reads_as_itself():
+    assert set(models.MODELS.values()) <= set(models.PRICES)
+    assert models.describe(models.name_of("claude-opus-5-5")) == "claude-opus-5-5"
 
 
 def test_the_app_menu_writes_the_setting(qapp, setting):

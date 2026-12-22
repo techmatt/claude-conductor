@@ -32,7 +32,7 @@ FAKE = ROOT / "tests" / "fake_claude.py"
 # 186: a run's tokens as Claude Code reports them, and a diff review line, for `stats`.
 USAGE = ("FAKE cost 1.3008\nFAKE note Diff review: 3 found, 2 fixed, 1 rejected (proof)\nFAKE usage "
          '{"usage": {"input_tokens": 100, "output_tokens": 10000, "cache_read_input_tokens": 1000000, '
-         '"cache_creation_input_tokens": 50000}, "modelUsage": {"claude-opus-5-5": {"inputTokens": 200, '
+         '"cache_creation_input_tokens": 50000}, "modelUsage": {"claude-opus-5-6": {"inputTokens": 200, '
          '"outputTokens": 20000, "cacheReadInputTokens": 2000000, "cacheCreationInputTokens": 100000, "costUSD": 1.3008}}}\n')
 
 

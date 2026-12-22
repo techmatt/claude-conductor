@@ -78,7 +78,7 @@ def test_report_counts_read_the_findings_header_and_the_diff_review_line(tmp_pat
 
 OPUS_USAGE = {"usage": {"input_tokens": 100, "output_tokens": 10_000, "cache_read_input_tokens": 1_000_000,
                         "cache_creation_input_tokens": 50_000},
-              "modelUsage": {"claude-opus-5-5": {"inputTokens": 200, "outputTokens": 20_000,
+              "modelUsage": {"claude-opus-5-6": {"inputTokens": 200, "outputTokens": 20_000,
                                                  "cacheReadInputTokens": 2_000_000, "cacheCreationInputTokens": 100_000,
                                                  "costUSD": 1.3008}}}
 
