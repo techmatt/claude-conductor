@@ -16,6 +16,10 @@ request is needed.
 
 **The folder prompt stays (198).** A bridge commit needs folder access, which the desktop app
 asks Matt for once per chat (it keeps grants per chat, `remoteChatFolderGrants` in its config).
+The planner requests the control folder itself
+(`C:\Code\<project>-control`, which the app's `remoteFolderConsentMemory` lists) and commits into
+its `images\` subfolder, never requesting `images\`: in helium-hustle s47 three such requests
+were granted at once (whether Matt saw a prompt is not known).
 Conductor can't drop it: its MCP server runs on the box and can't see the chat's sandbox
 (`/mnt/user-data/uploads/` is in the cloud), and a tool taking the bytes would make the model
 emit a screenshot as base64 text, a 200 KB picture being some 270K characters. A grant that outlives a chat is the app's

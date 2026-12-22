@@ -18,6 +18,19 @@ Before the first seed, `farm-seeds [--at <commit>] [--native-only] [--shard-seed
 - **`--shard-seeds N`**: shards of N seeds instead of `[remote] shard_seeds`, for a job whose
   seeds cost minutes each (or seconds: larger shards, fewer handovers).
 
+## Who is joined
+
+`farm-seeds --workers` lists the workers joined now besides the main box, from the broker's
+`status.json` (what the digest's *Now* line counts), and exits 0:
+
+    1 remote worker(s) joined:
+    - Work laptop: browser, 8 cores, idle
+
+or `no remote worker joined: farms run on the main box` (with `(no broker is serving)` when
+that file is over 10 s old). An executor runs it before saying anything about workers; with
+none it farms locally and says so in a `progress` line, never an `ask` (`remote-workers.md`,
+*Launched alone*).
+
 ## A cold bundle
 
 When the job's wasm bundle isn't built yet and a browser is joined, the main box's slots

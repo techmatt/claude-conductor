@@ -438,7 +438,7 @@ def retros(log: EventLog, view: View, repo: str) -> Retro:
 def workflow_retro(log: EventLog, view: View, repo: str, auto: bool = False) -> str:
     """The digest's line: the last retro, the one queued or running, the items counted
     since, and the one due. With `auto` (`[defaults] auto_retros`) conductor queues a due
-    one itself, so it reads as queued or ran; **due** (the planner offers it) only without."""
+    one itself, so it reads as queued or ran; **due** (the planner queues it at start) only without."""
     r = retros(log, view, repo)
     text = (f"{r.last.item.split('/', 1)[1]}, {clock(r.last.ts)}" if r.last else "never")
     if r.pending:
@@ -447,7 +447,7 @@ def workflow_retro(log: EventLog, view: View, repo: str, auto: bool = False) -> 
     if r.due:
         what = f"post-audit {r.due.item.split('/', 1)[1]} ({', '.join(r.why)})"
         if not auto:
-            text += f" · **due**: {what}"
+            text += f" · **due**: {what}: queue it now; if it would hold up something running, raise it first instead"
         elif r.pending:
             text += f" · next: {what}, queued once {r.pending[0].split('/', 1)[1]} ends"
         elif repo in view.paused:

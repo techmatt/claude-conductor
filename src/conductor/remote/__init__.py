@@ -156,6 +156,32 @@ def launch_hold(control: Path, item) -> str | None:
     return None
 
 
+def joined(r) -> tuple[dict, bool, list[dict]]:
+    """The broker's `status.json`, whether a broker is serving it now, and the workers joined
+    besides the main box."""
+    try:
+        status = json.loads((r.state / "status.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        status = {}
+    fresh = time.time() - float(status.get("at") or 0) <= STATUS_STALE_SECONDS
+    return status, fresh, [w for w in status.get("workers") or []
+                           if fresh and w.get("kind") != "main" and w.get("fresh")]
+
+
+def print_workers(r) -> int:
+    """`farm-seeds --workers`: the workers joined now, so an executor looks before it says
+    none is (helium-hustle 433 asked Matt for one while a browser was joined). Returns 0."""
+    _, fresh, workers = joined(r)
+    if not workers:
+        print("no remote worker joined" + ("" if fresh else " (no broker is serving)") + ": farms run on the main box")
+    else:
+        print(f"{len(workers)} remote worker(s) joined:")
+    for w in workers:
+        detail = f" ({w['detail']})" if w.get("detail") else ""
+        print(f"- {w.get('label') or w.get('id')}: {w.get('kind')}, {w.get('cores')} cores, {w.get('state')}{detail}")
+    return 0
+
+
 def launch_alone(control: Path, item: str, prompt: Path | None = None) -> str | None:
     """At a farm item's launch: the line telling Matt no worker has joined, so its
     farms run on the main box alone, or None while one is joined (or without `[remote]`). With
@@ -165,17 +191,13 @@ def launch_alone(control: Path, item: str, prompt: Path | None = None) -> str | 
         r = settings.load(control)
         if r is None:
             return None
-        try:
-            status = json.loads((r.state / "status.json").read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            status = {}
-        fresh = time.time() - float(status.get("at") or 0) <= STATUS_STALE_SECONDS
-        if fresh and any(w.get("kind") != "main" and w.get("fresh") for w in status.get("workers") or []):
+        status, fresh, workers = joined(r)
+        if workers:
             return None
         where = _where(status, fresh)
         if prompt is not None:
             with open(prompt, "a", encoding="utf-8", newline="\n") as f:
-                from .. import preambles     # the item hears it too, so it can ask before a long farm
+                from .. import preambles     # the item hears it too
                 f.write(preambles.text("remote_alone", trail="\n", where=where))
         return (f"{item} launched to farm with no remote worker joined: its farms run on the main box alone; "
                 f"{where} to share them")

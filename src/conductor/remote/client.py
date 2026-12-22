@@ -30,7 +30,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-from . import coldbundle, diag, failures, inputs, record, settings, tree
+from . import coldbundle, diag, failures, inputs, print_workers, record, settings, tree
 from .board import write_who
 from .record import MAIN_DONE, kept_by, say, shard_path  # noqa: F401 - callers' names
 
@@ -658,6 +658,8 @@ def main(argv: list[str] | None = None) -> int:
         return build_bundle(r, argv[1], Path(argv[2]))
     if argv[:1] == ["--cancel"] and r:
         return cancel(r, os.environ.get(settings.ITEM_VAR, ""), everyone="--all" in argv[1:])
+    if argv[:1] == ["--workers"] and r:
+        return print_workers(r)
     try:
         opts, argv = options(argv)
     except ValueError:

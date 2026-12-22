@@ -109,7 +109,8 @@ def test_a_remote_item_gets_farm_seeds_on_its_path(project, launches, no_broker)
     assert "To stop a run, `farm-seeds --cancel`" in prompt                     # 114
     assert "a slower run, not a failure." in prompt                              # 126: no exit 3 any more
     assert "writes nothing in the control folder.\n" in prompt                   # 160: workers are Matt's
-    assert prompt.rstrip().endswith("to open the worker page.")                  # 184: no worker joined, told
+    assert "No remote worker had joined at launch" in prompt                     # 184: told
+    assert "design: true" not in prompt[prompt.index("## Remote workers"):]      # 200: a notice, never a question
     assert "`farm-seeds <first seed> <count> <out file> [args…]`" in prompt
     # The command on that PATH works: no broker answers, so it runs locally.
     exe = shutil.which(settings.COMMAND, path=env[path_key])

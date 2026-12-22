@@ -123,8 +123,10 @@ To stop a run, `farm-seeds --cancel`
 (this item's runs): it closes the broker job and kills the native shards, which killing the shell
 may not. If the broker drops out mid-job, it finishes the remaining shards on the main box and
 says so (`farm-seeds: the broker dropped out mid-job ...`): a slower run, not a failure.
-Workers are Matt's to join: with none joined, farm anyway (the main box runs it), or `ask` him
-(`design: true`, default: run locally) to open the worker page. Never set workers up through
+Workers are Matt's to join. `farm-seeds --workers` lists those joined now: run it before you say
+anything about workers. With one joined, just farm. With none, farm anyway (the main box runs it)
+and say so in a `progress` line: a notice, never an `ask`, also where the prompt says to ask for a
+worker. Never set workers up through
 conductor (no daemon or broker start, no token pin, no request); a headless browser worker on this
 box is fine only if starting it writes nothing in the control folder.
 
@@ -134,4 +136,5 @@ farming them spends no seeds, and no seed ledger takes them.
 
 <!-- remote_alone -->
 **No remote worker had joined at launch**: farms run on the main box alone until one does.
-Before a farm over ~15 minutes, `ask` Matt (`design: true`, default: run locally) to {{where}}.
+Conductor has told Matt ({{where}}), so don't ask him. Before a farm over ~15 minutes, look again
+with `farm-seeds --workers`; still none: a `progress` line says it runs locally, and you farm.

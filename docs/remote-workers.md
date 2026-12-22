@@ -107,7 +107,7 @@ only committed code) and that a lost broker means the main box finishes, said
 (`remote-placement.md`). Each run that exits 0 appends `{item, first, count, args, range, at}` to
 `.conductor/remote/seeds.jsonl`, which the *Kept reads* rows read (`worktrees.md`).
 
-Its farm tree (`pin`), commit, `--at`, `--native-only`, `--shard-seeds`, its job record, failed shards, `--cancel`, a cold bundle's wait: `farm-seeds.md`.
+Its farm tree (`pin`), commit, `--at`, `--native-only`, `--shard-seeds`, `--workers`, its job record, failed shards, `--cancel`, a cold bundle's wait: `farm-seeds.md`.
 
 **Launched alone.** When an item that farms launches (its first launch, not a
 continue or retry) and `status.json` shows no fresh worker besides the main box (or no
@@ -115,8 +115,9 @@ broker serving), the daemon logs one `notify` (`by: conductor`): a toast `from t
 conductor` and the inbox line `toast: <item> launched to farm with no remote worker joined:
 its farms run on the main box alone; open <join URL> on another machine to share them`
 (`remote.launch_alone`). The item hears it too: the same check appends `ALONE` to its prompt
-(no worker at launch; before a farm over ~15 minutes, `ask` Matt, `design: true`, default
-local, to open the page). The preamble and the staging template say a default needing Matt to act goes
+(no worker at launch; before a farm over ~15 minutes, look again with `farm-seeds --workers`).
+**A missing worker is a notice, never a question** (200): the item farms on the main box and
+says so in a `progress` line. The preamble and the staging template say a default needing Matt to act goes
 through `progress` or `ask`, never PushNotification, which reaches no one headless.
 
 A `remote` item that runs the native sim itself (the `native` executable's name, or any

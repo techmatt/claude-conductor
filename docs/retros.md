@@ -57,7 +57,9 @@ Each tick after a `finish`, `pause`, `resume` or `retro` event, for each repo:
 
 The time of day does not gate it.
 `[defaults] auto_retros = false` in `conductor.toml` turns it off; then the digest marks
-it **due** and the planner offers **post-audit X**. Either way, a planner
+it **due** and the planner queues **post-audit X** itself at session start, unless something
+running would be held up by it: then it is the first line the planner raises (Matt's ruling,
+Dec 21: one sat due through two sessions). Either way, a planner
 reviewing a report may queue **post-audit X** at once, unasked, when a retro clearly makes
 sense (Matt's standing call: `planner.md` *Maintenance*). **post-audit X** stays for
 retros Matt asks for by hand (`planner-vocab.md`).
@@ -68,7 +70,8 @@ retros Matt asks for by hand (`planner-vocab.md`).
 self-audit that ran (item, time), then `queued: <item>` or `running: <item>`, then the
 count since. A due one reads `next: post-audit <X> (why)` with when it queues: `queued once
 <item> ends`, `queued when <repo> resumes`, or `conductor queues it` (the tick before the
-digest had not yet run). With `auto_retros = false` it reads `**due**: post-audit <X> (why)`.
+digest had not yet run). With `auto_retros = false` it reads `**due**: post-audit <X>
+(why): queue it now; if it would hold up something running, raise it first instead`.
 The inbox shows the `retro` event as `workflow retro <item> queued: post-audit of <X> (why)`.
 
 ## For the planner
