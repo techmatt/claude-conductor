@@ -116,6 +116,15 @@ def _list(value, what: str, errors: list[str]) -> list[str]:
     return []
 
 
+def pick_names(value, errors: list[str]) -> list[str]:
+    """`needs_pick:` (an item's or an amendment's): a picker's name or a list, each kept once."""
+    names = [value] if isinstance(value, str) else value if isinstance(value, list) and value else None
+    if names is None or not all(isinstance(n, str) and PICK_NAME_RE.fullmatch(n) for n in names):
+        errors.append(f"`needs_pick`: {value!r} must be a picker's name or a list of them")
+        return []
+    return list(dict.fromkeys(names))
+
+
 def image_names(value, errors: list[str]) -> list[str]:
     """`images:` (an item's or an amendment's): file names in the control folder's `images/`."""
     names = [value] if isinstance(value, str) else value if isinstance(value, list) else None
@@ -193,12 +202,7 @@ def parse(path: Path, repo: str) -> Item:
         else:
             item.alongside = value.strip()
     if meta.get("needs_pick") is not None:
-        value = meta["needs_pick"]
-        names = [value] if isinstance(value, str) else value if isinstance(value, list) and value else None
-        if names is None or not all(isinstance(n, str) and PICK_NAME_RE.fullmatch(n) for n in names):
-            item.errors.append(f"`needs_pick`: {value!r} must be a picker's name or a list of them")
-        else:
-            item.needs_pick = list(dict.fromkeys(names))      # several pickers at once, each once
+        item.needs_pick = pick_names(meta["needs_pick"], item.errors)
     if meta.get("images") is not None:
         item.images = image_names(meta["images"], item.errors)
     if meta.get("memory_gb") is not None:

@@ -497,6 +497,15 @@ def waiting(cfg: Config, view: View, names: list[str]) -> list[str]:
     return [n for n in names if awaited(cfg, view, n)]
 
 
+def unsaved(cfg: Config, view: View, names: list[str]) -> str | None:
+    """Why an amendment can't carry these pickers' choices: it goes out now, so unlike an item it
+    never waits for a save."""
+    if waits := waiting(cfg, view, names):
+        return (f"`needs_pick`: no saved choices for picker{'s' if len(waits) > 1 else ''} {', '.join(waits)} "
+                "(none yet, or saved before a later report renewed the picker); amend once Matt has saved")
+    return None
+
+
 def _chosen(key: str, labels: dict[str, str]) -> str:
     return f"`{key}` ({labels[key]})" if labels.get(key) else f"`{key}`"
 

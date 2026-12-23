@@ -30,7 +30,7 @@ import yaml
 
 from . import config as config_mod
 from . import daemon_receipts as receipts
-from . import git, grace, images, items, memory_notes, questions, request, session, stale, state
+from . import git, grace, images, items, memory_notes, picks, questions, request, session, stale, state
 from . import planner_read as rd
 from .app import actions
 from .daemon_receipts import rel_for
@@ -90,8 +90,8 @@ TOOLS = [
      "inputSchema": {"type": "object", "properties": {"project": P, "label": {"type": "string"}}, "required": ["project"]}},
     {"name": "read", "description": (
         "Read by name, capped ~8 KB a part (`part` for the next). `match` = a phrase: just the top-level bullet "
-        "(with its sub-bullets) holding it, else a table row under its header, else its paragraph, in any file read; "
-        "held by 2 or 3, each whole. "
+        "(with its sub-bullets) holding it, else a table row under its header, else its paragraph (a long one: the "
+        "block around the matched line, numbered), in any file read; held by 2 or 3, each whole. "
         "what: progress (name = an item: its last 10 notes whole, reply tags) | item (name = NNN: front-matter, "
         "prompt, amendments, staging questions) | file (name = a tracked control file) | state | paged | habits | inbox (brief: "
         "questions, reds, warnings, unreviewed reports; section=\"all\" for the whole) | review | "
@@ -125,12 +125,14 @@ TOOLS = [
     {"name": "amend", "description": (
         "Add to a queued, staged or running item's instructions. `answers`: the staging questions it rules on, "
         "by the number the digests show (`[2]`, or \"all\"); only those close. Without it none close. `images`: "
-        "picture files saved in the control folder's images/ it cites, copied into the item's worktree. Returns "
+        "picture files saved in the control folder's images/ it cites, copied into the item's worktree. `needs_pick`: a "
+        "picker's name (or a list) whose saved choices are appended, as at a launch: never retype them. Returns "
         "the receipt, which lists the staging questions still open."),
      "inputSchema": {"type": "object", "properties": {
          "project": P, "item": {"type": "string", "description": "repo/NNN_name, NNN_name or NNN"},
          "text": {"type": "string"},
          "images": {"type": "array", "items": {"type": "string"}, "description": "file names in images/"},
+         "needs_pick": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}]},
          "answers": {"description": "staging question numbers this answers, or \"all\"",
                      "anyOf": [{"type": "array", "items": {"type": "integer"}}, {"type": "string"}]}},
         "required": ["project", "item", "text"]}},
@@ -552,10 +554,13 @@ class PlannerServer:
         if len(hits) != 1:
             raise Refused(f"{ref!r} is ambiguous: {', '.join(hits)}" if hits else
                           f"no queued, staged or running item {ref!r}; a correction to finished work is a new item")
-        names = self.check_images(cfg, a.get("images"))
+        names, errs = self.check_images(cfg, a.get("images")), []
+        pickers = items.pick_names(a["needs_pick"], errs) if a.get("needs_pick") not in (None, "", []) else []
+        if why := errs[0] if errs else picks.unsaved(cfg, view, pickers):
+            raise Refused(f"{why}; nothing was written")
         try:
             path = actions.amend(cfg.control, hits[0], a.get("text") or "", by=BY, before=self.marker(cfg),
-                                 answers=a.get("answers"), images=names)
+                                 answers=a.get("answers"), images=names, needs_pick=pickers)
         except ValueError as exc:
             raise Refused(str(exc)) from None
         return self.wait(cfg, cfg.rel(path)) + warn(a.get("text") or "")

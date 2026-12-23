@@ -662,18 +662,18 @@ def passed_over_id(events: list[Event]) -> int:
 
 # None of these needs the planner. A critical memory event is `memory_critical` (Red), an
 # undelivered tell is no `delivered`.
-ROUTINE_KINDS = ("reaped", "delivered", "queue_empty", "load_high", "resolve", "regenerate", "pick_open", "run_open")
+ROUTINE_KINDS = ("reaped", "delivered", "queue_empty", "load_high", "resolve", "regenerate", "pick_open", "run_open",
+                 "run_start", "run_ready", "run_stop", "backlog_sleep", "daemon_restart", "daemon_start")
 
 
 def routine(ev: Event) -> bool:
     """Conductor's own housekeeping: a leftover process killed, a message delivered, a load or
-    memory notice (`memory` short of critical), a queue emptied, a merge conflict being
-    resolved (its merge line follows), a picker or page opened, conductor's own tells."""
+    memory notice (`memory` short of critical), a queue emptied, a merge conflict being resolved,
+    a picker or page opened, a run target's comings and goings (`run_failed` is a red), conductor's
+    own tells, a daemon start (after a crash, `daemon_died` says so), restart or asked-for stop."""
     return (ev.kind in ROUTINE_KINDS or (ev.kind == "memory" and ev.detail.get("level") != "critical")
             or (ev.kind == "tell" and ev.detail.get("by") == "conductor")
-            # Restarts are routine. A start after a crash
-            # (`previous_end`) still shows; `daemon_died` is a red.
-            or ev.kind == "daemon_restart" or (ev.kind == "daemon_start" and not ev.detail.get("previous_end")))
+            or (ev.kind == "daemon_stop" and ev.detail.get("reason") == "signal"))
 
 
 def settled_why(ev: Event, view: View, passed: int, live_bad: set[int]) -> str | None:
@@ -687,7 +687,7 @@ def settled_why(ev: Event, view: View, passed: int, live_bad: set[int]) -> str |
     if ev.kind == "push":
         return "pushes"
     if routine(ev):
-        return "routine (process kills, deliveries, load and memory notices, empty queues, opens, daemon restarts)"
+        return "routine (process kills, deliveries, load and memory notices, empty queues, run targets, daemon restarts)"
     if ev.kind == "warning" and ev.detail.get("checkpoint") and ev.detail.get("finish"):
         return "still-unreviewed warnings (see *Unreviewed reports*)"
     if ev.item and ev.kind not in RED_KINDS and view.reviewed(ev.item) and not view.is_watch(ev.item):

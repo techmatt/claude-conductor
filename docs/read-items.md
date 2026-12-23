@@ -12,6 +12,15 @@ line after a line that ends a sentence. A heading alone takes the paragraph afte
 line, heading and first words. With none: `'<phrase>' is nowhere in <file>` (within
 `section` when one is named). Bullets and rows are found as in `mcp.md`.
 
+**A long paragraph** (over 3,000 bytes, `LONG`: a source file's data array, say) comes as what is
+around the match, never from its top (`_around`): the innermost block holding the matched line
+that fits a read, found by indentation, with the line that opens it and the one that closes it (a
+block under 5 lines gives way to the one around it when that is not long too); failing that
+the paragraph if it fits, else up to 12 lines each side, and a huge single line cut around the
+phrase. Headed `(<file>, lines 84-161 of 474, the match on line 85; wider: `part=1` without
+`match` or `section`)`, that part of the file being the one holding the match. Up to 3 places
+come back together if they fit; more are refused, each matched line listed by number.
+
 ## `progress`
 
 `read(what="progress", name=<item>)`: the item's last 10 progress notes, oldest first, each

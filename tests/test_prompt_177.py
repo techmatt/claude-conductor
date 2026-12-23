@@ -22,10 +22,10 @@ def test_a_conflict_with_no_files_names_the_worktrees_refusal():
     assert "rebase conflicted in a.md" in line
 
 
-def test_daemon_restarts_are_routine_but_a_start_after_a_crash_is_not():
+def test_daemon_restarts_and_starts_are_routine():
     assert inbox.routine(ev("daemon_restart", {"reason": "code changed"}, None))
     assert inbox.routine(ev("daemon_start", {"pid": 1}, None))
-    assert not inbox.routine(ev("daemon_start", {"pid": 1, "previous_end": "died"}, None))
+    assert inbox.routine(ev("daemon_start", {"pid": 1, "previous_end": "died"}, None))   # 201: `daemon_died` says it
 
 
 def toml(tmp_path, defaults: str) -> str:

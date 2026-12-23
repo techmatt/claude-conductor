@@ -6,7 +6,10 @@ from __future__ import annotations
 
 import re
 
-CAP = 8000                  # planner_read.CAP: a paragraph longer than this is cut
+CAP = 8000                  # planner_read.CAP: what one read returns
+LONG = 3000                 # a paragraph over this many bytes comes as the block around the match
+SMALL_BLOCK = 5             # a block of fewer lines gives way to the one around it, if that is not LONG
+WINDOW = 12                 # lines each side of a match that no block fits
 NOTE_CHARS = 160
 ROWS_MAX = 3
 SHOWN = 8                   # candidates a miss with several hits lists
@@ -211,12 +214,15 @@ def heading_above(lines: list[str], line: int) -> str | None:
 def paragraph_read(text: str, match: str, where: str, span: tuple[int, int]) -> tuple[str, bool]:
     """The paragraph holding `match`, under its heading, when no bullet or table row does
     (pages of prose have neither). With
-    several, each one's heading and first words; with none, that it is nowhere there."""
+    several, each one's heading and first words; with none, that it is nowhere there. A `LONG`
+    one (a source file's data array) gives only what is around the match (`_around`)."""
     lines, (lo, hi) = text.splitlines(), span
     want = _squash(match)
     hits = [(a, b) for a, b in paragraphs(lines, lo, hi) if want and want in _squash(" ".join(lines[a:b]))]
     if not hits:
         return f"{match!r} is nowhere in {where}", True
+    if any(_size(lines, a, b) > LONG for a, b in hits):
+        return _around(text, lines, hits, match, where, span)
     if len(hits) > 1 and (got := several(text, hits, match, where, "paragraphs")):
         return got
     if len(hits) > 1:
@@ -226,8 +232,130 @@ def paragraph_read(text: str, match: str, where: str, span: tuple[int, int]) -> 
         return (f"{len(hits)} paragraphs in {where} hold {match!r}: give a longer piece of one, or a "
                 f"`section`\n{shown}{more}"), True
     a, b = hits[0]
-    body = "\n".join(lines[a:b])
-    if len(body.encode("utf-8")) > CAP:
-        body = body.encode("utf-8")[:CAP].decode("utf-8", "ignore") + "\n…(cut: read its `section`)"
     head = heading_above(lines, a) if not HEADING_RE.match(lines[a]) else None
-    return _at(where, head, a) + "\n" + body, False
+    return _at(where, head, a) + "\n" + "\n".join(lines[a:b]), False
+
+
+# ------------------------------------------------- a match in a long paragraph
+def _size(lines: list[str], a: int, b: int) -> int:
+    return sum(len(ln.encode("utf-8")) + 1 for ln in lines[a:b])
+
+
+def _phrase(match: str) -> re.Pattern:
+    return re.compile(r"\s+".join(re.escape(w) for w in match.split()), re.I)
+
+
+def _matched(lines: list[str], a: int, b: int, match: str) -> list[tuple[int, int]]:
+    """(first, last) line of each place in `lines[a:b]` holding `match` (it may cross lines)."""
+    body, out = "\n".join(lines[a:b]), {}
+    for m in _phrase(match).finditer(body):
+        first = a + body.count("\n", 0, m.start())
+        out.setdefault(first, first + m[0].count("\n"))
+    return list(out.items()) or [(a, a)]
+
+
+def _indent(line: str) -> int:
+    line = line.expandtabs(4)
+    return len(line) - len(line.lstrip())
+
+
+def _block_from(lines: list[str], start: int, hi: int) -> tuple[int, int]:
+    """The block line `start` opens: the deeper lines under it, and the line closing it."""
+    end, own = start + 1, _indent(lines[start])
+    for j in range(start + 1, hi):
+        if not lines[j].strip():
+            continue
+        if _indent(lines[j]) <= own:
+            if _indent(lines[j]) == own and lines[j].lstrip()[0] in ")]}":
+                end = j + 1
+                if lines[j].lstrip()[0] == ")" and lines[j].rstrip()[-1] in "{:":
+                    continue                # a signature over several lines: its body follows
+            break
+        end = j + 1
+    return start, end
+
+
+def _blocks(lines: list[str], i: int, lo: int, hi: int):
+    """The blocks holding line `i`, innermost first, by indentation: the one it opens, then
+    each around it."""
+    below = next((j for j in range(i + 1, hi) if lines[j].strip()), None)
+    if below is not None and _indent(lines[below]) > _indent(lines[i]):
+        yield _block_from(lines, i, hi)
+    at = i
+    while (up := next((j for j in range(at - 1, lo - 1, -1)
+                       if lines[j].strip() and _indent(lines[j]) < _indent(lines[at])), None)) is not None:
+        if lines[up].lstrip()[0] == ")":        # the end of a signature: start at its first line
+            up = next((j for j in range(up - 1, lo - 1, -1)
+                       if lines[j].strip() and _indent(lines[j]) <= _indent(lines[up])), up)
+        yield _block_from(lines, up, hi)
+        at = up
+
+
+def _place(lines: list[str], hit: tuple[int, int], para: tuple[int, int], span: tuple[int, int]) -> tuple[int, int]:
+    """The lines to show for one match: its paragraph when short; else the innermost block
+    holding it that fits a read (a tiny one widened); else the paragraph when that fits; else
+    a window of lines around it, as many as fit."""
+    if _size(lines, *para) <= LONG:
+        return para
+    first, last = hit
+    best = None
+    for a, b in _blocks(lines, first, *span):
+        if b <= last:
+            continue
+        if _size(lines, a, b) > (CAP - 500 if best is None else LONG):
+            break
+        best = (a, b)
+        if b - a >= SMALL_BLOCK:
+            break
+    if best:
+        return best
+    if _size(lines, *para) <= CAP - 500:
+        return para
+    a, b = first, last + 1
+    for _ in range(WINDOW):
+        if a > para[0] and _size(lines, a - 1, b) <= LONG:
+            a -= 1
+        if b < para[1] and _size(lines, a, b + 1) <= LONG:
+            b += 1
+    return a, b
+
+
+def _near(line: str, match: str, width: int) -> str:
+    """`line`, cut to `width` characters around `match` when longer."""
+    if len(line) <= width:
+        return line
+    m = _phrase(match).search(line)
+    start = max(0, (m.start() if m else 0) - width // 3)
+    return ("…" if start else "") + line[start:start + width] + ("…" if start + width < len(line) else "")
+
+
+def _around(text: str, lines: list[str], paras: list[tuple[int, int]], match: str, where: str,
+            span: tuple[int, int]) -> tuple[str, bool]:
+    """A read of `match` where a paragraph holding it is long: what is around each match
+    (`_place`), its lines numbered in the heading, and how to see more. Many: each
+    matched line, listed."""
+    found = [(hit, p) for p in paras for hit in _matched(lines, *p, match)]
+    places: list[tuple[int, int, int]] = []         # start, end, the first line matched in it
+    for hit, p in found:
+        a, b = _place(lines, hit, p, span)
+        if any(x <= a and b <= y for x, y, _ in places):
+            continue
+        places = [q for q in places if not (a <= q[0] and q[1] <= b)] + [(a, b, hit[0])]
+    if len(places) > FEW or (len(places) > 1 and sum(_size(lines, a, b) for a, b, _ in places) > CAP - 500):
+        shown = "\n".join(f"- line {h[0] + 1}: {_near(lines[h[0]].strip(), match, 120)}" for h, _ in found[:SHOWN])
+        more = f"\n- … {len(found) - SHOWN} more" if len(found) > SHOWN else ""
+        return f"{len(found)} places in {where} hold {match!r}: give a longer piece of one\n{shown}{more}", True
+    from .planner_read import parts         # imports this module
+    ends, at = [], 0
+    for piece in parts(text):
+        at += piece.count("\n")
+        ends.append(at)
+    out = []
+    for a, b, hit in places:
+        body = "\n".join(lines[a:b])
+        if len(body.encode("utf-8")) > CAP - 500:       # one huge line
+            body = _near(lines[hit], match, LONG)
+        part = next((n for n, end in enumerate(ends, 1) if hit < end), len(ends))
+        out.append(f"({where.split(' › ', 1)[0]}, lines {a + 1}-{b} of {len(lines)}, the match on line {hit + 1}; "
+                   f"wider: `part={part}` without `match` or `section`)\n{body}")
+    return "\n\n".join(out), False

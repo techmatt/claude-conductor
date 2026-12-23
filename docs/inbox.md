@@ -181,8 +181,8 @@ watches (a launch and a `done` report) are one count line; any other watch repor
 
 Then every event after the read mark that is not *settled* (`inbox.settled_why`), so
 the digest shows what is live. Settled: every `push`; conductor's routine (`inbox.routine`: `reaped`, `delivered`, `queue_empty`, `load_high`, `resolve`, `regenerate`,
-`pick_open`, `run_open`, a `memory` short of critical, conductor's own tells, `daemon_restart`
-and a `daemon_start` with no `previous_end` (a start after a crash still shows)); a checkpoint's still-unreviewed `warning` (*Unreviewed
+`pick_open`, `run_open`, `run_start`, `run_ready`, `run_stop`, old logs' `backlog_sleep`, a `memory` short of critical, conductor's own tells, `daemon_restart`,
+`daemon_start`, a `daemon_stop` by signal; a death or a failed run target is a red); a checkpoint's still-unreviewed `warning` (*Unreviewed
 reports* lists the item); an event of an item whose report is reviewed (a red
 kind aside); anything before the newest request among them that rewrote `state.md` (a
 `closeout:` one whatever its targets), reds included, since the planner wrote down what
@@ -198,7 +198,8 @@ then the rest in event order: `red`, `conflict`, `paths_violation`, `kill`, `req
 `pick_failed`, `amend_refused`, `memory_critical`, `daemon_died`, `checkout_dirty`),
 showing only what is red now (`reds.py`): a `memory_critical` goes once a later
 `memory` event is back under critical, a `request_failed` once a later `request` on one of its
-files applied (its `targets`; an older event without them, its `requests/<name>.failed`'s).
+files applied (its `targets`; an older event without them, its `requests/<name>.failed`'s), a
+`daemon_died` a day after it (`DEATH_SHOWS`: the daemon that logged it was up again).
 Each is counted `reds since cleared` and named on one header line, `Cleared reds: #<id> …,
 cleared <time> by #<id> (…)`. **Holds**, **Finished** (status, blocks, carry, pick, report path; for one *Unreviewed
 reports* lists, no carry, slow or pick, which that line already prints), **Questions resolved**

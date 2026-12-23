@@ -50,7 +50,7 @@ counts both per session (`stats.md`).
 | `start_session(project, label?)` | signal `session: <label>` | `planner.md` whole, the project's *Planner habits*, `=====`, then `session.md` (paged) once its header names the signal. `project="conductor"` (a chat on conductor itself): no signal; `planner.md`, the conductor reports past the mark, the ledger, `planner-notes.md`, HANDOFF *Open* |
 | `read(project?, what, name?, section?, part?, weeks?, fields?, records?, match?)` | see below | the text, ≤8 KB a part (`CAP`), cut at a line, `[part 1 of 3; next: read(…, part=2)]` |
 | `queue_item(project, repo, name, body, meta?, held?)` | `queue/<repo>/NNN_name.md` or `proposed/` | the receipt: `queued as <id>; <start>`, or a rewrite's `rewritten: … (what changed)`; `meta.images` naming a picture not in `images/` is refused (`images.md`) |
-| `amend(project, item, text, answers?, images?)` | `queue/<repo>/NNN_name.amend[.N].md` (`actions.amend`) | the receipt; `images` as `queue_item`'s |
+| `amend(project, item, text, answers?, images?, needs_pick?)` | `queue/<repo>/NNN_name.amend[.N].md` (`actions.amend`) | the receipt; `images` as `queue_item`'s; `needs_pick`: `picks-after.md` |
 | `signal(project, lines)` | `signals/planner-<stamp>-<n>.signal` (`actions.write_signal`) | the receipt |
 | `edit_state(project, file, edits? \| sections? \| bullets? \| append? (+ section?) \| content? (+ shrink?) \| delete?, message?)` | `requests/<YYYYMMDD-HHMM>-mcp<SS><n>/` | the receipt (`committed <sha>`) |
 | `answer(project, question, text)` | `questions/<id>.answer.md` | the receipt |
@@ -119,7 +119,7 @@ size in bytes is refused, naming both sizes and the accepted form, unless `shrin
   by several, the one whose bold lead is it (or, failing that, starts with it: `by_lead`, as
   `bullets`), then the one whose first line has it; else all whole if 3 or fewer (`several`), else refused, listing them. No bullet holds
   it: the table row(s) that do, under their table's header (`table_read`), rows whose first cell has it first, at most 3; no row
-  either: its paragraph (`read-items.md`), else `'<phrase>' is nowhere in <file>`;
+  either: its paragraph, or the block around the match in a long one (`read-items.md`), else `'<phrase>' is nowhere in <file>`;
 - `progress` (an item's last 10 notes whole), `item` (an item's front-matter, prompt,
   amendments and staging questions), `file` (a tracked control file): `read-items.md`;
 - `report` (`name`: `NNN`, `NNN_name`, `repo/NNN_name`): first its header lines (bar

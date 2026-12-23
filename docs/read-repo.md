@@ -12,7 +12,8 @@ the text), unless it is 4 KB or less (`SMALL_DOC`): then whole. A `section` that
 heading of such a page returns it whole when small, else its outline, not a refusal, so a
 guess costs no extra call. `match` on a text file reads one bullet, table row or paragraph, as on
 any file (`mcp.md`); held by 2 or 3 (`FEW`), each comes whole under its place, within one part,
-rather than a refusal listing them. `<repo>` or a folder (`<repo>/<dir>/`) lists its tracked names.
+rather than a refusal listing them; in a long one, the block around it (`read-items.md`, *`match` in
+prose*). `<repo>` or a folder (`<repo>/<dir>/`) lists its tracked names.
 
 ## Search
 

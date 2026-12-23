@@ -8,7 +8,7 @@ from datetime import timedelta
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from . import daemon_signals, executor, images, items, nightshift, questions, state, talk
+from . import daemon_signals, executor, images, items, nightshift, picks, questions, state, talk
 from .util import (FrontMatterError, clock, duration, file_hash, now, parse_stamp, read_text, retry_io,
                    split_front_matter, stamp)
 
@@ -285,6 +285,12 @@ class MessagesMixin:
                     if errs or (gone := images.missing(self.cfg.control, names)):
                         reason = (errs[0] if errs else f"images not in the control folder's images/: "
                                   f"{', '.join(gone)}; save them there first") + "; nothing was delivered"
+                pickers: list[str] = []
+                if reason is None and (meta or {}).get("needs_pick") is not None:
+                    errs = []
+                    pickers = items.pick_names(meta["needs_pick"], errs)
+                    if why := errs[0] if errs else picks.unsaved(self.cfg, view, pickers):
+                        reason = why + "; nothing was delivered"
                 if reason:
                     self.amend_refused.add((rel, digest))
                     self.log.append("amend_refused", item=item_id, paths=[rel], path=rel, hash=digest,
@@ -297,11 +303,14 @@ class MessagesMixin:
                             [f"{self.cfg.opts(repo).images}/{n}" for n in names])
                     readonly = run is not None and items.parse(run.md_path, repo).readonly
                     text += "\n\n" + executor.amend_images_text(rels, readonly)
+                if pickers:         # as a launch appends them (`picks.section`)
+                    text += "\n" + picks.section(self.cfg, pickers).rstrip()
                 left = [(i, q) for i, q in still if answers != "all" and i not in answers]
                 staging = ({"stage_questions": n_staged, "open_questions": questions.open_summary(left),
                             "open_numbers": [i for i, _ in left]} if n_staged else {})
                 ev = self.log.append("amended", item=item_id, paths=[rel], text=text, by=by, state=where,
-                                     delivery=AMEND_DELIVERY[where], answers=answers, **staging)
+                                     delivery=AMEND_DELIVERY[where], answers=answers, **staging,
+                                     **({"needs_pick": pickers} if pickers else {}))
                 talk.post(self.cfg.control, item_id, ev.id, text, by, kind="amend", state=where,
                           **({"images": names} if names else {}))
                 retry_io(p.unlink)

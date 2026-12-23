@@ -46,6 +46,14 @@ it waits for every picker, and appends each one's section in the order given (a 
 once; an empty list is refused). The `edited` event's `choices` and the enqueue's `needs_pick`
 are lists.
 
+**An amendment** takes `needs_pick` too (a name or a list; the `amend` tool's argument, or the
+amend file's front-matter), for picks made once the item is staged or running: the daemon
+appends the same sections (`picks.section`) to its text when it takes it, and `amended` carries
+`needs_pick`. It never waits: a picker with no saved choices, or only ones older than a later
+finish naming its manifest, is refused (`amend_refused`; the tool refuses before writing).
+
+For an item:
+
 - **Waiting** is a wait, not a hold (the digest's *Picks* already asks Matt): no `hold`
   event or toast. A queue head's wait holds its queue; an `alongside` or readonly item
   waits behind its head without blocking it. The receipt says `waits for Matt's choices
