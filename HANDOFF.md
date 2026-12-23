@@ -148,7 +148,7 @@ Still not live:
 - **Remote workers** (87–89): the laptop joined *Public* only via an old Allow rule (uv's `python.exe`); *Keep screen awake* hides on the LAN URL.
 - A picker row swapping its options in place (a key per version), so comparisons stay in the picker (workbench 018-019). #784.
 - helium-hustle 331 farmed ~2 h on the main box with a worker joined: find why. #11117.
-- Flakes (loaded box): 180's stop test (psutil `NoSuchProcess`); `test_restart_mid_setup…` (killed pid alive: 201); `test_tools.py`'s `test_menu_and_signal_start_one_server…` (a second `run_start`, `reused`: 200).
+- Flakes (loaded box): 180's stop test (psutil `NoSuchProcess`); `test_restart_mid_setup…` (201); `test_tools.py`'s `test_menu_and_signal_start_one_server…` (a second `run_start`, `reused`: 200).
 - Timed starts (fractals s15, #7405): `send_later` fired with the chat's tools lost, so held items went unapproved (148/149, 161): a daemon-enforced `not_before: <time>`.
 - `queue_item` started a new item before the held one it depended on (approve a second later: fractals 151 ran before 149; #7405): warn when a body names a held or proposed item of its repo, or approve first in one batch.
 - geodes 015 post-audit: diff review after code, before the first full render (014 lost ~25 min); warning checks on the first candidates too (~90 min late); refuse a `status:` outside done/partial/red when written (014's `green`); "if present" for `<name>.audit.md` (budget-as-target: 184's `spare time` row).
