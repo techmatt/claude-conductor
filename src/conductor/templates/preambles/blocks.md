@@ -24,6 +24,13 @@ multi-agent workflow.
 <!-- review_ultra_rulings -->
 , checked against `docs/rulings.md` too
 
+<!-- numbers_only -->
+Numbers only: a change the repo's own docs define as that skips the diff review; its whole report is
+`status:`, `numbers_only: <that doc>`, any header line not `none`, what changed, amendment lines.
+
+<!-- numbers_only_light -->
+Numbers-only change (the repo's docs define it): only `status:`, `numbers_only: <doc>`, lines not `none`, what changed, `A<id>:`.
+
 <!-- calls -->
 Short calls. A message only gets in between tool calls, so keep a foreground shell call
 under ~{{cap}} seconds (`timeout` ≤ {{cap_ms}}); conductor moves one still running past that to

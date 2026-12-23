@@ -16,6 +16,7 @@ warnings: none | <kind>: <what tripped>[; <kind>: <another>]
 partial: <each unmet bar and why>[; <another>]      # optional: only when partial; `matt: ` leads a bar only his call is left on
 bars: <N> of <M> unmet — <the worst or first, its number vs its bar>   # optional: only a done with a soft bar unmet
 pick: <manifest path relative to the repo root>     # optional: only after writing a picker manifest
+numbers_only: <repo doc>                            # optional: *Numbers only* below
 findings: <N> found, <M> fixed                     # bug hunts and cleanups (`stats.md`, *Yield*)
 ```
 
@@ -80,6 +81,30 @@ first, its number against its bar). No bars stated, or all met: no line. A soft-
 makes an item anything but `done`; the line only tracks it. The `finish` event carries it as
 `bars`, and a `done`'s inbox finish line (so `session.md`) adds ` · bars: …`, as for `partial:`.
 Only the full preamble asks for it (the light and watch ones are at their caps).
+
+## Cost line
+
+What the item cost, where the planner reads its report: conductor's own line, from the event
+log, never in the report file (`spend.cost_line`):
+
+`cost: 6 min, $1.07 (out 15%, cache read 20%, cache write 65%; subagents 0%)`
+
+After the header in `read` `report` (not in `section="full"` or a named section), under the
+title in `read` `item` of a finished item, and in each item's section of `review.md`. Minutes are the
+executor's running time, its stage's included; waits (staged, an API or usage limit, a red before its
+`retry:`) are not, nor the merge (the finish's `exited`; an older finish has none, so its merge
+counts). Dollars and shares are the finish's `cost_usd` and `spend` (`stats.md`, *Tokens*); a run that
+resumed its stage's session already holds the stage's, and a discarded stage's are added. Input shows from 1%, `unpriced` when
+a model has no prices, and the shares not at all on a finish without `spend`. No cost recorded: no line.
+
+## Numbers only
+
+A change the repo's own docs define as numbers only (values in existing rows, nothing new) gets no diff review, and its
+whole report may be `status: done`, `numbers_only: <the doc that says so>`, any other header line
+that isn't `none`, a few lines of what changed from what to what, and a line per amendment. Both preambles say so
+(`numbers_only`, `numbers_only_light`), to writable items without a template. With that line on a `done`
+(`report_header.numbers_only`), missing `blocks` and `carry` read as `none` and prompt parts need no lines;
+an amendment still does. A `partial` or `red` gets no such pass.
 
 ## Parts
 

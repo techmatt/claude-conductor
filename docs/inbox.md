@@ -106,9 +106,9 @@ marks nothing reviewed. Layout:
    `## Unreviewed reports` (`## Report` for one item, `## Next report due`): the inbox's one-line
    summaries (`inbox.unreviewed_lines`), or `- none`.
 3. Per report, oldest first: `## <repo>/<NNN_name> — **<status>**, finished <clock>
-   (#<id>)` (plus ` · reviewed #N` if it already is), ``- report: `reports/…md` ``, a
-   red item's `- red: <reasons>`, then `- amendments:`, `- audit notes:` and `- setup
-   log:` paths only when those files exist (never their contents), then the report: for
+   (#<id>)` (plus ` · reviewed #N` if it already is), ``- report: `reports/…md` ``, its
+   `- cost:` (`reports.md`), a red's `- red: <reasons>`, then `- amendments:`, `- audit notes:` and `- setup
+   log:` paths when those files exist, then the report: for
    `review: <ref>` whole; for `all` its brief (`planner_read.brief`, as `read` `report` gives
    it first: header, the sections asking Matt or saying what blocks, the rest by name and
    size, with the `read` that reads them), a red one whole; `next`: the oldest

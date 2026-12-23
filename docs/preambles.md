@@ -87,6 +87,8 @@ In `blocks.md` unless named:
   checkout's head at launch: `run["repo_head"]`) before the report, which carries a `Diff
   review:` line. An `ultracode` item gets `review_ultra`: its adversarial review counts as this
   one. Light, template and readonly items skip it.
+- *Numbers only* (`numbers_only`; light `numbers_only_light`) for a writable item without a template: a change the repo's
+  docs define as that skips the diff review and reports in a few lines (`reports.md`).
 - **Standing rulings**: when the item's worktree (else the repo's main checkout) has
   `docs/rulings.md` (`executor.has_rulings`), *Latitude* names it first among the locked rulings
   (`parts.md`: `rulings_full`, `rulings_light`) and the diff review's brief carries it

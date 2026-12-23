@@ -36,7 +36,7 @@ friction: none | <what slowed you> ~<N>min (≥15min, ≥10%)
 warnings: none | <kind>: <what CLAUDE.md's *Warning checks*{{checks}} (run alone) or you caught>; …
 `done`: goal met (a reported soft-band miss is done). `partial`: planned work undelivered
 or any hard bar missed (ruling, required check, working feature). `red`: broken or unsafe;
-queue stops. Line each message, amendment, numbered part: `1: done — why` (`A<id>:`).
+queue stops. Line each message, amendment, numbered part: `1: done — why` (`A<id>:`).{{numbers}}
 End with `Report written to {{report}}`.
 
 {{tail}}

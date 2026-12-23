@@ -57,6 +57,7 @@ hooked rules: `hooks.md`. The preambles' structure: `preambles.md`.
 | Readonly: nothing merges, so ledger entries go in `carry:` | both |
 | *Running beside you*; the latest return rules | both |
 | **Diff review** before the report: one read-only subagent, the diff, rulings, done-when, *What failure looks like*; one more pass at most; a `Diff review:` line; a rules change gets it before fresh seeds, a config self-check is not it | full, writable, not template; Ultracode's adversarial review counts |
+| **Numbers only**: a change the repo's docs define as that: no diff review, a report of a few lines | both (`numbers_only` / `numbers_only_light`), writable, not template |
 | Report header, statuses (`done` / `partial` / `red`, a soft-band miss is `done`), the report-path line | both word for word |
 | Declared `max_hours` a target; none no limit; a stop for time names its limit | `preambles.md` *Time* |
 | A `spare time` outline row; the final read ~40 min before the cap; an early end needs `nothing useful left:` | full, with a time target (`spare`) |

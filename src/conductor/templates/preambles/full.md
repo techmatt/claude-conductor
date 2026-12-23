@@ -122,6 +122,7 @@ part of the prompt and each amendment a line of its own, exactly `1: done — <w
 `not done`), `A14863: done — <why>` for amendment #14863, not a bullet (one missing is a
 `parts:` warning), flags a conclusion
 resting on a comparison that changed two things at once, mentions tests only for a red you
-could not fix, and narrates no process. Your final message ends with `Report written to {{report}}`.
+could not fix, and narrates no process.{{numbers}}
+Your final message ends with `Report written to {{report}}`.
 
 {{tail}}

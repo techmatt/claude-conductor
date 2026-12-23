@@ -15,7 +15,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 
 from .events import Event, EventLog
-from .spend import PARTS
+from .spend import shares, total
 from .util import now, parse_stamp
 
 WEEKS = 4
@@ -40,7 +40,7 @@ class Run:
     cost: float
     asks: int = 0
     defaults: int = 0
-    spend: dict | None = None   # `spend.breakdown`, the stage's added; None when unrecorded
+    spend: dict | None = None   # `spend.breakdown`, a stage's of another session added; None when unrecorded
 
 
 @dataclass
@@ -68,8 +68,7 @@ def _real(value) -> bool:
 def runs(events: list[Event], since: datetime) -> list[Run]:
     first_start: dict[str, Event] = {}
     model: dict[str, str] = {}
-    stage_cost: Counter = Counter()
-    stage_spend: dict[str, dict] = {}
+    stages: dict[str, list[dict]] = defaultdict(list)
     asks: Counter = Counter()
     defaults: Counter = Counter()
     finishes: dict[str, Event] = {}
@@ -81,9 +80,7 @@ def runs(events: list[Event], since: datetime) -> list[Run]:
             if ev.detail.get("model"):
                 model.setdefault(ev.item, ev.detail["model"])
         elif ev.kind == "staged":
-            stage_cost[ev.item] += float(ev.detail.get("cost_usd") or 0)
-            if ev.detail.get("spend"):
-                stage_spend[ev.item] = ev.detail["spend"]
+            stages[ev.item].append(ev.detail)
         elif ev.kind == "ask":
             asks[ev.item] += 1
         elif ev.kind == "default":
@@ -96,32 +93,11 @@ def runs(events: list[Event], since: datetime) -> list[Run]:
             continue
         start = first_start.get(item)
         hours = (parse_stamp(fin.ts) - parse_stamp(start.ts)).total_seconds() / 3600 if start else None
+        cost, sp = total(fin.detail, stages[item])
         out.append(Run(item, fin, fin.detail.get("template") or FEATURE,
                        short_model(fin.detail.get("model") or model.get(item)), hours,
-                       float(fin.detail.get("cost_usd") or 0) + stage_cost[item], asks[item], defaults[item],
-                       _add_spend(fin.detail.get("spend"), stage_spend.get(item))))
+                       cost or 0.0, asks[item], defaults[item], sp))
     return out
-
-
-def _add_spend(a: dict | None, b: dict | None) -> dict | None:
-    """A finish's spend plus its stage's; None when the finish has none (a stage alone is
-    not the item's whole spend)."""
-    if not a or not b:
-        return a or None
-    out = {"usd": {k: a["usd"].get(k, 0) + b["usd"].get(k, 0) for k in PARTS}}
-    for key in ("sub_usd", "unpriced_usd"):
-        if key in a or key in b:
-            out[key] = a.get(key, 0) + b.get(key, 0)
-    return out
-
-
-def _shares(sp: dict) -> list[float] | None:
-    """An item's dollar shares: input, output, cache read, cache write, then subagents."""
-    usd = [float(sp["usd"].get(k) or 0) for k in PARTS]
-    total = sum(usd) + float(sp.get("unpriced_usd") or 0)
-    if total <= 0:
-        return None
-    return [u / total for u in usd] + [float(sp.get("sub_usd") or 0) / total]
 
 
 SHARE_NAMES = ("in", "out", "read", "write", "sub")
@@ -133,7 +109,7 @@ def token_lines(done: list[Run], week_keys: list[datetime], wk) -> list[str]:
     out = []
     for w in week_keys:
         rs = [r for r in done if week_of(r.finish.ts) == w]
-        got = [(r, s) for r in rs if r.spend and (s := _shares(r.spend))]
+        got = [(r, s) for r in rs if r.spend and (s := shares(r.spend))]
         if not got:
             out.append(f"  {wk(w)}  {'nothing finished' if not rs else f'unrecorded ({len(rs)} items)'}")
             continue

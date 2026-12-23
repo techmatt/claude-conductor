@@ -14,7 +14,7 @@ from datetime import datetime
 from pathlib import Path
 
 from . import config as config_mod
-from . import items, questions, session, state
+from . import items, questions, report_header, session, spend, state
 from .events import EventLog
 from .inbox import latest_outline, outline_line, progress_line
 from .planner_json import MATCH_RECORDS, json_fields, json_match  # noqa: F401 (MATCH_RECORDS for tests)
@@ -424,6 +424,19 @@ def _report(cfg: config_mod.Config, ref: str, suffix: str) -> Path | str:
     return reports / f"{repo}__{name}{suffix}"
 
 
+def _with_cost(cfg: config_mod.Config, path: Path, text: str) -> str:
+    """A project report's text with conductor's `cost:` line after its header (`spend.cost_line`);
+    the file has none."""
+    log = EventLog(cfg.events_db)
+    try:
+        line = spend.cost_line(log, path.stem.replace("__", "/", 1))
+    finally:
+        log.close()
+    rows = text.splitlines()
+    n = report_header.header_end(rows)
+    return "\n".join([*rows[:n], line, *rows[n:]]) + "\n" * text.endswith("\n") if line else text
+
+
 def read(cfg: config_mod.Config | None, what: str, name: str = "", section: str = "", part: int = 1,
          weeks: int | None = None, fields: str = "", records: str = "", match: str = "") -> tuple[str, bool]:
     """(text, is_error) for `read`. `cfg` is None only for conductor's own files. `match`:
@@ -493,9 +506,9 @@ def read(cfg: config_mod.Config | None, what: str, name: str = "", section: str 
         if what == "report" and not match and (section.strip().lower() == "all" or not section and not sections(text)):
             # a report with no `## ` sections comes whole at once (its brief would be empty)
             note = "" if section else "\n\n(no `## ` sections: the report whole, bar diff-review lists)"
-            return paged(compact(text).rstrip("\n") + note, part, again), False
+            return paged(_with_cost(cfg, found, compact(text)).rstrip("\n") + note, part, again), False
         if what == "report" and not section and not match:
-            return brief(text), False
+            return _with_cost(cfg, found, brief(text)), False
         return _file(found, "" if section.strip().lower() in ("all", "full") else section, part, again, match)
     if what == "repo":
         return repo_file(cfg, name, section, part, again, fields, records, match)

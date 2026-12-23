@@ -9,8 +9,8 @@ from pathlib import Path
 from .util import read_text
 
 HEADER_KEYS = ("status", "blocks", "carry")
-OPTIONAL_KEYS = ("slow", "friction", "warnings", "partial", "bars", "pick", "resolve")     # in the header block, any order
-TEXT_KEYS = ("slow", "friction", "warnings", "partial", "bars", "resolve")     # kept as written; `pick` is a path
+OPTIONAL_KEYS = ("slow", "friction", "warnings", "partial", "bars", "pick", "resolve", "numbers_only")     # in the header block, any order
+TEXT_KEYS = ("slow", "friction", "warnings", "partial", "bars", "resolve", "numbers_only")     # kept as written; `pick` is a path
 # `resolve:` is an emergency response's verdict (`daemon_emergency`).
 MAX_PICKS = 12                                   # `pick:` lines a header may carry, one per picker
 MAX_HEADER_LINES = 40                            # a header block longer than this ends there
@@ -53,7 +53,7 @@ def read_header(report: Path) -> tuple[dict | None, str | None]:
     `warnings:` (what its checks tripped), `partial:` (why each unmet bar is unmet, `matt:`
     leading one that waits on his call: docs/retros.md), `bars:` (a `done`'s unmet soft bars: `bars: 2 of 6
     unmet — d0 88.5 vs ≥90`) and `pick:` lines (a picker
-    manifest's path each: `pick` is the first, `picks` all of them).
+    manifest's path each: `pick` is the first, `picks` all of them), and `numbers_only:` (the function).
     The first of each key counts; other keys (`model:`, `conductor:`) are passed over.
 
     `problem` is only what makes the item red: no report, no `status:`, or one that is not
@@ -93,9 +93,18 @@ def read_header(report: Path) -> tuple[dict | None, str | None]:
     if note := (m.group(2) or "").strip():
         header["status_note"] = note        # "done; committed b3fe2e0 on …" is done, the rest a note
     header["status"] = m.group(1).lower()
+    if numbers_only(header):
+        header = {"blocks": "none", "carry": "none"} | header
     if missing := [k for k in HEADER_KEYS if k not in header]:
         header["missing"] = missing
     return header, None
+
+
+def numbers_only(header: dict | None) -> bool:
+    """A `done` report whose `numbers_only:` line names the repo doc that calls its change that:
+    a few lines are the whole report, so no `header:` or prompt-part warning."""
+    said = (header or {}).get("numbers_only") or "none"
+    return (header or {}).get("status") == "done" and said.strip("`. ").lower() not in ("none", "no", "false", "n/a")
 
 
 def header_warning(missing: list[str]) -> str:

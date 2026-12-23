@@ -12,7 +12,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import inbox, picks, planner_read, questions, session
+from . import inbox, picks, planner_read, questions, session, spend
 from .config import Config
 from .events import Event, EventLog
 from .executor import RunPaths
@@ -62,6 +62,8 @@ def _item_section(cfg: Config, view: View, ev: Event, log: EventLog | None = Non
         reviewed = f" · **{inbox.changed_text(chg)}**"
     out = ["", f"## {ev.item} — **{ev.detail.get('status')}**, finished {clock(ev.ts)} (#{ev.id}){reviewed}",
            f"- report: `{cfg.rel(paths.report)}`"]
+    if log and (cost := spend.cost_line(log, ev.item)):
+        out.append(f"- {cost}")
     if ev.detail.get("status") == "red" and ev.detail.get("reasons"):      # often not in the report
         out.append(f"- red: {'; '.join(ev.detail['reasons'])}")
     if orig := ev.detail.get("resume_of"):

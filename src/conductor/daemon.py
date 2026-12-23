@@ -128,12 +128,14 @@ def _with_header_warning(header: dict | None, more: str | None = None) -> str | 
 
 
 def _parts_warning(log, run: "Run", header: dict | None) -> str | None:
-    """A report that skips a numbered part of its prompt or an amendment (`parts.py`)."""
+    """A report that skips a numbered part of its prompt (not asked of a `numbers_only:`
+    one) or an amendment (`parts.py`)."""
     rec = run.rec
     if not header or rec.get("template") or not run.md_path.is_file():
         return None
     amends = [e.id for e in log.query(item=rec["item"], kinds=["amended"]) if e.detail.get("state") != "finished"]
-    return parts.missing(items.parse(run.md_path, rec["repo"]).body, read_text(Path(rec["report"])), amends)
+    body = "" if report_header.numbers_only(header) else items.parse(run.md_path, rec["repo"]).body
+    return parts.missing(body, read_text(Path(rec["report"])), amends)
 
 
 def _pick_ref(repo: str, value: str | None) -> str | None:

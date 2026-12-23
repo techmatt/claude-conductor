@@ -10,7 +10,7 @@ from datetime import datetime
 from pathlib import Path
 
 from . import config as config_mod
-from . import git, items, kept, on_pick, picks, questions, state
+from . import git, items, kept, on_pick, picks, questions, spend, state
 from .events import EventLog
 from .inbox import outline_line, progress_line, reply_to
 from .planner_read import IMAGES, LISTED, disk_file, doc_read, paged
@@ -84,6 +84,7 @@ def item(cfg: config_mod.Config, name: str, section: str, part: int, again: str,
         amends = log.query(item=item_id, kinds=["amended"])
         staged = log.last("staged", item=item_id)
         answered = questions.stage_status(log, item_id)[2]
+        cost = spend.cost_line(log, item_id) if found[item_id][0].startswith("finished") else ""
     finally:
         log.close()
     where, path = found[item_id]
@@ -94,7 +95,7 @@ def item(cfg: config_mod.Config, name: str, section: str, part: int, again: str,
     front = "\n".join(f"{k}: {v}" for k, v in (meta or {}).items()) or "(none)"
     text = body.strip() or (f"(no body: the `{meta['template']}` template's text is conductor's)"
                             if (meta or {}).get("template") else "(empty)")
-    out = [f"# {item_id}: {where} ({cfg.rel(path)})", "", "## Front-matter", front, "", "## Prompt", text]
+    out = [f"# {item_id}: {where} ({cfg.rel(path)})", *([cost] if cost else []), "", "## Front-matter", front, "", "## Prompt", text]
     if amends:
         out += ["", "## Amendments", *(f"- #{e.id} {clock(e.ts)} by {e.detail.get('by')}, while "
                                         f"{e.detail.get('state')}: {e.detail.get('text')}" for e in amends)]

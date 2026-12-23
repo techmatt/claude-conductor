@@ -86,7 +86,8 @@ less the lead session's `usage` priced at the lead model; a lead model the run's
 lacks: their dollars, unsplit). The result's `modelUsage` gives each model's tokens; the
 prices (`models.PRICES`, $ per million: Opus 5.6 and 5.5 4 / 20 / 0.2 / 5 / 8, Fable 5.2 8 / 40 /
 0.2 / 10 / 16 for input, output, cache read, 5 min and 1 h write) were fitted from 650
-results with no residual (Opus 5.6: Anthropic's models page and two live results). A resume fork's parts are scaled to its own cost. A new model
+results with no residual (Opus 5.6: Anthropic's models page and two live results). A resume fork's parts are scaled to its own cost. A run that resumed its stage's session
+already counts the stage (`spend.total`); only another session's stage is added. A new model
 goes into `PRICES` when it ships; until then its share is `unpriced_usd`. Old finishes
 have no `spend` and read as unrecorded.
 

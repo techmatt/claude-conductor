@@ -32,7 +32,7 @@ note.
 
 `read(what="item", name=<NNN | NNN_name | repo/NNN_name>)`: a queued, staged, running,
 merging, finished or proposed item, as conductor holds it in `queue/`, `running/`, `done/` or
-`proposed/`. It gives the item's state and file, then *Front-matter* and *Prompt*, then
+`proposed/`. It gives the item's state and file (finished: its `cost:` line, `reports.md`), then *Front-matter* and *Prompt*, then
 *Amendments* (each `amended` event: id, time, by, state, text) and *Staging questions* (its
 last `staged` event's, with their defaults). A long one comes header-first; `section` and
 `match` work as elsewhere.

@@ -499,7 +499,7 @@ class MergeMixin:
             friction=out.get("friction"), warnings=out.get("warnings"), partial=out.get("partial"), matt_on=out.get("matt_on"),
             bars=out.get("bars"),
             session_id=rec["session_id"], exit_code=out["exit_code"],
-            cost_usd=out["cost_usd"], turns=out["turns"],
+            cost_usd=out["cost_usd"], turns=out["turns"], exited=rec.get("exited"),
             needs_planner=rec.get("needs_planner", False), after_red=after_red, **extra,
         )
         self._retry_cleared(run)                # daemon_api: a `retry:` that landed lifts its red's hold

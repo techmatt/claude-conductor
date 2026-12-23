@@ -124,7 +124,7 @@ size in bytes is refused, naming both sizes and the accepted form, unless `shrin
   amendments and staging questions), `file` (a tracked control file): `read-items.md`;
 - `data` (a `[data]` file or folder outside git): `read-repo.md`, *Declared data*;
 - `report` (`name`: `NNN`, `NNN_name`, `repo/NNN_name`): first its header lines (bar
-  `model:` and those saying `none`), title, the sections asking Matt or saying what blocks
+  `model:` and those saying `none`), its `cost:` line (`reports.md`), title, the sections asking Matt or saying what blocks
   whole (*For Matt*, decisions, defaults, questions, deferred, blocks, partial, red: `planner_read.brief`; `review: all`
   gives each report so) and the
   rest by name and size; `section` reads one, `"all"` the whole bar a diff review's found /

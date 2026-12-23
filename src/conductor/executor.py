@@ -230,6 +230,7 @@ def build_prompt(cfg: Config, item: Item, paths: RunPaths, max_hours: float, dea
         + ("\n" + t["audit_fix"] + "\n" if item.audit and not item.readonly and not item.template else "")
         if keeps else "",
         only=only,
+        numbers="" if item.readonly or item.template else "\n" + t["numbers_only_light" if light else "numbers_only"],
         review=review_text(item, run, light or watch, rulings),
         rulings=t["rulings_full"] + " " if rulings else "",
         rulings_light=" " + t["rulings_light"] if rulings else "",
