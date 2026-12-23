@@ -523,7 +523,7 @@ def revisit_file(control: Path, item: str) -> Path:
 def revisit_note(control: Path, item: str, event: dict) -> str | None:
     """The lead's first Write or Edit of its report with over `REVISIT_SECONDS` left, while a
     design question it asked holds a taken default: one nudge to revisit what the default
-    deferred, rather than finish with time unused."""
+    deferred, rather than finish with time unused. Not for a default that overrides the prompt."""
     ti = event.get("tool_input")
     if event.get("tool_name") not in ("Write", "Edit", "MultiEdit") or not isinstance(ti, dict):
         return None
@@ -542,7 +542,9 @@ def revisit_note(control: Path, item: str, event: dict) -> str | None:
     if left < REVISIT_SECONDS:
         return None
     from . import questions
-    held = [q.id for q in questions.scan(control) if q.item == item and q.design and q.is_open and q.default]
+    # One whose default overrides the prompt holds the bar itself for Matt: no step on it is in scope
+    held = [q.id for q in questions.scan(control)
+            if q.item == item and q.design and q.is_open and q.default and not q.overrides]
     if not held:
         return None
     marker.parent.mkdir(parents=True, exist_ok=True)

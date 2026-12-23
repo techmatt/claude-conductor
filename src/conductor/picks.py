@@ -110,6 +110,7 @@ class PickInfo:
     saved_at: str | None = None
     changed: int | None = None
     notes: int | None = None
+    unanswered: int | None = None
     rows: int | None = None
     opened_at: str | None = None
 
@@ -300,7 +301,8 @@ def scan_choices(control: Path) -> dict[str, dict]:
 
 def applied(manifest: Manifest, saved: dict | None) -> dict | None:
     """The saved choices as they apply to the manifest now: rows matched by id, a row or
-    key no longer there falling back to the first option (its note kept)."""
+    key no longer there falling back to not answered (its note kept). A row saved before
+    `answered` existed keeps its key, the first option's included."""
     if not saved:
         return None
     by_id = {r.get("id"): r for r in saved.get("rows", []) if isinstance(r, dict)}
@@ -315,17 +317,26 @@ def applied(manifest: Manifest, saved: dict | None) -> dict | None:
                 if isinstance(old.get("keys"), list) else list(row.default)
             rows.append({"id": row.id, "keys": kept, "changed": kept != list(row.default), "note": note})
             continue
-        keys = row.keys
-        key = old.get("key") if old.get("key") in keys else keys[0]
-        rows.append({"id": row.id, "key": key, "changed": key != keys[0], "note": note})
+        rows.append(_one_row(row, old.get("key") if old.get("key") in row.keys else None, note))
     return {**saved, "rows": rows}
+
+
+def _one_row(row: Row, key: str | None, note: str) -> dict:
+    """A one row as saved: `key` None, `answered` false when he chose nothing; the first
+    option chosen (keep the current one) is answered and not `changed`."""
+    return {"id": row.id, "key": key, "answered": key is not None, "changed": key not in (None, row.keys[0]),
+            "note": note}
+
+
+def unanswered(rows: list) -> int:
+    return sum(isinstance(r, dict) and r.get("answered") is False for r in rows)
 
 
 def check_body(manifest: Manifest, body) -> list[dict]:
     """The page's save body `{"rows": [{"id", "key" | "keys", "note"}]}` as choices rows, in
-    manifest order. Every row exactly once; a one row's `key` is one of its options, a many
-    row's `keys` a list of them (any number, kept in option order); `changed` is worked out
-    here, never taken from the page."""
+    manifest order. Every row exactly once; a one row's `key` is one of its options, or null
+    for a row he left unanswered, a many row's `keys` a list of them (any number, kept in
+    option order); `answered` and `changed` are worked out here, never taken from the page."""
     if not isinstance(body, dict) or not isinstance(body.get("rows"), list):
         raise ValueError('expected {"rows": [{"id", "key", "note"}, ...]}')
     got: dict[str, dict] = {}
@@ -337,8 +348,8 @@ def check_body(manifest: Manifest, body) -> list[dict]:
             raise ValueError(f"rows[{i}]: no row {r['id']!r} in the manifest")
         if row.many and not (isinstance(r.get("keys"), list) and all(isinstance(k, str) for k in r["keys"])):
             raise ValueError(f"rows[{i}]: row {r['id']!r} keeps any number: needs `keys`, a list of strings")
-        if not row.many and not isinstance(r.get("key"), str):
-            raise ValueError(f"rows[{i}]: needs string `id` and `key`")
+        if not row.many and not ("key" in r and isinstance(r["key"], str | None)):
+            raise ValueError(f"rows[{i}]: needs string `id` and `key` (null: not answered)")
         if r["id"] in got:
             raise ValueError(f"rows[{i}]: row {r['id']!r} given twice")
         note = r.get("note", "")
@@ -359,9 +370,9 @@ def check_body(manifest: Manifest, body) -> list[dict]:
             kept = row.kept(r["keys"])
             out.append({"id": row.id, "keys": kept, "changed": kept != list(row.default), "note": r["note"]})
             continue
-        if r["key"] not in keys:
+        if r["key"] is not None and r["key"] not in keys:
             raise ValueError(f"row {row.id!r}: {r['key']!r} is not one of its options {keys}")
-        out.append({"id": row.id, "key": r["key"], "changed": r["key"] != keys[0], "note": r["note"]})
+        out.append(_one_row(row, r["key"], r["note"]))
     return out
 
 
@@ -371,7 +382,7 @@ def save_choices(control: Path, manifest: Manifest, body) -> dict:
     data = {
         "name": manifest.name, "title": manifest.title, "manifest": manifest.ref, "saved_at": stamp(),
         "changed": sum(r["changed"] for r in rows), "notes": sum(bool(r["note"]) for r in rows),
-        "rows": rows,
+        "unanswered": unanswered(rows), "rows": rows,
     }
     write_text(choices_path(control, manifest.name), json.dumps(data, indent=2, ensure_ascii=False) + "\n")
     return data
@@ -442,7 +453,7 @@ def pending(cfg: Config, view: View, log: EventLog) -> list[PickInfo]:
         if saved and _after(saved.get("saved_at"), fin.ts):
             info.state, info.name, info.saved_at = "saved", saved.get("name") or info.name, saved["saved_at"]
             info.changed, info.notes = saved.get("changed"), saved.get("notes")
-            info.rows = len(saved.get("rows", []))
+            info.rows, info.unanswered = len(saved.get("rows", [])), saved.get("unanswered")
         if settled and info.state == "saved":
             continue
         out.append(info)
@@ -546,6 +557,8 @@ def _one(cfg: Config, name: str, later: list[str] = (), earlier: list[str] = ())
         labels = {o.key: o.label for o in row.options} if row else {}
         if "keys" in r:
             what = "kept " + (", ".join(_chosen(k, labels) for k in r["keys"]) or "none")
+        elif r.get("answered") is False:
+            what = "not answered"
         else:
             what = _chosen(r.get("key"), labels)
         files = [f for f in [r.get("file"), *(r.get("files") or [])] if isinstance(f, str) and f]
@@ -556,12 +569,13 @@ def _one(cfg: Config, name: str, later: list[str] = (), earlier: list[str] = ())
             line += "\n  Matt's note: " + str(r["note"]).replace("\n", "\n  ")
         lines.append(line)
     title = f" ({saved['title']})" if saved.get("title") else ""
-    rounds = ""
+    rounds = (" A row *not answered* is no choice, not even to keep the current one: an earlier round's choice for "
+              "it stands, else leave it as it is, and name it in your report." if unanswered(saved["rows"]) else "")
     if later:
-        rounds = (f" A later round ({', '.join(f'`{n}`' for n in later)}) redoes some of these rows: where both "
+        rounds += (f" A later round ({', '.join(f'`{n}`' for n in later)}) redoes some of these rows: where both "
                   "have a row, the later round's choice wins; the rest of this round's choices stand.")
     elif earlier:
-        rounds = (f" This round redoes rows of {', '.join(f'`{n}`' for n in earlier)}: where both have a row, "
+        rounds += (f" This round redoes rows of {', '.join(f'`{n}`' for n in earlier)}: where both have a row, "
                   "this round's choice wins.")
     return (f"\n---\n\nMatt's choices from picker `{name}`{title}, saved {clock(saved['saved_at'])}. This is all of "
             f"them: you can't see the control folder. Work from these; a note says what he wants beyond the option. "

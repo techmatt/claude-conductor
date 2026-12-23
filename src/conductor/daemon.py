@@ -35,6 +35,7 @@ from . import resume as resume_items
 from . import config as config_mod
 from .config import RUNTIME, Config
 from .daemon_api import ApiMixin, own_cost, spend_fields, stub_report
+from .daemon_config import ConfigMixin
 from .daemon_machine import MachineMixin
 from .daemon_memory import MemoryMixin
 from .daemon_merge import MergeMixin
@@ -150,7 +151,7 @@ def _item_minutes(rec: dict) -> float | None:
 
 class Daemon(SignalsMixin, ReorderMixin, MessagesMixin, ReapMixin, MergeMixin, SetupMixin, RestartMixin, ReceiptsMixin,
              TemplatesMixin, WatchMixin, PushMixin, MemoryMixin, MachineMixin, RetrosMixin, ApiMixin,
-             ToastsMixin, QueueMixin, HungMixin, CrashMixin, GuardMixin, EmergencyMixin):
+             ToastsMixin, QueueMixin, HungMixin, CrashMixin, GuardMixin, EmergencyMixin, ConfigMixin):
     def __init__(self, cfg: Config, echo=print, notifier=None):
         """`notifier(title, body, tag)` raises desktop toasts; default: Windows toasts."""
         self.cfg = cfg
@@ -589,20 +590,7 @@ class Daemon(SignalsMixin, ReorderMixin, MessagesMixin, ReapMixin, MergeMixin, S
                 shutil.rmtree(d)
                 self.snapshot = guard.take(self.cfg.control, self.cfg.state_dir, stamp())
                 if "conductor.toml" in req.targets:
-                    try:
-                        new = config_mod.load(self.cfg.control)
-                        busy = {r.rec["repo"] for r in [*self.runs.values(), *self.stages.values()]}
-                        busy |= {p.parent.name for p in self.cfg.path("running").glob("*/*.json")}
-                        busy |= {r.rec["repo"] for r in self.landings.values()}   # a pending `land:`
-                        if gone := sorted(busy - set(new.repos)):
-                            raise config_mod.ConfigError(f"repos {gone} still have items in running/")
-                        self.cfg = self.runner.cfg = self.tools.cfg = self.picker.cfg = self.opener.cfg = new
-                        self.on_pick.repos = new.repos
-                        self.log.append("config_reload", paths=["conductor.toml"])
-                        self._check_shared()
-                    except config_mod.ConfigError as exc:
-                        self.log.append("invalid", paths=["conductor.toml"], path="conductor.toml",
-                                        error=f"{exc}; still using the previous config")
+                    self._reload_config()                # daemon_config
 
     # ---------------------------------------------------------------- scheduling
     def schedule(self) -> None:
@@ -623,6 +611,12 @@ class Daemon(SignalsMixin, ReorderMixin, MessagesMixin, ReapMixin, MergeMixin, S
             elif item is None:
                 self._discard_stage(self.stages.get(item_id) or self._stage_run(srec),
                                     "the item left the queue after staging")
+                view.staged.pop(item_id)
+            elif srec.get("env") not in (None, self._stage_env(item.repo)):
+                # Its worktree was cut without the folders or setup its repo has now.
+                self._discard_stage(self.stages.get(item_id) or self._stage_run(srec),
+                                    f"{item.repo}'s `shared` or `setup` changed", then="it starts again with them")
+                self.no_stage.discard(item_id)
                 view.staged.pop(item_id)
             elif not items.stage_kept(item.path, srec):
                 if item_id not in edited:         # rewritten while the daemon was down
@@ -821,6 +815,11 @@ class Daemon(SignalsMixin, ReorderMixin, MessagesMixin, ReapMixin, MergeMixin, S
         return procs.free_port(avoid)
 
     # ---------------------------------------------------------------- staging
+    def _stage_env(self, repo: str) -> list[list[str]]:
+        """What a stage's worktree is made with: a change to it makes the stage stale."""
+        opts = self.cfg.opts(repo)
+        return [list(opts.shared), list(opts.setup)]
+
     def stage(self, item: items.Item) -> None:
         """Launch the queue head early, read-only, in its own worktree: it reads and
         plans, then stops; `resume` continues the same session once it can run."""
@@ -837,6 +836,7 @@ class Daemon(SignalsMixin, ReorderMixin, MessagesMixin, ReapMixin, MergeMixin, S
             "log": str(paths.stage_log), "stderr": str(paths.stage_stderr), "prompt": str(paths.stage_prompt),
             "worktree": None, "branch": None, "base": None, "shared": [], "pid": None, "create_time": None,
             "model": models.current_id(),       # its launch resumes on it (`launch`)
+            "env": self._stage_env(item.repo),
         }
         run = self._stage_run(rec)
         self._save(run)

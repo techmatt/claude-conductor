@@ -6,7 +6,7 @@ import json
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import audits, git, globs, items, picks, procs, quiet, resume
+from . import audits, git, globs, items, picks, procs, quiet, repo_config, resume
 from .config import Config
 from .events import Event, EventLog
 from .items import Item
@@ -211,6 +211,9 @@ def scan(cfg: Config, log: EventLog) -> View:
             view.planner_hold.setdefault(ev.repo, ev)
     for item in (i for q in view.queued.values() for i in q if i.resume_of and not i.errors):
         if why := resume.problem(view, item):
+            item.errors.append(why)
+    for item in (i for q in view.queued.values() for i in q if i.config and not i.errors):
+        if why := repo_config.problem(cfg, item.repo, item.config):
             item.errors.append(why)
     running = None
     for item in (i for q in view.queued.values() for i in q if i.needs_pick and not i.errors):
@@ -487,8 +490,8 @@ def _decide_head(cfg: Config, view: View, repo: str, head: Item, known: list[str
         return Decision(repo, "wait", head, f"paused {clock(ev.ts)}; `resume: {repo}` releases it")
     if d := _hold(cfg, view, repo, head, known):
         return d
-    # What the head waits on; staging is allowed only when every wait is a busy lock or
-    # a dependency that is running.
+    # What the head waits on; staging is allowed only when every wait is a busy lock. One on a
+    # `depends_on` never stages: the worktree would be cut from a main without its work.
     waits: list[tuple[str, bool]] = []
     if why := pick_wait(cfg, view, head):
         waits.append((f"waiting on {why}", False))      # a stage would read a prompt without them
@@ -501,7 +504,7 @@ def _decide_head(cfg: Config, view: View, repo: str, head: Item, known: list[str
         dep = items.resolve_ref(ref, repo, known)
         status = view.status_of(dep)
         if status in ("queued", "running"):
-            waits.append((f"waiting on {dep} ({status})", status == "running"))
+            waits.append((f"waiting on {dep} ({status})", False))
     for lock in head.locks:
         if lock in held_locks:
             waits.append((f"lock {lock} held by {held_locks[lock]}", True))

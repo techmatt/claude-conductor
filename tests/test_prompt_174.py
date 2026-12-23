@@ -43,10 +43,10 @@ def test_read_picks_is_a_line_a_row_with_files_and_json_on_request(env):
     assert lines[0].endswith("· 3 picks in 2 of 4 rows, 2 changed, 1 notes")
     assert lines[1] == f"manifest {REF}"
     assert "hero: h1, h2 · warmer\n  and bigger" in text                      # the note whole
-    assert "logo: current (default)" in lines and "trim: none (default dropped)" in lines
+    assert "logo: current (keeps current)" in lines and "trim: none (default dropped)" in lines
     assert lines[-1] == "nothing picked (1): bg"
     text, _ = planner_read.read(env.cfg, "picks", "art_alts", fields="files")
-    assert "logo: current (picks/c.svg) (default)" in text and "fields=" not in text
+    assert "logo: current (picks/c.svg) (keeps current)" in text and "fields=" not in text
     data = json.loads(planner_read.read(env.cfg, "picks", "art_alts", section="json")[0])
     assert data["rows"][1]["file"] == "picks/c.svg"                          # the saved file as before
 

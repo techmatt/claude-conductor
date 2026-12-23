@@ -21,7 +21,7 @@ def receipt(env, path) -> str:
 def test_an_amendment_closes_only_the_questions_it_names(env):
     env.queue("001_long", env.hold())
     env.tick_until(lambda: env.events("start"))
-    env.queue("002_next", QS + "FAKE report done\n", depends_on="[001_long]")
+    env.queue("002_next", QS + "FAKE report done\n")
     env.tick_until(lambda: env.events("staged"))
     inbox_md = lambda: (env.control / "inbox.md").read_text(encoding="utf-8")     # noqa: E731
     env.tick_until(lambda: "> 2. Length penalty form?" in inbox_md())

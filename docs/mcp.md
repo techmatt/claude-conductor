@@ -51,7 +51,7 @@ counts both per session (`stats.md`).
 | `read(project?, what, name?, section?, part?, weeks?, fields?, records?, match?)` | see below | the text, ≤8 KB a part (`CAP`), cut at a line, `[part 1 of 3; next: read(…, part=2)]` |
 | `queue_item(project, repo, name, body, meta?, held?)` | `queue/<repo>/NNN_name.md` or `proposed/` | the receipt: `queued as <id>; <start>`, or a rewrite's `rewritten: … (what changed)`; `meta.images` naming a picture not in `images/` is refused (`images.md`) |
 | `amend(project, item, text, answers?, images?, needs_pick?)` | `queue/<repo>/NNN_name.amend[.N].md` (`actions.amend`) | the receipt; `images` as `queue_item`'s; `needs_pick`: `picks-after.md` |
-| `signal(project, lines)` | `signals/planner-<stamp>-<n>.signal` (`actions.write_signal`) | the receipt |
+| `signal(project, lines)` | `signals/planner-<stamp>-<n>.signal` (`actions.write_signal`) | the receipt; for a `review:` line, `review.md` (part 1) after it |
 | `edit_state(project, file, edits? \| sections? \| bullets? \| append? (+ section?) \| content? (+ shrink?) \| delete?, message?)` | `requests/<YYYYMMDD-HHMM>-mcp<SS><n>/` | the receipt (`committed <sha>`) |
 | `answer(project, question, text)` | `questions/<id>.answer.md` | the receipt |
 | `park(project, repo, line?, op?, match?)` | add: a line appended to `parked/<repo>.md`; remove / replace: a `park:` signal | the receipt, with what waits |
@@ -122,6 +122,7 @@ size in bytes is refused, naming both sizes and the accepted form, unless `shrin
   either: its paragraph, or the block around the match in a long one (`read-items.md`), else `'<phrase>' is nowhere in <file>`;
 - `progress` (an item's last 10 notes whole), `item` (an item's front-matter, prompt,
   amendments and staging questions), `file` (a tracked control file): `read-items.md`;
+- `data` (a `[data]` file or folder outside git): `read-repo.md`, *Declared data*;
 - `report` (`name`: `NNN`, `NNN_name`, `repo/NNN_name`): first its header lines (bar
   `model:` and those saying `none`), title, the sections asking Matt or saying what blocks
   whole (*For Matt*, decisions, defaults, questions, deferred, blocks, partial, red: `planner_read.brief`; `review: all`
@@ -154,7 +155,7 @@ line under *Waiting on evidence* in `planner-ideas.md`).
 **Reach.** Projects are the `--control` folders, else the app's remembered list (QSettings
 `conductor/conductor-app`, key `controls`), else `*-control` folders beside this repo. Paths
 are built from names checked against the project (repos, item names, tracked files); in a
-code repo only tracked files are read (`read` `repo`), and nothing is written.
+code repo only tracked files are read (`read` `repo`), outside git only `[data]`, and nothing is written.
 
 ## Registration
 

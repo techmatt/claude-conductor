@@ -320,17 +320,21 @@ def test_save_writes_choices_and_drain_logs(served):
     data = json.loads(raw)
     assert data["name"] == "art_alts" and data["title"] == "Hero art" and data["manifest"] == REF
     assert (data["changed"], data["notes"], data["saved_at"]) == (1, 1, res["saved_at"])
-    assert data["rows"] == [{"id": "hero", "key": "1", "file": "picks/b.png", "changed": True, "note": "warmer is better"},
-                            {"id": "logo", "key": "current", "file": "picks/c.svg", "changed": False, "note": ""}]
+    assert data["rows"] == [{"id": "hero", "key": "1", "file": "picks/b.png", "answered": True, "changed": True,
+                             "note": "warmer is better"},
+                            {"id": "logo", "key": "current", "file": "picks/c.svg", "answered": True, "changed": False,
+                             "note": ""}]
     # The handler thread queued the event; only drain() (this thread) writes the log.
     assert log.query(kinds=["pick_saved"]) == []
     [ev] = srv.drain()
     assert ev.kind == "pick_saved" and ev.paths == ["picks/art_alts.choices.json"]
-    assert ev.detail == {"name": "art_alts", "manifest": REF, "changed": 1, "notes": 1, "rows": 2}
+    assert ev.detail == {"name": "art_alts", "manifest": REF, "changed": 1, "notes": 1, "unanswered": 0,
+                         "rows": 2}
     assert srv.drain() == []
     # The page reopens on what was saved.
     m = json.loads(request(srv, "GET", f"/{srv.token}/art_alts/manifest.json")[2])
-    assert m["saved"]["rows"][0] == {"id": "hero", "key": "1", "changed": True, "note": "warmer is better"}
+    assert m["saved"]["rows"][0] == {"id": "hero", "key": "1", "answered": True, "changed": True,
+                                     "note": "warmer is better"}
     # Saving again overwrites.
     assert post_save(srv, choice(logo="2"))[0] == 200
     data = json.loads(path.read_text(encoding="utf-8"))
@@ -402,7 +406,7 @@ def test_saved_choices_apply_to_a_changed_manifest(served):
     write_manifest(cfg.repos["code"], data)
     srv.open(REF)                                                       # re-pick: re-validated, replaced
     saved = json.loads(request(srv, "GET", f"/{srv.token}/art_alts/manifest.json")[2])["saved"]
-    assert saved["rows"][0] == {"id": "hero", "key": "current", "changed": False, "note": "keep"}
+    assert saved["rows"][0] == {"id": "hero", "key": None, "answered": False, "changed": False, "note": "keep"}
     assert saved["rows"][1]["key"] == "2"
 
 

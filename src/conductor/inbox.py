@@ -8,7 +8,7 @@ from pathlib import Path
 
 from . import audits, load, memory, models, nightshift, on_pick, parked, picks, questions, reds, stale, talk
 from .config import Config
-from .inbox_questions import (GIST, STALE, gist, launch_defaults, read_since,  # noqa: F401  (callers' `inbox.*`)
+from .inbox_questions import (GIST, STALE, gist, launch_defaults, open_question_lines, overrides_note, read_since,  # noqa: F401  (callers' `inbox.*`)
                               resolved_lines, staged_questions)
 from .events import QUESTION_KINDS, RED_KINDS, Event, EventLog, live_invalids, signal_invalid
 from .request import is_closeout
@@ -122,11 +122,6 @@ def changed_text(ev: Event) -> str:
     return f"{what} changed since review {clock(ev.ts)}{opened}"
 
 
-def overrides_note(detail: dict) -> str:
-    """`; **default overrides prompt: <line>**` for a question flagged so."""
-    return f"; **default overrides prompt: {o}**" if (o := detail.get("overrides_prompt")) else ""
-
-
 def slow_text(detail: dict) -> str | None:
     """A finish's `slow:` worth showing: what its report said took long, or None when
     it said `none` or (an older report) nothing."""
@@ -180,7 +175,7 @@ def describe(ev: Event) -> str:
                 text += " — browser did not open"
         case "pick_saved":
             text = (f"picker `{d.get('name')}` saved: {d.get('changed')} of {d.get('rows')} changed, "
-                    f"{_count(d.get('notes'), 'note')}")
+                    f"{_count(d.get('notes'), 'note')}" + (f", {n} not answered" if (n := d.get("unanswered")) else ""))
         case "pick_failed":
             text = f"picker {d.get('manifest')} failed: {d.get('error')}"
         case "pick_command":
@@ -553,7 +548,7 @@ def saved_line(c: dict, control: Path | None = None) -> str:
     """A saved picker: `art_alts_009 saved 4:52pm: 6 changed, 2 notes; picks/....json`, and
     with `control`, its on_pick output's state when it has one."""
     out = (f"{c.get('name')} saved {clock(c['saved_at'])}: {c.get('changed')} changed, "
-           f"{_count(c.get('notes'), 'note')}; `picks/{c.get('name')}.choices.json`")
+           f"{_count(c.get('notes'), 'note')}{f', {n} not answered' if (n := c.get('unanswered')) else ''}; `picks/{c.get('name')}.choices.json`")
     if control is not None and (said := on_pick.read_output(control, str(c.get("name")))):
         out += f" · on_pick {on_pick.state(said)}: with the picks in `read` `picks`"
     return out
@@ -570,7 +565,7 @@ def pick_lines(cfg: Config, log: EventLog, view: View) -> list[str]:
         if p.state == "saved" and view.reviewed(p.item):
             continue                        # processed with its report
         if p.state == "saved":
-            out.append(f"- {saved_line({'name': p.name, 'saved_at': p.saved_at, 'changed': p.changed, 'notes': p.notes}, cfg.control)}"
+            out.append(f"- {saved_line({'name': p.name, 'saved_at': p.saved_at, 'changed': p.changed, 'notes': p.notes, 'unanswered': p.unanswered}, cfg.control)}"
                        f" ({p.item})")
         elif p.state == "opened":
             out.append(f"- {p.item} opened {clock(p.opened_at)}, not saved — `{p.ref}`")
@@ -798,17 +793,7 @@ def render(cfg: Config, log: EventLog, view: View, heading: str | None = None, r
         out.append("No checkpoint yet: signal `checkpoint: <label>` to start a session's view.")
     if open_qs:
         # Open questions lead whatever the read mark says: they are live, not news.
-        # One whose item finished sorts below the live ones and says so.
-        out += ["", "## Questions"]
-        done = questions.item_done(open_qs, view.finishes)
-        for q in sorted(open_qs, key=lambda q: q.id in done):
-            how = (f"**design, held for Matt**; default applied: {q.default}" if q.design else
-                   "**blocking**" if q.block else f"default at {clock(q.deadline)}: {q.default}")
-            how = f"{questions.ITEM_DONE_NOTE}; {how.replace('**', '')}" if q.id in done else how
-            how += overrides_note({"overrides_prompt": q.overrides})
-            out.append(f"- {clock(q.asked)} `{q.id}` from {q.item} — {how}")
-            out += [f"  > {ln}" if ln else "  >" for ln in q.body.rstrip().splitlines()]
-            out.append(f"  {'Matt' if q.design else 'Answer'}: write `questions/{q.id}.answer.md`.")
+        out += ["", "## Questions", *open_question_lines(open_qs, view)]
     if staged_qs := staged_questions(log, view):
         # Live too: an amendment answers them, before the item launches.
         out += ["", "## Staging questions: open rulings", *staged_qs]

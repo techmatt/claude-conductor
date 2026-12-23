@@ -8,7 +8,7 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import globs
+from . import globs, repo_config
 from .audits import TEMPLATES, canonical
 from .models import MODELS
 from .picks import NAME_RE as PICK_NAME_RE
@@ -22,7 +22,7 @@ EMERGENCY_RE = re.compile(r"^E(\d+)_")     # an emergency response's (`E3_emerge
 LOOKERS = ("watch", "emergency")
 FIELDS = {"repo", "locks", "depends_on", "after_red", "needs_planner", "readonly", "max_hours",
           "paths", "stage", "ultracode", "audit", "template", "alongside", "resume", "rules", "needs_pick",
-          "remote", "external_data", "model", "images", "memory_gb"}
+          "remote", "external_data", "model", "images", "memory_gb", "config"}
 GIST_CHARS = 160
 # An image in the control folder's `images/` (docs/images.md): a plain file name
 IMAGE_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]*\.(png|jpe?g|webp|gif)$", re.IGNORECASE)
@@ -54,6 +54,7 @@ class Item:
     model: str | None = None                            # a resume item's model (`opus`), not its source's
     images: list[str] = field(default_factory=list)     # Matt's pictures in `images/`, copied in at launch
     memory_gb: float | None = None                      # its memory budget; None: `[defaults] memory_budget_gb`
+    config: dict = field(default_factory=dict)          # conductor.toml values set when it lands (`repo_config`)
     body: str = ""
     errors: list[str] = field(default_factory=list)
 
@@ -67,7 +68,8 @@ class Item:
                 "max_hours": self.max_hours, "paths": self.paths, "stage": self.stage,
                 "ultracode": self.ultracode, "audit": self.audit, "template": self.template,
                 "alongside": self.alongside, "resume_of": self.resume_of, "rules": self.rules,
-                "needs_pick": self.needs_pick, "external_data": self.external_data, "model_override": self.model}
+                "needs_pick": self.needs_pick, "external_data": self.external_data, "model_override": self.model,
+                "config": self.config}
 
     def gist(self) -> str:
         """One line on what the item does, for the items started beside it: its `alongside`
@@ -212,6 +214,13 @@ def parse(path: Path, repo: str) -> Item:
                 raise ValueError
         except (TypeError, ValueError):
             item.errors.append("`memory_gb` must be a number of GB (0: no budget)")
+    if meta.get("config") is not None:
+        if why := repo_config.shape(meta["config"]):
+            item.errors.append(why)
+        elif item.readonly:
+            item.errors.append("`config` is refused on a readonly item: nothing of it lands")
+        else:
+            item.config = meta["config"]
     if meta.get("model") is not None:
         value = str(meta["model"]).strip().lower()
         if meta.get("resume") is None:

@@ -10,7 +10,8 @@ folder), its images kept the same way:
                "options": [{"key": "current", "image": "hero/current.png"},
                            {"key": "1", "image": "hero/alt1.png", "label": "warmer"}]}]}
 `name` is a slug (lowercase letters, digits, `_` or `-`), unique in the project. The first
-option in a row is the current one; `key` is what the next prompt uses, unique within its
+option in a row is the current one, and picking it means keep it: no row starts chosen, and one
+Matt leaves comes back *not answered*. `key` is what the next prompt uses, unique within its
 row, as row ids are within the file. `image` is relative to the manifest, inside the repo,
 and PNG, JPEG, GIF, WebP, AVIF or SVG; `intro` and `note` are optional. Give an option a
 plain one-line `label` saying what it is ("pencil sketch, warm light") unless its image and

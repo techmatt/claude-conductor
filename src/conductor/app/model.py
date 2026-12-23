@@ -449,7 +449,8 @@ def activity_text(ev: Event) -> str:
         case "pick_saved":
             notes = d.get("notes")
             return (f"picker {d.get('name')} saved: {d.get('changed')} of {d.get('rows')} changed, "
-                    f"{notes} note{'' if notes == 1 else 's'}")
+                    f"{notes} note{'' if notes == 1 else 's'}"
+                    + (f", {d['unanswered']} not answered" if d.get("unanswered") else ""))
         case "pick_failed":
             return f"picker {d.get('manifest')} failed: {d.get('error')}"
         case "opened":

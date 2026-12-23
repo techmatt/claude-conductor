@@ -46,7 +46,7 @@ FORMS = {
     "approve": "`approve: <NNN>` (a file in proposed/)",
     "cancel": f"`cancel: {ITEM}` (a queued or proposed item)",
     "reorder": "`reorder: <repo|proposed> <item> <item> ...`",
-    "review": f"`review: all` or `review: {ITEM}` (a finished item)",
+    "review": f"`review: all`, `review: next` or `review: {ITEM}` (a finished item)",
     "reviewed": f"`reviewed: {ITEM}[, ...]` (finished items)",
     "session_opened": f"`session_opened: {ITEM}` (a finished item)",
     "tell": f"`tell: {ITEM} <message>` (a running item)",
@@ -596,14 +596,17 @@ class SignalsMixin:
 
     def _review(self, value: str, rel: str) -> None:
         """`review.md`: every unreviewed report inlined (and conductor's own past the planner's
-        marker) for `all`, or one finished item's. Marks nothing reviewed."""
-        if value.lower() == "all":
+        marker) for `all`, the oldest one due for `next`, or one finished item's. Marks nothing
+        reviewed."""
+        due_next = value.lower() == "next"
+        if due_next or value.lower() == "all":
             item_id, view = None, state.scan(self.cfg, self.log)
         else:
             item_id, view = self._finished_item("review", value)
-        bundle = review_mod.render(self.cfg, view, rel, item_id, log=self.log)
+        bundle = review_mod.render(self.cfg, view, rel, item_id, log=self.log, due_next=due_next)
         write_text(self.cfg.path("review.md"), bundle.text)
-        self.log.append("review", item=item_id, paths=[rel, "review.md"], which=item_id or "all",
+        self.log.append("review", item=bundle.items[0] if due_next and bundle.items else item_id,
+                        paths=[rel, "review.md"], which=item_id or value.lower(),
                         items=bundle.items, conductor=bundle.conductor)
 
     def _checkpoint(self, label: str, rel: str, **extra) -> Event:

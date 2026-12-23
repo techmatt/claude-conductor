@@ -15,6 +15,7 @@ checkout ({{repo_path}}).{{shared}}
 
 <!-- readonly -->
 This item is readonly: commit nothing and change no tracked file. Conductor checks the repo afterwards and marks a change red.
+Before reporting a design bug ("does nothing", "never happens") as fact, check it against the code or a test; else label it unverified.
 
 <!-- readonly_carry -->
 Nothing merges, so {{ledger}}anything the prompt says to commit go{{es}} in `carry:` for the planner.
@@ -95,7 +96,7 @@ and the writable folders above
 <!-- leftover_full -->
 With over 30 minutes of the time limit left at the end, check each done-when item against
 its measured result (a band met is not a target met) and take the next in-scope step on
-one unmet and not shown unreachable, saying which; repeat while any such bar remains.
+one unmet and not shown unreachable (nor held by an open question), saying which; repeat while any such bar remains.
 Only unmet bar needing reads out of scope: `ask` (`design: true`) before finishing partial.
 
 <!-- leftover_light -->

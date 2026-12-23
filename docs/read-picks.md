@@ -20,8 +20,10 @@ nothing picked (9): lit_petals, flame_veil_violet, …
 ```
 
 - A row's keys in option order, then its note whole (a multi-line note indented below).
-- `(default)`: the row was left as it started (a one row on its first option, a many row on
-  its `default`), so picked and changed differ; `(default dropped)`: a many row emptied of
+- `(keeps current)`: he chose a one row's first option. `not answered`: he chose nothing there, not even
+  to keep it; with a note the row has its own line, the rest share one, `not answered (3): …`.
+- `(default)`: the row was left as it started (a many row on its `default`, or a one row of an older
+  save on its first option), so picked and changed differ; `(default dropped)`: a many row emptied of
   its default. Rows with nothing picked, unchanged and no note share the last line.
 - `fields="files"`: each key followed by its image's repo-relative file, to quote, never guess.
 - `section="json"` (or `all`): the saved `.choices.json` whole with each row's file. The file itself and what `needs_pick` carries are unchanged.

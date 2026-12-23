@@ -28,6 +28,7 @@ remote: true             # `farm-seeds` on its PATH, in a project with `[remote]
 external_data: true      # changes data outside git: told to commit before each step; a red one offers `land:` (restart.md)
 images: [021_1.png]      # Matt's pictures in the control folder's images/: copied into the worktree, cited in the prompt (images.md)
 memory_gb: 16            # its memory budget, stated in the prompt and held at each sample; 0: none (memory.md, *Budget*)
+config: {setup: [npm ci]}   # conductor.toml values set as it lands (*Config on landing*)
 ---
 Prompt body.
 ```
@@ -89,6 +90,24 @@ the `enqueue` event carries it too (`state.dependency_warning`). A dependency no
 yet is not flagged. Through the MCP `queue_item`, a `depends_on` naming an item later
 in the same repo's queue is refused before anything is written (`state.later_in_queue`):
 the refusal says to queue it after that item (and drop `depends_on`) or `reorder:` first.
+
+**Config on landing.** `config:` carries the `conductor.toml` values the items after this one
+need, so a new repo's queue runs on without a planner turn (`repo_config.py`, `daemon_config.py`):
+
+```
+config:
+  shared: [art/raw]            # its own repo's `shared` and `setup`
+  setup: [npm ci]
+  run: {dev: {command: npm run dev, url: "http://localhost:5260"}}    # `[run.<name>]` in its repo
+```
+
+Nothing else is taken (`run` tables: `command`, `url`, `ready`, `ready_seconds`), so an item can
+loosen no guard; the front-matter is the planner's, never the executor's report. A key already in
+`conductor.toml` with another value is refused, as is a value that would not load: the item is
+invalid before it runs. Its prompt says what will be set. When it lands (a merge or `land:`, not
+a red) the daemon writes the file, comments kept, commits it, reloads (`config_reload`) and only
+then logs the finish, so the next item's worktree has it. What can't be set by then is a
+`warning`; the item landed all the same. A `readonly` item may not carry one.
 
 **Scheduling** (order, holds, readonly, `alongside` and exclusive items): `scheduling.md`.
 

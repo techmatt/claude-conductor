@@ -75,7 +75,7 @@ def test_plan_questions():
 def test_a_staged_plans_questions_reach_the_inbox_until_it_launches(env):
     env.queue("001_long", env.hold())
     env.tick_until(lambda: env.events("start"))
-    env.queue("002_next", "FAKE stage-question 96 games or 96 a cell?\nFAKE report done\n", depends_on="[001_long]")
+    env.queue("002_next", "FAKE stage-question 96 games or 96 a cell?\nFAKE report done\n")
     env.tick_until(lambda: env.events("staged"))
     [ev] = env.events("staged")
     assert ev.detail["questions"] == ["96 games or 96 a cell?"]
@@ -109,7 +109,7 @@ def test_unanswered_staging_questions_launch_with_defaults_and_stay_open_rulings
     env.tick_until(lambda: env.events("start"))
     go2 = (env.root / "go2").as_posix()
     env.queue("002_next", f"FAKE stage-question Oracle in the ladder? (default: yes)\nFAKE wait-for {go2} 180\n"
-              "FAKE report done\n", depends_on="[001_long]")
+              "FAKE report done\n")
     env.tick_until(lambda: env.events("staged"))
     env.release()
     env.tick_until(lambda: env.d.log.last("start", item="code/002_next"))

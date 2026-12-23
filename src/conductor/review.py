@@ -3,7 +3,9 @@ The unreviewed-reports summary, then each report (with a red item's reasons and 
 of its amendments, audit notes and setup log), then, for `review: all`, conductor's own
 reports past the planner's marker (`planner-notes.md`). `review: all` gives each report's
 brief (`planner_read.brief`: header, the sections that ask Matt or block, the rest by name),
-a red one whole; `review: <item>` gives it whole. It marks nothing reviewed: that stays `reviewed:`."""
+a red one whole; `review: next` is the oldest report due, whole when short, else its brief;
+`review: <item>` gives it whole. Each carries what runs and is queued and the open questions.
+It marks nothing reviewed: that stays `reviewed:`."""
 
 from __future__ import annotations
 
@@ -17,6 +19,8 @@ from .executor import RunPaths
 from .resume import label as resume_label
 from .state import View
 from .util import clock, now, read_text
+
+NEXT_WHOLE = 5000       # bytes of report `review: next` gives whole; a longer one comes as its brief
 
 
 @dataclass
@@ -33,11 +37,14 @@ def _demote(text: str, level: str) -> str:
                      for ln in text.splitlines())
 
 
-def _inline(path: Path, call: str = "", level: str = "### ") -> list[str]:
-    """The report at `path`: whole, or with `call` (the read that names it) its brief."""
+def _inline(path: Path, call: str = "", level: str = "### ", whole: int = 0) -> list[str]:
+    """The report at `path`: whole, or with `call` (the read that names it) its brief unless it
+    takes `whole` bytes or less."""
     try:
         text = read_text(path).strip()
-        if call and planner_read.sections(text):
+        if call and len(short := planner_read.compact(text).strip().encode("utf-8")) <= whole:
+            text = short.decode("utf-8")
+        elif call and planner_read.sections(text):
             text = planner_read.brief(text, call).strip()
         return ["", _demote(text, level)]
     except FileNotFoundError:
@@ -46,7 +53,8 @@ def _inline(path: Path, call: str = "", level: str = "### ") -> list[str]:
         return [f"- the report file could not be read: {exc!r}"]
 
 
-def _item_section(cfg: Config, view: View, ev: Event, log: EventLog | None = None, brief: bool = False) -> list[str]:
+def _item_section(cfg: Config, view: View, ev: Event, log: EventLog | None = None, brief: bool = False,
+                  whole: int = 0) -> list[str]:
     repo, name = ev.item.split("/", 1)
     paths = RunPaths.for_name(cfg, repo, name)
     reviewed = f" · reviewed #{r.id}" if (r := view.reviews.get(ev.item)) and view.reviewed(ev.item) else ""
@@ -68,32 +76,39 @@ def _item_section(cfg: Config, view: View, ev: Event, log: EventLog | None = Non
                    "(reviewing this report settles them; a ruling against one is a follow-up):")
         out += questions.default_lines(qs)
     brief = brief and ev.detail.get("status") != "red"        # a red comes whole
-    return out + _inline(paths.report, f'`read(what="report", name="{ev.item}")`' if brief else "")
+    return out + _inline(paths.report, f'`read(what="report", name="{ev.item}")`' if brief else "", whole=whole)
 
 
 def render(cfg: Config, view: View, rel: str, item_id: str | None = None, root: Path | None = None,
-           log: EventLog | None = None) -> Bundle:
-    """The bundle for `review: all` (`item_id` None) or `review: <item>` (one finished item).
+           log: EventLog | None = None, due_next: bool = False) -> Bundle:
+    """The bundle for `review: all` (`item_id` None), `review: <item>` (one finished item) or
+    `review: next` (`due_next`: the oldest unreviewed one, if any).
     With `log`, staging questions still open as rulings follow the warnings; a finished
     item's launch defaults go in its own section instead."""
     root = root or session.CONDUCTOR_ROOT
-    finishes = [view.finishes[item_id]] if item_id else view.unreviewed()
-    what = item_id or "all"
+    due = view.unreviewed()
+    finishes = [view.finishes[item_id]] if item_id else due[:1] if due_next else due
+    what = item_id or ("next" if due_next else "all")
+    everything = not (item_id or due_next)
     rulings = inbox.staged_questions(log, view, {ev.item for ev in finishes}) if log else []
     out = [f"# Review — {cfg.project}", "",
            f"Written for `{rel}` at {clock(now())}: `review: {what}`. Nothing is marked reviewed: "
            "`reviewed:` comes only from processing a report, as process X / process all does."
            + (" Each report below is its brief (header, what asks Matt or blocks; a red whole): "
-              "read any other section by name." if not item_id else ""),
+              "read any other section by name." if everything else "")
+           + (f" {len(due)} due, this the oldest." if due_next and due else ""),
            f"Now: {inbox.model_line()}.",
+           *(planner_read.repo_lines(cfg, log, view) if log else []),
+           *(["", "## Questions", *inbox.open_question_lines(asked, view)] if (
+               asked := [q for q in questions.scan(cfg.control) if q.is_open]) else []),
            *(["", "## Warnings", *warned] if (warned := inbox.warning_lines(view, finishes)) else []),
            *(["", "## Staging questions: open rulings", *rulings] if rulings else []),
-           "", "## Unreviewed reports" if not item_id else "## Report",
+           "", "## Report" if item_id else "## Next report due" if due_next else "## Unreviewed reports",
            *(inbox.unreviewed_lines(view, finishes, picks.saved_at(cfg, view), cfg) or ["- none"])]
     bundle = Bundle("", items=[ev.item for ev in finishes])
     for ev in finishes:
-        out += _item_section(cfg, view, ev, log, brief=not item_id)
-    if not item_id:
+        out += _item_section(cfg, view, ev, log, brief=not item_id, whole=NEXT_WHOLE if due_next else 0)
+    if everything:
         out += ["", "## Conductor reports"]
         if (past := session.reports_past_marker(root)) is None:
             out.append(session.missing_handoff(root))

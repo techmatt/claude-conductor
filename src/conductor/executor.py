@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 
-from . import audits, docbudget, git, kept, load, questions, worktrees
+from . import audits, docbudget, git, kept, load, questions, repo_config, worktrees
 from . import images as images_mod
 from . import parked as parked_mod
 from .config import Config
@@ -246,6 +246,8 @@ def build_prompt(cfg: Config, item: Item, paths: RunPaths, max_hours: float, dea
     extra = (choices + images_text(item, run.get("images") or [], run.get("images_missing") or [])
              + ("\n\n" + fill(t["memory_budget"], gb=f"{gb:g}") + "\n" if gb and not watch else "")
              + parked_mod.section(list(parked)) + ("\n\n" + t["external"] + "\n" if item.external_data else "")
+             + ("\n\n" + fill(t["config"], lines="\n".join(repo_config.lines(item.repo, item.config))) + "\n"
+                if item.config else "")
              + ("" if watch else kept.section(cfg, item.repo))
              + ("" if watch or item.readonly else docbudget.section(
                  cfg, item.repo, item.body + (audits.template_text(item.template) if item.template else ""))))

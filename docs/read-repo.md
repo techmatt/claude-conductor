@@ -7,10 +7,11 @@ records?, match?)` (`planner_read.repo_file`; JSON in `planner_json.py`).
 ## Text files
 
 A tracked text file, paged (~8 KB a part) and `section`ed like the control files. A markdown
-file with `## ` sections comes header-first as a report does (`section`, or `"all"`, for
-the text), unless it is 4 KB or less (`SMALL_DOC`): then whole. A `section` that matches no
-heading of such a page returns it whole when small, else its outline, not a refusal, so a
-guess costs no extra call. `match` on a text file reads one bullet, table row or paragraph, as on
+file with `## ` sections that fits one part comes whole; a longer one as its section list with
+sizes, then its text from the top as far as the part holds, saying where it stopped
+(`planner_read._top`; `section`, or `"all"`, for the rest). A `section` that matches no
+heading of such a page returns it whole when 4 KB or less (`SMALL_DOC`), else its outline, not a
+refusal, so a guess costs no extra call. `match` on a text file reads one bullet, table row or paragraph, as on
 any file (`mcp.md`); held by 2 or 3 (`FEW`), each comes whole under its place, within one part,
 rather than a refusal listing them; in a long one, the block around it (`read-items.md`, *`match` in
 prose*). `<repo>` or a folder (`<repo>/<dir>/`) lists its tracked names.
@@ -28,6 +29,20 @@ ten guessed-file `match` reads in helium-hustle session 46; now one search, then
 Refused with the reason: a repo not the project's, a path outside it (`..`, `.git`),
 untracked, git-ignored, binary, not UTF-8, or an image (`.png`, `.jpg`, … `.svg`, `.pdf`:
 the planner looks at those itself, over the bridge).
+
+## Declared data
+
+A project's files outside git (a save file on Drive) read only when `conductor.toml` declares them:
+
+```toml
+[data]                                               # name = a file or folder
+save = "C:/Code/gdrive-sync/wordwarriors/save"
+```
+
+`read(what="data")` lists the names, `name="save"` a folder's files (newest first) or the file,
+`name="save/progress.json"` one under it, with `section`, `match`, `fields` and `records` as here
+(`planner_items.data_read`). Read only, text up to 2 MB; a path that climbs or links out of
+the declared folder is refused, as is anything undeclared.
 
 ## JSON records
 

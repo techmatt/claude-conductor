@@ -156,6 +156,7 @@ class Config:
     tools: dict[str, RunTarget] = field(default_factory=dict)   # `[tools.<name>]` (`targets.ToolRunner`)
     open_roots: list[Path] = field(default_factory=list)   # more folders `open:` may act in
     write_roots: list[Path] = field(default_factory=list)  # folders outside the repos items may write (preambles)
+    data: dict[str, Path] = field(default_factory=dict)    # `[data]` name = a file or folder outside git `read` serves
     links: dict[str, str] = field(default_factory=dict)    # `[links]` name = URL, first in session.md
     display_name: str = ""     # `display_name`: how Matt's chat titles name it ("AIcomplete"); `name` falls back
     ports: range | None = None  # `ports = "5260-5279"`: this project's port block (portblocks.py)
@@ -448,6 +449,11 @@ def parse(control: Path, text: str, claim: bool = False) -> Config:
     if not isinstance(links, dict) or not all(isinstance(v, str) and v.strip() for v in links.values()):
         raise ConfigError(f"{CONFIG_NAME}: `[links]` must be name = URL strings")
 
+    files = data.get("data", {})
+    if not isinstance(files, dict) or not all(isinstance(v, str) and v.strip() for v in files.values()) or any(
+            not n or any(c in n for c in "/\\: ") for n in files):
+        raise ConfigError(f"{CONFIG_NAME}: `[data]` must be name = path strings, a name without spaces or slashes")
+
     display_name = data.get("display_name", "")
     if not isinstance(display_name, str):
         raise ConfigError(f"{CONFIG_NAME}: `display_name` must be a string")
@@ -498,6 +504,7 @@ def parse(control: Path, text: str, claim: bool = False) -> Config:
         tools=_tools(repos, data.get("tools")),
         open_roots=[_resolve(control, x) for x in open_roots],
         write_roots=[_resolve(control, x) for x in write_roots],
+        data={k: _resolve(control, v) for k, v in files.items()},
         links={str(k): v.strip() for k, v in links.items()},
         display_name=display_name.strip(),
         ports=block,

@@ -93,7 +93,8 @@ TOOLS = [
         "(with its sub-bullets) holding it, else a table row under its header, else its paragraph (a long one: the "
         "block around the matched line, numbered), in any file read; held by 2 or 3, each whole. "
         "what: progress (name = an item: its last 10 notes whole, reply tags) | item (name = NNN: front-matter, "
-        "prompt, amendments, staging questions) | file (name = a tracked control file) | state | paged | habits | inbox (brief: "
+        "prompt, amendments, staging questions) | file (name = a tracked control file) | data (name = a [data] name, "
+        "or <name>/<path>: the project's declared files outside git; none lists them) | state | paged | habits | inbox (brief: "
         "questions, reds, warnings, unreviewed reports; section=\"all\" for the whole) | review | "
         "session | remote-diag (control files; `section` = a ## heading) | report (name = NNN or repo/NNN_name: "
         "header and section list first, then `section`, or \"all\") | audit | question (id) | picks (picker name: a "
@@ -138,8 +139,8 @@ TOOLS = [
         "required": ["project", "item", "text"]}},
     {"name": "signal", "description": (
         "Write one signal file (`by: planner` is added): `lines` are the verb lines in order, as planner.md's "
-        "vocab names them (`reviewed: R/NNN_x`, `cancel: …`, `tell: …`). Returns the receipt; a refusal ends "
-        "with the accepted form."),
+        "vocab names them (`reviewed: R/NNN_x`, `cancel: …`, `tell: …`). Returns the receipt, a refusal ending "
+        "with the accepted form; `review: all | next | R/NNN_x` returns the review itself after it."),
      "inputSchema": {"type": "object", "properties": {
          "project": P, "lines": {"type": "array", "items": {"type": "string"}}}, "required": ["project", "lines"]}},
     {"name": "edit_state", "description": (
@@ -587,7 +588,10 @@ class PlannerServer:
         if not lines:
             raise Refused("no signal lines")
         path = actions.write_signal(cfg.control, *lines, by=BY, before=self.marker(cfg))
-        return self.wait(cfg, cfg.rel(path))
+        got = self.wait(cfg, cfg.rel(path))
+        if got.startswith("accepted") and any(ln.lower().startswith("review:") for ln in lines):
+            got += "\n\n=====\n\n" + rd.read(cfg, "review")[0]      # review.md itself: no second call
+        return got
 
     def answer(self, cfg: config_mod.Config, a: dict) -> str:
         q = questions.find(cfg.control, a.get("question") or "")

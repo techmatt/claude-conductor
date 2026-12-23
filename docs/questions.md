@@ -92,7 +92,8 @@ Options:
 - **Revisit**. The lead's first Write or Edit of its report with over an hour of its time
   limit left, while a design question it asked holds a taken default, gets one hook message
   (`talk.revisit_note`, marker `.conductor/touch/<item>.revisit`): take the next in-scope step
-  on what that default deferred, then update the report. A staged "revisit at
+  on what that default deferred, then update the report. A default that overrides the prompt draws
+  none: that bar is held for Matt. A staged "revisit at
   <time> if ahead" on the ask was weighed and not built: the report-time nudge covers it.
 - **Closed.** An item that ends with a question still open (killed, crashed) has it
   closed by the daemon (`question_closed`).

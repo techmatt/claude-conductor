@@ -117,6 +117,9 @@ load_tell_minutes = 15        # how often a stretch logs again; an item causing 
 [links]                       # name = URL; session.md lists them first, above everything else
 "design doc" = "https://claude.ai/artifact/…"
 
+[data]                        # name = a file or folder outside git the planner may read (read-repo.md)
+save = "C:/Code/gdrive-sync/sandbox/save"
+
 [repos]                       # name = path; relative paths resolve from the control folder
 sandbox = "../conductor-sandbox"
 

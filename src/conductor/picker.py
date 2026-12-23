@@ -150,7 +150,7 @@ class Server:
         rel = f"picks/{manifest.name}.choices.json"
         self.events.put(("pick_saved", item, [rel], {
             "name": manifest.name, "manifest": manifest.ref, "changed": data["changed"],
-            "notes": data["notes"], "rows": len(data["rows"]),
+            "notes": data["notes"], "unanswered": data["unanswered"], "rows": len(data["rows"]),
             **({"on_pick": manifest.on_pick} if manifest.on_pick else {})}))
         return {"saved_at": data["saved_at"], "clock": clock(data["saved_at"]),
                 "changed": data["changed"], "notes": data["notes"]}

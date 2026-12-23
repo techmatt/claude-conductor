@@ -14,7 +14,7 @@ def test_header_is_short_with_one_daemon_button(qapp, env, tmp_path, monkeypatch
     from conductor.app.window import MainWindow
     env.queue("001_long", env.hold())
     env.tick_until(lambda: env.events("start"))
-    env.queue("002_next", "FAKE report done", depends_on="[001_long]")
+    env.queue("002_next", "FAKE report done")
     env.tick_until(lambda: model.Project(env.control).snapshot().repos[0].staged)
     started = now().isoformat()
     monkeypatch.setattr(model, "daemon_info", lambda cfg: DaemonInfo(True, 9840, started, started))

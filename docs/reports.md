@@ -88,7 +88,8 @@ A report accounts for every top-level numbered part of its prompt and every amen
 `A#<id>:`, a title in brackets before the colon, `A14863 (Blocks display): done`, and
 a heading naming it with a status word on it or opening the next line).
 Both preambles ask for it. At the finish conductor reads the item's body (`parts.prompt_parts`:
-lines `1.` / `2)` at column 0, outside code fences, two or more from 1; template items are
+lines `1.` / `2)` at column 0, outside code fences, two or more from 1; a list under a *Done when*
+heading or label is bars, not parts, unless it is the only one; template items are
 skipped) and the item's `amended` events, and adds a `parts:` part to the finish's `warnings`
 for each one the report has no such line for (`parts.missing`): "parts: report has no line for
 prompt part 2 (one each: done / partly / not done + why)". It shows under *Warnings* in the inbox,
@@ -152,9 +153,9 @@ The signals that mark a report read (`signals.md` has the file format and *Tidy-
 - **session_opened** — `session_opened: <item>` (resolved as for `reviewed:`), written by
   the app's **Terminal** and `conductor open`, logs `session_opened` (`session_id`, `by`)
   for a later `report_changed` to name.
-- **review** — `review: all` or `review: <ref>` (one token; the ref resolves as for
+- **review** — `review: all`, `review: next` or `review: <ref>` (one token; the ref resolves as for
   `reviewed:`, so `code/2` works) rewrites `review.md` whole: the unreviewed reports'
-  briefs (a red whole), or that one finished item's report whole, reviewed or not, plus conductor's own past
+  briefs (a red whole), the oldest one due (in a file with `reviewed:` lines before it, the one after those), or that one finished item's report whole, reviewed or not, plus conductor's own past
   the planner's marker for `all` (layout: `inbox.md`, *Review bundle*), and logs `review`.
   It marks nothing reviewed. A queued or running item, an unknown or ambiguous ref, or
   a non-repo prefix is refused (`review: code/003_x has not finished; only a finished

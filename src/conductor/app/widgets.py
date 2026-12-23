@@ -128,7 +128,7 @@ def pick_note(p) -> str:
     if p.state == "opened":
         return "opened, not saved"
     notes = p.notes or 0
-    return f"saved {when(p.saved_at)} ({p.changed} changed, {notes} note{'' if notes == 1 else 's'})"
+    return f"saved {when(p.saved_at)} ({p.changed} changed, {notes} note{'' if notes == 1 else 's'}{f', {p.unanswered} not answered' if p.unanswered else ''})"
 
 
 def picks_state(ps: list) -> str:

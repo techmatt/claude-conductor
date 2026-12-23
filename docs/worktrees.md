@@ -138,8 +138,8 @@ tells the executor to commit to its branch, leave nothing uncommitted, and never
 
 ## Staging
 
-When a repo's queue head is blocked **only** by a busy lock (the repo's or a named one)
-or by a dependency that is still running, and the repo uses worktrees with `stage` on
+When a repo's queue head is blocked **only** by a busy lock (the repo's or a named one), never
+by a `depends_on` not landed yet (its worktree would lack that work), and the repo uses worktrees with `stage` on
 (an item's `stage:` overrides), conductor stages it: it creates the item's worktree and
 launches a session with a stage preamble — read the prompt and what it points at, run
 read-only commands only, nothing long or heavy, no edits, no asks (no `--mcp-config`),
@@ -166,7 +166,8 @@ worktree, left no result or errored, ran past `stage_minutes`, tampered with the
 control folder, or the item left the queue. If the item file changed (during setup,
 while staging, or once staged) beyond the flags a stage never reads (`items.md`), the stage is discarded the same way but the item may
 stage again, from its new text (`… it starts again from the new text`; `items.md`,
-*Rewriting a queued item*). The head waits for a stage still running when it could
+*Rewriting a queued item*); the same when its repo's `shared` or `setup` changes (the stage
+record's `env`). The head waits for a stage still running when it could
 otherwise start.
 
 **Resume and working directory.** Claude Code stores sessions per working directory

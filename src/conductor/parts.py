@@ -19,16 +19,38 @@ HEADING = r"^\s*#{1,6}\s+(?:\*\*)?"
 FLAGS = re.IGNORECASE | re.MULTILINE
 
 
+# `## Done when …`, `**Done when**`, `Done when:`; not a sentence (`Done when: the test passes.`)
+DONE_WHEN_RE = re.compile(r"^(?:(#{1,6}\s+)\**done[ -]when\b|\**done[ -]when\b[^.]{0,60}?(?::\**|\*\*:?)\s*$)",
+                          re.IGNORECASE)
+# What ends it: a heading, or a bold or `Label:` line of its own
+LABEL_RE = re.compile(r"^(?:#{1,6}\s+\S|\*\*[^*\d][^*]*\*\*|[A-Z][^.:|]{0,60}:\s*$)")
+
+
 def prompt_parts(body: str) -> list[int]:
     """The numbers of the body's top-level numbered parts, outside code fences; [] unless
-    there are at least two and they start at 1 (a single `1.` is no list of parts)."""
-    nums, fenced = [], False
+    there are at least two and they start at 1 (a single `1.` is no list of parts). A list
+    under a *Done when* heading is what finishing means, not parts, unless it is the only one."""
+    nums, bars, fenced, done_when = [], [], False, 0     # done_when: its heading's level; 7 for a label
     for line in body.splitlines():
         if FENCE_RE.match(line):
             fenced = not fenced
             continue
-        if not fenced and (m := PART_RE.match(line)):
-            nums.append(int(m.group(1)))
+        if fenced:
+            continue
+        if m := DONE_WHEN_RE.match(line):
+            done_when = len(m.group(1).strip()) if m.group(1) else 7
+        elif done_when and LABEL_RE.match(line):
+            level = len(line) - len(line.lstrip("#")) or 7
+            done_when = done_when if level > done_when else 0
+        if m := PART_RE.match(line):
+            n = int(m.group(1))
+            if done_when and not bars and n != 1:
+                done_when = 0           # its list starts at 1: this is the parts' own, going on
+            (bars if done_when else nums).append(n)
+    return _list(nums) or _list(bars)
+
+
+def _list(nums: list[int]) -> list[int]:
     found = sorted(set(nums))
     return found if len(found) >= 2 and found[0] == 1 else []
 

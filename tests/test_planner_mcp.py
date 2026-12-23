@@ -226,8 +226,8 @@ def test_a_repo_file_reads_by_path_and_the_rest_is_refused_with_the_reason(env):
 
         def read(name, **kw):
             return c.call("read", {"project": "test", "what": "repo", "name": name, **kw})
-        text, err = read("code/docs/big.md")            # 141: markdown comes header-first, as a report
-        assert not err and text.startswith("# Big\n\nSections:\n- Fonts (") and 'section: "all"' in text
+        text, err = read("code/docs/big.md")            # 202: a page that fits one part comes whole
+        assert not err and text.startswith("# Big\n\n## Fonts\n\n- serif") and text.count("- words") == 600
         text, err = read("code/docs/big.md", section="colours")     # 163: a missed guess gets the list
         assert not err and text.startswith("(no section 'colours' in code/docs/big.md: its outline)\n\n# Big\n\nSections:")
         assert read("code/docs/rulings.md") == ("# Rulings\n\n## Fonts\n\n- serif", False)    # 163: small: whole

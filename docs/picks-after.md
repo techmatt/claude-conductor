@@ -37,7 +37,8 @@ retired name (a tracked manifest stays, its images don't), so a new round takes 
 front-matter waits until that picker's choices are saved, then appends them to the prompt
 at launch, after the body: the title and save time, then a line per row with the chosen
 key (a many row's kept keys), its option label, the chosen image as `<repo>/<path>`,
-`changed`, and Matt's note. A retired picker with saved choices is accepted (its picks stay in
+`changed`, and Matt's note. A `not answered` row is no choice: the section says an earlier round's
+stands, else to leave it and name it in the report. A retired picker with saved choices is accepted (its picks stay in
 place), so a wiring item for a partial redo names both rounds, `needs_pick: [art_r1, art_r2]`:
 each section says the later round's row wins where both have one. The text
 is fixed at launch, in the run record; a staged item's stage waits too, since it would

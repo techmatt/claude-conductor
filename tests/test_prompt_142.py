@@ -47,7 +47,7 @@ def test_questions_answered_after_launch_close_and_a_moved_main_is_said(env):
     env.tick_until(lambda: env.events("start"))
     go2 = (env.root / "go2").as_posix()
     env.queue("002_next", "FAKE stage-question Does docs/rulings.md exist? (default: no, use guidelines)\n"
-              f"FAKE wait-for {go2} 180\nFAKE report done\n", depends_on="[001_long]")
+              f"FAKE wait-for {go2} 180\nFAKE report done\n")
     env.tick_until(lambda: env.events("staged"))
     (env.repo / "docs").mkdir(exist_ok=True)
     (env.repo / "docs" / "rulings.md").write_text("# Rulings\n", encoding="utf-8", newline="\n")

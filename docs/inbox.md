@@ -95,23 +95,24 @@ from the facts.
 
 ## Review bundle
 
-`review: all` (or `review: <ref>`, `signals.md`) writes `review.md` (runtime,
-git-ignored, rewritten whole) so the planner reviews in one read (`review.py`). It
+`review: all`, `review: next` or `review: <ref>` (`signals.md`) writes `review.md` (runtime,
+git-ignored, rewritten whole; `review.py`), which the MCP `signal` returns after its receipt. It
 marks nothing reviewed. Layout:
 
 1. `# Review — <project>`, then ``Written for `signals/<file>` at <clock>: `review: all`.``
-   (or the item ref) and a line saying nothing is marked reviewed: like `session.md`,
-   a stage that names an older signal is the previous bundle.
+   (or `next`, the ref): an older signal is the previous bundle. Then `status`'s lines per
+   repo, and `## Questions` when any is open.
 2. `## Warnings` when any of those reports raised one, as in the inbox (`warnings.md`); then
-   `## Unreviewed reports` (`## Report` for one item): the inbox's one-line summaries
-   (`inbox.unreviewed_lines`), or `- none`.
+   `## Unreviewed reports` (`## Report` for one item, `## Next report due`): the inbox's one-line
+   summaries (`inbox.unreviewed_lines`), or `- none`.
 3. Per report, oldest first: `## <repo>/<NNN_name> — **<status>**, finished <clock>
    (#<id>)` (plus ` · reviewed #N` if it already is), ``- report: `reports/…md` ``, a
    red item's `- red: <reasons>`, then `- amendments:`, `- audit notes:` and `- setup
    log:` paths only when those files exist (never their contents), then the report: for
    `review: <ref>` whole; for `all` its brief (`planner_read.brief`, as `read` `report` gives
    it first: header, the sections asking Matt or saying what blocks, the rest by name and
-   size, with the `read(what="report", name=…)` that reads them), a red one whole. Its `# `
+   size, with the `read` that reads them), a red one whole; `next`: the oldest
+   due, whole up to 5 KB (`NEXT_WHOLE`), else its brief. Its `# `
    title goes bold and its headings one level down. A missing report is one line (`- the report file is missing: …`).
 4. `all` only: `## Conductor reports`: the marker line from conductor's `planner-notes.md`
    (or `: none.`), then each of conductor's reports past it (*Conductor reports*, under

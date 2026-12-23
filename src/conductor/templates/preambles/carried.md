@@ -110,7 +110,7 @@ Answer each question by number.
 `farm-seeds <first seed> <count> <out file> [args…]` is on your PATH for this item. It runs this
 project's seeded job ({{native}}, in `{{folder}}`) for that seed range and leaves at `<out file>`
 exactly what that command would, spread over any remote workers that are connected (locally when
-none is). Run seeded batches through it, not the native command. While this box is loaded the
+none is). Run seeded batches through it, not the native command, where the command has a farm form. While this box is loaded the
 broker gives a joined worker every shard it can take, two farms at once included: leave placement
 to it. Its last stderr line says where
 the shards ran; its first, the commit the native exe is built from. Commit before you farm a change:
@@ -129,6 +129,11 @@ and say so in a `progress` line: a notice, never an `ask`, also where the prompt
 worker. Never set workers up through
 conductor (no daemon or broker start, no token pin, no request); a headless browser worker on this
 box is fine only if starting it writes nothing in the control folder.
+
+<!-- config -->
+When this item lands, conductor sets these in the project's `conductor.toml`, for the items after it:
+{{lines}}
+Leave the repo so they work (the `setup` commands run in each new worktree); if one is wrong, say so in `carry:`.
 
 <!-- remote_cases -->
 In this project `<first seed> <count>` index cases, not seeds (`[remote] range = "cases"`):

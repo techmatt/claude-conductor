@@ -16,6 +16,27 @@ def _count(n, word: str) -> str:
 STALE = "a premise (a file it calls missing) may be stale, check main"
 
 
+def overrides_note(detail: dict) -> str:
+    """`; **default overrides prompt: <line>**` for a question flagged so."""
+    return f"; **default overrides prompt: {o}**" if (o := detail.get("overrides_prompt")) else ""
+
+
+def open_question_lines(open_qs: list, view: View) -> list[str]:
+    """*Questions*: each open question with its default and its text; one whose item finished
+    sorts below the live ones and says so."""
+    out = []
+    done = questions.item_done(open_qs, view.finishes)
+    for q in sorted(open_qs, key=lambda q: q.id in done):
+        how = (f"**design, held for Matt**; default applied: {q.default}" if q.design else
+               "**blocking**" if q.block else f"default at {clock(q.deadline)}: {q.default}")
+        how = f"{questions.ITEM_DONE_NOTE}; {how.replace('**', '')}" if q.id in done else how
+        how += overrides_note({"overrides_prompt": q.overrides})
+        out.append(f"- {clock(q.asked)} `{q.id}` from {q.item} — {how}")
+        out += [f"  > {ln}" if ln else "  >" for ln in q.body.rstrip().splitlines()]
+        out.append(f"  {'Matt' if q.design else 'Answer'}: write `questions/{q.id}.answer.md`.")
+    return out
+
+
 def launch_defaults(log: EventLog, item_id: str) -> tuple[Event, list] | None:
     """`item_id`'s last `start` and the staging questions it launched on the defaults of that
     no amendment has answered since (only those an amendment's `answers` names), as

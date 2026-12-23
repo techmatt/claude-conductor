@@ -483,6 +483,8 @@ class MergeMixin:
             extra["conductor"] = out["conductor"]       # a red of conductor's making, landed anyway
         if rec.get("parked"):
             extra |= self._settle_parked(run)
+        if out.get("merged") or not rec.get("worktree") and out["status"] != "red":
+            self._apply_item_config(run)                # daemon_config: before its repo's next item starts
         if len(out.get("picks") or []) > 1:
             extra["picks"] = out["picks"]               # one per `pick:` line; `pick` is the first
         if left := early_partial(rec, out):
@@ -596,6 +598,7 @@ class MergeMixin:
         self.log.append("land", item=item_id, paths=[self.cfg.rel(Path(rec["report"]))], branch=rec["branch"],
                         sha=sha, commits=commits, state="landed", note=note,
                         hashes=report_hashes(self.cfg, item_id), **extra)
+        self._apply_item_config(run)
         self._end_landing(run)
         self._emergency_landed(rec, sha)        # its emergency response's verdict, carried out
         if (ev := state.scan(self.cfg, self.log).red_hold.get(repo)) and ev.item == item_id:

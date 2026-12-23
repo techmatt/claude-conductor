@@ -1,18 +1,19 @@
 """The planner's reads of an item (docs/mcp.md): `progress` (its last notes in full, with
 their reply tags), `item` (its front-matter, prompt, amendments and staging questions),
-`file` (any tracked control file), `picks` (a saved picker, compact) and `kept`
+`file` (any tracked control file), `data` (a `[data]` file outside git), `picks` (a saved picker, compact) and `kept`
 (an item's kept text files, docs/read-picks.md)."""
 
 from __future__ import annotations
 
 import json
+from datetime import datetime
 from pathlib import Path
 
 from . import config as config_mod
 from . import git, items, kept, on_pick, picks, questions, state
 from .events import EventLog
 from .inbox import outline_line, progress_line, reply_to
-from .planner_read import IMAGES, doc_read, paged
+from .planner_read import IMAGES, LISTED, disk_file, doc_read, paged
 from .util import FrontMatterError, clock, read_text, split_front_matter
 
 NOTES = 10                  # progress notes a `progress` read returns, newest last
@@ -110,9 +111,10 @@ def item(cfg: config_mod.Config, name: str, section: str, part: int, again: str,
 def picks_read(cfg: config_mod.Config, name: str, fields: str, section: str, part: int,
                again: str) -> tuple[str, bool]:
     """A saved picker, compact (its JSON runs to several lines a row): a head
-    line, then a line a row with a pick (`id: key, key · note`, `(default)` where it was left
-    as it started, `(default dropped)` for a many row emptied), the rows with nothing picked on
-    one line, then its `on_pick` output. `fields="files"` adds each key's file; `section="json"`
+    line, then a line a row with a pick (`id: key, key · note`, `(keeps current)` where he chose
+    the first option, `(default)` where it was left as it started, `(default dropped)` for a many
+    row emptied), a one row with no choice as *not answered* (its own line with a note, else all
+    on one), the many rows with nothing picked on one line, then its `on_pick` output. `fields="files"` adds each key's file; `section="json"`
     is the saved file with files."""
     path = cfg.path("picks", f"{Path(name).name}.choices.json")
     if not name or not path.is_file():
@@ -128,9 +130,15 @@ def picks_read(cfg: config_mod.Config, name: str, fields: str, section: str, par
     if not ok or section.strip().lower() in ("json", "all", "full"):
         return paged(json.dumps(data, indent=1, ensure_ascii=False) if ok else read_text(path), part, again), False
     want_files = "file" in fields.lower()
-    rows, empty, picked, with_pick = [], [], 0, 0
+    rows, empty, blank, picked, with_pick = [], [], [], 0, 0
     for r in (r for r in data["rows"] if isinstance(r, dict)):
         many = isinstance(r.get("keys"), list)
+        if not many and r.get("answered") is False:
+            if said := str(r.get("note") or "").strip().replace("\n", "\n  "):
+                rows.append(f"{r.get('id')}: not answered · {said}")
+            else:
+                blank.append(str(r.get("id")))
+            continue
         keys = [str(k) for k in (r.get("keys") or [])] if many else [str(r.get("key"))]
         files = (r.get("files") or []) if many else [r.get("file")]
         note = str(r.get("note") or "").strip()
@@ -143,7 +151,7 @@ def picks_read(cfg: config_mod.Config, name: str, fields: str, section: str, par
                  for k, f in zip(keys, [*files, *[None] * len(keys)])]
         line = f"{r.get('id')}: {', '.join(shown) or 'none'}"
         if not r.get("changed"):
-            line += " (default)"
+            line += " (keeps current)" if r.get("answered") else " (default)"
         elif not keys:
             line += " (default dropped)"
         if note:
@@ -154,11 +162,45 @@ def picks_read(cfg: config_mod.Config, name: str, fields: str, section: str, par
             f"{data.get('changed')} changed, {data.get('notes')} notes")
     tail = [] if want_files else ["(each pick's file: fields=\"files\"; the saved file: section=\"json\")"]
     out = [head, f"manifest {data.get('manifest')}", *tail, "", *rows]
+    if blank:
+        out += [f"not answered ({len(blank)}): {', '.join(blank)}"]
     if empty:
         out += [f"nothing picked ({len(empty)}): {', '.join(empty)}"]
     if said := on_pick.read_output(cfg.control, str(data.get("name"))):
         out += ["", "## on_pick", said.rstrip()]
     return paged("\n".join(out), part, again), False
+
+
+def data_read(cfg: config_mod.Config, name: str, section: str, part: int, again: str, fields: str = "",
+              records: str = "", match: str = "") -> tuple[str, bool]:
+    """A file the project declares under `[data]` (conductor.toml: name = a file or folder outside
+    git, a Drive folder's `progress.json`, say), read only, by `<name>` or `<name>/<path>`; a folder
+    lists its names, newest first. A path that climbs or links out of it is refused."""
+    ref = name.replace("\\", "/").strip().strip("/")
+    if not ref:
+        rows = [f"- {n}: {p}{'' if p.exists() else ' (missing)'}" for n, p in cfg.data.items()]
+        return "\n".join(["Declared data (`<name>`, or `<name>/<path>` under a folder):", *rows] if rows else
+                         [f"{cfg.project} declares no data: a `[data]` table in conductor.toml, name = \"<file or folder>\""]), False
+    lead, _, rel = ref.partition("/")
+    if lead not in cfg.data:
+        return f"no declared data {lead!r}; declared: {', '.join(cfg.data) or 'none'} (`[data]` in conductor.toml)", True
+    root = cfg.data[lead]
+    path = (root / rel).resolve() if rel else root
+    if ":" in rel or not path.is_relative_to(root):
+        return f"{ref!r} is outside the declared {root}", True
+    if path.is_dir():
+        found = sorted(((p.stat().st_mtime, p) for p in path.iterdir()), key=lambda f: f[0], reverse=True)
+        rows = [f"- {p.name}/" if p.is_dir() else f"- {p.name} ({p.stat().st_size:,} bytes, "
+                f"{clock(datetime.fromtimestamp(at))})" for at, p in found[:LISTED]]
+        more = [f"… and {len(found) - LISTED} more"] if len(found) > LISTED else []
+        return paged("\n".join([f"{ref}/ ({len(found)}, newest first):", *rows, *more]), part, again), False
+    if not path.is_file():
+        return f"no file {ref!r} in the declared data", True
+    if path.suffix.lower() in IMAGES:
+        return f"{ref} is an image: only text files read", True
+    if path.stat().st_size > KEPT_MAX_BYTES:
+        return f"{ref} is {path.stat().st_size} bytes: over the {KEPT_MAX_BYTES} a read takes", True
+    return disk_file(path, ref if rel else root.name, section, part, again, fields, records, match)
 
 
 KEPT_MAX_BYTES = 2_000_000      # a kept file larger than this isn't read (a farm's games.jsonl)
@@ -224,14 +266,7 @@ def kept_read(cfg: config_mod.Config, name: str, section: str, part: int, again:
         return f"{label} is an image: the planner looks at it itself, over the file bridge", True
     if target.stat().st_size > KEPT_MAX_BYTES:
         return f"{label} is {target.stat().st_size:,} bytes, over the {KEPT_MAX_BYTES:,} a read takes", True
-    data = target.read_bytes()
-    if b"\0" in data[:8000]:
-        return f"{label} is binary: only text files read", True
-    try:
-        text = data.decode("utf-8-sig").replace("\r\n", "\n")
-    except UnicodeDecodeError:
-        return f"{label} is not UTF-8 text", True
-    return doc_read(text, label, section, part, again, match)
+    return disk_file(target, label, section, part, again, match=match)
 
 
 def control_file(cfg: config_mod.Config, name: str, section: str, part: int, again: str,

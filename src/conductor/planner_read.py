@@ -35,7 +35,7 @@ PLANNER_FILES = {"planner": "planner.md", "vocab": "planner-vocab.md", "bridge":
 CONTROL_FILES = {"state": "state.md", "paged": "paged.md", "habits": "habits.md", "inbox": "inbox.md",
                  "review": "review.md", "session": "session.md", "remote-diag": "remote-diag.md"}
 READ_KINDS = (*CONTROL_FILES, "report", "audit", "question", "picks", "kept", "receipt", "stats", "repo", "progress",
-              "item", "file", *PLANNER_FILES,
+              "item", "file", "data", *PLANNER_FILES,
               "ledger", "doc", "conductor-report", "handoff")
 CONDUCTOR_KINDS = (*PLANNER_FILES, "doc", "ledger", "conductor-report", "handoff")    # no project needed
 LEDGER_LINES = 12
@@ -48,7 +48,7 @@ MARKS_DIR = ".mcp"          # daemon_receipts.MARKS
 IMAGES = (".png", ".jpg", ".jpeg", ".gif", ".bmp", ".webp", ".ico", ".tif", ".tiff", ".svg", ".pdf")
 LISTED = 200                # names a folder read lists
 MARKDOWN = (".md", ".markdown")     # a repo read of one comes header-first, as a report
-SMALL_DOC = 4096            # ...unless it is this small: then whole
+SMALL_DOC = 4096            # a missed section of one this small gets the page whole, not its outline
 
 
 # ----------------------------------------------------------------- paging
@@ -167,45 +167,7 @@ def project_status(cfg: config_mod.Config) -> str:
         if head := session_writes(log):     # the count; lines only for writes not the server's
             out += [head[0], *(f"  {ln}" for ln in [ln for ln in head[1] if ln.endswith("(bridge)")][-STATUS_WRITES:])]
         view = state.scan(cfg, log)
-        decisions = state.decide(cfg, view)
-        for repo in cfg.repos:
-            out.append(f"{repo}:")
-            busy = False
-            for item_id, rec in view.running.items():
-                if rec["repo"] != repo:
-                    continue
-                busy = True
-                age = duration((now() - parse_stamp(rec["started"])).total_seconds())
-                phase = rec.get("phase")
-                what = "merging" if phase == "merge" else "setup" if phase == "setup" else "running"
-                line = f"  {what} {rec['name']} {age}"
-                if what == "running" and rec.get("deadline"):
-                    line += f", kill at {clock(rec['deadline'])}"
-                out.append(line)
-                # The newest line with a note: an outline-only update has none.
-                if p := log.last("progress", item=item_id, has="note"):
-                    out.append(f"    progress {clock(p.ts)}: {_cut(progress_line(p))}")
-                if o := latest_outline(log, item_id):
-                    out.append(f"    {_cut(outline_line(o))}")
-            for rec in view.staged.values():
-                if rec["repo"] == repo:
-                    busy = True
-                    out.append(f"  staged {rec['name']} ({rec.get('phase')})")
-            queue = view.queue(repo)
-            if queue:
-                busy = True
-                names = [i.name for i in queue[:QUEUE_SHOWN]]
-                more = f" +{len(queue) - QUEUE_SHOWN} more" if len(queue) > QUEUE_SHOWN else ""
-                dec = decisions[repo]
-                head = f" (next: {dec.action}{': ' + dec.reason if dec.reason else ''})" if dec.action in (
-                    "hold", "wait") else ""
-                out.append(f"  queued {', '.join(names)}{more}{head}")
-            if ev := view.red_hold.get(repo):
-                busy = True
-                er = view.emergency.get(repo)       # not held yet
-                out.append(f"  red {ev.item}: emergency response {er} running" if er else f"  held after red {ev.item}")
-            if not busy:
-                out.append("  idle")
+        out += repo_lines(cfg, log, view)
         proposed = sorted(cfg.path("proposed").glob("*.md")) if cfg.path("proposed").is_dir() else []
         out.append(f"proposed: {', '.join(p.stem for p in proposed) or 'none'}")
         if open_qs := [q.id for q in questions.scan(cfg.control) if q.is_open]:
@@ -216,6 +178,50 @@ def project_status(cfg: config_mod.Config) -> str:
         log.close()
     text = "\n".join(out)
     return text if len(text) <= STATUS_CHARS else text[:STATUS_CHARS - 12] + "\n…(cut)"
+
+
+def repo_lines(cfg: config_mod.Config, log: EventLog, view: state.View) -> list[str]:
+    """What runs, is staged, queued or held, per repo: `status`'s lines, and a review's *Now*."""
+    out, decisions = [], state.decide(cfg, view)
+    for repo in cfg.repos:
+        out.append(f"{repo}:")
+        busy = False
+        for item_id, rec in view.running.items():
+            if rec["repo"] != repo:
+                continue
+            busy = True
+            age = duration((now() - parse_stamp(rec["started"])).total_seconds())
+            phase = rec.get("phase")
+            what = "merging" if phase == "merge" else "setup" if phase == "setup" else "running"
+            line = f"  {what} {rec['name']} {age}"
+            if what == "running" and rec.get("deadline"):
+                line += f", kill at {clock(rec['deadline'])}"
+            out.append(line)
+            # The newest line with a note: an outline-only update has none.
+            if p := log.last("progress", item=item_id, has="note"):
+                out.append(f"    progress {clock(p.ts)}: {_cut(progress_line(p))}")
+            if o := latest_outline(log, item_id):
+                out.append(f"    {_cut(outline_line(o))}")
+        for rec in view.staged.values():
+            if rec["repo"] == repo:
+                busy = True
+                out.append(f"  staged {rec['name']} ({rec.get('phase')})")
+        queue = view.queue(repo)
+        if queue:
+            busy = True
+            names = [i.name for i in queue[:QUEUE_SHOWN]]
+            more = f" +{len(queue) - QUEUE_SHOWN} more" if len(queue) > QUEUE_SHOWN else ""
+            dec = decisions[repo]
+            head = f" (next: {dec.action}{': ' + dec.reason if dec.reason else ''})" if dec.action in (
+                "hold", "wait") else ""
+            out.append(f"  queued {', '.join(names)}{more}{head}")
+        if ev := view.red_hold.get(repo):
+            busy = True
+            er = view.emergency.get(repo)       # not held yet
+            out.append(f"  red {ev.item}: emergency response {er} running" if er else f"  held after red {ev.item}")
+        if not busy:
+            out.append("  idle")
+    return out
 
 
 def session_writes(log: EventLog) -> tuple[str, list[str]] | None:
@@ -427,7 +433,7 @@ def read(cfg: config_mod.Config | None, what: str, name: str = "", section: str 
         f', section="{section}"' if section else "") + (f', fields="{fields}"' if fields else "") + (
         f', records="{records}"' if records else "") + (f', match="{match.strip()}"' if match.strip() else "") + ", part={part})"
     match = match.strip()
-    json_repo = what == "repo" and name.strip().lower().endswith(".json")
+    json_repo = what in ("repo", "data") and name.strip().lower().endswith(".json")
     if match and (what in ("stats", "picks", "ledger", "progress") or (what == "receipt" and not name.strip())
                   or (fields.strip() and not json_repo)):
         return f"`match` reads a bullet of a file, not {'records' if fields.strip() else what}", True
@@ -493,6 +499,9 @@ def read(cfg: config_mod.Config | None, what: str, name: str = "", section: str 
         return _file(found, "" if section.strip().lower() in ("all", "full") else section, part, again, match)
     if what == "repo":
         return repo_file(cfg, name, section, part, again, fields, records, match)
+    if what == "data":                      # planner_items: `[data]` files outside git, read only
+        from . import planner_items
+        return planner_items.data_read(cfg, name, section, part, again, fields, records, match)
     if what in ("progress", "item", "file"):       # planner_items
         from . import planner_items
         if what == "progress":
@@ -686,38 +695,62 @@ def repo_file(cfg: config_mod.Config, name: str, section: str, part: int, again:
     if rel.lower().endswith(IMAGES):
         return (f"{repo}/{rel} is an image: the planner looks at it itself, over the file bridge "
                 "(planner-bridge.md)"), True
+    return disk_file(root / rel, f"{repo}/{rel}", section, part, again, fields, records, match)
+
+
+def disk_file(path: Path, label: str, section: str, part: int, again: str, fields: str = "", records: str = "",
+              match: str = "") -> tuple[str, bool]:
+    """A text file read as `repo` reads one: JSON by `fields` or `match`, else `doc_read`."""
     try:
-        data = (root / rel).read_bytes()
+        data = path.read_bytes()
     except OSError as exc:
-        return f"{repo}/{rel} doesn't read ({exc})", True
+        return f"{label} doesn't read ({exc})", True
     if b"\0" in data[:8000]:
-        return f"{repo}/{rel} is binary: only text files read", True
+        return f"{label} is binary: only text files read", True
     try:
         text = data.decode("utf-8-sig").replace("\r\n", "\n")
     except UnicodeDecodeError:
-        return f"{repo}/{rel} is not UTF-8 text", True
-    if match and rel.lower().endswith(".json"):
-        got, err = json_match(text, f"{repo}/{rel}", match, fields, records)
+        return f"{label} is not UTF-8 text", True
+    if match and label.lower().endswith(".json"):
+        got, err = json_match(text, label, match, fields, records)
         return (got, True) if err else (paged(got, part, again), False)
     if fields.strip():
-        got, err = json_fields(text, f"{repo}/{rel}", fields, records)
+        got, err = json_fields(text, label, fields, records)
         return (got, True) if err else (paged(got, part, again), False)
-    return doc_read(text, f"{repo}/{rel}", section, part, again, match)
+    return doc_read(text, label, section, part, again, match)
+
+
+def _top(text: str, label: str) -> str:
+    """A long page in one part: its sections with sizes, then its text from the top as far as
+    the part holds, saying where it stops."""
+    lines = text.splitlines()
+    found = sections(text)
+    heads = "\n".join(f"- {h} ({len(chr(10).join(lines[a:b]).encode('utf-8'))} bytes)" for h, a, b in found)
+    head = f"{label}: {len(text.encode('utf-8'))} bytes. Sections:\n{heads}\n\n===== from the top\n\n"
+    room = CAP - len(head.encode("utf-8")) - 200        # the footer
+    if room < 1000:                                     # a list that fills the part alone
+        return outline(text)
+    body = parts(text, room)[0].rstrip("\n")
+    n = len(body.splitlines())
+    at = next((h for h, a, b in found if a < n < b), None)
+    return (f"{head}{body}\n\n[lines 1-{n} of {len(lines)}{f', stopping inside *{at}*' if at else ''}; "
+            "the rest by `section`, or `section: \"all\"` for the page in parts]")
 
 
 def doc_read(text: str, label: str, section: str, part: int, again: str, match: str = "") -> tuple[str, bool]:
-    """A page read as `repo` reads one (a control file by `file` too): a Markdown page
-    with sections header-first unless small, a missed section answered with the page or its
-    outline, else `_text_read`."""
+    """A page read as `repo` reads one (a control file by `file` too): a Markdown page over
+    `CAP` as its section list and its top (`_top`), a missed section answered with the page or
+    its outline, else `_text_read`."""
     doc = label.lower().endswith(MARKDOWN) and bool(sections(text))
-    small = len(text.encode("utf-8")) <= SMALL_DOC
+    size = len(text.encode("utf-8"))
+    small = size <= SMALL_DOC
     if section and section != "all" and section_text(text, section) is None and doc:
         # a guessed section that misses costs nothing more: the page whole when small, else its list
         miss = f"(no section {section!r} in {label}: "
-        return (f"{miss}the page whole, {len(text.encode('utf-8'))} bytes)\n\n{text.rstrip()}" if small
+        return (f"{miss}the page whole, {size} bytes)\n\n{text.rstrip()}" if small
                 else f"{miss}its outline)\n\n{outline(text)}"), False
-    if not section and not match and part == 1 and doc and not small:
-        return outline(text), False         # header-first, as a report; a small page whole
+    if not section and not match and part == 1 and doc and size > CAP:
+        return _top(text, label), False     # its section list, then as much as fits; a page that fits whole
     return _text_read(text, label, section, part, again, match)
 
 

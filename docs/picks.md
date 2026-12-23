@@ -55,8 +55,9 @@ checkout**, never a worktree. Validation, on every `pick:`; the error names the 
 - `on_pick`: an optional command run on each save, output with the picks (`read-picks.md`);
 - unknown keys are ignored, so the format can grow.
 
-By convention the first option of a row is the current one, and it is the default; a
-row whose choice differs from it is *changed*.
+By convention the first option of a row is the current one: choosing it keeps it, and a
+row whose choice differs from it is *changed*. No row starts chosen; one Matt leaves is *not
+answered*, which is no choice.
 
 **Many rows**: `"kind": "many"` on a row (`"one"`, the default, is pick one) asks
 "which of these go forward": each option is kept or dropped, any number kept, so an
@@ -112,10 +113,11 @@ page never alters how an image looks**: no opacity, filter, tint or overlay on a
 image, selected or not, in the tiles or the overlay; nothing is drawn over one but the
 magnifier button. The selection shows only outside the image: a strong accent outline
 around the tile and a caption in the accent colour with a check and bold key. Each
-row starts on its saved choice, else its first option; a changed row is badged. In a
+row starts on its saved choice, else with nothing chosen (`not answered` in its head; `clear`
+goes back to it; the first tile reads `keep current`); a changed row is badged. In a
 many row a click toggles a tile (captioned `✓ keep` when kept; the magnifier opens the
 overlay, where Enter toggles and stays open), and the row head counts `N of M kept`. A note
-field per row. A sticky bar: "N of M changed · K notes", *show changed only*, and
+field per row. A sticky bar: "N of M changed · K notes · J not answered", *show changed only*, and
 **Save** (Ctrl+S), which shows "Saved 4:52pm". Leaving with unsaved changes warns.
 Light or dark by system setting.
 
@@ -124,18 +126,20 @@ runtime, like `questions/`), overwriting any earlier save:
 
 ```json
 {"name": "art_alts_009", "title": "Hero art alternatives", "manifest": "code/picks/art_alts_009.json",
- "saved_at": "2026-10-18T16:52:03-07:00", "changed": 6, "notes": 2,
- "rows": [{"id": "hero", "key": "2", "changed": true, "note": "hair still too orange"}]}
+ "saved_at": "2026-10-18T16:52:03-07:00", "changed": 6, "notes": 2, "unanswered": 1,
+ "rows": [{"id": "hero", "key": "2", "answered": true, "changed": true, "note": "hair still too orange"},
+          {"id": "logo", "key": null, "answered": false, "changed": false, "note": ""}]}
 ```
 
-Every manifest row appears once, in manifest order, with a key from its own options
+A save from before `answered` existed has none: its keys still count as chosen or left as they were.
+Every manifest row appears once, in manifest order, with a key from its own options, or null when not answered
 (a many row: `"keys": [...]`, saved by the page as `keys` too) and that option's
 image beside it, repo-relative: `"file"` (a many row: `"files"`), so it outlives a retired
 manifest. `read picks` (`read-picks.md`) shows them, finding an older save's in the manifest while it still loads;
-`changed` is worked out by the server, never taken from the page; notes are stripped,
+`answered` and `changed` are worked out by the server, never taken from the page; notes are stripped,
 at most 4000 characters, possibly empty. Reopening loads the save (the page shows "last
-saved 4:52pm"): rows match by `id`, and a key no longer offered falls back to the first
-option with its note kept. A choices file whose `saved_at` is not a stamp with a zone is
+saved 4:52pm"): rows match by `id`, and a key no longer offered falls back to not
+answered with its note kept. A choices file whose `saved_at` is not a stamp with a zone is
 ignored, as if unreadable.
 
 After a save: what is pending, retiring a round and `needs_pick` items are in `picks-after.md`.
