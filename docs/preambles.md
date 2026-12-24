@@ -20,7 +20,7 @@ launch without a restart. `executor.py` chooses the texts and fills them in.
   several, each under a `<!-- name -->` line (`time.md`, `blocks.md`, `parts.md`, `stage.md`;
   `carried.md`: what other modules add, through `preambles.text` with the blank lines around
   it: the API-wait and cut-off resume heads and their amendment lines, *Doc budget*, *Kept
-  reads*, *Parked edits*, the merge executor's prompt, a fork's resume paragraph, *Remote workers*).
+  reads*, *Parked edits*, *Already ruled or deferred*, the merge executor's prompt, a fork's resume paragraph, *Remote workers*).
   `picks.section` stays in code: it is built row by row.
 - Placeholders are `{{name}}`, as in the maintenance templates, filled in one pass: a value
   holding `{{…}}` (an amendment, a gist) is never filled again. One with no value is an error.

@@ -174,8 +174,6 @@ class Daemon(SignalsMixin, ReorderMixin, MessagesMixin, ReapMixin, MergeMixin, S
         self.progress_seen = {(e.item, e.detail.get("seq")) for e in self.log.query(kinds=["progress"])}
         self.delivered_seen = {e.detail.get("tell") or e.detail.get("amend") for e in self.log.query(kinds=["delivered"])}
         self.awaiting_reply = self._awaiting_reply()
-        # An amend file refused stays where it is: refused once per content.
-        self.amend_refused = {(e.detail.get("path"), e.detail.get("hash")) for e in self.log.query(kinds=["amend_refused"])}
         self.amend_waiting: dict[str, str | None] = {}  # amend file → hash, for an item not seen yet
         self._progress_sizes: dict[str, int] = {}
         self.runner = targets.Runner(cfg, self.log)

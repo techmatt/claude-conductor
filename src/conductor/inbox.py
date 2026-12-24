@@ -216,7 +216,8 @@ def describe(ev: Event) -> str:
         case "amended":
             text = f"amendment #{ev.id} for {who} (while {d.get('state')}: {d.get('delivery')}): {d.get('text')}"
         case "amend_refused":
-            text = f"amendment for {who} refused (while {d.get('state')}): {d.get('reason')}; {d.get('path')} left in place"
+            text = f"amendment for {who} refused (while {d.get('state')}): {d.get('reason')}" + (
+                "" if "text" in d else f"; {d.get('path')} left in place")      # before 206 the file stayed
         case "run_start":
             how = "already starting" if d.get("reused") else "started"
             text = f"{_runnable(d)} `{d.get('target')}` {how} (pid {d.get('pid')})"
@@ -304,8 +305,8 @@ def describe(ev: Event) -> str:
         case "staged":
             plan = (d.get("plan") or "").strip().splitlines()
             text = f"{who} staged; waits for the lock" + (f": {plan[0][:160]}" if plan else "")
-            if d.get("questions"):
-                text += f"; its plan asks {_count(len(d['questions']), 'question')}"
+            if asked := questions.asked(d):
+                text += f"; its plan asks {_count(len(asked), 'question')}"
             elif "questions_parsed" in d:
                 text += "; no questions parsed from its plan"
         case "merge":

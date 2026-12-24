@@ -58,7 +58,7 @@ def test_an_amendment_naming_an_unsaved_or_malformed_picker_is_refused(env, name
     path = amend(env, needs_pick=name)
     [ev] = env.events("amend_refused")
     assert why in ev.detail["reason"] and "nothing was delivered" in ev.detail["reason"]
-    assert path.exists() and not env.events("amended")
+    assert not path.exists() and not env.events("amended")
     env.release()
 
 

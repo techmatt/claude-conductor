@@ -246,7 +246,7 @@ def build_prompt(cfg: Config, item: Item, paths: RunPaths, max_hours: float, dea
     gb = memory_budget(cfg, item)
     extra = (choices + images_text(item, run.get("images") or [], run.get("images_missing") or [])
              + ("\n\n" + fill(t["memory_budget"], gb=f"{gb:g}") + "\n" if gb and not watch else "")
-             + parked_mod.section(list(parked)) + ("\n\n" + t["external"] + "\n" if item.external_data else "")
+             + parked_mod.settled_section(cfg.control, item) + parked_mod.section(list(parked)) + ("\n\n" + t["external"] + "\n" if item.external_data else "")
              + ("\n\n" + fill(t["config"], lines="\n".join(repo_config.lines(item.repo, item.config))) + "\n"
                 if item.config else "")
              + ("" if watch else kept.section(cfg, item.repo))

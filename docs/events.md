@@ -65,7 +65,7 @@ Every kind the code raises has a row here and an `inbox.describe` case (`tests/t
 | `memory_note` | the daemon changed an executor memory note on the planner's `memory_note` request (`memory-notes.md`) | repo, note, op (`write`, `edit`, `delete`), path, result, via; paths: the request |
 | `memory_refused` | a `memory_note` request not carried out (nothing written) | reason; paths: the request |
 | `parked_edit` | a `park:` line added, removed or replaced a parked edit (`parked.md`) | repo, op (`add`, `remove`, `replace`), was, line, waiting (every line after), by; paths: the signal |
-| `amend_refused` | an amend file for a merging or finished item, or empty or unreadable (red; the file stays) | state, reason, path, hash, by |
+| `amend_refused` | an amend file for a merging or finished item, or empty, unreadable or with bad front-matter (red; the file is deleted, since 206) | state, reason, path, hash, by, text (what it said) |
 | `run_start` / `run_ready` / `run_open` / `run_stop` | a run target or tool (`tool: true`) started (or was already starting: `reused`), answered, had its URL opened, was stopped (or restarted: its repo's HEAD moved since it started); a job (`job: true`, `run-targets.md`) is "ready" when its command succeeded | target; pid, command, cwd (`reused`: note) / waited_seconds / url, opened / note |
 | `run_failed` | a run target or tool (`tool: true`) never came up, a job's command failed or outran `ready_seconds`, or its URL could not be opened (red; holds no queue) | target, error, log_tail |
 | `pick_open` | a `pick:` signal (or `conductor pick`) served a manifest and opened its page; item: the latest finish that named it, if any | name, manifest, url, opened (false: the browser reported it did not open); by |

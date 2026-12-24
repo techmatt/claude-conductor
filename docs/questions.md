@@ -116,7 +116,10 @@ Options:
   only from one Matt or the planner already gave, naming its source; `watch_answer` logs it.
 
 **A stage has no ask tool**, so its questions go in its plan under a `Questions:` line or a
-`## Questions` heading, one bullet each ending `(default: …)` (`questions.plan_questions`). They ride the
+`## Questions` heading, one bullet each ending `(default: …)` (`questions.plan_questions`). With nothing
+to ask the list stays empty; a bullet that only says so (`none`, `1. No questions.`, `None; the prompt is
+self-contained.`) is no question anywhere (`questions.is_none`, also for older events), while one that goes on to
+a `?`, a default or an assumption counts. They ride the
 `staged` event (`questions`, and `questions_parsed`, whose 0 the inbox line shows as *no
 questions parsed from its plan*), and the inbox, `session.md` and `review.md` list them
 under *Staging questions: open rulings*, each numbered from 1 with its default
@@ -126,7 +129,8 @@ the questions no longer quoted.
 
 **An amendment closes only what it names**. An
 amend file's `answers:` front-matter (the `amend` tool's `answers`, `conductor amend --answers`)
-lists the question numbers it rules on, `[2, 3]`, `"2, 3"` or `all`; only those close
+lists the question numbers it rules on, `[2, 3]`, `"2, 3"` or `all`, whatever extra quotes come along (`'"all"'`,
+`"[2, 3]"`); only those close
 (`questions.stage_status`). Without it, none close. The `amended` event carries `answers` (`[]`
 none) and, for an item with staging questions, `stage_questions`, `open_numbers` and
 `open_questions`; its receipt says what it closed and lists those still open ("its 3 staging

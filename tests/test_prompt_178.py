@@ -53,7 +53,7 @@ def test_an_amendment_closes_only_the_questions_it_names(env):
     bad = actions.amend(env.control, "code/002_next", "x", by="planner", answers=[4])
     env.tick_until(lambda: env.events("amend_refused"))
     assert "the item's staging questions are 1-3" in env.events("amend_refused")[-1].detail["reason"]
-    bad.unlink()
+    assert not bad.exists()
 
     # The launch carries only the open two as defaults.
     env.release()

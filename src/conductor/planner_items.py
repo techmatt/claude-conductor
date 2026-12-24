@@ -99,7 +99,7 @@ def item(cfg: config_mod.Config, name: str, section: str, part: int, again: str,
     if amends:
         out += ["", "## Amendments", *(f"- #{e.id} {clock(e.ts)} by {e.detail.get('by')}, while "
                                         f"{e.detail.get('state')}: {e.detail.get('text')}" for e in amends)]
-    if staged and (qs := staged.detail.get("questions")):
+    if staged and (qs := questions.asked(staged.detail)):
         out +=["", f"## Staging questions (staged {clock(staged.ts)}; an amendment answers those its "
                     "`answers` names)",
                 *(ln + (f" — answered by #{answered[i].id}" if i in answered else "")

@@ -18,11 +18,16 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from . import preambles
+from .audits import SENTENCE_END, _named
 from .items import Item
 from .util import read_text, retry_io, stamp, write_text
 
 ROOT = "parked"
 TAG = "[rules]"
+REVIEWS = _named("cleanup", "general_cleanup", "bug_hunt")      # templates told what is already ruled or deferred
+PAGED = "paged.md"
+PAGED_CHARS = 300           # a paged bullet's gist, at most
+BOLD_RE = re.compile(r"\*\*.+?\*\*")
 ANSWER_RE = re.compile(r"^\W*parked\s+P(\d+)\W*:?\s*(done|skipped)\b\s*(.*)$", re.IGNORECASE)
 
 
@@ -241,6 +246,40 @@ def section(edits: list[dict]) -> str:
     if not edits:
         return ""
     return preambles.text("parked_edits", lead="\n", trail="\n", lines="\n".join(f"- P{e['n']}. {e['text']}" for e in edits))
+
+
+def paged_gists(text: str) -> list[str]:
+    """Each top-level bullet of a `paged.md`: its bold name, if any, and first sentence."""
+    bullets: list[str] = []
+    inside = False
+    for ln in text.splitlines():
+        if ln.startswith(("- ", "* ")):
+            bullets.append(ln[2:].strip())
+            inside = True
+        elif not ln[:1].isspace() or ln.lstrip().startswith(("- ", "* ")):
+            inside = False              # a heading, a blank line or a nested bullet ends it
+        elif inside:
+            bullets[-1] += f" {ln.strip()}"
+    out = []
+    for b in filter(None, bullets):
+        name = m.end() if (m := BOLD_RE.match(b)) else 0
+        end = SENTENCE_END.search(b, name + 1)
+        out.append(gist(b[:end.start()] if end else b, PAGED_CHARS))
+    return out
+
+
+def settled_section(control: Path, item: Item) -> str:
+    """For a cleanup or bug hunt (`REVIEWS`): what the planner has already ruled or deferred, which
+    its executor can't see: the repo's waiting parked edits and `paged.md`'s bullets. Else, or
+    with neither, nothing."""
+    if item.template not in REVIEWS:
+        return ""
+    try:
+        paged = paged_gists(read_text(Path(control) / PAGED))
+    except (OSError, UnicodeDecodeError):
+        paged = []
+    lines = [f"- {e.text} (an edit already parked)" for e in waiting(control, item.repo)] + [f"- {g}" for g in paged]
+    return preambles.text("settled", lead="\n\n", trail="\n", lines="\n".join(lines)) if lines else ""
 
 
 def answers(report_text: str) -> dict[int, tuple[str, str]]:

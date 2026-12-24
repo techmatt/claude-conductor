@@ -65,6 +65,7 @@ Chores:
 - **203**, unseen live: an executor using `numbers_only:` (needs helium-hustle 469's section landed). Full text of the next four: 203's report.
 - **204**, unseen live: a real `closeout:` letting the next session start; claude.ai's client listing `override`; aicomplete's daemon was down, so its token retires at its next start.
 - **205**, unseen live: a cargo job's pid wait ending past `vctip.exe` with its exit code; a planner loading its tools in one search; a retro's *About conductor* noted the turn it is read.
+- **206**, unseen live: a cleanup or hunt leaving settled calls out of its report.
 - helium-hustle 457, left: a fresh run from the plan above ~150k staging tokens.
 - mathwarriors 018, 021, left: keep a killed item's scratch scripts; an overruling amendment names and marks the line it replaces; `wait_for` says at once a log nothing writes; `steps.md` lists most-printed files; watch #494 wrongly said the tools were gone.
 - **202**, unseen live: a planner processing reports by `review: next` alone; a new repo's first item with `config:`; answering design questions on its own take. Wordwarriors' `[data]` (its save folder on Drive) is its planner's to add.

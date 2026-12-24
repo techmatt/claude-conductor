@@ -9,7 +9,8 @@ While staging, read the prompt below and whatever it points at, with read-only c
 (nothing that writes, commits, installs or deletes) and nothing heavy (no builds, test
 suites, servers or GPU work), {{stage_minutes}} minutes at most. There is no ask tool yet: list
 questions in your plan under a line `Questions:`, one `- ` bullet each, ending
-`(default: <what you will do unanswered>)`; they reach the planner before you launch. A
+`(default: <what you will do unanswered>)`; they reach the planner before you launch. Nothing
+to ask: leave the list empty, with no "none" bullet. A
 default needing Matt to act (join a worker, open a page) says you will tell him once launched
 with `progress` or `ask`, never PushNotification: headless, it reaches no one.
 

@@ -31,6 +31,9 @@ results) still never carries one. Taken lines move out of `parked/<repo>.md`
 into the done file at once, and the run record keeps them (`parked: [{n, text}]`, so a
 restart never takes them twice). The `start` event lists them (`parked`).
 
+A cleanup, general cleanup or bug hunt is shown them without taking them, as already
+settled (`templates.md`, *Already ruled or deferred*).
+
 **In the prompt.** After the body (and in a staged item's resume message), a section
 `## Parked edits (also do these)` lists them as `P1.`, `P2.`, …, asking the executor to
 do each unless it conflicts or is unsafe, and to answer each in its report as `parked

@@ -169,8 +169,8 @@ delivery; its id is the amendment's number) and moves it into the item's mailbox
   Matt via <by>, an addition to the prompt you are running …` with a tell's closing
   wording.
 - **merging / finished**: refused (a correction to finished work is a new item):
-  `amend_refused` (red: inbox, toast) with the reason, the file left where it is and
-  refused once per content (a changed file is judged again). An amend file naming no
+  `amend_refused` (red: inbox, toast) with the reason and the text. Any refused
+  amend file is deleted: nothing in `queue/` looks waiting. An amend file naming no
   item yet logs one `warning` and waits; it is taken once the item appears, so an amend
   file written with its item still lands at launch.
 

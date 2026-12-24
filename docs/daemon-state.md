@@ -21,7 +21,7 @@ finished item's entry); others at most read it.
 | restart | `_code_at`, `_code_refused`, `_refusal_warned`, `_restart_*` (4), `code_head`, `code_version`, the probes |
 | watch | `_night_error`, `_stuck_at`, `_unwatched`, `_watch_at`, `_watch_seen`, `watch_keys` |
 | push | `closeout_push`, `control_dirty`, `control_pushed_at`, `push_failing`, `push_wanted`, `pushes` |
-| messages | `amend_refused`, `amend_waiting`, `awaiting_reply`, `delivered_seen`, `progress_seen`, `q_seen`, `_progress_sizes`, `blocked` (rebuilt whole each tick; core's in-place recovery empties it) |
+| messages | `amend_waiting`, `awaiting_reply`, `delivered_seen`, `progress_seen`, `q_seen`, `_progress_sizes`, `blocked` (rebuilt whole each tick; core's in-place recovery empties it) |
 | memory | `mem_level`, `_mem_at`, `_mem_clear_since`, `_load_*` (3); `mem_told`, `load_told`, `_writes` (dropped by `_forget_run`: core's `finish` calls it for the item, `_recover_in_place` for every item `recover` did not adopt) |
 | hung | `_hung_at`, `_open_waits` |
 | crash | `_crashed`, `_optional_failed`, `_prev_end` |

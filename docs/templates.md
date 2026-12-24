@@ -151,6 +151,13 @@ running one that measures nothing), and a template item with
   and recent flags; its body says why it was launched. Its `## Actions` lines (tell, stuck,
   notify, answer) are carried out when it finishes; it never cancels, kills or amends.
 
+**Already ruled or deferred.** An executor never sees the control folder, so a `cleanup`,
+`general_cleanup` or `bug_hunt` prompt (`parked.REVIEWS`) ends with a section of that name
+(`parked.settled_section`, text `settled` in `carried.md`): the repo's waiting parked edits, whole,
+and each top-level bullet of `paged.md` as its bold name and first sentence (300 characters at most).
+It is not to raise them again, but may say in a line that one now does harm or its facts have changed.
+Read at launch (a line added later doesn't reach it); with neither, no section.
+
 **Which notes are unused.** A note is a finished item whose `finish` event has
 `audit: true` (an `audit: true`, general cleanup or self-audit item) and whose `.audit.md` exists and is not blank, in any status (a red
 item's notes are still notes). It is *used* once an `audit_used` event names it, and

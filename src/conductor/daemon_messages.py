@@ -227,7 +227,8 @@ class MessagesMixin:
         """Take every settled `queue/<repo>/NNN_name.amend[.<any>].md`, in name order, and deliver
         it by the item's state: a queued or staged item gets it at launch (in its prompt,
         or in the resume message, the stage kept); a running one after its next tool call.
-        A finished or merging item's is refused and left in place. Returns the items with
+        A refused one (a finished or merging item's, bad front-matter) is deleted too, its text
+        kept in the `amend_refused` event, so nothing in `queue/` looks waiting. Returns the items with
         an amend file still being written: they wait a tick before they launch."""
         fresh: set[str] = set()
         queued = {it.id for q in view.queued.values() for it in q}
@@ -244,8 +245,6 @@ class MessagesMixin:
                 except OSError:
                     continue
                 digest = file_hash(p)
-                if (rel, digest) in self.amend_refused:
-                    continue
                 where = self._amend_state(item_id, view, queued)
                 if where is None:
                     if self.amend_waiting.get(rel) != digest:
@@ -259,7 +258,8 @@ class MessagesMixin:
                 try:
                     meta, text = split_front_matter(read_text(p))
                 except (FrontMatterError, UnicodeDecodeError) as exc:
-                    meta, text, reason = {}, "", f"unreadable: {exc}"
+                    meta, reason = {}, f"unreadable: {exc}"
+                    text = p.read_bytes().decode("utf-8", "replace")
                 by = str((meta or {}).get("by") or "unknown")
                 text = text.strip()
                 if where in ("finished", "merging"):
@@ -292,9 +292,9 @@ class MessagesMixin:
                     if why := errs[0] if errs else picks.unsaved(self.cfg, view, pickers):
                         reason = why + "; nothing was delivered"
                 if reason:
-                    self.amend_refused.add((rel, digest))
+                    retry_io(p.unlink)
                     self.log.append("amend_refused", item=item_id, paths=[rel], path=rel, hash=digest,
-                                    state=where, reason=reason, by=by)
+                                    state=where, reason=reason, by=by, text=text)
                     continue
                 if names:           # a running item's copies now; a later launch places them (`_start_exec`)
                     run = self.runs.get(item_id) if where == "running" else None

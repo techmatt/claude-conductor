@@ -64,6 +64,15 @@ expected value moving), else leave it red and report it; its `parked P<n>:` line
 
 {{lines}}
 
+<!-- settled -->
+## Already ruled or deferred: do not raise these again
+
+Matt or the planner has settled each of these, or put it off on purpose; an edit already
+parked rides a later item. Leave them alone and out of your report, **Deferred** included. If
+one now does harm, or its facts have changed, say so there in one line.
+
+{{lines}}
+
 <!-- merge -->
 You are a conductor merge executor: an unattended headless Claude Code session for
 project {{project}}. Nobody is watching. Your one job is to resolve a textual conflict in

@@ -41,7 +41,7 @@ def launch_defaults(log: EventLog, item_id: str) -> tuple[Event, list] | None:
     """`item_id`'s last `start` and the staging questions it launched on the defaults of that
     no amendment has answered since (only those an amendment's `answers` names), as
     `(n, question)`; None when there are none."""
-    if (st := log.last("start", item=item_id)) and st.detail.get("stage_defaults"):
+    if (st := log.last("start", item=item_id)) and questions.asked(st.detail, "stage_defaults"):
         if still := _open_at_launch(log, item_id, st)[0]:
             return st, still
     return None
@@ -52,8 +52,8 @@ def _open_at_launch(log: EventLog, item_id: str, st: Event) -> tuple[list, list[
     ids of the amendments since the launch that answered any."""
     _, still, answered = questions.stage_status(log, item_id, before=st.id)
     if not still and not answered:                  # no staged event left to number them by
-        return list(enumerate(st.detail["stage_defaults"], 1)), []
-    launched = set(st.detail["stage_defaults"])
+        return list(enumerate(questions.asked(st.detail, "stage_defaults"), 1)), []
+    launched = set(questions.asked(st.detail, "stage_defaults"))
     return [(i, q) for i, q in still if q in launched], _amends([a for a in answered.values() if a.id > st.id])
 
 
@@ -88,7 +88,7 @@ def staged_questions(log: EventLog, view: View, inlined: set[str] = frozenset())
     out = []
     for item_id, rec in view.staged.items():
         ev = log.last("staged", item=item_id) if rec.get("phase") == "staged" else None
-        if ev and (n := len(ev.detail.get("questions") or [])):
+        if ev and (n := len(questions.asked(ev.detail))):
             _, still, answered = questions.stage_status(log, item_id)
             ids = _amends(answered.values())
             if not still:
@@ -102,11 +102,11 @@ def staged_questions(log: EventLog, view: View, inlined: set[str] = frozenset())
                        f"naming them in `answers`){part}{moved}:")
             out += questions.default_lines(still)
     for item_id in dict.fromkeys([*view.running, *(f.item for f in view.unreviewed())]):
-        if (st := log.last("start", item=item_id)) and st.detail.get("stage_defaults"):
+        if (st := log.last("start", item=item_id)) and questions.asked(st.detail, "stage_defaults"):
             running = item_id in view.running
             state = "running" if running else "finished, report unreviewed"
             qs, ids = _open_at_launch(log, item_id, st)
-            n = len(st.detail["stage_defaults"])
+            n = len(questions.asked(st.detail, "stage_defaults"))
             if not qs:
                 out.append(f"- `{item_id}` launched {clock(st.ts)} on its defaults, {state}: its "
                            f"{_count(n, 'question')} answered by amendment "

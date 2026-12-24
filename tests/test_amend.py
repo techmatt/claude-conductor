@@ -159,9 +159,10 @@ def test_finished_items_refuse_amendments(env, capsys):
     env.d.tick()
     [ref] = env.events("amend_refused")
     assert ref.detail["state"] == "finished" and "a new item" in ref.detail["reason"]
-    assert p.exists() and not env.events("amended")
+    assert not p.exists() and not env.events("amended")
+    assert ref.detail["text"] == "one more thing" and "left in place" not in describe(ref)
     assert "refused" in describe(ref) and any("refused" in t + b for t, b, _ in env.toasts)
-    # A restarted daemon does not refuse it again; a changed file is refused anew.
+    # Nothing is left for a restarted daemon to refuse again.
     env.d.log.close()
     env.d = env.new_daemon()
     env.d.tick()

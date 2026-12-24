@@ -38,6 +38,13 @@ AMENDMENT_RE = re.compile(r"\bamend(?:ment|ed)s?\b", re.IGNORECASE)
 PLAN_HEAD_RE = re.compile(r"^[#*_\s]*questions[*_\s]*:[*_\s]*(.*)$", re.IGNORECASE)     # a stage plan's `Questions:`
 PLAN_HEADING_RE = re.compile(r"^\s*#{1,6}\s+[*_]*(?:open\s+)?questions\b", re.IGNORECASE)   # or `## Questions`
 PLAN_BULLET_RE = re.compile(r"^(?:[-*•]|\d+[.)])\s+(.+)$")
+# "none", "No questions.", "None blocking": a bullet that asks nothing. One that goes on after a
+# stop (`None; the prompt is self-contained.`) asks nothing either, unless it holds a `?`, a default or an assumption.
+NONE_RE = re.compile(r"(?:none|nothing|n/a|no(?: (?:open|staging|further|more|blocking))* questions?)"
+                     r"(?: (?:blocking|open|left|remaining|outstanding|to ask|for matt|for now|so far|at this (?:stage|point)))*",
+                     re.IGNORECASE)
+NONE_MORE_RE = re.compile(r"(?:none|nothing to ask|no(?: \w+)? questions?)\s*[.;,:(–—-](?!.*(?:\?|\bdefault|\bassum))",
+                          re.IGNORECASE | re.DOTALL)
 PLAN_QUESTIONS = 10               # at most this many reach the inbox, each cut to PLAN_QUESTION_CHARS
 PLAN_QUESTION_CHARS = 400
 
@@ -227,10 +234,22 @@ def find(control: Path, ref: str) -> Question | None:
     return hits[0] if len(hits) == 1 else None
 
 
+def is_none(q: str) -> bool:
+    """A listed "question" that says there is none (`none`, `No questions.`), its default aside."""
+    text = split_default(q)[0].strip(" \t*_`\"'()")
+    return bool(NONE_RE.fullmatch(text.rstrip(".!:;, *_")) or NONE_MORE_RE.match(text))
+
+
+def asked(detail: dict, key: str = "questions") -> list[str]:
+    """The questions a `staged` event (or a `start`'s `stage_defaults`) lists, without the
+    "none"s that events logged before 206 can hold."""
+    return [q for q in detail.get(key) or [] if not is_none(q)]
+
+
 def plan_questions(plan: str) -> list[str]:
     """What a stage's plan lists under its `Questions:` line or `## Questions` heading
     (`templates/preambles/stage.md`): its bullets, an indented line joining the one above, the text on
-    the line itself, or under a heading a plain line ending in `?`."""
+    the line itself, or under a heading a plain line ending in `?`; never a "none" (`is_none`)."""
     out: list[str] = []
     inside = heading = False
     for ln in plan.splitlines():
@@ -238,7 +257,7 @@ def plan_questions(plan: str) -> list[str]:
         if not inside:
             if m := PLAN_HEAD_RE.match(ln):
                 inside = True
-                if (rest := m.group(1).strip()) and rest.lower().rstrip(".") != "none":
+                if rest := m.group(1).strip():
                     out.append(rest)
             elif PLAN_HEADING_RE.match(ln):
                 inside = heading = True
@@ -250,7 +269,7 @@ def plan_questions(plan: str) -> list[str]:
             out.append(s)
         elif s:
             break
-    return [q[:PLAN_QUESTION_CHARS] for q in out[:PLAN_QUESTIONS]]
+    return [q[:PLAN_QUESTION_CHARS] for q in [q for q in out if not is_none(q)][:PLAN_QUESTIONS]]
 
 
 PLAN_DEFAULT_RE = re.compile(r"[\s(;,—-]*\bdefault\b\s*[:=]\s*(.+?)[)\s.]*$", re.IGNORECASE)
@@ -265,16 +284,20 @@ def split_default(q: str) -> tuple[str, str | None]:
 
 def parse_answers(raw, n: int) -> list[int] | str:
     """An amendment's `answers`: the staging questions it answers, by number from 1 as
-    the digests show them: a list (`[2, 3]`), one number, `"2, 3"`, or `all`. A number past
+    the digests show them: a list (`[2, 3]`), one number, `"2, 3"`, or `all`, whatever quotes
+    or brackets a string brings along (`'"all"'`, `"[2, 3]"`). A number past
     the item's `n` questions, or any with none staged, raises ValueError."""
-    if isinstance(raw, str) and raw.strip().lower() == "all":
+    given, quotes = raw, " \t\r\n\"'`"
+    if isinstance(raw, str):
+        raw = raw.strip(quotes + "[]")
+    if isinstance(raw, str) and raw.lower() == "all":
         out: list[int] | str = "all"
     else:
         parts = raw if isinstance(raw, list) else [raw] if isinstance(raw, int) else str(raw).replace(",", " ").split()
         try:
-            out = sorted({int(str(p).strip().lstrip("#Qq")) for p in parts})
+            out = sorted({int(str(p).strip(quotes).lstrip("#Qq")) for p in parts})
         except ValueError:
-            raise ValueError(f"answers {raw!r}: staging question numbers (`[2, 3]`) or `all`") from None
+            raise ValueError(f"answers {given!r}: staging question numbers (`[2, 3]`) or `all`") from None
         if not out:
             return []
     if not n:
@@ -298,7 +321,7 @@ def stage_status(log, item_id: str, before: int | None = None):
     ev = log.last("staged", item=item_id)
     if ev and before is not None and ev.id > before:
         ev = next((e for e in reversed(log.query(item=item_id, kinds=["staged"])) if e.id < before), None)
-    qs = list(ev.detail.get("questions") or []) if ev else []
+    qs = asked(ev.detail) if ev else []
     if not qs:
         return None, [], {}
     answered: dict = {}
