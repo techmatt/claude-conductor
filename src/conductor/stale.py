@@ -6,7 +6,10 @@ every linked chat, so that number is the only tie between a write and its chat. 
 from a session that a later one superseded, or that closed out, is refused unless an
 `exception: <Matt's words>` signal from that session opened a window in the last
 `EXCEPTION_MINUTES`. Reads, `start_session` and `note` are never checked; the file
-bridge's writes carry no session and are not checked either."""
+bridge's writes carry no session and are not checked either.
+
+`opening` is the other side: no new session starts over one that has not closed out, unless
+Matt says so (`override`)."""
 
 from __future__ import annotations
 
@@ -53,6 +56,31 @@ def exception_until(log: EventLog, n: int) -> str | None:
     return None
 
 
+def closed_by(log: EventLog, cp: Event, end: int | None = None) -> Event | None:
+    """The `closeout:` request that closed the session `cp` started, before event `end`."""
+    return next((e for e in log.query(kinds=["request"], since_id=cp.id)
+                 if (end is None or e.id < end) and is_closeout(e.detail.get("message") or "")), None)
+
+
+def opening(log: EventLog, project: str, label: str, override) -> tuple[str | None, str]:
+    """(why `start_session` may not start one now or None, the new session's label). Sessions
+    from before this rule (no `closeout_due` on their checkpoint) hold nothing up."""
+    cp = (sessions(log) or [None])[-1]
+    if cp is None or not cp.detail.get("closeout_due") or closed_by(log, cp):
+        return None, label
+    n, words = cp.detail.get("number"), " ".join(str(override or "").split())
+    if words:
+        return None, f"{label} (over open session {n}, on Matt's word: “{words}”)"
+    from .planner_read import session_writes
+    writes = (session_writes(log) or ("", []))[1]
+    return (f"REFUSED, no session started and nothing written: {project} session {n} is still open. It started "
+            f"{clock(cp.ts)} (#{cp.id}); its last write: {writes[-1] if writes else 'none yet'}. A new session starts "
+            f"only once the last one has closed out. Tell Matt in one line, naming that session, and wait. Either its "
+            f"own chat closes out (its last `edit_state`, with a `message` starting `closeout:`), or, only if Matt's "
+            f"latest message in this chat explicitly says to start anyway, call start_session again with "
+            f"`override: \"<Matt's words>\"`. Never send it on your own judgment or as a retry."), label
+
+
 def refusal(log: EventLog, n: int, project: str) -> str | None:
     """None when session `n` may write now, else the refusal's text."""
     cps = sessions(log)
@@ -66,8 +94,7 @@ def refusal(log: EventLog, n: int, project: str) -> str | None:
     mine = by_n[n]
     later = [e for e in cps if e.id > mine.id]
     end = later[0].id if later else None
-    closed = next((e for e in log.query(kinds=["request"], since_id=mine.id)
-                   if (end is None or e.id < end) and is_closeout(e.detail.get("message") or "")), None)
+    closed = closed_by(log, mine, end)
     if not later and closed is None:
         return None
     if exception_until(log, n):

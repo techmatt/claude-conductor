@@ -74,7 +74,7 @@ command (`docs/restart.md`).
 | `docs/remote-trust.md` | Remote workers' trust gate, bundles and provenance |
 | `docs/farm-seeds.md` | `farm-seeds`: the commit it runs from, its dirty-tree warning, a failed shard's cause, `--cancel` and stop signals |
 | `docs/remote-status.md` | The worker page; the app's chip, Workers tab |
-| `docs/remote-url.md` | The one worker URL: PC name, pinned token, handover |
+| `docs/remote-url.md` | The one worker URL: PC name, hidden token, handover |
 | `docs/remote-diag.md` | `remote-diag.md`, steps, page logs |
 | `docs/remote-placement.md` | Who runs a shard; `main_slots`; leases |
 | `docs/remote-cores.md` | A browser's core count |

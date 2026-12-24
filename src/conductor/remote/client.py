@@ -138,7 +138,7 @@ class Broker:
     def find(cls, r: settings.Remote) -> "Broker | None":
         try:
             info = json.loads((r.state / "broker.json").read_text(encoding="utf-8"))
-            return cls(info["local"])
+            return cls(r.link(info["local"]))
         except (OSError, ValueError, KeyError, TypeError):
             return None
 

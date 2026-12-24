@@ -10,7 +10,7 @@ minute, and a crash costs nothing but speed: `farm-seeds` runs whatever is left 
 `--after <pid>`: a handover; wait for that broker to exit, then take its port and board.
 
 The join URL stays one URL for good: this PC's name (not its LAN IP), the port, and a token
-pinned in `[remote]`. The board is saved every 2 s and taken up at start, so a restart —
+kept in `.conductor/remote/token` (files and logs say `<token>`: `settings.HIDDEN`). The board is saved every 2 s and taken up at start, so a restart —
 a handover when conductor's own code changes (`CODE_CHECK_SECONDS`, as the daemon does),
 or the daemon starting a broker that died — loses no job: a worker's shard in flight lands
 on the new broker, and `farm-seeds` waits out the gap (`client.PATIENCE`).
@@ -199,7 +199,8 @@ class Handler(BaseHTTPRequestHandler):
             if not 0 <= n <= MAX_BODY:
                 self.close_connection = True
                 return self._send(413, b"bad length", "text/plain")
-            body = json.loads(self.rfile.read(n) or b"{}")
+            # A page's error text can quote its own URL: the token stops here, before any log or report.
+            body = json.loads(self.rfile.read(n).replace(self.token.encode(), settings.HIDDEN.encode()) or b"{}")
             if not isinstance(body, dict):
                 raise ValueError("a JSON object, please")
             self._json(self._op(op, body))
@@ -447,7 +448,7 @@ def serve(control: Path, stay: bool = False, after: int | None = None, watch: Co
     except OSError as exc:
         say(f"cannot serve on {r.bind}:{r.port}: {exc} (another project's broker? give each project its own `port`)")
         return 1
-    port, token = server.server_address[1], r.secret()
+    port, token = server.server_address[1], settings.HIDDEN
     url = f"http://{join_host(r)}:{port}/w/{token}/"
     info = {"pid": os.getpid(), "port": port, "url": url, "url_ip": f"http://{lan_ip()}:{port}/w/{token}/",
             "local": f"http://127.0.0.1:{port}/w/{token}/", "digest": r.digest(), "started": time.time(),

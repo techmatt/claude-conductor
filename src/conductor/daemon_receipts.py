@@ -391,8 +391,13 @@ class ReceiptsMixin:
 
     def _parked_carrier(self, repo: str) -> str:
         """Who will carry the parked edits: the first queued item that would take any, by name,
-        never a template."""
+        never a template. With none waiting, the running item a launch already handed them to."""
         edits = parked.waiting(self.cfg.control, repo)
+        if not edits:
+            return "; ".join(
+                f"handed to {item.split('/', 1)[-1]}, now running: "
+                + parked.listing([parked.Edit(e["text"], False) for e in run.rec["parked"]], parked.GIST)
+                for item, run in self.runs.items() if run.rec.get("repo") == repo and run.rec.get("parked")) or "nothing to carry"
         for f in items.item_files(self.cfg.path("queue", repo)):
             item = items.parse(f, repo)
             if not item.errors and parked.eligible(item, edits):

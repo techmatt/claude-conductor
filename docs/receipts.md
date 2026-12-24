@@ -87,7 +87,7 @@ events: [812, 813]
 | amendment | `amended` | `amendment #N, <state>: <delivery>`, then `delivered #N (<via>, after Ns)` | `amend_refused` |
 | answer | `answer`, `late` | `answered: the executor has it` (and `; its default overrode the prompt: <line>` for a flagged question) | `late` (the question had resolved) |
 | proposed item | readable, new or changed (no event) | `proposed for <repo>: waits for Matt` | what `approve:` would refuse: an unknown `repo:`, item errors |
-| parked edits | readable, new or changed (no event; `process_parked`) | `N parked edit(s) waiting for <repo> (K `[rules]`): <id> carries them at its launch` (the first queued item that takes any, never a template), or `no queued item carries them yet: …` | a file naming no configured repo |
+| parked edits | readable, new or changed (no event; `process_parked`) | `N parked edit(s) waiting for <repo> (K `[rules]`): <id> carries them at its launch` (the first queued item that takes any, never a template), or `no queued item carries them yet: …`; none waiting because a launch took them first: `handed to 469_x, now running: P1. …` | a file naming no configured repo |
 
 `<start>` is when the item will start and why, read from the scheduler's rules at queue
 time (`state.start_estimate`; a guess, not a promise): `starts now`, `starts now, beside

@@ -4,10 +4,10 @@ The rest of conductor reaches this package through four hooks only, each a no-op
 the project's `conductor.toml` has a `[remote]` section (or, for `launch_hold`, an item
 says `remote: true`), and none able to raise:
 
-- `start_broker`, from `Daemon.startup`: the broker process (`broker.py`), and a request
-  pinning a generated token into `[remote]` (`pin_token`);
+- `start_broker`, from `Daemon.startup`: the broker process (`broker.py`), and a `token` in
+  the tracked `[remote]` replaced and taken out (`retire_token`);
 - `keep_broker`, from `Daemon.tick`: a broker that died is started again (checked every
-  `KEEP_SECONDS`), and a section added or changed since gets its token pinned;
+  `KEEP_SECONDS`), and a `token` line written since is retired too;
 - `launch_hold`, from `state._hold`: a `remote: true` item holds while its project has no
   loadable `[remote]`;
 - `item_launch`, from `_start_exec` for an item `wants` says farms (`remote: true`, or no
@@ -15,6 +15,7 @@ says `remote: true`), and none able to raise:
   paragraph naming it at the end of its prompt; there too `launch_alone`, the toast
   when no worker is joined, also appended to the prompt; `item_no_farm` for any
   other item: a `farm-seeds` that only says it has no farm;
+- `hide_token`, on every text the planner's MCP server returns;
 - `farms_cases`, from the executor's preamble: a `range = "cases"` project gets no
   seed-ledger line.
 
@@ -53,8 +54,7 @@ def start_broker(control: Path, warn, repos: dict | None = None) -> None:
         contract.check(control, repos, warn, start=True)
     try:
         _watch[str(control)] = (time.monotonic() + KEEP_SECONDS, True)
-        if (r := _start_broker(control, warn)[1]) is not None:
-            pin_token(r)
+        _start_broker(control, warn)
     except Exception as exc:                     # noqa: BLE001 - the daemon starts regardless
         warn(f"remote workers: the broker did not start ({exc!r}); remote: true items run locally")
 
@@ -70,27 +70,25 @@ def keep_broker(control: Path, warn, repos: dict | None = None) -> None:
         due, was_up = _watch.get(str(control), (0.0, True))
         if time.monotonic() < due:
             return
-        did, r = _start_broker(control, lambda note: None)
+        did = _start_broker(control, lambda note: None)
         _watch[str(control)] = (time.monotonic() + KEEP_SECONDS, did != "started")
-        if r is not None:
-            pin_token(r)                         # a `[remote]` added or changed since the daemon started
         if did == "started" and was_up:
             warn("remote workers: the broker was not running (killed or crashed); started it again")
     except Exception:                            # noqa: BLE001 - never in the daemon's way
         pass
 
 
-def _start_broker(control: Path, warn) -> tuple[str, object]:
-    """("none" | "kept" | "started" | "replaced" (one under other settings killed first), the
-    settings or None)."""
+def _start_broker(control: Path, warn) -> str:
+    """"none" | "kept" | "started" | "replaced" (one under other settings killed first)."""
     from . import settings
     try:
         r = settings.load(control)
     except settings.RemoteError as exc:
         warn(f"remote workers off: {exc}")
-        return "none", None
+        return "none"
     if r is None:
-        return "none", None
+        return "none"
+    retire_token(r)                              # before the digest: a new token replaces the broker
     import psutil
 
     from .. import procs
@@ -101,7 +99,7 @@ def _start_broker(control: Path, warn) -> tuple[str, object]:
         p = psutil.Process(int(info["pid"]))
         if "conductor.remote.broker" in " ".join(p.cmdline()):
             if info.get("digest") == r.digest():
-                return "kept", r
+                return "kept"
             p.kill()                             # started under other settings
             p.wait(5)
             did = "replaced"                     # not a crash: keep_broker says nothing
@@ -114,31 +112,42 @@ def _start_broker(control: Path, warn) -> tuple[str, object]:
     # Its pid at once, so the next check sees it starting rather than starting another.
     info_path.write_text(json.dumps({"pid": new.pid, "digest": r.digest(), "starting": True}) + "\n",
                          encoding="utf-8", newline="\n")
-    return did, r
+    return did
 
 
-def pin_token(r) -> None:
-    """A `[remote]` without `token` gets the one in effect written into it, through a request
-    the daemon applies and commits (the control folder's normal route), so clearing
-    `.conductor/remote/` never changes the worker URL. One request at a time; a failed one
-    leaves its receipt and the token file still serves."""
+def retire_token(r) -> None:
+    """A `token` in the tracked `[remote]` is readable by every planner and executor, and stays in
+    git history: when it is the one in effect a new one takes its place (`.conductor/remote/token`,
+    a new worker link), and the line is taken out through a request the daemon applies and commits.
+    One request at a time; a failed one leaves its receipt."""
     from . import settings
-    if r.token:
+    if not r.token:
         return
+    if r.secret() == r.token:
+        r.new_secret()
     from ..util import stamp
     requests = r.control / "requests"
     if any(settings.TOKEN_REQUEST in d.name for d in requests.glob("*") if d.is_dir()):
         return                                   # one waiting or failed already: its receipt says why
     text = (r.control / settings.CONFIG_NAME).read_text(encoding="utf-8-sig")
-    header = re.findall(r"^\[remote\][^\r\n]*$", text, flags=re.M)
-    if len(header) != 1:
+    lines = [ln for ln in text.splitlines() if re.match(r"\s*token\s*=", ln) and r.token in ln]
+    if len(lines) != 1:
         return
     d = requests / (re.sub(r"[^0-9T]", "", stamp()) + "-" + settings.TOKEN_REQUEST)
     d.mkdir(parents=True, exist_ok=True)
     (d / "request.md").write_text(
-        f"---\ntargets: [{settings.CONFIG_NAME}]\nmessage: \"remote: pin the worker page's token, so its URL never "
-        f"changes\"\n---\n<<<<<<< {settings.CONFIG_NAME}\n{header[0]}\n=======\n{header[0]}\n"
-        f"token = \"{r.secret()}\"\n>>>>>>>\n", encoding="utf-8", newline="\n")
+        f"---\ntargets: [{settings.CONFIG_NAME}]\nmessage: \"remote: the worker token out of the tracked config "
+        f"(a new one is in effect)\"\n---\n<<<<<<< {settings.CONFIG_NAME}\n{lines[0]}\n=======\n>>>>>>>\n",
+        encoding="utf-8", newline="\n")
+
+
+# A worker token (24 URL-safe characters) in a worker URL or a `token = "…"` line.
+TOKEN_RE = re.compile(r"""(/w/|\btoken\s*=\s*["'])[A-Za-z0-9_-]{24}(?![A-Za-z0-9_-])""")
+
+
+def hide_token(text: str) -> str:
+    """`text` as a planner may read it: no worker token (an old event or config may hold one)."""
+    return TOKEN_RE.sub(r"\1<token hidden>", text)
 
 
 def launch_hold(control: Path, item) -> str | None:
@@ -206,7 +215,8 @@ def launch_alone(control: Path, item: str, prompt: Path | None = None) -> str | 
 
 
 def _where(status: dict, fresh: bool) -> str:
-    return f"open {status.get('url')} on another machine" if fresh and status.get("url") else "open the worker page"
+    return ("open the worker page on another machine (the app's Copy worker link button)" if fresh and status.get("url")
+            else "open the worker page")
 
 
 def farms_cases(control: Path) -> bool:

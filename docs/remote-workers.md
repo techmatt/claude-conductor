@@ -42,8 +42,8 @@ that farmed has `remote: true` on its `start` event, however it got it.
   `Origin` header, and so is a local-remote worker; every POST must be `application/json`,
   so a web page open on the main box can't forge one. Bodies are capped at 16 MB and a
   stalled connection drops after 30 s. The native command is the section's, never a
-  request's. The token is `token` in the section (`remote-url.md`). The join URL is `url`
-  in `.conductor/remote/broker.json`.
+  request's. The token is `.conductor/remote/token`, kept out of every other file
+  (`remote-url.md`). The app's **Copy worker link** gives the join URL.
 - **Trust.** Anyone holding the token is trusted: the fingerprint gate catches a worker
   that computes differently, not one that lies (it is served the bundle, so it can pass the
   gate and post anything). Share the URL only on a LAN you trust.
@@ -62,7 +62,7 @@ that farmed has `remote: true` on its `start` event, however it got it.
 | `fingerprint` | A command whose stdout (stripped) is the native reference: what a native worker must reproduce before it gets shards. The wasm reference is the bundle's own `fingerprint()` (`remote-trust.md`). |
 | `merge` | `concat` (the default and only one): shard outputs in seed order. |
 | `dir` | The commands' folder inside the repo (relative paths in commands resolve there). |
-| `port`, `bind`, `token` | The broker's address and token (above). A missing `token` is pinned by conductor (`remote-url.md`). |
+| `port`, `bind` | The broker's address (above). Never write a `token`: conductor takes it out (`remote-url.md`). |
 | `host` | The join URL's host: this PC's name unless set (an IP, when other machines can't resolve the name). |
 | `shard_seeds` (25), `seed_seconds` (0.05), `local_below_seconds` (10) | Shard size, and the size check: a job of `count × seed_seconds` under `local_below_seconds` stays local. |
 | `default` (false) | `true`: an item without `remote:` farms unless readonly or a template (*Off unless…*). Not part of the broker's settings digest: changing it restarts nothing. |
@@ -113,7 +113,7 @@ Its farm tree (`pin`), commit, `--at`, `--native-only`, `--shard-seeds`, `--work
 continue or retry) and `status.json` shows no fresh worker besides the main box (or no
 broker serving), the daemon logs one `notify` (`by: conductor`): a toast `from the
 conductor` and the inbox line `toast: <item> launched to farm with no remote worker joined:
-its farms run on the main box alone; open <join URL> on another machine to share them`
+its farms run on the main box alone; open the worker page on another machine (the app's Copy worker link button) to share them`
 (`remote.launch_alone`). The item hears it too: the same check appends `ALONE` to its prompt
 (no worker at launch; before a farm over ~15 minutes, look again with `farm-seeds --workers`).
 **A missing worker is a notice, never a question** (200): the item farms on the main box and
@@ -169,7 +169,7 @@ The token, the fingerprint gate (*Trust gate*), bundles and provenance: `remote-
 `broker.json` (pid, port, `url`, `url_ip`, `local`, settings digest, `handover`; just its pid and
 `starting` until it serves), `status.json` (the app's view, every 2 s), `board.json` (the board,
 every 2 s, for the next broker), `broker.log` (a port already taken
-shows here; `port` lies in the project's port block, its last port by convention: `control-folder.md`, *Port blocks*), `token` (the generated one, before it is pinned), `bin/`, `bundles/<commit>/` (with `wasm.fingerprint`; and
+shows here; `port` lies in the project's port block, its last port by convention: `control-folder.md`, *Port blocks*), `token` (never print it: `remote-url.md`), `bin/`, `bundles/<commit>/` (with `wasm.fingerprint`; and
 `<commit>.build.log`), `jobs/<job>/` (shards, logs capped at 2 MB per worker, `job.json`;
 removed after 7 days), `gates.log`, `steps.log` and `workers/` (`remote-diag.md`),
 `selftest.json` and `selftest.log` (the worker test: `remote-status.md`).

@@ -55,4 +55,5 @@ as things stand: …`, after its start estimate). While edits wait it always say
 one behind an earlier serial item reads `carries none of the N parked edit(s) waiting:
 <item> ahead of it takes them`, one not serial `…: not a serial item`. It is an estimate:
 a line added before the launch rides too. The park receipt names the queued item that
-will carry them, by the same rule.
+will carry them, by the same rule; when a launch took them before the receipt was written it
+names that item instead (`handed to 469_x, now running: P1. …`).

@@ -23,6 +23,7 @@ import sys
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing
 from datetime import datetime
 from pathlib import Path
 
@@ -38,6 +39,7 @@ from .events import EventLog
 from .nightshift import queue_name
 from .planner_edit import (Refused, _lines, _marker, append_edits, blocks_or_whole, bullet_edits, find_section,
                            insert_under, near, op_list, shrink_guard, widen)
+from .remote import hide_token
 from .util import FrontMatterError, read_text, split_front_matter
 
 SERVER_NAME = "conductor"
@@ -86,8 +88,10 @@ TOOLS = [
     {"name": "start_session", "description": (
         "Start a planner session: the `session: start` signal, then planner.md (the rules) and session.md "
         "(the digest) in one return. The first call of every session. project=\"conductor\": a chat on conductor "
-        "itself (no signal): planner.md, conductor's reports past the mark, the ledger, planner-notes, HANDOFF *Open*."),
-     "inputSchema": {"type": "object", "properties": {"project": P, "label": {"type": "string"}}, "required": ["project"]}},
+        "itself (no signal): planner.md, conductor's reports past the mark, the ledger, planner-notes, HANDOFF *Open*. "
+        "Refused while the last session has not closed out: `override` = Matt's words saying to start anyway, never yours."),
+     "inputSchema": {"type": "object", "properties": {"project": P, "label": {"type": "string"},
+                                                      "override": {"type": "string"}}, "required": ["project"]}},
     {"name": "read", "description": (
         "Read by name, capped ~8 KB a part (`part` for the next). `match` = a phrase: just the top-level bullet "
         "(with its sub-bullets) holding it, else a table row under its header, else its paragraph (a long one: the "
@@ -370,7 +374,7 @@ class PlannerServer:
                 text, is_error = str(exc), True
             except Exception as exc:            # never leave a call hanging on a bug
                 text, is_error = f"{name} failed: {type(exc).__name__}: {exc}", True
-            result = {"content": [{"type": "text", "text": text}], "isError": is_error}
+            result = {"content": [{"type": "text", "text": hide_token(text)}], "isError": is_error}
         elif method == "ping":
             result = {}
         elif mid is not None:
@@ -489,7 +493,10 @@ class PlannerServer:
 
     # ------------------------------------------------------------- tools
     def start_session(self, cfg: config_mod.Config, a: dict) -> str:
-        label = " ".join((a.get("label") or "start").split())
+        with closing(EventLog(cfg.events_db)) as log:
+            why, label = stale.opening(log, cfg.name, " ".join((a.get("label") or "start").split()), a.get("override"))
+        if why:
+            raise Refused(why)
         path = actions.write_signal(cfg.control, f"session: {label}", by=BY, before=self.marker(cfg))
         rel = cfg.rel(path)
         got = self.wait(cfg, rel)

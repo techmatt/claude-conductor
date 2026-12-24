@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
 import secrets
 import shlex
@@ -27,7 +28,8 @@ KEYS = {"dir","native", "native_build", "build", "bundle_js", "fingerprint", "me
         "keep_jobs_days", "keep_jobs_gb", "keep_bundles", "keep_bundles_days", "keep_trees", "build_inputs"}
 # Retention of `.conductor/remote/` (`retention.py`): farm-seeds' and the daemon's, never the broker's.
 KEEP_KEYS = ("keep_jobs_days", "keep_jobs_gb", "keep_bundles", "keep_bundles_days", "keep_trees")
-TOKEN_REQUEST = "remote-token"          # the request folder's suffix that pins a generated token (`pin_token`)
+TOKEN_REQUEST = "remote-token"          # the request folder's suffix that takes a `token` line out (`retire_token`)
+HIDDEN = "<token>"                      # the token's place in every URL written to a file (`Remote.link`)
 
 
 class RemoteError(ValueError):
@@ -46,7 +48,7 @@ class Remote:
     merge: str = "concat"                  # shard outputs, concatenated in seed order
     port: int = 8770
     bind: str = "0.0.0.0"
-    token: str | None = None               # None: generated once, kept in .conductor/remote/token
+    token: str | None = None               # a `token` line in the tracked file: never used, taken out (`retire_token`)
     shard_seeds: int = 25
     seed_seconds: float = 0.05             # estimated native seconds per seed, for the size check
     local_below_seconds: float = 10.0      # a job estimated under this stays local
@@ -74,7 +76,7 @@ class Remote:
 
     def digest(self) -> str:
         """Settings identity: a broker started under other settings is replaced. The token
-        counts as the one in effect, so pinning a generated one changes nothing."""
+        counts as the one in effect: a new one replaces the broker."""
         d = asdict(self)
         d["control"], d["token"] = str(self.control), self.secret()
         d.pop("default")                   # items' business, not the broker's
@@ -83,16 +85,24 @@ class Remote:
         return hashlib.sha256(json.dumps(d, sort_keys=True).encode()).hexdigest()[:16]
 
     def secret(self) -> str:
-        if self.token:
-            return self.token
-        path = self.state / "token"
+        """The token in effect: `.conductor/remote/token`, untracked, generated once."""
         try:
-            return path.read_text(encoding="utf-8").strip()
+            return (self.state / "token").read_text(encoding="utf-8").strip()
         except FileNotFoundError:
-            path.parent.mkdir(parents=True, exist_ok=True)
-            token = secrets.token_urlsafe(18)
-            path.write_text(token + "\n", encoding="utf-8", newline="\n")
-            return token
+            return self.new_secret()
+
+    def new_secret(self) -> str:
+        self.state.mkdir(parents=True, exist_ok=True)
+        token = secrets.token_urlsafe(18)
+        tmp = self.state / "token.tmp"
+        tmp.write_text(token + "\n", encoding="utf-8", newline="\n")
+        os.replace(tmp, self.state / "token")
+        return token
+
+    def link(self, url: str) -> str:
+        """A URL from `broker.json` or `status.json` with the token in its place: for a call or
+        Matt's clipboard, never for a file, a log or an event."""
+        return url.replace(HIDDEN, self.secret())
 
 
 def _argv(where: str, value, required: bool) -> list[str]:

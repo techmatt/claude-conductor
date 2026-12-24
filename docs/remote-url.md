@@ -10,13 +10,17 @@ with no action from Matt.
   IP in `[remote]` and reserve that IP in the router. `url_ip` in `broker.json` and
   `status.json` is the same URL by IP. A name that resolves to no LAN address here falls back
   to the IP.
-- **The token is pinned.** A `[remote]` without `token` gets the one in effect (the old
-  `.conductor/remote/token`, so a URL already shared keeps working) written into the
-  section by a request the daemon applies and commits at its start, or within 10 s of a
-  section added or changed later with no restart (`keep_broker`) (`remote.pin_token`:
-  an edit after the `[remote]` line, commit "remote: pin the worker page's token…"; a failed
-  one leaves its receipt and the file still serves). Clearing `.conductor/remote/` then
-  changes nothing.
+- **The token is hidden.** It lives in `.conductor/remote/token` alone, untracked and generated
+  once. Planners and executors don't read that file, and nothing else holds the token: URLs in
+  `broker.json`, `status.json` and `broker.log` say `<token>` (`Remote.link` fills it in for
+  a call or the app's **Copy worker link**, where Matt gets the link), the broker strips it
+  from what a page posts, and the planner's MCP server masks one in any text it returns
+  (`remote.hide_token`). To change it, delete the file: the daemon starts a broker on a new one within 10 s.
+- **A `token` in `conductor.toml` is never used.** That file is tracked and read by planners and
+  executors, so at the daemon's start or within 10 s (`remote.retire_token`) a new token
+  replaces it if it was the one in effect, **which changes the worker link once**, and a
+  request takes the line out (commit "remote: the worker token out of the tracked config…").
+  The old one stays in git history and old events, where it opens nothing.
 - **A broker restart** (killed, crashed, or a handover): the page and each core back off
   (2 s, 4, 8, 16, then every 30 s, jittered) and show `reconnecting`; a core's result is
   retried ~45 s so it lands on the new broker. The board (jobs, shards done and leased,

@@ -137,7 +137,7 @@ def test_the_daemon_starts_one_broker_and_keeps_it_across_a_restart(project):
                 pass
         assert psutil.pid_exists(info["pid"])
         from conductor.remote.client import Broker
-        assert Broker(info["local"]).call("status", {})["live"] == 0
+        assert Broker(settings.load(p.control).link(info["local"])).call("status", {})["live"] == 0
         remote.start_broker(p.control, lambda n: pytest.fail(n))          # same settings: kept
         assert json.loads(info_path.read_text(encoding="utf-8"))["pid"] == info["pid"]
         toml = p.control / "conductor.toml"
@@ -196,21 +196,55 @@ def test_the_now_line_shows_only_while_fresh(project):
     assert inbox.now_files(p.d.cfg) == []
 
 
-def test_a_generated_token_is_pinned_into_remote_through_a_request(project, no_broker):
-    section = remote_section(token=None).replace("[remote]", "[remote]   # a comment stays")
-    p = project("pin", section)
-    secret = (p.control / ".conductor" / "remote" / "token").read_text(encoding="utf-8").strip()
+OLD_TOKEN = "tracked_token_24_chars-x"
+
+
+def test_a_token_in_the_tracked_config_is_replaced_and_taken_out(project, no_broker):
+    """204: it printed in every read of conductor.toml."""
+    section = remote_section(token=f'"{OLD_TOKEN}"')
+    p = project("retire", section)                     # its start took a new token and asked for the line's removal
+    r = settings.load(p.control)
+    new = r.secret()
+    assert len(new) == len(OLD_TOKEN) == 24 and new != OLD_TOKEN
     p.tick_until(lambda: p.d.log.last("config_reload"))
-    assert settings.load(p.control).token == secret
-    assert "[remote]   # a comment stays\ntoken = " in (p.control / "conductor.toml").read_text(encoding="utf-8")
-    assert "remote: pin the worker page's token" in subprocess.run(
+    toml = (p.control / "conductor.toml").read_text(encoding="utf-8")
+    assert OLD_TOKEN not in toml and "token" not in toml and settings.load(p.control).native == r.native
+    assert "remote: the worker token out of the tracked config" in subprocess.run(
         ["git", "-C", str(p.control), "log", "-1", "--format=%s"], capture_output=True, text=True).stdout
-    remote.start_broker(p.control, lambda n: None)                       # pinned: no second request
-    assert not list((p.control / "requests").glob("*"))
+    remote.start_broker(p.control, lambda n: None)                       # done: no second request, the same token
+    assert not list((p.control / "requests").glob("*")) and settings.load(p.control).secret() == new
 
 
 @pytest.mark.slow
-def test_a_remote_item_holds_until_its_project_has_remote_then_the_token_pins(project, no_broker, launches):
+def test_no_file_event_or_read_shows_the_token_and_a_worker_joins_by_its_link(project, tmp_path):
+    from conductor import planner_mcp
+    from conductor.remote.client import Broker
+    p = project("hidden", remote_section())            # a real broker
+    try:
+        r = settings.load(p.control)
+        p.tick_until(lambda: (r.state / "status.json").is_file())
+        token = r.secret()
+        status = json.loads((r.state / "status.json").read_text(encoding="utf-8"))
+        assert settings.HIDDEN in status["url"]
+        link = Broker(r.link(json.loads((r.state / "broker.json").read_text(encoding="utf-8"))["local"]))
+        link.call("hello", {"worker": "w1", "kind": "browser", "cores": 2, "label": "laptop"})
+        link.call("hello", {"worker": "w1", "kind": "browser", "cores": 2, "label": "laptop", "clock": 0,
+                            "log": [[0, "page", f"import failed: http://box/w/{token}/bundle/x.js"]]})
+        alone = remote.launch_alone(p.control, "code/001_x") or ""
+        seen = [f for f in p.control.rglob("*") if f.is_file() and f.name != "token" and ".git" not in f.parts
+                and token.encode() in f.read_bytes()]
+        assert seen == [] and token not in alone
+    finally:
+        for proc in psutil.process_iter(["cmdline"]):
+            if "conductor.remote.broker" in (cmd := " ".join(proc.info["cmdline"] or [])) and str(p.control) in cmd:
+                proc.kill()
+    old = f'token = "{token}" and http://box:8770/w/{token}/ and token = "short"'
+    assert planner_mcp.hide_token(old) == \
+        'token = "<token hidden>" and http://box:8770/w/<token hidden>/ and token = "short"'
+
+
+@pytest.mark.slow
+def test_a_remote_item_holds_until_its_project_has_remote(project, no_broker, launches):
     """160 (helium-hustle 184): `remote: true` before `[remote]` held nothing and ran locally."""
     p = project("later")
     p.queue("001_job", "FAKE note hi", remote="true")
@@ -219,14 +253,12 @@ def test_a_remote_item_holds_until_its_project_has_remote_then_the_token_pins(pr
     assert reason.startswith("remote: true, but conductor.toml has no [remote] section")
     assert not launches and "no [remote] section" in (p.control / "inbox.md").read_text(encoding="utf-8")
     toml = p.control / "conductor.toml"                                  # what the planner's request lands
-    toml.write_text(toml.read_text(encoding="utf-8") + remote_section(token=None), encoding="utf-8", newline="\n")
+    toml.write_text(toml.read_text(encoding="utf-8") + remote_section(), encoding="utf-8", newline="\n")
     subprocess.run(["git", "-C", str(p.control), "commit", "-qam", "add [remote]"], check=True)
     remote._watch[str(p.control)] = (0.0, True)                          # its broker check is due now
     p.tick_until(lambda: p.d.log.last("finish", item="code/001_job"))
     assert launches[-1]["env"].get(settings.CONTROL_VAR) == str(p.control)   # it farmed
-    p.tick_until(lambda: "token = " in toml.read_text(encoding="utf-8"))     # pinned with no daemon restart
-    assert "remote: pin the worker page's token" in subprocess.run(
-        ["git", "-C", str(p.control), "log", "-1", "--format=%s"], capture_output=True, text=True).stdout
+    assert "token" not in toml.read_text(encoding="utf-8")
 
 
 def test_a_broker_that_died_is_started_again_with_one_warning(project, no_broker):

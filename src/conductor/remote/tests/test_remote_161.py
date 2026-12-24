@@ -26,7 +26,7 @@ def test_a_launch_with_only_the_main_box_says_so_and_one_with_a_worker_does_not(
     main = {"id": "main", "kind": "main", "fresh": True}
     _status(p, [main])
     line = remote.launch_alone(p.control, "code/185_farm")
-    assert line.startswith("code/185_farm launched to farm with no remote worker joined") and "http://box:8770/w/t" in line
+    assert line.startswith("code/185_farm launched to farm with no remote worker joined") and "Copy worker link" in line and "http" not in line
     _status(p, [main, {"id": "b1", "kind": "browser", "fresh": False}])          # gone quiet: alone
     assert remote.launch_alone(p.control, "x")
     _status(p, [main, {"id": "b1", "kind": "browser", "fresh": True}])

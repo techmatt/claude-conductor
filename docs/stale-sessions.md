@@ -24,6 +24,20 @@ takes a required `session` argument, the N of the `# <Project> session N` headin
   the number is a declaration, not a credential. `start_session("conductor")` and `note`
   have no project session to supersede.
 
+## No new session over an open one
+
+`start_session` is refused while the project's last session has not closed out
+(`stale.opening`): nothing opens and no signal is written. The refusal names the session, when it started, its
+last write and the way on. **Closed out** is the rule above: a `closeout:` request, so the
+prefix on the final `edit_state`'s `message` is the mark (a title such as `session 50
+closeout` is not one: past titles also read `closeout prep`, or came several to a session).
+On Matt's explicit word the planner sends `override: "<his words>"`, and the new
+session's checkpoint label keeps them: `start (over open session 51, on Matt's word: “…”)`.
+
+A project's first session starts freely, and so does one after a session from before this
+rule (its checkpoint has no `closeout_due`). `start_session("conductor")` is never refused, and a
+`session:` signal from the bridge, the app or the CLI is not checked.
+
 ## The refusal
 
 It does the teaching, since planner.md has no room. For session 1 after session 2 started:

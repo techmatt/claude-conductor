@@ -351,7 +351,7 @@ class RemoteStatus:
         now = time.time()
         status, alive = read_status(r.state)
         chip = summarize(status, alive, snap.daemon.started if snap.daemon.alive else None, now)
-        self.url = status.get("url", "") if status and chip.colour != "red" else ""
+        self.url = r.link(status.get("url", "")) if status and chip.colour != "red" else ""
         self.copy_btn.setEnabled(bool(self.url))
         self.chip.setText(f"<span style='color:{DOT[chip.colour]}'>●</span> {chip.text}")
         self.chip.setToolTip("\n".join(chip.problems) or "Remote workers: click for the Workers tab")
