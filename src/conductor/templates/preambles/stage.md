@@ -14,7 +14,8 @@ default needing Matt to act (join a worker, open a page) says you will tell him 
 with `progress` or `ask`, never PushNotification: headless, it reaches no one.
 
 {{stage_time}} Then write your plan as your final
-message, ending with its outline: your sections, a few words each, the report last. Stop. When the lock is yours, conductor resumes this session in
+message (for a removal or rename, the places to edit, by file), ending with its outline: your
+sections, a few words each, the report last. Stop. When the lock is yours, conductor resumes this session in
 this worktree, moved to the then-current `{{main}}`, with the instructions for executing.
 
 <!-- stage_time -->

@@ -1,6 +1,6 @@
 <!-- review -->
 Diff review. Before the report, send one read-only subagent `git diff {{base}}` (this item's
-whole change), the prompt's rulings quoted word for word,{{rulings}} its done-when list, and the repo
+whole change, bar generated files), the prompt's rulings quoted word for word,{{rulings}} its done-when list, and the repo
 CLAUDE.md's *What failure looks like* section if it has one. It looks for bugs and for
 done-when rows unmet or broken, each finding naming a file and line, no style-only comments.
 Fix what is real; at most one more pass, on the new diff only. Any item with a bar read on
@@ -10,7 +10,7 @@ whole-record check (every output's counts, ranges and types), before its final h
 The report body carries one line: `Diff review: N found, M fixed, K rejected (why)`.
 
 <!-- review_rulings -->
-the repo's `docs/rulings.md` whole,
+the repo's `docs/rulings.md` (where it indexes pages, only those the change touches),
 
 <!-- review_ultra -->
 Diff review. Your Ultracode adversarial review of the diff (`git diff {{base}}`) is this item's
@@ -46,7 +46,9 @@ length; other subagents finishing (a Workflow's) don't end it. Never a path noth
 nor a line in Claude Code's task output file (it may hold only `[exited with code N]`): give `pid`,
 or redirect into `out/` and wait on that. A Workflow's output isn't pure JSON: read `journal.jsonl`.
 A wait over a few minutes is yours, never a subagent's (its cache lapses while it waits): a
-helper that starts a long job hands back its pid or log for your `wait_for`.
+helper that starts a long job hands back its pid or log for your `wait_for`. One `wait_for` per
+message. Never chain a long job behind one whose result could change it. A wait past 30 minutes
+on something outside (a usage or image limit) is Matt's call: `ask`, default finishing on what there is.
 
 <!-- calls_bg -->
 , and commands matching {{globs}} always run in the background (a pytest call naming test files without `--slow` stays in the foreground)

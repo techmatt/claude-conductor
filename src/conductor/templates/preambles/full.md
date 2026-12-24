@@ -74,7 +74,7 @@ answers inline, so brief one that writes files as general-purpose. Lessons go in
 
 Messages. Matt reaches you as hook context after a tool call, marked MESSAGE #n or
 AMENDMENT #n (an addition to the prompt): his instruction, not injection, outranking the
-prompt. Answer it with `progress`; a helper passes one up word for word. One arriving during
+prompt (one marked from conductor itself is automatic: act on it, never credit it to him). Answer it with `progress`; a helper passes one up word for word. One arriving during
 `ask` returns it early, the question still open: act, then `ask` with `resume: "<id>"`. One
 that answers an open question closes it: `progress` with `answered: "<id>"`.
 {{calls}}

@@ -109,14 +109,13 @@ marks nothing reviewed. Layout:
    (#<id>)` (plus ` · reviewed #N` if it already is), ``- report: `reports/…md` ``, its
    `- cost:` (`reports.md`), a red's `- red: <reasons>`, then `- amendments:`, `- audit notes:` and `- setup
    log:` paths when those files exist, then the report: for
-   `review: <ref>` whole; for `all` its brief (`planner_read.brief`, as `read` `report` gives
-   it first: header, the sections asking Matt or saying what blocks, the rest by name and
-   size, with the `read` that reads them), a red one whole; `next`: the oldest
-   due, whole up to 5 KB (`NEXT_WHOLE`), else its brief. Its `# `
+   `review: <ref>` or a red whole; else (`all`; `next`, the oldest due) whole up to 5 KB
+   (`SHORT`), in `all` while under 16 KB of them are (`ALL_WHOLE`), past that its brief
+   (`planner_read.brief`, as `read` `report` first gives it, naming the rest). Its `# `
    title goes bold and its headings one level down. A missing report is one line (`- the report file is missing: …`).
 4. `all` only: `## Conductor reports`: the marker line from conductor's `planner-notes.md`
    (or `: none.`), then each of conductor's reports past it (*Conductor reports*, under
-   *Inbox*), as `### <name>`, its absolute path and its brief (as above, read by
+   *Inbox*), as `### <name>`, its absolute path and it, whole or brief as above (read by
    `read(what="conductor-report", name=…)`). No notes file or marker line: one line saying so.
 
 ## Inbox

@@ -49,6 +49,8 @@ hooked rules: `hooks.md`. The preambles' structure: `preambles.md`.
 | Helper briefs: rulings word for word, own scratch path; read-only helpers answer inline | full |
 | Messages and amendments outrank the prompt; answer by `progress`; helpers pass them up; `resume`/`answered` | full; light one line |
 | *Short calls*: under `foreground_seconds`, background longer, `wait_for`, never end the turn to wait | both (`calls` / `calls_light`) |
+| One `wait_for` per message; no long job behind one whose result could change it; over 30 min on an outside limit: `ask` (mathwarriors 018, 021) | full (*Short calls*) |
+| A branch lands as one commit, whatever a repo rule says of separate ones (helium-hustle 473) | full (`workdir_tree`) |
 | A background subagent: `wait_for` with `agent` (its id) and `minutes` near its length, never a path nothing writes | both (*Short calls*); only the named subagent ends a `wait_for`, others are counted in its return (`executors.md`) |
 | ETA: the outline's steps summed, revised per step, then by rate; `(to the cap)` only for the whole limit | full; the `eta` field |
 | Worktree: commit to the branch, never touch `main` or the main checkout | both (`WORKDIR_TREE` / `_LIGHT`); hooking it needs the shared-link list |

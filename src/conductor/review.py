@@ -1,9 +1,10 @@
 """`review.md`: the bundle a `review:` signal writes, so a planner reviews in one read.
 The unreviewed-reports summary, then each report (with a red item's reasons and the paths
 of its amendments, audit notes and setup log), then, for `review: all`, conductor's own
-reports past the planner's marker (`planner-notes.md`). `review: all` gives each report's
-brief (`planner_read.brief`: header, the sections that ask Matt or block, the rest by name),
-a red one whole; `review: next` is the oldest report due, whole when short, else its brief;
+reports past the planner's marker (`planner-notes.md`). `review: all` gives each report whole
+when short, while the bundle has room (`ALL_WHOLE`), else its brief (`planner_read.brief`:
+header, the sections that ask Matt or block, the rest by name), a red one whole; `review:
+next` is the oldest report due, whole when short, else its brief;
 `review: <item>` gives it whole. Each carries what runs and is queued and the open questions.
 It marks nothing reviewed: that stays `reviewed:`."""
 
@@ -20,7 +21,21 @@ from .resume import label as resume_label
 from .state import View
 from .util import clock, now, read_text
 
-NEXT_WHOLE = 5000       # bytes of report `review: next` gives whole; a longer one comes as its brief
+SHORT = 5000            # bytes of report `review: next` and `all` give whole; a longer one comes as its brief
+ALL_WHOLE = 16000       # bytes of whole reports in one `review: all`, oldest first; past it, briefs
+
+
+class Room:
+    """What is left of a bundle's bytes for whole reports."""
+
+    def __init__(self, left: int):
+        self.left = left
+
+    def take(self, size: int) -> bool:
+        if size > min(SHORT, self.left):
+            return False
+        self.left -= size
+        return True
 
 
 @dataclass
@@ -37,13 +52,13 @@ def _demote(text: str, level: str) -> str:
                      for ln in text.splitlines())
 
 
-def _inline(path: Path, call: str = "", level: str = "### ", whole: int = 0) -> list[str]:
+def _inline(path: Path, room: Room, call: str = "", level: str = "### ") -> list[str]:
     """The report at `path`: whole, or with `call` (the read that names it) its brief unless it
-    takes `whole` bytes or less."""
+    is short and `room` has space for it."""
     try:
         text = read_text(path).strip()
-        if call and len(short := planner_read.compact(text).strip().encode("utf-8")) <= whole:
-            text = short.decode("utf-8")
+        if call and room.take(len((short := planner_read.compact(text).strip()).encode("utf-8"))):
+            text = short
         elif call and planner_read.sections(text):
             text = planner_read.brief(text, call).strip()
         return ["", _demote(text, level)]
@@ -53,8 +68,8 @@ def _inline(path: Path, call: str = "", level: str = "### ", whole: int = 0) -> 
         return [f"- the report file could not be read: {exc!r}"]
 
 
-def _item_section(cfg: Config, view: View, ev: Event, log: EventLog | None = None, brief: bool = False,
-                  whole: int = 0) -> list[str]:
+def _item_section(cfg: Config, view: View, ev: Event, room: Room, log: EventLog | None = None,
+                  brief: bool = False) -> list[str]:
     repo, name = ev.item.split("/", 1)
     paths = RunPaths.for_name(cfg, repo, name)
     reviewed = f" · reviewed #{r.id}" if (r := view.reviews.get(ev.item)) and view.reviewed(ev.item) else ""
@@ -78,7 +93,7 @@ def _item_section(cfg: Config, view: View, ev: Event, log: EventLog | None = Non
                    "(reviewing this report settles them; a ruling against one is a follow-up):")
         out += questions.default_lines(qs)
     brief = brief and ev.detail.get("status") != "red"        # a red comes whole
-    return out + _inline(paths.report, f'`read(what="report", name="{ev.item}")`' if brief else "", whole=whole)
+    return out + _inline(paths.report, room, f'`read(what="report", name="{ev.item}")`' if brief else "")
 
 
 def render(cfg: Config, view: View, rel: str, item_id: str | None = None, root: Path | None = None,
@@ -96,8 +111,8 @@ def render(cfg: Config, view: View, rel: str, item_id: str | None = None, root: 
     out = [f"# Review — {cfg.project}", "",
            f"Written for `{rel}` at {clock(now())}: `review: {what}`. Nothing is marked reviewed: "
            "`reviewed:` comes only from processing a report, as process X / process all does."
-           + (" Each report below is its brief (header, what asks Matt or blocks; a red whole): "
-              "read any other section by name." if everything else "")
+           + (" Each short report below is whole while they fit, any other its brief (header, what asks Matt "
+              "or blocks; a red whole): read those sections by name." if everything else "")
            + (f" {len(due)} due, this the oldest." if due_next and due else ""),
            f"Now: {inbox.model_line()}.",
            *(planner_read.repo_lines(cfg, log, view) if log else []),
@@ -108,8 +123,9 @@ def render(cfg: Config, view: View, rel: str, item_id: str | None = None, root: 
            "", "## Report" if item_id else "## Next report due" if due_next else "## Unreviewed reports",
            *(inbox.unreviewed_lines(view, finishes, picks.saved_at(cfg, view), cfg) or ["- none"])]
     bundle = Bundle("", items=[ev.item for ev in finishes])
+    room = Room(ALL_WHOLE)
     for ev in finishes:
-        out += _item_section(cfg, view, ev, log, brief=not item_id, whole=NEXT_WHOLE if due_next else 0)
+        out += _item_section(cfg, view, ev, room, log, brief=not item_id)
     if everything:
         out += ["", "## Conductor reports"]
         if (past := session.reports_past_marker(root)) is None:
@@ -120,6 +136,6 @@ def render(cfg: Config, view: View, rel: str, item_id: str | None = None, root: 
             for name, p in found:
                 bundle.conductor.append(name)
                 call = f'`read(what="conductor-report", name="{name}")`'
-                out += ["", f"### {name}", f"- report: `{p}`", *_inline(p, call, "#### ")]
+                out += ["", f"### {name}", f"- report: `{p}`", *_inline(p, room, call, "#### ")]
     bundle.text = "\n".join(out) + "\n"
     return bundle

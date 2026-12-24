@@ -155,6 +155,7 @@ def _kernel32():
     k.CloseHandle.argtypes = [wintypes.HANDLE]
     k.OpenProcess.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
     k.OpenProcess.restype = wintypes.HANDLE
+    k.GetExitCodeProcess.argtypes = [wintypes.HANDLE, ctypes.POINTER(wintypes.DWORD)]
     k.TerminateJobObject.argtypes = [wintypes.HANDLE, wintypes.UINT]
     return k
 
@@ -285,11 +286,12 @@ def spawn_daemon(control: Path, log: Path, after: int | None = None) -> Detached
 
 @dataclass
 class Detached:
-    """A process `spawn_detached` started. It is not the caller's child, so its exit
-    code is never known: `poll()` is None while it runs, else -1."""
+    """A process `spawn_detached` started. It is not the caller's child: `poll()` is None
+    while it runs, else -1 (`exit_code` knows a `group` start's on Windows)."""
     pid: int
     create_time: float | None
     job: int | None = None      # `group`: the job handle this process holds (Windows)
+    handle: int | None = None   # `group`: a handle on the process itself, for its exit code (Windows)
 
     def poll(self) -> int | None:
         return None if alive(self.pid, self.create_time) else -1
@@ -348,8 +350,9 @@ def spawn_detached(cmd: list[str] | str, cwd: Path, log: Path, below_normal: boo
     pid = int(out.stdout.strip())
     if not (WINDOWS and group):
         return Detached(pid, create_time(pid))
-    job = None
+    job = handle = None
     try:
+        handle = _kernel32().OpenProcess(0x1000, False, pid)    # PROCESS_QUERY_LIMITED_INFORMATION
         job = _own_job(pid)
     finally:
         try:
@@ -357,7 +360,38 @@ def spawn_detached(cmd: list[str] | str, cwd: Path, log: Path, below_normal: boo
         except psutil.Error as exc:
             kill_tree(pid)
             raise OSError(f"could not resume {cmd!r}: {exc!r}") from exc
-    return Detached(pid, create_time(pid), job)
+    return Detached(pid, create_time(pid), job, handle)
+
+
+def exit_code(d: Detached) -> int | None:
+    """The exit code of a `group` start that has ended; None while it runs, or where it can't
+    be known (it is not this process's child: only a Windows handle tells)."""
+    if not (WINDOWS and d.handle):
+        return None
+    import ctypes
+    from ctypes import wintypes
+    code = wintypes.DWORD()
+    if not _kernel32().GetExitCodeProcess(d.handle, ctypes.byref(code)) or code.value == 259:   # STILL_ACTIVE
+        return None
+    return code.value
+
+
+def work_done(pids: set[int]) -> dict[int, tuple[float, int]]:
+    """Each live pid's CPU seconds and bytes read and written so far: unchanged, it did nothing."""
+    out = {}
+    for pid in pids:
+        try:
+            p = psutil.Process(pid)
+            cpu = p.cpu_times()
+        except psutil.Error:
+            continue
+        try:
+            io = p.io_counters()
+            moved = io.read_bytes + io.write_bytes
+        except (psutil.Error, AttributeError):      # not this user's, or no such counter here
+            moved = 0
+        out[pid] = (cpu.user + cpu.system, moved)
+    return out
 
 
 def _own_job(pid: int) -> int | None:
@@ -441,10 +475,13 @@ def stop_group(d: Detached, grace: float = 5.0, wait: float = 10.0) -> set[int]:
 
 
 def release_group(d: Detached) -> None:
-    """Close this process's handle on a `group` start's job (its processes go on)."""
+    """Close this process's handles on a `group` start and its job (its processes go on)."""
     if WINDOWS and d.job:
         _kernel32().CloseHandle(d.job)
         d.job = None
+    if WINDOWS and d.handle:
+        _kernel32().CloseHandle(d.handle)
+        d.handle = None
 
 
 def open_console(argv: list[str], cwd: Path) -> subprocess.Popen:

@@ -22,7 +22,8 @@ wait_for(path | pid | log + line [fail?, fresh?], pid?, every?, minutes?)    # e
 ```
 
 It returns when `path` exists, `pid` exits, or a line matching the regular expression
-`line` is in `log` (lines already there count; a UTF-16 log reads fine), saying what
+`line` is in `log` (lines already there count; a UTF-16 log reads fine, and color codes are
+stripped before matching), saying what
 changed; a relative path is the working directory's (`--workdir`). With `fresh: true` only
 lines this session's earlier `wait_for` on that log hasn't read count (a hit stops reading
 just after its line), and on the first such call, only lines written after it. A log that shrank
@@ -66,8 +67,11 @@ elsewhere its own session is its process group. **`stop(pid)`** (`mcp__conductor
 that group (the job terminated; elsewhere SIGTERM, then SIGKILL after 5 s), orphans included,
 and returns once nothing is left, or names what survived (an error). A pid `start` didn't start
 this session gets a tree kill, and the return says orphans are out of reach. `wait_for(pid)` on
-a started pid counts it running while anything in its group runs ("pid N has exited but 2
-process(es) it started still run (blender.exe); `stop` ends them"). The tool text and the
+a started pid counts it running while anything in its group still works, then says its exit
+code (Windows only: "pid N has exited with code 0"). What the job leaves behind holds no wait
+when it is an MSVC helper (`waitfor.HELPERS`: `vctip.exe`, `mspdbsrv.exe`) or, all of it
+together, used no CPU or disk for 45 s (`IDLE_SECONDS`): "it left python.exe, idle, which
+`stop` ends". So a child that only sleeps for longer than that is taken as idle. The tool text and the
 preamble (*Short calls*, *Servers*) say to stop it with `stop`, never `kill`/`taskkill`.
 
 The `--mcp-config` names one stdio server, `conductor`, run by the daemon's own Python

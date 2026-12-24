@@ -71,13 +71,15 @@ self-audit that ran (item, time), then `queued: <item>` or `running: <item>`, th
 count since. A due one reads `next: post-audit <X> (why)` with when it queues: `queued once
 <item> ends`, `queued when <repo> resumes`, or `conductor queues it` (the tick before the
 digest had not yet run). With `auto_retros = false` it reads `**due**: post-audit <X>
-(why): queue it now; if it would hold up something running, raise it first instead`.
+(why): queue it now (`queue_item`, `meta` `resume: <repo>/<X>`, `template: self_audit`, body
+empty); if it would hold up something running, raise it first instead`: no vocab read.
 The inbox shows the `retro` event as `workflow retro <item> queued: post-audit of <X> (why)`.
 
 ## For the planner
 
-Process a retro's report as any self-audit's: **About conductor** to `planner-notes.md`,
-project findings to `state.md`, then prune the planner habits (`habits.md`, or an
+Process a retro's report as any self-audit's: each **About conductor** point to
+`planner-notes.md` by `note(kind="planner_note")` in the turn it is read (nothing else carries
+them: helium-hustle 473's were read and never noted), project findings to `state.md`, then prune the planner habits (`habits.md`, or an
 unsplit `state.md`'s *Planner habits*) to 15 or fewer; past that the digest marks
 `**due** trim habits`. Never offer **post-audit** for
 a retro conductor queues. A retro or `friction:` line showing a failure the rule ledger

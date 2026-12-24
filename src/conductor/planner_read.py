@@ -23,6 +23,7 @@ from .planner_match import (BULLET_RE, _cut, _squash, bullet_misses, bullet_read
 from .util import FrontMatterError, clock, duration, now, parse_stamp, read_text, split_front_matter
 
 CAP = 8000                  # bytes a read returns per part
+REVIEW_CAP = 24000          # `review.md`'s: its whole reports (`review.ALL_WHOLE`) and the lines around them in one
 STATUS_CHARS = 1500         # `status` lands in the planner's context every call
 NOTE_CHARS = 160
 QUEUE_SHOWN = 6
@@ -316,8 +317,9 @@ def outline(text: str) -> str:
             + f"\n\nWhole: {len(text.encode('utf-8'))} bytes. Read one with `section`, or `section: \"all\"`.")
 
 
-# A report's sections a first read (and `review: all`) returns whole: what Matt decides and what blocks.
-DECIDES = re.compile(r"for matt|decision|default|question|deferred|block|partial|\bred\b", re.I)
+# A report's sections a first read (and `review: all`) returns whole: what Matt decides, what blocks
+# and what a retro asks the planner to carry to conductor (*About conductor*).
+DECIDES = re.compile(r"for matt|decision|default|question|deferred|block|partial|\bred\b|about conductor", re.I)
 REVIEW_LIST = re.compile(r"^\s*(- )?\**diff review\b", re.I)
 
 
@@ -484,8 +486,8 @@ def read(cfg: config_mod.Config | None, what: str, name: str = "", section: str 
             return paged("\n".join(body).strip("\n") + f"\n\n(from state.md: {path.name} doesn't exist yet)", part, again), False
         if what == "inbox" and not section and not match:      # brief first, as a report
             return (brief_inbox(text), False) if (text := _text(path)) is not None else _file(path, "", part, again)
-        return _file(path, section, part, again, match)
-    if what == "stats":                     # `conductor stats` (docs/stats.md); `name` may carry the weeks
+        return _file(path, section, part, again, match, REVIEW_CAP if what == "review" else CAP)
+    if what == "stats":                   # `conductor stats` (docs/stats.md); `name` may carry the weeks
         from . import stats
         if weeks is None and name.strip().isdigit():
             weeks = int(name)
@@ -774,14 +776,15 @@ def _text(path: Path) -> str | None:
         return None
 
 
-def _file(path: Path, section: str, part: int, again: str, match: str = "") -> tuple[str, bool]:
+def _file(path: Path, section: str, part: int, again: str, match: str = "", cap: int = CAP) -> tuple[str, bool]:
     text = _text(path)
     if text is None:
         return f"{path.name} doesn't exist or doesn't read", True
-    return _text_read(text, path.name, section, part, again, match)
+    return _text_read(text, path.name, section, part, again, match, cap)
 
 
-def _text_read(text: str, label: str, section: str, part: int, again: str, match: str = "") -> tuple[str, bool]:
+def _text_read(text: str, label: str, section: str, part: int, again: str, match: str = "",
+               cap: int = CAP) -> tuple[str, bool]:
     """`text` paged, narrowed to `section` (not `all`) and then to `match`'s bullet if given."""
     span = None
     if section and section != "all":
@@ -792,4 +795,4 @@ def _text_read(text: str, label: str, section: str, part: int, again: str, match
         return bullet_read(text, match, label + (f" › {section}" if span else ""), span)
     if span:
         text = "\n".join(text.splitlines()[span[0]:span[1]]).rstrip()
-    return paged(text, part, again), False
+    return paged(text, part, again, cap), False

@@ -6,7 +6,9 @@ Your working directory is a git worktree of the code repo `{{repo}}`: {{cwd}}, o
 `{{branch}}`, cut from `{{main}}` at {{base}}. Commit your work to this branch and leave
 nothing uncommitted. Never check out, commit to, rebase or push `{{main}}`, and never
 touch the main checkout at {{repo_path}}. When you finish, conductor rebases this branch
-onto `{{main}}` and fast-forwards `{{main}}` to it; uncommitted changes make the item red.{{shared}}
+onto `{{main}}` and fast-forwards `{{main}}` to it; uncommitted changes make the item red. The
+branch lands as one commit, so a repo rule asking for a change in its own commit can't be met by
+splitting yours: put its before and after in the report.{{shared}}
 
 <!-- workdir_tree_light -->
 Working directory: a worktree of `{{repo}}`: {{cwd}}, branch `{{branch}}`. Commit
@@ -39,8 +41,8 @@ outputs a later item could reuse, go in `out/keep/{{item_name}}/` (nothing you w
 `{{papers}}`: your report and `carry:` lines name files there, never `out/keep/`.
 
 <!-- run_checks -->
-run them before the report, alone in their own foreground call, output to a file in your
-`out/` folder, never chained or backgrounded, or the result can be lost; no such section is fine
+run them before the report, alone, never chained, output to a file in your `out/` folder: in
+their own foreground call, or over a minute through `start`, waiting on its pid; no such section is fine
 
 <!-- run_checks_readonly -->
 readonly: skip them and write `warnings: as on main`,

@@ -52,7 +52,7 @@ def test_the_preamble_and_diff_review_name_docs_rulings_md_only_when_the_repo_ha
     (wt / "docs" / "rulings.md").write_text("# Rulings\n\n- cap at 4\n", encoding="utf-8")
     full = flat(render(env, LONG, run=dict(run)))
     assert "the project's locked rulings (`docs/rulings.md`, read before you start; CLAUDE.md, docs, the prompt)" in full
-    assert "the prompt's rulings quoted word for word, the repo's `docs/rulings.md` whole, its done-when list" in full
+    assert "the prompt's rulings quoted word for word, the repo's `docs/rulings.md` (where it indexes pages, only those the change touches), its done-when list" in full
     assert "Conflicts: locked rulings (`docs/rulings.md`: read it first), goal" in flat(render(env, SHORT, run=dict(run)))
     assert "diff review, checked against `docs/rulings.md` too:" in flat(render(env, LONG, run=dict(run), ultracode=True))
     assert "rulings.md" not in render(env, LONG, run=dict(run), template="watch", readonly=True)

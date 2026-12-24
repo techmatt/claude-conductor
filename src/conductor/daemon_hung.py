@@ -80,7 +80,8 @@ class HungMixin:
             ev = self.log.append("hung_wait", item=run.item_id, action="interrupt", tool=tool, minutes=minutes,
                                  servers=stopped, note=(f"`{tool}` open {minutes} min: stopped its conductor MCP "
                                                         f"server ({len(stopped)} process(es)) to end the call"))
-            talk.post(self.cfg.control, run.item_id, ev.id, INTERRUPT_TEXT.format(tool=tool, minutes=minutes), None)
+            talk.post(self.cfg.control, run.item_id, ev.id, INTERRUPT_TEXT.format(tool=tool, minutes=minutes),
+                      "conductor")
         elif at - seen["interrupted"] >= HUNG_KILL_MINUTES * 60:
             pid = run.pid()
             procs.kill_tree(pid)

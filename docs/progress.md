@@ -75,7 +75,8 @@ subagent's: `executors.md`, *Delivery*) it claims every waiting message
 by renaming `<id>.json` → `<id>.delivered.json` and prints
 `{"hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": …}}`:
 `MESSAGE #<id> from Matt via <by> …`, the text, and that it is Matt's instruction
-through conductor's channel, wins over the prompt and is answered with `progress`.
+through conductor's channel, wins over the prompt and is answered with `progress`; conductor's
+own (load, memory, a neighbour) reads `from conductor itself`, never Matt's.
 With no mail it prints nothing. First, the control-folder paths any agent's writing call
 (`Write`, `Edit`, a shell …) names are noted in `.conductor/touch/` for the tamper guard
 (`control-folder.md`). A `progress` call hands out no mail (the server can't tell a

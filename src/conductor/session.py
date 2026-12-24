@@ -447,7 +447,8 @@ def workflow_retro(log: EventLog, view: View, repo: str, auto: bool = False) -> 
     if r.due:
         what = f"post-audit {r.due.item.split('/', 1)[1]} ({', '.join(r.why)})"
         if not auto:
-            text += f" · **due**: {what}: queue it now; if it would hold up something running, raise it first instead"
+            text += (f" · **due**: {what}: queue it now (`queue_item`, `meta` `resume: {r.due.item}`, `template: "
+                     "self_audit`, body empty); if it would hold up something running, raise it first instead")
         elif r.pending:
             text += f" · next: {what}, queued once {r.pending[0].split('/', 1)[1]} ends"
         elif repo in view.paused:

@@ -98,4 +98,4 @@ def test_match_reads_one_table_row_under_its_header():
 
 def test_the_stall_check_fires_after_about_15_minutes_and_checks_run_alone():
     assert config.Config.watch_quiet_minutes == 15.0 and config.Config.watch_check_minutes == 5.0
-    assert "alone in their own foreground call, output to a file" in flat(texts()["run_checks"])
+    assert "alone, never chained, output to a file" in flat(texts()["run_checks"])

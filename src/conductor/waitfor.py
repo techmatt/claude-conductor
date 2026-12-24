@@ -22,6 +22,11 @@ FAIL_DEFAULT = (r"\bpanicked\b|^\s*(?i:error)\b|(?<![\w])(?i:error)(?:\[\w+\])?:
 FAIL_MARK = "has a failure line"
 ADVICE = (" If that line is harmless, call again with a narrower `fail` (\"\" for none): lines already in the log "
           "count, so the same call stops on it again.")
+ANSI = re.compile(r"\x1b(?:\[[0-?]*[ -/]*[@-~]|\][^\x07\x1b]*(?:\x07|\x1b\\))")     # color codes, titles, links
+# MSVC's helpers outlive a build by minutes: telemetry, and the PDB server kept for the next one.
+HELPERS = {"vctip.exe", "mspdbsrv.exe"}
+IDLE_SECONDS = 45.0         # under one default `every`, so the second look at an idle leftover ends the wait
+IDLE_CPU = 0.1              # CPU seconds in that time that still count as idle
 
 
 def advice(hit: str) -> str:
@@ -40,25 +45,53 @@ class PathTarget:
 
 
 class PidTarget:
-    """`group`: the `start` that made this pid (`procs.spawn_detached(group=True)`): it has
-    exited only once its whole group has (a wrapper can exit while what it started runs on)."""
+    """`group`: the `start` that made this pid (`procs.spawn_detached(group=True)`). Its job
+    has ended once the pid has exited and nothing left of its group works for it: a wrapper
+    can exit while its real work runs on, but a build tool's helper (`HELPERS`), or processes
+    that together did nothing for `IDLE_SECONDS`, hold no wait."""
 
     def __init__(self, pid: int, group: procs.Detached | None = None):
         self.pid, self.group = pid, group
         self.created = group.create_time if group else procs.create_time(pid)   # a reused pid is not it
+        self._still: tuple[dict, float] | None = None       # what was left when it last did something, and when
 
     def check(self) -> str | None:
         if procs.alive(self.pid, self.created):
             return None
-        if self.group and procs.group_pids(self.group):
+        left = procs.group_pids(self.group) if self.group else set()
+        working = {p for p in left if procs.name(p).lower() not in HELPERS}
+        if working and not self._idle(working):
             return None
-        return f"pid {self.pid} has exited" + (", and nothing it started still runs" if self.group else "")
+        return self._ended(left)
+
+    def _idle(self, pids: set[int]) -> bool:
+        work, at = procs.work_done(pids), time.monotonic()
+        if self._still is None or self._still[0].keys() != work.keys() or any(
+                cpu - self._still[0][p][0] > IDLE_CPU or io != self._still[0][p][1] for p, (cpu, io) in work.items()):
+            self._still = (work, at)
+            return False
+        return at - self._still[1] >= IDLE_SECONDS
+
+    def _ended(self, left: set[int]) -> str:
+        code = procs.exit_code(self.group) if self.group else None
+        out = f"pid {self.pid} has exited" + (f" with code {code}" if code is not None else "")
+        if not self.group:
+            return out
+        if not left:
+            return f"{out}, and nothing it started still runs"
+        return f"{out}; it left {self._names(left)}, idle, which `stop` ends"
+
+    @staticmethod
+    def _names(pids: set[int]) -> str:
+        return ", ".join(sorted({procs.name(p) for p in pids}))
 
     def state(self) -> str:
-        if self.group and not procs.alive(self.pid, self.created) and (left := procs.group_pids(self.group)):
+        if procs.alive(self.pid, self.created):
+            return f"pid {self.pid} is still running"
+        if self.group and (left := procs.group_pids(self.group)):
             return (f"pid {self.pid} has exited but {len(left)} process(es) it started still run "
-                    f"({', '.join(sorted({procs.name(p) for p in left}))}); `stop` ends them")
-        return f"pid {self.pid} is still running"
+                    f"({self._names(left)}); `stop` ends them")
+        return self._ended(set())
 
 
 class LogTarget:
@@ -96,7 +129,7 @@ class LogTarget:
 
     def _match(self, raw: bytes) -> str | None:
         # NULs and a BOM's bad bytes: a UTF-16 log, as a shell redirect can write on Windows.
-        line = raw.decode("utf-8", errors="ignore").replace("\x00", "").rstrip()
+        line = ANSI.sub("", raw.decode("utf-8", errors="ignore").replace("\x00", "")).rstrip()
         self.last = line or self.last
         if self.pattern.search(line):
             return f"{self.path} has the line: {line[:TAIL_CHARS * 2]}"

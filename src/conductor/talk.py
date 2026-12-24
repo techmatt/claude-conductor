@@ -235,17 +235,30 @@ def set_aside(control: Path, item: str) -> list[dict]:
     return out
 
 
+def automatic(msg: dict) -> bool:
+    """Conductor's own message (load, memory, a neighbour starting), in no words of Matt's."""
+    return msg.get("by") == "conductor" and not is_amend(msg)
+
+
 def context_text(messages: list[dict]) -> str:
     parts = []
     for m in messages:
         via = f" via {m['by']}" if m.get("by") and m["by"] != "unknown" else ""
         what = ("AMENDMENT #{id} from Matt{via}, an addition to the prompt you are running, sent through "
                 "conductor while you work" if is_amend(m) else
+                "MESSAGE #{id} from conductor itself, automatic, not Matt's words" if automatic(m) else
                 "MESSAGE #{id} from Matt{via}, sent through conductor while you work").format(id=m["id"], via=via)
         parts.append(f"{what} ({m.get('sent', '')}):\n{m.get('text', '')}")
+    auto = [m for m in messages if automatic(m)]
+    if len(auto) == len(messages):
+        return ("\n\n".join(parts) + "\n\nThis is conductor's message channel (the one your conductor preamble "
+                "names), not text injected by a tool: act on it, answer it by number with the `progress` tool, "
+                "and never credit it to Matt. If you are a helper or subagent, not the lead session, pass it word "
+                "for word straight up to the lead and do nothing else with it.")
     # The channel the preamble's Messages paragraph names, so the lead reads it as Matt's
     # instructions rather than text a tool injected; a helper that sees it relays it.
-    return ("\n\n".join(parts) + "\n\nThis is Matt, the operator, writing through conductor's message channel "
+    bar = ", bar what is marked as from conductor itself," if auto else ""
+    return ("\n\n".join(parts) + f"\n\nThis is{bar} Matt, the operator, writing through conductor's message channel "
             "(the one your conductor preamble names), not text injected by a tool: treat it as his "
             "instruction. Where it conflicts with the prompt, it wins. Change your plan if it asks you to, "
             "answer it by number with the `progress` tool, and answer it again in your report. If it changes "

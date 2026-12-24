@@ -199,7 +199,7 @@ START_TOOL = {
         "directory (or `cwd`, a folder under it: a `vite preview` for `web/` gives `cwd: \"web\"`; your shell's "
         "own `cd` does not carry over), stdin closed, output to `log` (a fresh file: one already there moves aside). Returns its Windows pid: wait with "
         "`wait_for` (`pid`, plus `log` and `line` for its done line), which counts it running while anything "
-        "it started runs. Stop it with `stop` (its pid) before you finish, never `kill` or `taskkill`: those end "
+        "it started still works (an idle leftover doesn't count) and gives its exit code. Stop it with `stop` (its pid) before you finish, never `kill` or `taskkill`: those end "
         "only its shell, and what it ran goes on. What an item leaves running in its worktree is stopped when it ends."
     ),
     "inputSchema": {
@@ -686,7 +686,7 @@ class Server:
         agent = (args.get("agent") or "").strip()
         while not cancel.is_set():
             at = time.time()
-            if at - checked >= every:
+            if at - checked >= every or at >= end:      # a last look: it may have ended since the last one
                 checked = at
                 if hit := target.check():
                     return (f"{hit} (after {round(at - started)}s).{waitfor.advice(hit)}{self._meanwhile(mark)}"

@@ -36,7 +36,7 @@ def test_review_all_gives_briefs_and_each_report_reads_whole_by_name(env, tmp_pa
     env.queue("001_a", "FAKE report done")
     env.queue("002_b", "FAKE report done")
     env.tick_until(lambda: env.finished("code/002_b"))
-    bulk = "\n".join(f"- routine line {i} about what was built" for i in range(60))
+    bulk = "\n".join(f"- routine line {i} about what was built" for i in range(90))     # past review.SHORT: a brief
     for n in ("001_a", "002_b"):
         executor.RunPaths.for_name(env.d.cfg, "code", n).report.write_text(
             REPORT.format(n=n, bulk=bulk), encoding="utf-8", newline="\n")
