@@ -1,7 +1,7 @@
 """137: state.md split (habits.md, paged.md, the code repo's docs/rulings.md); bug hunts stop on yield."""
 
-from conftest import git
-from test_prompt_123 import LONG, SHORT, flat, render
+from conftest import flat, git
+from test_prompt_123 import LONG, SHORT, render
 
 from conductor import executor, session
 from conductor.util import read_text

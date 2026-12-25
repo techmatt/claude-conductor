@@ -1,6 +1,6 @@
 # The daemon's shared state
 
-`Daemon` (`daemon.py`) is one class over 21 mixins, one `daemon_*.py` each. Its state is
+`Daemon` (`daemon.py`) is one class over 22 mixins, one `daemon_*.py` each. Its state is
 plain attributes on `self`: 49 set in `Daemon.__init__`, 40 more in the mixins' own
 `_init_*` methods. Any mixin may read or write any of them; this page says who does, so a
 change to one field finds every hand on it. The tick (`Daemon.tick`) is a fixed sequence
@@ -22,7 +22,7 @@ finished item's entry); others at most read it.
 | watch | `_night_error`, `_stuck_at`, `_unwatched`, `_watch_at`, `_watch_seen`, `watch_keys` |
 | push | `closeout_push`, `control_dirty`, `control_pushed_at`, `push_failing`, `push_wanted`, `pushes` |
 | messages | `amend_waiting`, `awaiting_reply`, `delivered_seen`, `progress_seen`, `q_seen`, `_progress_sizes`, `blocked` (rebuilt whole each tick; core's in-place recovery empties it) |
-| memory | `mem_level`, `_mem_at`, `_mem_clear_since`, `_load_*` (3); `mem_told`, `load_told`, `_writes` (dropped by `_forget_run`: core's `finish` calls it for the item, `_recover_in_place` for every item `recover` did not adopt) |
+| memory | `mem_level`, `_mem_at`, `_mem_clear_since`, `_load_*` (3); `mem_told`, `load_told`, `budget_told`, `_writes` (dropped by `_forget_run`: core's `finish` calls it for the item, `_recover_in_place` for every item `recover` did not adopt) |
 | hung | `_hung_at`, `_open_waits` |
 | crash | `_crashed`, `_optional_failed`, `_prev_end` |
 | toasts | `toasts` |

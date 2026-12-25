@@ -5,8 +5,7 @@ signal colour (`test_app_title.py`)."""
 from conductor import inbox, state
 from conductor.preambles import texts
 
-from test_prompt_107 import fin
-from test_signals import send
+from conftest import fin, send
 
 # helium-hustle 016-020's own wording, before the preamble's marker.
 HH = ["balance: the standing milestone and run-1 length misses (M5-M14), unchanged by this item (no rules change)",

@@ -44,9 +44,11 @@ class Push:
 
 def remote_for(path: Path, branch: str) -> str | None:
     """The branch's upstream remote, else `origin`, else the only remote; None without one."""
+    remotes = git.run(path, "remote", check=False).split()
+    if not remotes:
+        return None
     if r := git.run(path, "config", f"branch.{branch}.remote", check=False).strip():
         return r
-    remotes = git.run(path, "remote", check=False).split()
     return "origin" if "origin" in remotes else (remotes[0] if len(remotes) == 1 else None)
 
 

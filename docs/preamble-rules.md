@@ -22,7 +22,7 @@ hooked rules: `hooks.md`. The preambles' structure: `preambles.md`.
 | Fix the obvious in place, inside `paths:` | both |
 | Leftover budget: over 30 minutes left, the next step on an unmet bar, repeated while one not shown unreachable remains | both (`leftover_full` / `leftover_light`) |
 | Only unmet bar needs reads outside the prompt's scope: `ask` `design: true` before finishing partial | full (`leftover_full`) |
-| A parked play-changing edit's sim red: patched when intended, else reported; its `parked P<n>:` line says which | parked section (`parked.SECTION`) |
+| A parked play-changing edit's sim red: patched when intended, else reported; its `parked P<n>:` line says which | parked section (`parked_edits`) |
 | Working papers: the repo's `results` folder, committed, unless its CLAUDE.md says otherwise; under `out/` or git-ignored: `out/keep/<item>/` | full (`papers` / `papers_kept`) |
 | Doc budget shown when the item names a trim, budget or over-budget doc | section after the body (`docbudget.section`) |
 | Fresh seeds after the diff review for any item with a bar read on seeds (rules, tuning, sim players, balance), not only a rules change | full (`review` / `review_ultra`) |
@@ -31,7 +31,7 @@ hooked rules: `hooks.md`. The preambles' structure: `preambles.md`.
 | Re-read a quoted number from source | full |
 | `progress` at start, milestones, a >15 min job, an estimate moving a third | full; light start and long jobs |
 | `outline` with a row per done-when item; staged: post it first | full |
-| A prompt's "aim for about N hours" is the outline's target | full (`TIME_AIM`), the stage |
+| A prompt's "aim for about N hours" is the outline's target | full (`time_aim`), the stage |
 | Re-read the prompt after a compaction | `SessionStart` hook (`compact`): names the prompt file |
 | An `eta` names its source | full |
 | Plan from the last tool return's clock | both |
@@ -53,7 +53,7 @@ hooked rules: `hooks.md`. The preambles' structure: `preambles.md`.
 | A branch lands as one commit, whatever a repo rule says of separate ones (helium-hustle 473) | full (`workdir_tree`) |
 | A background subagent: `wait_for` with `agent` (its id) and `minutes` near its length, never a path nothing writes | both (*Short calls*); only the named subagent ends a `wait_for`, others are counted in its return (`executors.md`) |
 | ETA: the outline's steps summed, revised per step, then by rate; `(to the cap)` only for the whole limit | full; the `eta` field |
-| Worktree: commit to the branch, never touch `main` or the main checkout | both (`WORKDIR_TREE` / `_LIGHT`); hooking it needs the shared-link list |
+| Worktree: commit to the branch, never touch `main` or the main checkout | both (`workdir_tree` / `workdir_tree_light`); hooking it needs the shared-link list |
 | `paths:` only | both; the merge's branch check enforces it |
 | `write_roots` writable | both |
 | Readonly: nothing merges, so ledger entries go in `carry:` | both |

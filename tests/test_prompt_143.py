@@ -4,32 +4,14 @@ whole-line `old` (`test_planner_mcp.py`), API reds with no report, small read an
 fixes, the preamble's thread budget, the `quiet` lock and prompt warnings."""
 
 import json
-import sys
-import threading
-import time
 from datetime import datetime, timedelta
 from pathlib import Path
 
 import pytest
+from test_planner_mcp import alive, call
 
-sys.path.insert(0, str(Path(__file__).parent))
-from mcp_client import call_planner  # noqa: E402
-
-from conductor import daemon_api, memory_notes, planner_mcp, planner_read, quiet, state, talk  # noqa: E402
-from conductor.util import read_text  # noqa: E402
-from test_planner_mcp import alive  # noqa: E402
-
-
-def call(env, tool: str, args: dict) -> tuple[str, bool]:
-    box = {}
-    t = threading.Thread(target=lambda: box.update(r=call_planner(tool, {"project": "test", **args}, [env.control])))
-    t.start()
-    end = time.time() + 90
-    while t.is_alive() and time.time() < end:
-        env.d.tick()
-        time.sleep(0.05)
-    t.join(5)
-    return box["r"]
+from conductor import daemon_api, memory_notes, planner_mcp, planner_read, quiet, state, talk
+from conductor.util import read_text
 
 
 @pytest.mark.slow

@@ -3,17 +3,14 @@ state.md, paged.md or habits.md unless flagged `shrink`, and `read picks` gives 
 option's file beside its key."""
 
 import json
-import sys
-from pathlib import Path
 
 import pytest
 
-sys.path.insert(0, str(Path(__file__).parent))
-from test_picker import REF, write_manifest  # noqa: E402
-from test_planner_mcp import alive  # noqa: E402
+from test_picker import REF, write_manifest
+from test_planner_mcp import alive
 
-from conductor import picks, planner_edit, planner_mcp, planner_read  # noqa: E402
-from conductor.util import read_text  # noqa: E402
+from conductor import picks, planner_edit, planner_mcp, planner_read
+from conductor.util import read_text
 
 PAGED = "# Paged\n\n" + "".join(f"- entry {n}: something the planner keeps\n" for n in range(20))
 

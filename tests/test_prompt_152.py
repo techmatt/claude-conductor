@@ -11,9 +11,7 @@ from test_preamble import render
 from test_prompt_122 import bash, denied
 from test_prompt_123 import LONG, SHORT
 
-
-def flat(text: str) -> str:
-    return " ".join(text.split())
+from conftest import flat
 
 
 # ---------------------------------------------------------------- seeds, slow, leftover

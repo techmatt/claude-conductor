@@ -1,13 +1,10 @@
 """`conductor stats` and `read(what="stats")` (docs/stats.md): a scoreboard read from the event log."""
 
-import sys
 from datetime import datetime
-from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).parent))
-from mcp_client import call_planner  # noqa: E402
+from test_planner_mcp import served
 
-from conductor import cli, stats  # noqa: E402
+from conductor import cli, stats
 
 TODAY = datetime.fromisoformat("2026-11-19T12:00:00-08:00")      # a Thursday: the week began Nov 16
 
@@ -81,7 +78,7 @@ def test_the_cli_and_the_planners_read_return_the_same_table(env, capsys):
     assert cli.main(["stats", str(env.control), "--weeks", "3"]) == 0
     printed = capsys.readouterr().out.rstrip("\n")
     assert printed.startswith("test: stats, 3 weeks from Monday ")
-    text, is_error = call_planner("read", {"project": "test", "what": "stats", "weeks": 3}, [env.control])
+    text, is_error = served(env, "read", {"project": "test", "what": "stats", "weeks": 3})
     assert not is_error and text == printed
-    by_name, _ = call_planner("read", {"project": "test", "what": "stats", "name": "3"}, [env.control])
+    by_name, _ = served(env, "read", {"project": "test", "what": "stats", "name": "3"})
     assert by_name == printed

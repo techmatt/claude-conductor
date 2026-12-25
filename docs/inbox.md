@@ -125,8 +125,7 @@ for the *Now* section), as a whole-file replace through `<file>.<pid>.tmp`, so a
 sees one render or the next, never a splice; each heading and event line appears once.
 Its header names the current checkpoint (see *Checkpoints*).
 First **Questions**: every open ask, regardless of the read
-mark, a `design` one marked held for Matt; one whose item finished last, marked "item finished: into
-paged.md with its default; an answer takes effect only through a parked edit or a new item", until
+mark, a `design` one marked held for Matt; one whose item finished last, marked "item finished: …", until
 `reviewed:` of its item closes it on its default (`questions.md`, *Settled by review*). **Staging questions: open rulings**, standing the same way,
 each with its default: a staged item's until an amendment answers them, then one that launched on
 its defaults until an amendment after launch answers them or its report is reviewed (one
@@ -173,7 +172,7 @@ standing (see `picks-after.md`, *Pending*): each pending picker (a saved one onl
 item's report is reviewed, which processed the save), then any picker saved since the
 checkpoint (any time without one) that no pending item names, as the saved line
 without the item, then each picker retired in the last day (`` `art_r1` retired 4:52pm:
-round `art_r2` saved; 2 files deleted ``).
+round `art_r2` saved; 2 files moved to `<shared>/_to_delete/…` ``).
 
 Then **Night shift** (`night-shift.md`): since the mark the flags, the watch's tells and
 answers, stuck kills, and its reports (which never wait in *Unreviewed reports*); their events leave *Other*. Routine

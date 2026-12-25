@@ -5,11 +5,7 @@ import pytest
 
 from conductor import guard, inbox, items, state, talk
 
-from conftest import git
-
-
-def report(env, name: str) -> str:
-    return (env.control / "reports" / f"code__{name}.md").read_text(encoding="utf-8")
+from conftest import git, report
 
 
 def rec(env, name: str, **meta) -> dict:

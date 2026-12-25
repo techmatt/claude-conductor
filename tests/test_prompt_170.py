@@ -6,18 +6,14 @@
 import io
 import json
 import re
-import sys
-import time
-from pathlib import Path
 
 import pytest
 
-sys.path.insert(0, str(Path(__file__).parent))
-from conftest import git  # noqa: E402
-from test_planner_mcp import alive, call  # noqa: E402
+from conftest import git, until
+from test_planner_mcp import alive, call
 
-from conductor import ask_server, fanout, talk, waitfor  # noqa: E402
-from conductor.util import read_text  # noqa: E402
+from conductor import ask_server, fanout, talk, waitfor
+from conductor.util import read_text
 
 # 282's review script, cut down: a pipeline fanning out to verifiers, no MAX_AGENTS line.
 REVIEW = """export const meta = { name: 'review-282-diff', description: 'x', phases: [{ title: 'Review' }] }
@@ -57,10 +53,9 @@ def test_start_runs_in_a_cwd_under_the_working_directory_and_logs_beside_it(tmp_
     assert "inside it" in server.start({"command": "pwd", "cwd": "../elsewhere"})[0]
     text, err = server.start({"command": "pwd > here.txt", "cwd": "web", "log": "out/web.log"})
     assert not err and text.startswith("Started in web/, pid "), text
-    here, end = tmp_path / "web" / "here.txt", time.time() + 30
+    here = tmp_path / "web" / "here.txt"
     # `>` creates the file before pwd writes to it: wait for the line, not the file (176's load flake)
-    while not (here.exists() and read_text(here).endswith("\n")) and time.time() < end:
-        time.sleep(0.2)
+    until(lambda: here.exists() and read_text(here).endswith("\n"))
     assert read_text(here).strip().endswith("/web")
     assert (tmp_path / "out" / "web.log").exists() and not (tmp_path / "web" / "out").exists()
 

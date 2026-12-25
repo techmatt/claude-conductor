@@ -8,19 +8,11 @@ from pathlib import Path
 
 from conductor import globs, state
 
-from conftest import git
-
-
-def main_head(env) -> str:
-    return git(env.repo, "rev-parse", "main").strip()
+from conftest import git, main_head, report
 
 
 def branches(env) -> list[str]:
     return git(env.repo, "branch", "--format=%(refname:short)").split()
-
-
-def report(env, name: str) -> str:
-    return (env.control / "reports" / f"code__{name}.md").read_text(encoding="utf-8")
 
 
 # ---------------------------------------------------------------- globs

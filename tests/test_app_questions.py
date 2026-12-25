@@ -4,7 +4,7 @@ import pytest
 from conductor import questions
 from conductor.app import actions
 from conductor.app.model import Project
-from test_app import _settings
+from conftest import app_settings
 
 
 def test_answer_writes_the_same_file_as_the_cli(tmp_path):
@@ -67,7 +67,7 @@ def test_a_long_question_wraps_to_the_window(qapp, env, tmp_path):
             "move the whole folder to Drive", "ask me again tomorrow"]
     q = questions.create(env.control, "code/001_x", f"Long body: {words}", opts, opts[0], False, 10)
     questions.create(env.control, "code/001_x", "Done?", ["yes"], "yes", False, 1)
-    win = MainWindow([env.control], settings=_settings(tmp_path), tray=False, interval_ms=60_000)
+    win = MainWindow([env.control], settings=app_settings(tmp_path), tray=False, interval_ms=60_000)
     win.show()
     win.refresh()
     view = win.views[env.control.resolve()]

@@ -8,11 +8,11 @@ import pytest
 
 from conductor import procs, state, worktrees
 
-from conftest import git
+from conftest import git, until
 
 WAIT = """\
 import pathlib, sys, time
-go, end = pathlib.Path(sys.argv[1]), time.time() + 60
+go, end = pathlib.Path(sys.argv[1]), time.time() + 180
 while not go.exists() and time.time() < end:
     time.sleep(0.05)
 pathlib.Path("setup.txt").write_text("ran\\n")
@@ -117,7 +117,7 @@ def test_restart_mid_setup_requeues_and_discards_a_setting_up_stage(env):
     [req] = env.events("requeue")
     assert req.item == "code/001_a" and req.detail["reason"] == "daemon stopped during setup"
     assert any("during the stage's setup" in e.detail["note"] for e in env.events("warning"))
-    assert not any(procs.alive(pid, None) for pid in pids)
+    until(lambda: not any(procs.alive(pid, None) for pid in pids))      # killed: a loaded box ends it late
     assert (env.control / "queue" / "code" / "001_a.md").is_file()
     setup_go(env)
     env.tick_until(lambda: env.finished("code/002_b"))

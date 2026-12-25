@@ -5,7 +5,7 @@ import json
 from conductor.app import model, theme
 from conductor.app.model import Project
 from conductor.app.repos_panel import NO_REMOTE
-from test_app import _settings
+from conftest import app_settings
 
 
 def _choices(control, name, ref, changed=1, notes=1):
@@ -61,7 +61,7 @@ def test_pick_button_in_the_repos_tab(qapp, env, tmp_path):
     from conductor.app.window import MainWindow
     ref = "code/picks/m.json"
     env.d.log.append("finish", item="code/001_x", status="done", carry="none", pick=ref)
-    win = MainWindow([env.control], settings=_settings(tmp_path), tray=False, interval_ms=60_000)
+    win = MainWindow([env.control], settings=app_settings(tmp_path), tray=False, interval_ms=60_000)
     view = win.views[env.control.resolve()]
     win.refresh()
     assert view.tabs.tabText(0) == "Repos (1 unreviewed, 1 to pick)"

@@ -5,18 +5,15 @@ repo's commit announced, the self_audit owed-check line, the picker-round design
 import io
 import json
 import os
-import sys
 from datetime import datetime, timedelta, timezone
-from pathlib import Path
 
 import pytest
 
-sys.path.insert(0, str(Path(__file__).parent))
-from conftest import git  # noqa: E402
-from test_planner_mcp import alive  # noqa: E402
+from conftest import git
+from test_planner_mcp import alive
 
-from conductor import ask_server, audits, daemon_machine, memory_notes, planner_mcp, runlog, state  # noqa: E402
-from conductor.util import stamp  # noqa: E402
+from conductor import ask_server, audits, daemon_machine, memory_notes, planner_mcp, runlog, state
+from conductor.util import stamp
 from conductor.preambles import texts
 
 

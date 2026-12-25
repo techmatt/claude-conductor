@@ -1,18 +1,15 @@
 """Prompt 208 (mathwarriors session 5): one `edit_state` call carries `sections`, `bullets`,
 `edits` and `append` together: one request, one commit, one receipt, all or nothing."""
 
-import sys
-from pathlib import Path
 
 import pytest
 
-sys.path.insert(0, str(Path(__file__).parent))
-from conftest import git  # noqa: E402
-from test_planner_mcp import alive, call  # noqa: E402
+from conftest import git
+from test_planner_mcp import alive, call
 
-from conductor import request  # noqa: E402
-from conductor.planner_edit import Refused, state_edits  # noqa: E402
-from conductor.util import read_text  # noqa: E402
+from conductor import request
+from conductor.planner_edit import Refused, state_edits
+from conductor.util import read_text
 
 STATE = ("# state\n\n## Now\n\n- 004 queued\n\n## Open\n\n- **alpha**: old\n  - a note\n- **beta**: waits for 004\n\n"
          "## Later\n\n- gamma, see alpha\n")

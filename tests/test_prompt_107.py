@@ -9,7 +9,7 @@ import pytest
 from conductor import session, state
 from conductor.util import read_text
 
-from conftest import git, transcript
+from conftest import fin, git
 
 
 def auto(env) -> None:
@@ -18,14 +18,6 @@ def auto(env) -> None:
     git(env.control, "commit", "-qam", "auto retros")
     env.d.log.close()
     env.d = env.new_daemon()
-
-
-def fin(env, name: str, **detail):
-    done = env.control / "done" / "code"
-    done.mkdir(parents=True, exist_ok=True)
-    (done / f"{name}.md").write_text("x\n", encoding="utf-8")
-    detail.setdefault("session_id", transcript(f"s-{name}"))
-    return env.d.log.append("finish", item=f"code/{name}", repo="code", status=detail.pop("status", "done"), **detail)
 
 
 def retro_line(env) -> str:

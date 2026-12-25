@@ -14,9 +14,7 @@ from conductor import ask_server, inbox, load, questions
 from test_memory import status
 from test_preamble import SHORT, render
 
-
-def flat(text: str) -> str:
-    return " ".join(text.split())
+from conftest import flat
 
 
 # ------------------------------------------------------------------ load attribution

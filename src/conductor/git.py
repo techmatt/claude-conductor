@@ -66,8 +66,22 @@ def run(repo: Path, *args: str, check: bool = True, input: bytes | None = None, 
     return proc.stdout.decode("utf-8", "replace")
 
 
+def _holds_git(path: Path) -> bool:
+    """`path` is a checkout's own top folder, by what git itself looks for: a `.git` folder with
+    HEAD, objects and refs, or a worktree's `.git` file whose folder has a HEAD."""
+    dot = path / ".git"
+    try:
+        if dot.is_file():
+            text = dot.read_text(encoding="utf-8")
+            return text.startswith("gitdir: ") and (path / text[8:].strip() / "HEAD").is_file()
+        return (dot / "HEAD").is_file() and (dot / "objects").is_dir() and (dot / "refs").is_dir()
+    except (OSError, UnicodeDecodeError):
+        return False
+
+
 def is_repo(path: Path) -> bool:
-    return path.is_dir() and subprocess.run(
+    """Asked for every queue head on every tick, so git runs only where a look can't say yes."""
+    return _holds_git(path) or path.is_dir() and subprocess.run(
         ["git", "-C", str(path), "rev-parse", "--git-dir"], capture_output=True, **QUIET,
     ).returncode == 0
 
@@ -122,6 +136,14 @@ def remote_missing(repos: dict[str, Path], ttl: float = _REMOTE_TTL) -> list[str
 def refs(repo: Path) -> dict[str, str]:
     out = run(repo, "for-each-ref", "--format=%(refname) %(objectname)")
     return dict(line.split(" ", 1) for line in out.splitlines() if line)
+
+
+def heads(repo: Path) -> tuple[str | None, str | None, dict[str, str]]:
+    """(`symbolic_head`, `head`, `refs`), in one call unless HEAD is detached or unborn."""
+    lines = run(repo, "for-each-ref", "--format=%(HEAD)%(refname) %(objectname)").splitlines()
+    found = dict(line[1:].split(" ", 1) for line in lines if line)
+    branch = next((line[1:].split(" ", 1)[0] for line in lines if line.startswith("*")), None)
+    return (branch, found[branch], found) if branch else (symbolic_head(repo), head(repo), found)
 
 
 def ls_files(repo: Path) -> list[str]:

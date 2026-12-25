@@ -65,8 +65,8 @@ number is renumbered by the daemon, its receipt saying so). `meta` is the front-
 beside `repo`. Without `body`, `meta`'s keys alone
 change (null drops one) on an item still waiting. An item queued while the same name is proposed (or the reverse) is refused.
 `warn` adds a `WARNING` for a body asking an executor to write under `~/.claude`
-(`memory_note` instead; `amend` too) or a `readonly` one naming `farm-seeds` or remote
-workers without `remote: true`.
+(`memory_note` instead; `amend` too) or one with `remote: false` naming
+`farm-seeds` or remote workers.
 
 **`edit_state`** (several kinds in one call: `edit-state-mixed.md`): `file` is a tracked control file, or `state.md`, `paged.md`, `habits.md`
 before they are tracked, or with `content` a new top-level `.md`; a folder's new file

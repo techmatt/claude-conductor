@@ -11,6 +11,7 @@ import time
 from pathlib import Path
 
 import pytest
+from conftest import until
 
 from conductor import config, portblocks, procs, request, targets
 
@@ -202,10 +203,7 @@ def test_the_game_starts_beside_another_projects_card_viewer(tmp_path, registry)
     with listen(block.start):           # the card viewer
         try:
             runner.request("game")
-            deadline = time.monotonic() + 30
-            while runner.pending and time.monotonic() < deadline:
-                runner.poll()
-                time.sleep(0.2)
+            until(lambda: runner.poll() or not runner.pending)
             assert log.kinds() == ["run_start", "run_ready", "run_open"]
             assert opened == [f"http://127.0.0.1:{mine.start}/"]
             assert targets.status(cfg, cfg.targets["game"]) == "up"

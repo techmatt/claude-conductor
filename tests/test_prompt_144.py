@@ -3,21 +3,18 @@ and a resume item's `model:` move a session to another model; a usage limit with
 time waits for the reset (or reds at once with the way round); `edit_state`'s empty `new`
 on a piece is refused; and the preamble's two lines from aicomplete 300."""
 
-import sys
 from datetime import datetime, timedelta
-from pathlib import Path
 
 import pytest
 
-sys.path.insert(0, str(Path(__file__).parent))
-
-from conductor import daemon_api, items, models, parked, planner_mcp  # noqa: E402
-from conductor.daemon_api import retry_parts  # noqa: E402
-from conductor.parked import signal_parts as park_parts  # noqa: E402
-from conductor.util import read_text  # noqa: E402
+from conductor import daemon_api, items, models, parked, planner_mcp
+from conductor.daemon_api import retry_parts
+from conductor.parked import signal_parts as park_parts
+from conductor.util import read_text
 from conductor.preambles import texts
-from test_prompt_143 import call  # noqa: E402
-from test_planner_mcp import alive  # noqa: E402
+from test_planner_mcp import alive, call
+
+from conftest import write_parked
 
 OPUS, FABLE = models.MODELS["opus"], models.MODELS["fable"]
 SEVEN_TEN = "[rules] Rounds aim: 7-10 rounds a game; make design_check.json's band say 7-10."
@@ -27,11 +24,6 @@ BOTNET = "[rules] Botnet Conscripts' troop garrisons by the rule."
 @pytest.fixture
 def setting(tmp_path, monkeypatch):
     monkeypatch.setenv(models.ENV, str(tmp_path / "model.json"))
-
-
-def write_parked(env, *lines: str) -> None:
-    parked.prepare(env.control)
-    parked.path(env.control, "code").write_text("".join(f"- {ln}\n" for ln in lines), encoding="utf-8")
 
 
 def receipt(env, name: str) -> str:

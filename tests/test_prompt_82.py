@@ -46,13 +46,13 @@ def test_a_report_header_takes_every_pick_line(tmp_path):
 def test_one_pick_entry_per_picker_in_the_repos_tab(qapp, env, tmp_path):
     from conductor import inbox, picks
     from conductor.app.window import MainWindow
-    from test_app import _settings
+    from conftest import app_settings
     from test_app_picks import _choices
     refs = ["code/p/style_teal_r1/manifest.json", "code/p/style_rose_r1/manifest.json", "code/p/style_eye_r1/manifest.json"]
     ev = env.d.log.append("finish", item="code/001_x", status="done", carry="none", pick=refs[0], picks=refs)
     assert picks.refs(ev.detail) == refs and "pick: " + ", ".join(refs) in inbox.describe(ev)
     _choices(env.control, "style_rose_r1", refs[1])
-    win = MainWindow([env.control], settings=_settings(tmp_path), tray=False, interval_ms=60_000)
+    win = MainWindow([env.control], settings=app_settings(tmp_path), tray=False, interval_ms=60_000)
     view = win.views[env.control.resolve()]
     win.refresh()
     assert view.snap.to_pick == 2 and view.tabs.tabText(0) == "Repos (1 unreviewed, 2 to pick)"

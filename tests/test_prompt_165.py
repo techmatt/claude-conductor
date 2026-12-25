@@ -2,28 +2,23 @@
 `edit_state` appends without an anchor, `read` `match` finds a table row (the vocab), the stall
 check fires after ~15 minutes of silence, warning checks run alone to a file."""
 
-import sys
 from datetime import datetime
-from pathlib import Path
 
 import pytest
 
-sys.path.insert(0, str(Path(__file__).parent))
-from test_planner_mcp import alive  # noqa: E402
-from test_preamble import SHORT, render  # noqa: E402
+from test_planner_mcp import alive
+from test_preamble import SHORT, render
 
-from conductor import config, daemon, executor, planner_edit, planner_mcp, planner_read  # noqa: E402
-from conductor.items import Item  # noqa: E402
-from conductor.util import read_text  # noqa: E402
+from conductor import config, daemon, executor, planner_edit, planner_mcp, planner_read
+from conductor.items import Item
+from conductor.util import read_text
 from conductor.preambles import texts
+
+from conftest import flat
 
 STATE = "# State\n\n## Paged\n\n- a\n- b\n  - b's note\n\n## Next\n\ntext\n"
 VOCAB = ("# vocab\n\n| Phrase | What |\n|---|---|\n| **watch now** | Signal `watch: now`. |\n"
          "| **postmortem Y** | Y's events: what went wrong. |\n| **retry X** | after a watch now. |\n")
-
-
-def flat(text: str) -> str:
-    return " ".join(text.split())
 
 
 def test_no_max_hours_is_no_time_limit_and_a_declared_one_is_a_target(env):

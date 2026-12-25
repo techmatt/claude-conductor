@@ -6,9 +6,8 @@ import pytest
 from conductor import audits, planner_read, state, warns
 from conductor.preambles import texts
 
-from test_ask import ask_line
+from conftest import ask_line, fin
 from test_preamble import SHORT, render
-from test_prompt_107 import fin
 
 
 def test_status_names_unreviewed_reports_conductors_own_post_audits_too(env):

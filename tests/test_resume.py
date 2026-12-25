@@ -3,18 +3,11 @@ import pytest
 from conductor import audits, executor, inbox, items, resume, review, state
 from conductor.app import actions
 
-
-def send(env, text: str, name: str = "s.signal") -> None:
-    env.signal(name, text)
-    env.tick_until(lambda: not (env.control / "signals" / name).exists())
+from conftest import report, send
 
 
 def prompt(env, name: str) -> str:
     return (env.control / "reports" / f"code__{name}.prompt.md").read_text(encoding="utf-8")
-
-
-def report(env, name: str) -> str:
-    return (env.control / "reports" / f"code__{name}.md").read_text(encoding="utf-8")
 
 
 def parsed(tmp_path, front: str, body: str = "1. Why?") -> items.Item:

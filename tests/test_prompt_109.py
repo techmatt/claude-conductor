@@ -10,7 +10,7 @@ import pytest
 from conductor import executor, inbox, notify
 from conductor.items import Item
 
-from test_signals import send
+from conftest import send
 
 
 def test_the_header_reads_warnings_beside_slow_and_friction(tmp_path):

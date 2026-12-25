@@ -14,7 +14,7 @@ write.
 - `doc_sizes.json`: each digest's doc sizes, for the next one's growth (`inbox.md`).
 - `progress/`, `mail/`: progress lines, and messages waiting for executors (`progress.md`).
 - `touch/`: the control-folder paths each item's tool calls named, for tamper
-  attribution (`control-folder.md`).
+  attribution (`guard.md`).
 - `open.log`: `open:` launches (`open.md`).
 - `restart.ready`: the self-restart handshake (`restart.md`).
 - `memory.jsonl`: memory samples (`memory.md`).
@@ -22,7 +22,7 @@ write.
 - `push/<target>.log`: the last push's output (`push.md`).
 - `leftovers.json`: worktrees to retry removing (`worktrees.md`).
 - `kept/<repo>/<NNN_name>/`: a removed worktree's `out/keep/`, the newest 3 per repo (`worktrees.md`, *Kept reads*).
-- `merge-attributes/<repo>.attributes`: the union-merge attributes a rebase lands `append_only` files with (`worktrees.md`).
+- `merge-attributes/<repo>.attributes`: the union-merge attributes a rebase lands `append_only` files with (`merge-conflicts.md`).
 - `landing/<repo>__NNN_name.json`: a `land:` still landing, resumed after a restart (`worktrees.md`).
 - `run-<name>.log`, `run-<name>.json`: run targets (`run-targets.md`).
 - `tool-<name>.log`, `tool-<name>.json`: project tools (`app.md`).

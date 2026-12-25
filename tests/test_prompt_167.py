@@ -11,8 +11,8 @@ from conductor import daemon_receipts, git, guard, planner_read, procs
 from conductor.daemon_receipts import rel_for
 from conductor.util import read_text, split_front_matter
 
-from conftest import git as sh, init_repo
-from test_targets import add_target, free_port, send, serve
+from conftest import free_port, git as sh, init_repo, send
+from test_targets import add_target, serve
 
 
 def lock(repo):

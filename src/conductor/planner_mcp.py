@@ -565,7 +565,7 @@ class PlannerServer:
         waiting = path.parent == cfg.path("proposed") or any(
             i.name == path.stem for i in self.view(cfg).queued.get(repo, []))
         if not change or not waiting or not path.is_file():
-            raise Refused(f"no `body`: that changes only the front-matter (`meta`) of an item still waiting, and "
+            raise Refused("no `body`: that changes only the front-matter (`meta`) of an item still waiting, and "
                           + (f"{cfg.rel(path)} is not one; a new item needs `body`" if change else "`meta` is empty")
                           + "; nothing was written")
         try:

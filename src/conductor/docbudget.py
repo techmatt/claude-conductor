@@ -57,6 +57,8 @@ def repo_sizes(cfg: Config, repo: str) -> dict[str, int]:
 def section(cfg: Config, repo: str, body: str) -> str:
     """The prompt's *Doc budget* section, for an item whose body names a trim or budget, or a
     doc over budget now; else nothing."""
+    if not (TRIM_RE.search(body) or ".md" in body.lower()):
+        return ""               # names no doc: no need to list the repo's
     limit = int(cfg.doc_budget_kb * 1024)
     sizes = repo_sizes(cfg, repo)
     over = {rel: n for rel, n in sizes.items() if n > limit}

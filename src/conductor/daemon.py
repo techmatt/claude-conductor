@@ -32,7 +32,6 @@ import psutil
 from . import (audits, desktop, executor, git, globs, grace, guard, images, inbox, items, load, memory_notes, models, notify, on_pick, quiet, parked, parts, picker, picks, procs, questions,
                report_header, request, runlog, session, state, talk, targets, warns, worktrees)
 from . import resume as resume_items
-from . import config as config_mod
 from .config import RUNTIME, Config
 from .daemon_api import ApiMixin, own_cost, spend_fields, stub_report
 from .daemon_config import ConfigMixin

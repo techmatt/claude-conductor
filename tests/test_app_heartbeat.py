@@ -8,6 +8,8 @@ from conductor.app import heartbeat
 from conductor.state import DaemonInfo
 from conductor.util import now, stamp
 
+from conftest import app_settings
+
 
 class Clock:
     def __init__(self):
@@ -50,18 +52,13 @@ def test_a_hung_daemon_toasts_once_its_heartbeat_is_minutes_old():
     assert hb.check("aic", old) is None
 
 
-def _settings(tmp_path):
-    from PySide6.QtCore import QSettings
-    return QSettings(str(tmp_path / "app.ini"), QSettings.Format.IniFormat)
-
-
 def test_the_window_toasts_a_dead_daemon_once_and_offers_a_restart(qapp, env, tmp_path, monkeypatch, app_toasts):
     from conductor.app import actions
     from conductor.app.window import MainWindow
     lock = env.cfg.state_dir / "daemon.json"
     lock.write_text(json.dumps({"pid": 999999, "started": stamp(), "beat": stamp()}), encoding="utf-8")
     mono = Clock()
-    win = MainWindow([env.control], settings=_settings(tmp_path), tray=False, interval_ms=60_000)
+    win = MainWindow([env.control], settings=app_settings(tmp_path), tray=False, interval_ms=60_000)
     win.heartbeats = heartbeat.Heartbeats(mono=mono)     # its first refresh saw the death on the real clock
     view = win.views[env.control.resolve()]
     win.refresh()
@@ -75,7 +72,7 @@ def test_the_window_toasts_a_dead_daemon_once_and_offers_a_restart(qapp, env, tm
     view.daemon_btn.click()
     assert started == [env.control.resolve()] or started == [env.control]
     # A new app on the same settings doesn't toast it again.
-    win2 = MainWindow([env.control], settings=_settings(tmp_path), tray=False, interval_ms=60_000)
+    win2 = MainWindow([env.control], settings=app_settings(tmp_path), tray=False, interval_ms=60_000)
     assert win2.heartbeats.toasted == win.heartbeats.toasted != []
     win2.heartbeats.seen.clear()
     win2.heartbeats.mono = lambda: 0.0 if not win2.heartbeats.seen else 3600.0

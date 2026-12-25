@@ -2,18 +2,15 @@
 bullet of a file read or dropped untyped, the state.md warning once a session, a project's
 real name for a conductor prompt, a report with no sections whole, a guessed repo section free."""
 
-import sys
-from pathlib import Path
 
 import pytest
 
-sys.path.insert(0, str(Path(__file__).parent))
-from test_planner_mcp import alive  # noqa: E402
-from test_prompt_106 import state_text  # noqa: E402
-from test_receipts import receipt  # noqa: E402
+from test_planner_mcp import alive
+from test_prompt_106 import state_text
+from test_receipts import receipt
 
-from conductor import planner_mcp, planner_read  # noqa: E402
-from conductor.util import read_text  # noqa: E402
+from conductor import planner_mcp, planner_read
+from conductor.util import read_text
 
 STATE = ("# State\n\n## Pending fixes\n\n- **fold warning**: repeats on every receipt\n  - seen 14 times\n"
          "  - session 20 filed it too\n- **inbox churn**: 8 reads a review\n  - 3-4k each\n\n"

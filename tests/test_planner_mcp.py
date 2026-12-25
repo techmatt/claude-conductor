@@ -1,21 +1,19 @@
-"""`conductor mcp`, the planner's server (docs/mcp.md), driven by tests/mcp_client.py as the
-desktop app would drive it. A call runs on a thread while the test ticks the daemon."""
+"""`conductor mcp`, the planner's server (docs/mcp.md): over its pipe as the desktop app drives
+it (tests/mcp_client.py), and in this process for what a tool does."""
 
+import io
 import json
 import os
-import sys
-import threading
-import time
+import shutil
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pytest
+from conftest import git
+from mcp_client import Client, call_status, planner_command
 
-sys.path.insert(0, str(Path(__file__).parent))
-from conftest import git  # noqa: E402
-from mcp_client import Client, call_planner, call_status, planner_command  # noqa: E402
-
-from conductor import planner_mcp, planner_read  # noqa: E402
-from conductor.util import read_text, stamp  # noqa: E402
+from conductor import mcp_launcher, planner_mcp, planner_read
+from conductor.util import read_text, stamp
 
 
 def alive(env) -> None:
@@ -24,17 +22,26 @@ def alive(env) -> None:
         json.dumps({"pid": os.getpid(), "started": stamp(), "beat": stamp()}), encoding="utf-8")
 
 
+def served(env, tool: str, args: dict) -> tuple[str, bool]:
+    """One tool call answered by the server in this process: what a client reads, without the
+    launcher's and the server's Python starts (the pipe itself: `Client` and the selftest below)."""
+    out = io.StringIO()
+    planner_mcp.PlannerServer([env.control], out=out).handle(
+        {"id": 1, "method": "tools/call", "params": {"name": tool, "arguments": args}})
+    result = json.loads(out.getvalue())["result"]
+    return result["content"][0]["text"], result["isError"]
+
+
+def ticking(env, fn):
+    """What `fn` returns, run on a thread while this one ticks the daemon, as a live one would."""
+    with ThreadPoolExecutor(1) as pool:
+        done = pool.submit(fn)
+        env.tick_until(done.done)
+        return done.result()
+
+
 def call(env, tool: str, args: dict) -> tuple[str, bool]:
-    """`tool` through the server while this thread ticks the daemon, as a live one would."""
-    box = {}
-    t = threading.Thread(target=lambda: box.update(r=call_planner(tool, {"project": "test", **args}, [env.control])))
-    t.start()
-    end = time.time() + 90
-    while t.is_alive() and time.time() < end:
-        env.d.tick()
-        time.sleep(0.05)
-    t.join(5)
-    return box["r"]
+    return ticking(env, lambda: served(env, tool, {"project": "test", **args}))
 
 
 def test_status_for_a_live_project_names_the_running_item_and_its_progress(env):
@@ -58,16 +65,15 @@ def test_status_for_a_live_project_names_the_running_item_and_its_progress(env):
     assert "proposed: none" in text and len(text) <= 1500
 
 
-@pytest.mark.slow
 def test_status_says_plainly_a_daemon_is_down(env):
     (env.cfg.state_dir / "daemon.json").write_text(
         json.dumps({"pid": 999999, "started": stamp(), "beat": stamp()}), encoding="utf-8")
-    text, is_error = call_status("test", [env.control])
+    text, is_error = served(env, "status", {"project": "test"})
     assert not is_error
     assert text.startswith("test — daemon DOWN: it died (pid 999999") and "Nothing launches" in text
-    listing, _ = call_status(None, [env.control])
+    listing, _ = served(env, "status", {})
     assert listing.startswith("test: daemon DOWN, 0 running, 0 queued")
-    other, is_error = call_status("nope", [env.control])
+    other, is_error = served(env, "status", {"project": "nope"})
     assert other == "no project 'nope'; known: test"
 
 
@@ -156,7 +162,7 @@ def test_with_the_daemon_stopped_a_write_says_so_and_writes_nothing(env):
 
 @pytest.mark.slow
 def test_amend_answer_and_park_return_their_receipts(env):
-    from test_ask import ask_line
+    from conftest import ask_line
     env.queue("001_ask", ask_line(question="Which store?", options=["sqlite", "postgres"], block=True))
     env.tick_until(lambda: env.events("ask"))
     alive(env)
@@ -220,33 +226,28 @@ def test_a_repo_file_reads_by_path_and_the_rest_is_refused_with_the_reason(env):
     (env.repo / "out").mkdir()
     (env.repo / "out" / "log.txt").write_text("noise\n", encoding="utf-8")
     (env.repo / "scratch.md").write_text("mine\n", encoding="utf-8")
-    c = Client(command=planner_command([env.control]))
-    try:
-        c.start()
 
-        def read(name, **kw):
-            return c.call("read", {"project": "test", "what": "repo", "name": name, **kw})
-        text, err = read("code/docs/big.md")            # 202: a page that fits one part comes whole
-        assert not err and text.startswith("# Big\n\n## Fonts\n\n- serif") and text.count("- words") == 600
-        text, err = read("code/docs/big.md", section="colours")     # 163: a missed guess gets the list
-        assert not err and text.startswith("(no section 'colours' in code/docs/big.md: its outline)\n\n# Big\n\nSections:")
-        assert read("code/docs/rulings.md") == ("# Rulings\n\n## Fonts\n\n- serif", False)    # 163: small: whole
-        text, err = read("code/docs/rulings.md", section="colours")
-        assert not err and text.endswith("bytes)\n\n# Rulings\n\n## Fonts\n\n- serif")
-        assert read("code/docs/rulings.md", section="all") == ("# Rulings\n\n## Fonts\n\n- serif", False)
-        assert read("code/docs/rulings.md", section="fonts") == ("## Fonts\n\n- serif", False)
-        assert read("code/docs/big.md", match="SERIF") == ("(code/docs/big.md › Fonts, line 5)\n- serif", False)
-        assert read("code") == ("code/ (tracked):\n.gitignore\nREADME.md\ndocs/\nshot.png", False)
-        text, err = read("code/../control/state.md")
-        assert err and "is outside code" in text
-        text, err = read("code/out/log.txt")
-        assert err and text == "code/out/log.txt is git-ignored: only tracked files read"
-        text, err = read("code/scratch.md")
-        assert err and text == "code/scratch.md is untracked: only tracked files read"
-        text, err = read("code/shot.png")
-        assert err and text.startswith("code/shot.png is an image: the planner looks at it itself, over the file bridge")
-    finally:
-        c.close()
+    def read(name, **kw):
+        return served(env, "read", {"project": "test", "what": "repo", "name": name, **kw})
+    text, err = read("code/docs/big.md")            # 202: a page that fits one part comes whole
+    assert not err and text.startswith("# Big\n\n## Fonts\n\n- serif") and text.count("- words") == 600
+    text, err = read("code/docs/big.md", section="colours")     # 163: a missed guess gets the list
+    assert not err and text.startswith("(no section 'colours' in code/docs/big.md: its outline)\n\n# Big\n\nSections:")
+    assert read("code/docs/rulings.md") == ("# Rulings\n\n## Fonts\n\n- serif", False)    # 163: small: whole
+    text, err = read("code/docs/rulings.md", section="colours")
+    assert not err and text.endswith("bytes)\n\n# Rulings\n\n## Fonts\n\n- serif")
+    assert read("code/docs/rulings.md", section="all") == ("# Rulings\n\n## Fonts\n\n- serif", False)
+    assert read("code/docs/rulings.md", section="fonts") == ("## Fonts\n\n- serif", False)
+    assert read("code/docs/big.md", match="SERIF") == ("(code/docs/big.md › Fonts, line 5)\n- serif", False)
+    assert read("code") == ("code/ (tracked):\n.gitignore\nREADME.md\ndocs/\nshot.png", False)
+    text, err = read("code/../control/state.md")
+    assert err and "is outside code" in text
+    text, err = read("code/out/log.txt")
+    assert err and text == "code/out/log.txt is git-ignored: only tracked files read"
+    text, err = read("code/scratch.md")
+    assert err and text == "code/scratch.md is untracked: only tracked files read"
+    text, err = read("code/shot.png")
+    assert err and text.startswith("code/shot.png is an image: the planner looks at it itself, over the file bridge")
 
 
 @pytest.mark.slow
@@ -276,7 +277,7 @@ def test_a_section_moves_to_a_new_file_in_one_call_and_a_miss_names_the_sections
 
 @pytest.mark.slow
 def test_each_server_write_carries_the_mark_and_stats_counts_it_beside_a_bridge_write(env):
-    from test_ask import ask_line
+    from conftest import ask_line
 
     from conductor import stats
     alive(env)
@@ -307,7 +308,6 @@ def test_each_server_write_carries_the_mark_and_stats_counts_it_beside_a_bridge_
 
 @pytest.mark.slow
 def test_a_tool_changed_on_disk_is_live_at_the_next_call_with_no_relaunch(env, tmp_path):
-    import shutil
     copy = tmp_path / "copy" / "src" / "conductor"
     shutil.copytree(Path(planner_read.__file__).parent, copy, ignore=shutil.ignore_patterns("__pycache__", "tests"))
     c = Client(command=planner_command([env.control]), env={**os.environ, "PYTHONPATH": str(copy.parent)})
@@ -327,20 +327,11 @@ def test_a_tool_changed_on_disk_is_live_at_the_next_call_with_no_relaunch(env, t
 
 @pytest.mark.slow
 def test_the_selftest_prints_a_passing_line_for_every_tool(env):
-    import io
-
-    from conductor import mcp_launcher, planner_mcp
     alive(env)
-    out, box = io.StringIO(), {}
-    t = threading.Thread(target=lambda: box.update(code=mcp_launcher.selftest(env.control, out)))
-    t.start()
-    end = time.time() + 120
-    while t.is_alive() and time.time() < end:
-        env.d.tick()
-        time.sleep(0.05)
-    t.join(5)
+    out = io.StringIO()
+    code = ticking(env, lambda: mcp_launcher.selftest(env.control, out))
     lines = out.getvalue().splitlines()
-    assert box["code"] == 0, out.getvalue()
+    assert code == 0, out.getvalue()
     assert [ln.split()[1] for ln in lines[:-1]] == [*planner_mcp.TOOL_NAMES, "reads-at-once", "write+read"]
     assert all(ln.startswith("ok ") for ln in lines[:-1]) and lines[-1].startswith("13 of 13 ok")
     assert "3 sent together, 3 answered" in lines[-3] and "2 sent together, 2 answered" in lines[-2]

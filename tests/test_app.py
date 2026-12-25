@@ -10,7 +10,7 @@ import pytest
 from conductor import questions
 from conductor.app import actions, model, theme
 from conductor.app.model import Project, ReadOnlyLog
-from conftest import CONTROL_GITIGNORE, init_repo
+from conftest import CONTROL_GITIGNORE, app_settings, init_repo, until
 
 
 def bare_control(tmp_path):
@@ -147,16 +147,12 @@ def test_app_signals_land_as_daemon_events(env):
 
 
 def test_start_daemon_detached(tmp_path):
-    import time
-
     from conductor import procs
     control = bare_control(tmp_path)
     p = actions.start_daemon(control)
     try:
-        end = time.time() + 60
-        while time.time() < end and not model.daemon_info(Project(control).cfg).alive:
-            assert p.poll() is None, (control / ".conductor" / "daemon.out.log").read_text(errors="replace")
-            time.sleep(0.2)
+        until(lambda: model.daemon_info(Project(control).cfg).alive or p.poll() is not None)
+        assert p.poll() is None, (control / ".conductor" / "daemon.out.log").read_text(errors="replace")
         info = model.daemon_info(Project(control).cfg)
         # A venv's python.exe on Windows is a launcher that runs the real interpreter.
         family = {p.pid} | {c.pid for c in psutil.Process(p.pid).children(recursive=True)}
@@ -164,9 +160,7 @@ def test_start_daemon_detached(tmp_path):
         # Unbuffered: the daemon's echo reaches the log while it runs (found live: it
         # stayed empty, block-buffered, until the daemon exited).
         out = control / ".conductor" / "daemon.out.log"
-        while time.time() < end and "daemon started" not in out.read_text(errors="replace"):
-            time.sleep(0.2)
-        assert "daemon started" in out.read_text(errors="replace")
+        until(lambda: "daemon started" in out.read_text(errors="replace"))
     finally:
         procs.kill_tree(p.pid)
 
@@ -219,11 +213,6 @@ def test_console_python_under_pythonw(tmp_path, monkeypatch):
     assert procs.console_python() == str(tmp_path / want)
 
 
-def _settings(tmp_path):
-    from PySide6.QtCore import QSettings
-    return QSettings(str(tmp_path / "app.ini"), QSettings.Format.IniFormat)
-
-
 @pytest.mark.slow
 def test_window_renders_every_panel(qapp, env, tmp_path):
     from conductor.app.window import MainWindow
@@ -234,7 +223,7 @@ def test_window_renders_every_panel(qapp, env, tmp_path):
     questions.create(env.control, "code/002_y", "Which?", ["a", "b"], "a", False, 5)
     (env.control / "proposed" / "003_z.md").write_text("---\nrepo: code\n---\nDo z.\n", encoding="utf-8")
     bare = bare_control(tmp_path / "b")
-    win = MainWindow([env.control, bare], settings=_settings(tmp_path), tray=False, interval_ms=60_000)
+    win = MainWindow([env.control, bare], settings=app_settings(tmp_path), tray=False, interval_ms=60_000)
     win.show()
     win.refresh()
     assert len(win.views) == 2
@@ -272,7 +261,7 @@ def test_window_renders_every_panel(qapp, env, tmp_path):
     assert {e.kind for e in view.events_panel.model.rows} <= {"red", "invalid", "tamper", "kill",
                                                                "conflict", "paths_violation", "request_failed"}
     # Remembered across launches; the bare project never got an events.db.
-    win2 = MainWindow([], settings=_settings(tmp_path), tray=False, interval_ms=60_000)
+    win2 = MainWindow([], settings=app_settings(tmp_path), tray=False, interval_ms=60_000)
     assert set(win2.views) == {env.control.resolve(), bare.resolve()}
     for w in (win, win2):
         w._quitting = True
@@ -285,7 +274,7 @@ def test_memory_line_shows_only_when_it_needs_matt(qapp, env, tmp_path, monkeypa
     from conductor.app.window import MainWindow
     level = ["ok"]
     monkeypatch.setattr(model.memory, "line", lambda cfg: (f"memory 1.0 of 2.0 GiB · {level[0]}", level[0]))
-    win = MainWindow([env.control], settings=_settings(tmp_path), tray=False, interval_ms=60_000)
+    win = MainWindow([env.control], settings=app_settings(tmp_path), tray=False, interval_ms=60_000)
     view = win.views[env.control.resolve()]
     for lv, colour in (("ok", None), ("pressure", theme.AMBER), ("critical", theme.RED), ("ok", None)):
         level[0] = lv
@@ -348,7 +337,7 @@ def test_a_staged_head_is_one_repos_row(qapp, tmp_path):
 
 def test_a_remembered_project_that_fails_to_load_stays_remembered(qapp, env, tmp_path):
     from conductor.app.window import MainWindow
-    settings = _settings(tmp_path)
+    settings = app_settings(tmp_path)
     missing = (tmp_path / "unmounted").resolve()
     settings.setValue("controls", [str(missing), str(env.control)])
     win = MainWindow([], settings=settings, tray=False, interval_ms=60_000)
@@ -366,7 +355,7 @@ def test_a_second_launch_hands_its_folders_to_the_running_app(qapp, env, tmp_pat
     from conductor.app.window import MainWindow
     name = f"conductor-app-test-{os.getpid()}-{time.monotonic_ns()}"
     assert not single.forward([env.control], name=name)       # nobody listening yet
-    settings = _settings(tmp_path)
+    settings = app_settings(tmp_path)
     win = MainWindow([], settings=settings, tray=False, interval_ms=60_000)
     win.server = single.listen(win.open_forwarded, name=name)
     assert win.server is not None

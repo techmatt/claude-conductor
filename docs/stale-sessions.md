@@ -8,7 +8,7 @@ superseded, does not act: its writes are refused. Reads stay open (`src/conducto
 One `conductor mcp` launcher serves every linked chat, so the server cannot tell chats apart.
 The tie is a number the chat carries: every write tool but `start_session` and `note`
 takes a required `session` argument, the N of the `# <Project> session N` heading its
-`start_session` returned (the tool schema says so; planner.md needs no line).
+`start_session` returned.
 
 - **Checked**: `queue_item`, `amend`, `signal`, `edit_state`, `answer`, `park` and
   `memory_note` (bar `op: read`): queue items, amendments, signals (reviewed marks,
@@ -40,7 +40,7 @@ rule (its checkpoint has no `closeout_due`). `start_session("conductor")` is nev
 
 ## The refusal
 
-It does the teaching, since planner.md has no room. For session 1 after session 2 started:
+For session 1 after session 2 started:
 
 ```
 REFUSED, not written: session 1 was superseded: Geodes session 2 started 10:15am and is the

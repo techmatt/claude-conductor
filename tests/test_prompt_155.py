@@ -12,6 +12,7 @@ import time
 from pathlib import Path
 
 import pytest
+from conftest import until
 
 from conductor import ask_server, daemon_hung, procs, runlog, talk, waitfor
 from conductor import git as git_mod
@@ -176,10 +177,8 @@ def test_mcp_servers_finds_the_conductor_server_among_an_executors_processes():
              "'conductor.ask_server']); time.sleep(30)")
     parent = subprocess.Popen([sys.executable, "-c", child])
     try:
-        end = time.time() + 10
-        while not (found := daemon_hung.mcp_servers(parent.pid)) and time.time() < end:
-            time.sleep(0.1)
-        assert found and parent.pid not in found    # a venv's python.exe is a launcher: it and its child
+        found = until(lambda: daemon_hung.mcp_servers(parent.pid))
+        assert parent.pid not in found    # a venv's python.exe is a launcher: it and its child
     finally:
         procs.kill_tree(parent.pid)
 

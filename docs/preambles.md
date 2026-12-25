@@ -20,7 +20,7 @@ launch without a restart. `executor.py` chooses the texts and fills them in.
   several, each under a `<!-- name -->` line (`time.md`, `blocks.md`, `parts.md`, `stage.md`;
   `carried.md`: what other modules add, through `preambles.text` with the blank lines around
   it: the API-wait and cut-off resume heads and their amendment lines, *Doc budget*, *Kept
-  reads*, *Parked edits*, *Already ruled or deferred*, the merge executor's prompt, a fork's resume paragraph, *Remote workers*).
+  reads*, *Parked edits*, *Already ruled or deferred*, the merge executor's prompt, a fork's resume paragraph, an item's `config:`, *Remote workers*).
   `picks.section` stays in code: it is built row by row.
 - Placeholders are `{{name}}`, as in the maintenance templates, filled in one pass: a value
   holding `{{…}}` (an amendment, a gist) is never filled again. One with no value is an error.
@@ -94,6 +94,9 @@ In `blocks.md` unless named:
   (`parts.md`: `rulings_full`, `rulings_light`) and the diff review's brief carries it
   (`review_rulings`, `review_ultra_rulings`). A watch never gets it.
 - *Data outside git* (`external`) for an `external_data` item.
+- *Matt's images* (`images`) for an item with `images:` (`images.md`).
+- The memory budget (`memory_budget`) where one is set, never for a watch (`memory.md`, *Budget*).
+- The config lines (`config`, in `carried.md`) for an item with `config:` (`items.md`).
 - Stage, resume and amendment texts (`stage.md`): `worktrees.md`, *Staging*.
 
 Template texts follow the preamble unchanged, then `leftover` (`leftover_audit` for a self

@@ -9,7 +9,8 @@ from conductor.app import model, theme
 from conductor.app.model import Project
 from conductor.app.repos_panel import NO_REMOTE
 from conductor.items import Item
-from test_app import _settings, bare_control
+from conftest import app_settings
+from test_app import bare_control
 
 LONG = "Done: proved the rune altar renders in the room at both sizes, with the egg prop beside it"
 
@@ -70,7 +71,7 @@ def test_a_narrow_window_elides_the_name_before_the_buttons_leave(qapp, tmp_path
 
 
 def test_a_dragged_width_is_kept_across_refreshes_and_restarts(qapp, tmp_path):
-    settings = _settings(tmp_path)
+    settings = app_settings(tmp_path)
     panel = _panel(tmp_path, settings)
     panel.update_snapshot(_snap(tmp_path))
     h = panel.tree.header()
@@ -142,7 +143,7 @@ def test_mark_reviewed_from_the_repos_tab(qapp, env, tmp_path):
     from conductor.app.window import MainWindow
     env.queue("001_x", "FAKE report done")
     env.tick_until(lambda: env.finished("code/001_x"))
-    win = MainWindow([env.control], settings=_settings(tmp_path), tray=False, interval_ms=60_000)
+    win = MainWindow([env.control], settings=app_settings(tmp_path), tray=False, interval_ms=60_000)
     view = win.views[env.control.resolve()]
     win.refresh()
     assert view.tabs.tabText(0) == "Repos (1 unreviewed)"
@@ -179,7 +180,7 @@ def test_running_row_progress_tell_and_open_in_terminal(qapp, env, tmp_path, mon
     from conductor.app.widgets import MessageDialog
     env.queue("001_x", 'FAKE progress {"note": "reading", "eta": "5m"}\nFAKE until-message 30')
     env.tick_until(lambda: env.events("progress"))
-    win = MainWindow([env.control], settings=_settings(tmp_path), tray=False, interval_ms=60_000)
+    win = MainWindow([env.control], settings=app_settings(tmp_path), tray=False, interval_ms=60_000)
     view = win.views[env.control.resolve()]
     win.refresh()
     repos = view.repos_panel
@@ -237,7 +238,7 @@ def test_outline_pinned_and_requested_from_the_conversation(qapp, env, tmp_path)
     env.queue("001_o", f"FAKE progress {json.dumps({'outline': outline})}\n"
                        f"FAKE reply-with 30 {json.dumps({'outline': outline[:2] + [dict(outline[2], eta='11:30am')]})}")
     env.tick_until(lambda: env.events("progress"))
-    win = MainWindow([env.control], settings=_settings(tmp_path), tray=False, interval_ms=60_000)
+    win = MainWindow([env.control], settings=app_settings(tmp_path), tray=False, interval_ms=60_000)
     view = win.views[env.control.resolve()]
     win.refresh()
     chat = view.repos_panel.detail.conversation
@@ -265,7 +266,7 @@ def test_a_checkpoint_in_the_app(qapp, env, tmp_path):
     env.queue("002_new", "FAKE report done")
     env.tick_until(lambda: env.finished("code/002_new"))
     env.d.log.append("reviewed", item="code/001_old", status="done")
-    win = MainWindow([env.control], settings=_settings(tmp_path), tray=False, interval_ms=60_000)
+    win = MainWindow([env.control], settings=app_settings(tmp_path), tray=False, interval_ms=60_000)
     view = win.views[env.control.resolve()]
     win.refresh()
     ev = view.events_panel
@@ -309,7 +310,7 @@ def test_run_buttons_in_the_header(qapp, env, tmp_path, monkeypatch):
     toml = env.control / "conductor.toml"
     toml.write_text(toml.read_text(encoding="utf-8") + '\n[run.game]\nrepo = "code"\ncommand = "x"\n'
                     'url = "http://127.0.0.1:9/"\n', encoding="utf-8", newline="\n")
-    win = MainWindow([env.control], settings=_settings(tmp_path), tray=False, interval_ms=60_000)
+    win = MainWindow([env.control], settings=app_settings(tmp_path), tray=False, interval_ms=60_000)
     view = win.views[env.control.resolve()]
     win.refresh()
     b = view.run_buttons["game"]
@@ -357,7 +358,7 @@ def test_repos_header_counts_unused_audit_notes(qapp, env, tmp_path):
     from conductor.app.window import MainWindow
     env.queue("001_a", "FAKE audit tidy the loader", audit="true")
     env.tick_until(lambda: env.finished("code/001_a"))
-    win = MainWindow([env.control], settings=_settings(tmp_path), tray=False, interval_ms=60_000)
+    win = MainWindow([env.control], settings=app_settings(tmp_path), tray=False, interval_ms=60_000)
     view = win.views[env.control.resolve()]
     win.refresh()
     assert [rs.audit_notes for rs in view.snap.repos] == [1]

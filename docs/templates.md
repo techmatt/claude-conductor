@@ -44,7 +44,7 @@ running one that measures nothing), and a template item with
   pick: those bullets ride the report's inbox line (`audits.decisions`, `inbox.md`) so the
   planner rules on them at review. Nobody reviews the other notes per item. Before finishing it
   implements each obvious note (a small, safe fix, a doc line), leaving notes only for a
-  decision or a large change, and its report lists those it implemented (`executor.AUDIT_FIX`;
+  decision or a large change, and its report lists those it implemented (`audit_fix`;
   not in a readonly or template item). Every
   writable item fixes the obvious in place (`preambles.md`); this line only adds the list. The item's `finish`
   event carries `audit: true` and lists the notes file among its paths. Once running,

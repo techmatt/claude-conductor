@@ -1,21 +1,19 @@
 """Prompt 209 (helium-hustle s53, s54, 490): one report due comes whole up to 8 KB, `cut: true` drops a
 clause from a line, the fan-out ceiling, `queue_item` with `meta` alone, a dependency ahead in the queue."""
 
-import sys
-from pathlib import Path
 
 import pytest
 
-sys.path.insert(0, str(Path(__file__).parent))
-from test_planner_mcp import alive, call  # noqa: E402
-from test_prompt_123 import LONG, flat, render  # noqa: E402
-from test_prompt_202 import finish  # noqa: E402
-from test_prompt_205 import report  # noqa: E402
-from test_receipts import receipt  # noqa: E402
+from conftest import flat
+from test_planner_mcp import alive, call
+from test_prompt_123 import LONG, render
+from test_prompt_202 import finish
+from test_prompt_205 import report
+from test_receipts import receipt
 
-from conductor import request, review, state  # noqa: E402
-from conductor.planner_edit import Refused, state_edits  # noqa: E402
-from conductor.util import read_text  # noqa: E402
+from conductor import request, review, state
+from conductor.planner_edit import Refused, state_edits
+from conductor.util import read_text
 
 TEXT = "# state\n\n- a long neighbor above\n- 004 runs, (an old clause) then 005\n- a long neighbor below\n"
 

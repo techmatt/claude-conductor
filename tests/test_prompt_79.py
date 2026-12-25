@@ -10,9 +10,7 @@ from conductor.preambles import texts
 
 from test_preamble import SHORT, render
 
-
-def flat(text: str) -> str:
-    return " ".join(text.split())
+from conftest import flat
 
 
 def test_both_preambles_ask_about_a_split_ruling_and_a_play_changing_fix(env):

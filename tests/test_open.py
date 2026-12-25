@@ -6,12 +6,7 @@ import pytest
 
 from conductor import cli, desktop, procs
 
-from conftest import git
-
-
-def send(env, text: str, name: str = "o.signal") -> None:
-    env.signal(name, text)
-    env.tick_until(lambda: not (env.control / "signals" / name).exists())
+from conftest import git, send
 
 
 @pytest.fixture(autouse=True)
@@ -95,7 +90,7 @@ def test_refusals_are_events_not_rejected_signals(env, shown, tmp_path):
         assert why in e.detail["reason"], (e.detail, why)
         assert e.detail["by"] == "planner"
     assert not shown and not env.events("opened") and not env.events("invalid")
-    assert env.events("notify") and not (env.control / "signals" / "o.signal.bad").exists()
+    assert env.events("notify") and not (env.control / "signals" / "s.signal.bad").exists()
     assert not any(e.kind == "red" for e in env.d.log.query())
 
 

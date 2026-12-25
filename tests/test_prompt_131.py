@@ -5,7 +5,8 @@ from __future__ import annotations
 from conductor import executor, inbox, session
 from conductor.preambles import texts
 
-from test_lean import fin, retro
+from conftest import fin
+from test_lean import retro
 from test_preamble import SHORT, render
 
 MATT = "matt: Popular Uprising, Retained Earnings, Particle Accelerator, Positron Storage Ring need his play calls"

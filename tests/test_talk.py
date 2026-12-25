@@ -11,18 +11,11 @@ from conductor.app.model import Project
 from conductor.app.trail import ConversationView
 from conductor.inbox import describe
 
-
-def send(env, text: str, name: str = "s.signal") -> None:
-    env.signal(name, text)
-    env.tick_until(lambda: not (env.control / "signals" / name).exists())
+from conftest import report, send
 
 
 def bad(env, name: str = "s.signal") -> bool:
     return (env.control / "signals" / f"{name}.bad").is_file()
-
-
-def report(env, name: str) -> str:
-    return (env.control / "reports" / f"code__{name}.md").read_text(encoding="utf-8")
 
 
 def test_progress_lines_become_events(env):

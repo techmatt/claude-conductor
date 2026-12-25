@@ -16,6 +16,8 @@ from conductor import cli, config, executor, inbox, picker, picks, procs, review
 from conductor.events import EventLog
 from conductor.util import stamp
 
+from conftest import send
+
 REF = "code/picks/m.json"
 
 
@@ -467,11 +469,6 @@ def test_opener_failure_is_pick_failed(bare):
 
 
 # ---------------------------------------------------------------- the `pick:` signal
-def send(env, text: str, name: str = "s.signal") -> None:
-    env.signal(name, text)
-    env.tick_until(lambda: not (env.control / "signals" / name).exists())
-
-
 def test_pick_signal_opens_once_and_reuses_the_port(env, monkeypatch):
     urls: list[str] = []
     monkeypatch.setattr(picker.webbrowser, "open", urls.append)

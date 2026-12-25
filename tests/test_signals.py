@@ -8,6 +8,8 @@ import pytest
 from conductor import config, daemon, daemon_reorder, items, procs
 from conductor.daemon import Daemon
 
+from conftest import send
+
 
 def propose(env, name: str, body: str = "FAKE report done", repo: str = "code", **meta) -> None:
     fm = "\n".join(f"{k}: {v}" for k, v in {"repo": repo, **meta}.items())
@@ -27,12 +29,6 @@ def names(folder) -> list[str]:
 
 def queue_names(env) -> list[str]:
     return sorted(p.stem for p in (env.control / "queue" / "code").glob("*.md"))
-
-
-def send(env, text: str, name: str = "s.signal") -> None:
-    env.signal(name, text)
-    # A just-written file can carry an mtime a hair ahead of time.time(): tick until taken.
-    env.tick_until(lambda: not (env.control / "signals" / name).exists())
 
 
 def bad(env, name: str = "s.signal") -> bool:

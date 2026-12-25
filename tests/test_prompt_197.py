@@ -3,16 +3,13 @@
 deletes a non-core top-level `.md`; the daemon survives a memory-critical episode (toasts in a
 child process, a native crash named), and an item's memory budget is stated and enforced."""
 
-import sys
 from datetime import datetime
-from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).parent))
-from conftest import git  # noqa: E402
-from test_planner_mcp import alive, call  # noqa: E402
+from conftest import git
+from test_planner_mcp import alive, call
 
-from conductor import daemon_crash, executor, images, memory, notify, talk, winupdate  # noqa: E402
-from conductor.util import read_text  # noqa: E402
+from conductor import daemon_crash, executor, images, memory, notify, talk, winupdate
+from conductor.util import read_text
 
 PNG = b"\x89PNG\r\n\x1a\n" + b"\0" * 16
 REAL_TOAST = notify.Toaster.__call__        # before the autouse `app_toasts` stands in for it

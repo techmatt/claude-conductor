@@ -11,6 +11,8 @@ from conductor import executor, inbox, models
 from conductor.daemon_merge import stamp_model
 from conductor.util import read_text
 
+from conftest import report
+
 OPUS, FABLE = models.MODELS["opus"], models.MODELS["fable"]
 
 
@@ -19,10 +21,6 @@ def setting(tmp_path, monkeypatch):
     path = tmp_path / "model.json"
     monkeypatch.setenv(models.ENV, str(path))
     return path
-
-
-def report(env, name: str) -> str:
-    return read_text(env.control / "reports" / f"code__{name}.md")
 
 
 def receipt(env, name: str) -> str:

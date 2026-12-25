@@ -6,7 +6,7 @@ import pytest
 
 from conductor import inbox, questions, state
 from conductor.util import read_text
-from test_signals import send
+from conftest import send
 
 
 def _receipt(env, name: str) -> str:

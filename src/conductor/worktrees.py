@@ -206,9 +206,11 @@ def discard(cfg: Config, repo: str, path: Path, branch: str | None) -> None:
     repo_path = cfg.repos[repo]
     kept.save(cfg, repo, path)
     procs.remove_tree(path)
-    git.run(repo_path, "worktree", "prune", check=False)
-    if branch and git.rev(repo_path, f"refs/heads/{branch}"):
-        git.run(repo_path, "branch", "-D", branch, check=False)
+    dot = repo_path / ".git"
+    if not dot.is_dir() or (dot / "worktrees").exists():    # none registered: nothing to prune
+        git.run(repo_path, "worktree", "prune", check=False)
+    if branch:
+        git.run(repo_path, "branch", "-D", branch, check=False)     # no such branch: git says so, and no more
 
 
 def keep(cfg: Config, repo: str, path: Path) -> None:

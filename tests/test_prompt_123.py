@@ -7,6 +7,8 @@ from conductor import executor
 from conductor.items import Item
 from conductor.preambles import texts
 
+from conftest import flat
+
 SHORT = "Fix the typo in the README and commit it. " * 3
 LONG = SHORT * 20
 
@@ -17,10 +19,6 @@ def render(env, body: str, run: dict | None = None, **meta) -> str:
     run = run if run is not None else {"worktree": str(env.root / "wt"), "branch": "conductor/001_a",
                                        "base": "0123456789abcdef"}
     return executor.build_prompt(env.cfg, item, paths, 1.0, datetime(2026, 11, 16, 12), run).split(executor.PROMPT_FOLLOWS)[0]
-
-
-def flat(text: str) -> str:
-    return " ".join(text.split())
 
 
 def test_a_writable_full_item_gets_the_diff_review_against_its_base(env):

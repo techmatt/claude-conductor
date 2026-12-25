@@ -3,19 +3,16 @@ repo file read by fields, a `partial` for time that stops well before its cap is
 and the ultracode diff review of a rename is a grep."""
 
 import json
-import sys
 from datetime import timedelta
-from pathlib import Path
 
 import pytest
 
-sys.path.insert(0, str(Path(__file__).parent))
-from conftest import git  # noqa: E402
-from test_planner_mcp import alive  # noqa: E402
-from test_signals import held, send  # noqa: E402
+from conftest import git, send
+from test_planner_mcp import alive
+from test_signals import held
 
-from conductor import daemon_merge, inbox, planner_mcp, planner_read, state  # noqa: E402
-from conductor.util import now, stamp  # noqa: E402
+from conductor import daemon_merge, inbox, planner_mcp, planner_read, state
+from conductor.util import now, stamp
 from conductor.preambles import texts
 
 

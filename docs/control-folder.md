@@ -20,14 +20,18 @@ reports/<repo>__NNN_name.log   raw executor output (stream-json; .log.gz once fi
                                .mcp.json, .settings.json, .setup.log, and .stage / .merge
                                .log, .prompt.md, .stderr.log for a stage or merge executor;
                                .audit.md (audit notes); .original.md (resume.md);
-                               .amend.md (each amendment delivered, with times)
+                               .amend.md (each amendment delivered, with times); .steps.md
+                               (logs.md); .regen.log (merge-conflicts.md); the prompts of a
+                               resume: .apiN.md, .retryN.md (api-retry.md), .continueN.md (restart.md)
 requests/<stamp>/              planner → conductor: request.md (+ replacement files, or edits)
 signals/                       planner/app → conductor: the verbs in signals.md
 receipts/                      conductor → planner: what became of each write (see receipts.md)
 memory-edits/<stamp>.md        planner → daemon: executor memory-note requests (memory-notes.md); ignores itself
 parked/<repo>[.done].md        parked edits for the next serial item (parked.md); ignores itself
 questions/                     executor asks: <id>.md, .answer.md, .result.json, .away
-picks/                         Matt's saved picker choices: <name>.choices.json (see picks.md)
+picks/                         Matt's saved picker choices: <name>.choices.json (see picks.md);
+                               <name>.on_pick.txt (read-picks.md)
+images/                        Matt's pictures for prompts (images.md); ignores itself
 inbox.md                       generated digest since the read mark
 session.md                     the start digest the last `session:` wrote (see inbox.md)
 review.md                      the review bundle the last `review:` wrote (see inbox.md)

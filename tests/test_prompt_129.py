@@ -8,7 +8,8 @@ from conductor import daemon_signals, desktop
 from conductor.daemon_receipts import rel_for
 from conductor.util import read_text, split_front_matter
 
-from test_signals import bad, send
+from conftest import send
+from test_signals import bad
 
 
 @pytest.fixture(autouse=True)

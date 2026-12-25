@@ -1,7 +1,6 @@
 """Messages that reach an item blocked on its own question, `pause:` / `resume:`, and the
 watch's repairs (tell, answer)."""
 
-import json
 import time
 from datetime import timedelta
 
@@ -11,17 +10,11 @@ from conductor import daemon_watch, questions, state
 from conductor.app import model
 from conductor.util import now, parse_stamp, read_text, stamp
 
-
-def ask_line(**args) -> str:
-    return "FAKE ask " + json.dumps(args)
+from conftest import ask_line, report
 
 
 def receipt(env, name: str) -> str:
     return read_text(env.control / "receipts" / "signals" / f"{name.removesuffix('.signal')}.md")
-
-
-def report(env, name: str) -> str:
-    return read_text(env.control / "reports" / f"code__{name}.md")
 
 
 @pytest.mark.slow

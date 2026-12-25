@@ -7,8 +7,8 @@ import pytest
 
 from conductor import inbox, notify, state
 
-from test_prompt_107 import auto, fin, queued
-from test_signals import send
+from test_prompt_107 import auto, queued
+from conftest import fin, send
 
 
 class Clock:

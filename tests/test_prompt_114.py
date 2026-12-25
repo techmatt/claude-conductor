@@ -11,11 +11,9 @@ from conductor import config, session
 
 from test_preamble import SHORT, render
 
+from conftest import flat
+
 CLOCK = "Plan from the clock in the last tool return, never your own estimate."
-
-
-def flat(text: str) -> str:
-    return " ".join(text.split())
 
 
 def test_both_preambles_say_a_soft_miss_is_done_and_partial_is_a_real_shortfall(env):

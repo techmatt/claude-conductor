@@ -25,7 +25,7 @@ The one file that starts a claude.ai session for conductor work. Read it, then `
 
 ## Status
 
-Last cleanup: 2026-12-17, after prompt 186
+Last cleanup: 2026-12-24, after prompt 209
 
 Phases 1–4 done; phase 5 (real projects, from `claude-ai-new-project.md` alone) runs live with corelight, wordwarriors, aicomplete, fractals, workbench (92) and helium-hustle (each `C:\Code\<name>-control`). Each report in `reports/` says what it changed; `README.md` and `docs/`, how it works.
 
@@ -56,6 +56,8 @@ Planner docs: `planner.md` (`start_session` returns it whole), `planner-bridge.m
 A next prompt should know:
 - A behaviour change updates `planner.md` (and `claude-ai-new-project.md` where it covers the topic) and the matching `docs/` file, not README's body.
 - Every doc and code file has a size budget (`CLEANUP.md`, *Size budgets*; `uv run python tools/sizes.py`, 1 KB = 1,000 bytes). An addition to `planner.md`, `CLAUDE.md` or this file stays in budget, trimming in the same item if it must (e.g. a rule `docs/` holds folds to a pointer); budgets were raised 2026-12-18 so rules stop being reworded to fit, and the slack is not room for new rules; other splits wait until a prompt would pass budget. `Daemon` is `daemon.py` plus one `daemon_*` mixin per concern; the app's tabs are one `app/*_panel.py` each.
+- A test helper two files need lives in `tests/conftest.py` (repos: `tests/repos.py`); a wait on another process is `until(...)`, never a hand-written loop (`docs/development.md`).
+
 ## Open
 
 Accepted gaps nobody plans to fix unless they bite live in `docs/known-limits.md`.
@@ -113,7 +115,7 @@ Chores:
 
 **From 177's review** (ranked; detail: its report):
 
-1. A merge waiting on a dirty main runs ~12 git calls a tick (`restore_main` each time); `state._hold` spawns `git.is_repo` per head a tick.
+1. A merge waiting on a dirty main runs ~12 git calls a tick (`restore_main` each time).
 2. A `regenerate` child outlives a crash or `--force` restart (plain `Popen`): record its pid, kill its tree on cut-off.
 3. When room is needed: `inbox.describe()` (~500 lines) to `event_text.py`; `remote/client.py`'s bundle code to `remote/bundle.py`.
 4. Emergency facts lack `regenerate` and `regen_log`; `{report}` paths `.as_posix()` (fractals W216); `stats` counts emergency lands as corrections; one `util.tree_size`.
@@ -149,7 +151,7 @@ Still not live:
 - **Remote workers** (87–89): the laptop joined *Public* only via an old Allow rule (uv's `python.exe`); *Keep screen awake* hides on the LAN URL.
 - A picker row swapping its options in place (a key per version), so comparisons stay in the picker (workbench 018-019). #784.
 - helium-hustle 331 farmed ~2 h on the main box with a worker joined: find why. #11117.
-- Flakes (loaded box): 180's stop test (psutil `NoSuchProcess`; a child slow to start, 209); 205's sleeping-leftover wait and `test_signals_and_requests_move_while_setup_runs` (red, cause not found) (209); `test_restart_mid_setup…` (201); `test_tools.py`'s `test_menu_and_signal_start_one_server…` (a second `run_start`, `reused`: 200).
+- Flakes (loaded box): the known ones were fixed 2026-12-24. `test_signals_and_requests_move_while_setup_runs` on a likely cause only (the fake's commits had no index-busy retry): red again means look further.
 - Timed starts (fractals s15, #7405): `send_later` fired with the chat's tools lost, so held items went unapproved (148/149, 161): a daemon-enforced `not_before: <time>`.
 - `queue_item` started a new item before the held one it depended on (approve a second later: fractals 151 ran before 149; #7405): warn when a body names a held or proposed item of its repo, or approve first in one batch.
 - geodes 015 post-audit: diff review after code, before the first full render (014 lost ~25 min); warning checks on the first candidates too (~90 min late); refuse a `status:` outside done/partial/red when written (014's `green`); "if present" for `<name>.audit.md` (budget-as-target: 184's `spare time` row).

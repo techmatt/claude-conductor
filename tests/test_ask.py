@@ -11,16 +11,8 @@ from conductor.util import now, stamp
 
 from pathlib import Path
 
-from conftest import FAKE, git
+from conftest import FAKE, ask_line, git, report, until
 from mcp_client import Client
-
-
-def ask_line(**args) -> str:
-    return "FAKE ask " + json.dumps(args)
-
-
-def report(env, name: str) -> str:
-    return (env.control / "reports" / f"code__{name}.md").read_text(encoding="utf-8")
 
 
 @pytest.mark.slow
@@ -150,17 +142,17 @@ def test_ask_server_sends_progress_while_waiting(env, monkeypatch):
     import threading
     from conductor import ask_server
     monkeypatch.setattr(ask_server, "PROGRESS_SECONDS", 0.2)
+    monkeypatch.setattr(ask_server, "POLL_SECONDS", 0.05)
+    monkeypatch.setattr(questions, "ANSWER_SETTLE_SECONDS", 0.2)
     out = io.StringIO()
     server = ask_server.Server(env.control, "code/009_p", 10, None, out=out)
     t = threading.Thread(target=server.handle, args=({"jsonrpc": "2.0", "id": 7, "method": "tools/call", "params": {
         "name": "ask", "arguments": {"question": "Go?", "block": True}, "_meta": {"progressToken": "tok"}}},))
     t.start()
-    time.sleep(1.0)
+    until(lambda: out.getvalue().count("notifications/progress") >= 2)
     [q] = questions.scan(env.control)
     questions.write_answer(q, "go")
-    end = time.time() + 10
-    while '"id": 7' not in out.getvalue() and time.time() < end:
-        time.sleep(0.1)
+    until(lambda: '"id": 7' in out.getvalue())
     msgs = [json.loads(ln) for ln in out.getvalue().splitlines()]
     progress = [m for m in msgs if m.get("method") == "notifications/progress"]
     assert len(progress) >= 2 and all(m["params"]["progressToken"] == "tok" for m in progress)
@@ -202,11 +194,8 @@ def test_init_creates_folder_that_runs_an_item(env, tmp_path, capsys):
     d.startup()
     (control / "queue" / "code" / "001_first.md").write_text("---\nrepo: code\n---\nFAKE report done\n",
                                                                encoding="utf-8")
-    end = time.time() + 30
-    while not d.log.last("finish", item="code/001_first") and time.time() < end:
-        d.tick()
-        time.sleep(0.05)
     try:
+        until(lambda: d.tick() or d.log.last("finish", item="code/001_first"))
         assert d.log.last("finish", item="code/001_first").detail["status"] == "done"
         assert not [e for e in d.log.query(kinds=["warning"]) if "not git-ignored" in e.detail["note"]]
     finally:

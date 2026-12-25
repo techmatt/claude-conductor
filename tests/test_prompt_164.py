@@ -10,7 +10,7 @@ from conductor import executor, parked, state, warns
 from conductor.daemon_merge import stamp_model, stamp_report
 from conductor.util import read_text
 
-from test_parked import write_parked
+from conftest import write_parked
 
 HH_199 = Path(__file__).parent / "data" / "helium_hustle_199_report.md"
 

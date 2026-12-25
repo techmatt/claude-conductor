@@ -7,7 +7,6 @@ makes stays unshared); the seed-ledger step only where the repo has a ledger (te
 import io
 import json
 import sys
-import time
 from pathlib import Path
 
 import psutil
@@ -15,7 +14,7 @@ import pytest
 
 from conductor import ask_server, kept, procs, waitfor, worktrees
 
-from conftest import add_seed_ledger, git
+from conftest import add_seed_ledger, git, until
 
 PY = Path(sys.executable).as_posix()
 
@@ -28,13 +27,9 @@ def _gone(pid: int) -> bool:
         return True
 
 
-def _pid_in(path: Path, seconds: float = 30) -> int:
-    end = time.time() + seconds
-    while time.time() < end:
-        if path.is_file() and (text := path.read_text(encoding="utf-8").strip()).isdigit():
-            return int(text)
-        time.sleep(0.1)
-    raise AssertionError(f"{path} never had a pid")
+def _pid_in(path: Path) -> int:
+    """The pid a child writes once it is up, which can take a loaded box over 30s."""
+    return int(until(lambda: path.is_file() and path.read_text(encoding="utf-8").strip()))
 
 
 @pytest.mark.slow

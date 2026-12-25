@@ -75,7 +75,7 @@ def test_a_small_job_and_a_dead_broker_stay_local(farm, capsys):
     (farm.r.state / "broker.json").write_text(json.dumps({"local": "http://127.0.0.1:9/w/x/"}), encoding="utf-8")
     t = time.time()
     code, out = farm.run(0, 50)
-    assert time.time() - t < 1.5 and code == 0 and out == farm.local(0, 50)
+    assert time.time() - t < 15 and code == 0 and out == farm.local(0, 50)      # not a 30s lease
     assert "broker unreachable" in capsys.readouterr().err
 
 

@@ -4,9 +4,7 @@ scored strictly but not chased, method as a suggestion, and a feasibility check 
 
 from test_preamble import SHORT, render
 
-
-def flat(text: str) -> str:
-    return " ".join(text.split())
+from conftest import flat
 
 
 def test_the_full_preamble_carries_the_four_rules(env):

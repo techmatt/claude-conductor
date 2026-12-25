@@ -75,7 +75,7 @@ template: self_audit          # optional; the only template a resume item may us
 ## The preamble
 
 The usual preamble (an ask's with the readonly paragraph), plus a *Resumed* paragraph
-(`resume.RESUMED`): the session is its own run of the original, forked; this is a new
+(`resume_fork` in `carried.md`): the session is its own run of the original, forked; this is a new
 item, readonly and never merged (an ask) or landing like any item (a self-audit), whose report goes to the new path; the code may have moved on, with
 **what landed on `main` since** the original merged (or, never merged, since it
 started) as one line per commit (`git log` from `resume_since` to the new worktree's

@@ -18,7 +18,7 @@ conflict is `worktrees.md`'s *Rebase conflict*: red, branch and worktree kept.
   the same again, and the merge goes on as usual. The `merge` event lists
   `resolved` files. Output: `reports/<repo>__NNN_name.merge.log` (and
   `.merge.prompt.md`, `.merge.stderr.log`). A merge executor that fails any check
-  is a *rebase conflict* below: the rebase is aborted, so the branch keeps the
+  is a *rebase conflict* (`worktrees.md`): the rebase is aborted, so the branch keeps the
   item's version and `main` its own, and the `conflict` event carries `resolver`
   (its log) and the failed check as `error`. While it runs, later merges in that
   repo wait, and the tamper guard counts it as a running executor. A restart adopts

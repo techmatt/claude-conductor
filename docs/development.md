@@ -6,9 +6,9 @@ merge and staging paths are covered without spending Claude runs. It runs in two
 in parallel (`pytest-xdist`, up to 8 workers):
 
 ```
-uv run pytest            # the fast lane, after every change (~120s quiet, ~140-200s with project items running; 989 tests; 2026-12-17)
+uv run pytest            # the fast lane, after every change (~80s; 1138 tests; ~310s with -n0; 2026-12-25)
 uv run pytest -m slow    # the slow lane alone
-uv run pytest -m ""      # everything (~300-350s quiet, ~400-530s loaded; 1209 tests); run this before committing
+uv run pytest -m ""      # everything (~265s; 1378 tests; longer with project items running); run this before committing
 uv run pytest -n0 tests/test_x.py::test_y    # one test, no workers (startup ~3s otherwise)
 ```
 
@@ -30,8 +30,19 @@ its repos have no sample hooks. Keep new tests deterministic under load: hold an
 (a `FAKE wait-for` line) and let it go with `env.release()` rather than a fixed `FAKE
 sleep`, which races a loaded machine. `env.tick_until` and `env.hold()` give up only after
 `WAIT_SECONDS` (180s, `tests/conftest.py`): a passing test never waits it out, and a project's
-executor holding the CPU does not fail the full lane. Every `Env` copies a code repo and control folder
-built once per worker. The fake runs the real message hook only when a message is
+executor holding the CPU does not fail the full lane. For what another process or thread does in
+its own time, `until(cond)` (`tests/conftest.py`) polls as patiently; don't write the loop by hand.
+
+Setting up is cheap because little of it runs git. Every `Env` copies a code repo and control folder
+built once per worker, and a fresh daemon's first startup asks git the same questions in
+every test, so `replayed_git` (`tests/repos.py`) records the answers once per worker and replays them
+(reads only; a later startup in the same test asks git itself). Planner tools are called in the
+test's own process (`served` / `call` in `tests/test_planner_mcp.py`); the first status test,
+the `Client` test and the selftest keep the real launcher, server and pipe covered. Helpers more than one
+file needs live in `tests/conftest.py` (`send`, `report`, `fin`, `flat`, `free_port`, …), imported from
+there and not from another test file.
+
+The fake runs the real message hook only when a message is
 waiting; `FAKE subagent <tool>` is a helper subagent's call, its hook input carrying the
 `agent_id` / `agent_type` Claude Code adds (`executors.md`, *Delivery*), and `FAKE
 subagent progress <json>` a helper's `progress` call followed by that hook. A conftest fixture turns the self-restart's code probe off, so a commit to

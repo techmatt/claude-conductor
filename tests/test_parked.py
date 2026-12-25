@@ -6,12 +6,7 @@ import pytest
 from conductor import executor, items, parked, state
 from conductor.util import read_text
 
-from conftest import transcript
-
-
-def write_parked(env, *lines: str) -> None:
-    parked.prepare(env.control)
-    parked.path(env.control, "code").write_text("".join(f"- {ln}\n" for ln in lines), encoding="utf-8")
+from conftest import transcript, write_parked
 
 
 def test_who_carries_what(env):

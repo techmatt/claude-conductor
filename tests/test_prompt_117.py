@@ -7,12 +7,10 @@ from datetime import datetime
 from conductor import executor, git, kept, scaffold
 from conductor.items import Item
 
-from test_lean import fin, retro
+from test_lean import retro
 from test_preamble import SHORT, render
 
-
-def flat(text: str) -> str:
-    return " ".join(text.split())
+from conftest import fin, flat
 
 
 def test_a_keep_folder_named_for_the_item_is_not_doubled(env):

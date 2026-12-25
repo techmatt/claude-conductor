@@ -4,9 +4,7 @@ writes a fresh log (fractals 008 and 010 read an earlier item's `out/` as fresh 
 from conductor.ask_server import Server, fresh_log
 from test_preamble import SHORT, render
 
-
-def flat(text: str) -> str:
-    return " ".join(text.split())
+from conftest import flat
 
 
 def test_every_preamble_names_the_items_own_scratch_folder(env):

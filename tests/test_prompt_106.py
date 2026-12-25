@@ -2,10 +2,10 @@
 lines to fold (request receipt and digest); a misnamed inbox prompt is named, not skipped."""
 
 import io
-import time
 from pathlib import Path
 
 import psutil
+from conftest import until
 
 from conductor import ask_server, session
 from conductor.util import read_text
@@ -82,10 +82,7 @@ def test_start_runs_a_job_detached_that_outlives_the_server(tmp_path):
     pid = int(text.split("pid ")[1].split(",")[0])
     p = psutil.Process(pid)
     assert p.ppid() not in {pp.pid for pp in psutil.Process().children(recursive=True)} | {psutil.Process().pid}
-    end = time.time() + 30
-    while not (tmp_path / "marker.txt").exists() and time.time() < end:
-        time.sleep(0.2)
-    assert (tmp_path / "marker.txt").exists()
+    until((tmp_path / "marker.txt").exists)
     assert "it's here and \"there\"" in read_text(tmp_path / "out" / "job.log")
 
 

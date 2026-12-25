@@ -1,7 +1,6 @@
 """Project tools: `[tools.<name>]`, the `tool:` signal and the header's Tools menu."""
 
 import json
-import socket
 import sys
 
 import psutil
@@ -10,13 +9,7 @@ import pytest
 from conductor import config, procs, rename, targets
 from conductor.app.model import Project
 
-from conftest import git
-
-
-def free_port() -> int:
-    with socket.socket() as s:
-        s.bind(("127.0.0.1", 0))
-        return s.getsockname()[1]
+from conftest import free_port, git, send
 
 
 def add_tool(env, name: str, run, url: str, **extra) -> None:
@@ -27,11 +20,6 @@ def add_tool(env, name: str, run, url: str, **extra) -> None:
     git(env.control, "commit", "-qam", f"tool {name}")
     env.d.log.close()
     env.d = env.new_daemon()
-
-
-def send(env, text: str, name: str = "t.signal") -> None:
-    env.signal(name, text)
-    env.tick_until(lambda: not (env.control / "signals" / name).exists())
 
 
 def menu_on(env):
@@ -58,11 +46,16 @@ def test_menu_and_signal_start_one_server_below_normal_stop_it_and_the_daemon_st
     project, menu = menu_on(env)
     row = menu.rows["demo"]
     b = row.open
+
+    def launched() -> list:
+        """A live server too slow to answer one probe gets a `run_start` marked `reused`: no launch."""
+        return [e for e in env.events("run_start") if not e.detail.get("reused")]
+
     assert menu.button.isHidden() is False and b.text().strip() == "Demo server" and row.stop.isHidden()
     try:
         settle_click(env, b, lambda: env.events("run_open"))
-        assert opened == [url] and len(env.events("run_start")) == 1
-        start = env.events("run_start")[0]
+        assert opened == [url] and len(launched()) == 1
+        start = launched()[0]
         assert start.detail["tool"] is True and start.detail["by"] == "app"
         assert (env.control / ".conductor" / "tool-demo.log").is_file()
         # The shell and the server under it, both below normal.
@@ -76,7 +69,8 @@ def test_menu_and_signal_start_one_server_below_normal_stop_it_and_the_daemon_st
         # A second click only opens; so does the signal, for the planner.
         settle_click(env, b, lambda: len(env.events("run_open")) == 2)
         send(env, "by: planner\ntool: demo")
-        assert opened == [url] * 3 and len(env.events("run_start")) == 1
+        env.tick_until(lambda: len(env.events("run_open")) == 3)
+        assert opened == [url] * 3 and len(launched()) == 1
         assert env.events("run_open")[-1].detail["by"] == "planner"
 
         # A daemon restart keeps it, and the next daemon still owns it.
@@ -84,14 +78,15 @@ def test_menu_and_signal_start_one_server_below_normal_stop_it_and_the_daemon_st
         env.d = env.new_daemon()
         env.d.tools.opener = opened.append
         send(env, "tool: demo", "again")
-        assert len(env.events("run_start")) == 1 and targets.process(env.d.cfg, "demo", "tool") == rec
+        env.tick_until(lambda: len(env.events("run_open")) == 4)
+        assert len(launched()) == 1 and targets.process(env.d.cfg, "demo", "tool") == rec
 
         # Stop from the menu; start again; stop by signal; start again.
         settle_click(env, row.stop, lambda: env.events("run_stop"))
         assert not procs.alive(rec["pid"], rec["create_time"]) and env.events("run_stop")[0].detail["by"] == "app"
         menu.update_snapshot(project.snapshot())
         assert b.text().strip() == "Demo server" and row.stop.isHidden()
-        settle_click(env, b, lambda: len(env.events("run_start")) == 2 and len(env.events("run_open")) == 5)
+        settle_click(env, b, lambda: len(launched()) == 2 and len(env.events("run_open")) == 5)
         send(env, "by: planner\ntool: demo stop", "halt")
         assert env.events("run_stop")[-1].detail["by"] == "planner"
         assert targets.process(env.d.cfg, "demo", "tool") is None

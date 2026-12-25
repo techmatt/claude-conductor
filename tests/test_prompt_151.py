@@ -11,15 +11,11 @@ import pytest
 from conductor import config, docbudget, parked, resume, runlog, talk, waitfor
 from conductor.items import Item
 
-from conftest import git
+from conftest import flat, git
 from test_lean import record
 from test_preamble import render
 from test_prompt_84 import _server
 from test_prompt_123 import LONG
-
-
-def flat(text: str) -> str:
-    return " ".join(text.split())
 
 
 # ---------------------------------------------------------------- results folder

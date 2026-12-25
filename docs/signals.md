@@ -2,7 +2,7 @@
 
 The verbs: read, clear, land, retry, approve, cancel, reorder, review, reviewed, session_opened, tell,
 outline, audit, audit_used, checkpoint, session, run, tool, pick, retire, open, notify, stop, restart, watch, push, ack,
-pause, resume, extend, model, park.
+pause, resume, extend, model, park, exception.
 
 Every change to the queue that is not a new item goes through `signals/`, so the daemon
 carries it out between launches and logs it. The planner (or the app) writes a small
@@ -46,7 +46,7 @@ model: fable                 # opus | fable: every project's next new session (e
 One file may carry several lines; the planner's are `planner-<stamp>[-<n>].signal` (the MCP server adds the counter).
 What became of each file is its receipt, `receipts/signals/<name>.md` (`receipts.md`).
 Items are named `NNN_name` or `NNN` (numerically: `7` is `007`). A ` # comment` after a
-value is ignored, except in `tell`, `checkpoint`, `session`, `notify`, `park` and `ack` (its `#<event>`).
+value is ignored, except in `tell`, `checkpoint`, `session`, `notify`, `park`, `exception` and `ack` (its `#<event>`).
 
 - **approve** — the `proposed/` file must parse as a valid item whose `repo:` is
   configured, and `<repo>/NNN_name` must not already be queued, running, staged or done.

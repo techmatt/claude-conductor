@@ -15,11 +15,12 @@ from conductor import executor, talk
 from conductor.daemon_queue import changes
 from conductor.daemon_receipts import rel_for
 from conductor.util import read_text, split_front_matter
+from conftest import flat, send
 from test_lean import record
 from test_needs_pick import picker, save
 from test_prompt_84 import _server
-from test_prompt_123 import LONG, SHORT, flat, render
-from test_signals import bad, send
+from test_prompt_123 import LONG, SHORT, render
+from test_signals import bad
 
 
 def receipt(env, name: str) -> dict:

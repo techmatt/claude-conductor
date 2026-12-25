@@ -7,6 +7,8 @@ import sys
 import threading
 import time
 
+from conftest import until
+
 from conductor import mcp_launcher, planner_mcp
 
 
@@ -75,9 +77,7 @@ def test_every_write_tool_declares_session_and_a_changed_tool_list_is_announced(
     ver.write_text("v2", encoding="utf-8")
     lz.worker.seen = ()
     lz.feed(call_line(3, "status", {}))
-    end = time.time() + 10
-    while len([r for r in replies(out) if "id" in r]) < 4 and time.time() < end:
-        time.sleep(0.05)
+    until(lambda: len([r for r in replies(out) if "id" in r]) >= 4)
     lz.stop(wait=1)
     got = replies(out)
     notes = [r for r in got if r.get("method") == "notifications/tools/list_changed"]
@@ -91,9 +91,7 @@ def test_a_worker_that_dies_answers_every_call_it_had_with_an_error():
     lz, out = launcher([sys.executable, "-c", SILENT.format(n=2)])      # takes three calls, answers none
     for n in (1, 2, 3):
         lz.feed(call_line(n, "status", {}))
-    end = time.time() + 20
-    while len(replies(out)) < 3 and time.time() < end:
-        time.sleep(0.05)
+    until(lambda: len(replies(out)) >= 3)
     got = replies(out)
     assert sorted(r["id"] for r in got) == [1, 2, 3]
     assert all("exited during the call" in r["error"]["message"] for r in got)
@@ -105,10 +103,7 @@ def test_a_worker_that_dies_answers_every_call_it_had_with_an_error():
 def test_a_call_with_no_answer_in_time_gets_an_error_and_a_late_reply_is_dropped():
     lz, out = launcher([sys.executable, "-c", SILENT.format(n=-1)], call_seconds=0.5)
     lz.feed(call_line(1, "signal", {"lines": ["x"]}))
-    end = time.time() + 10
-    while not replies(out) and time.time() < end:
-        time.sleep(0.05)
-    (r,) = replies(out)
+    (r,) = until(lambda: replies(out))
     assert r["id"] == 1 and "no answer from conductor's MCP worker in 0s (signal)" in r["error"]["message"]
     lz.stop(wait=1)
 

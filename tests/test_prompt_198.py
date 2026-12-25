@@ -1,15 +1,12 @@
 """Prompt 198: `read` `repo` searches a folder for a phrase (every line as `path:line`), and a
 `match` held by a few bullets or paragraphs returns them whole instead of refusing."""
 
-import sys
-from pathlib import Path
 
 import pytest
 
-sys.path.insert(0, str(Path(__file__).parent))
-from conftest import git  # noqa: E402
+from conftest import git
 
-from conductor import planner_match, planner_read, planner_search  # noqa: E402
+from conductor import planner_match, planner_read, planner_search
 
 RULES = {
     "docs/rules/timeline.md": "# Timeline\n\nA Super Timeline keeps\nprojects.\n\n- `super_carry`: the super   timeline's carry\n",

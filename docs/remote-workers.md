@@ -171,7 +171,7 @@ The token, the fingerprint gate (*Trust gate*), bundles and provenance: `remote-
 every 2 s, for the next broker), `broker.log` (a port already taken
 shows here; `port` lies in the project's port block, its last port by convention: `control-folder.md`, *Port blocks*), `token` (never print it: `remote-url.md`), `bin/`, `bundles/<commit>/` (with `wasm.fingerprint`; and
 `<commit>.build.log`), `jobs/<job>/` (shards, logs capped at 2 MB per worker, `job.json`;
-removed after 7 days), `gates.log`, `steps.log` and `workers/` (`remote-diag.md`),
+pruned: `retention.md`), `gates.log`, `steps.log` and `workers/` (`remote-diag.md`),
 `selftest.json` and `selftest.log` (the worker test: `remote-status.md`).
 
 ## Removing it
@@ -179,11 +179,12 @@ removed after 7 days), `gates.log`, `steps.log` and `workers/` (`remote-diag.md`
 Delete `src/conductor/remote/`, the three hooks (the end of `Daemon.startup` and the
 `keep_broker` lines in `Daemon.tick`, in `daemon.py`; the `remote.wants` lines in
 `daemon_setup._start_exec`, and `rec.get("remote")`'s in `daemon_machine._continue_interrupted`), the app's
-optional import of `remote.app` in `app/window.py` (with `self.remote` and its refresh line), `remote` from
+optional import of `remote.app` in `app/window.py` (with `self.remote` and its refresh line), the imports
+in `planner_mcp.py` (`hide_token`), `daemon_api.py`, `daemon_merge.py`, `disk.py` and `cli.py`, `remote` from
 `items.FIELDS` and `Item`, the `src/conductor/remote/tests` entry of `pytest.ini`'s
 `testpaths`, every project's `[remote]` section, and these docs with their index lines.
-`inbox.now_files`, `ReposPanel.note_suffix` and `remote-diag.md` in `config.RUNTIME` may stay. The suite passes
-without the module.
+`inbox.now_files`, `ReposPanel.note_suffix` and `remote-diag.md` in `config.RUNTIME` may stay, as may the
+imports `executor.py`, `kept.py` and `state.py` guard.
 
 ## The test project
 

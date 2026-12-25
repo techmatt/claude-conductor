@@ -17,6 +17,7 @@ The write's path under `receipts/`, with `.signal` or `.md` changed to `.md`:
 | `questions/<id>.answer.md` | `receipts/questions/<id>.answer.md` |
 | `proposed/012_x.md` | `receipts/proposed/012_x.md` |
 | `parked/<repo>.md` | `receipts/parked/<repo>.md` (conductor's own take or put-back rewrites it) |
+| `memory-edits/<stamp>-<n>.md` | `receipts/memory-edits/<stamp>-<n>.md` (`memory-notes.md`) |
 
 An amend file is deleted once the daemon takes it, so its name is free again; a writer names
 a new one past both the amend files waiting and the amend receipts kept (`actions.amend`
@@ -106,7 +107,7 @@ item rewritten while the daemon was down gets no new receipt.
 Every kind lands about a second after its write, so one combined stage of several
 receipts finds them all. Between ticks (`poll_seconds`, 2) the daemon looks every 0.25s
 (`WRITE_WAKE_SECONDS`) at the folders the planner writes into (`requests/`, `signals/`,
-`proposed/`, `questions/`, `queue/<repo>/`) and ticks at once when
+`proposed/`, `questions/`, `parked/`, `memory-edits/`, `queue/<repo>/`) and ticks at once when
 anything there is new or rewritten, or when a file still settling comes of age. A
 queue item, proposal or request is taken as soon as it reads (a file its
 writer holds open does not); a signal or amend file, applied exactly once, also waits

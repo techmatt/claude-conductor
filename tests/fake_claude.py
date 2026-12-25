@@ -75,6 +75,7 @@ import tempfile
 import time
 from pathlib import Path
 
+from conductor import git
 from conductor.util import retry_io
 
 args = sys.argv[1:]
@@ -221,6 +222,12 @@ def post_tool_use(tool: str, agent: bool = False, tool_input: dict | None = None
     return "\n".join(got) or None
 
 
+def commit(rel: str, message: str) -> None:
+    """Through conductor's own wrapper: it tries again when a loaded box holds the index."""
+    git.run(Path.cwd(), "add", rel)
+    git.run(Path.cwd(), "commit", "-q", "-m", message)
+
+
 def progress(arguments: dict) -> str:
     from mcp_client import call_tool
     text, _ = call_tool(Path(args[args.index("--mcp-config") + 1]), "progress", arguments)
@@ -308,14 +315,12 @@ for ln in lines:
         case "commit":
             Path(parts[2]).parent.mkdir(parents=True, exist_ok=True)
             Path(parts[2]).write_text(parts[3] + "\n", encoding="utf-8")
-            subprocess.run(["git", "add", parts[2]], check=True)
-            subprocess.run(["git", "commit", "-q", "-m", f"fake: {parts[2]}"], check=True)
+            commit(parts[2], f"fake: {parts[2]}")
         case "append" | "prepend":
             old = Path(parts[2]).read_text(encoding="utf-8") if Path(parts[2]).is_file() else ""
             new = old + parts[3] + "\n" if parts[1] == "append" else parts[3] + "\n" + old
             Path(parts[2]).write_text(new, encoding="utf-8", newline="\n")
-            subprocess.run(["git", "add", parts[2]], check=True)
-            subprocess.run(["git", "commit", "-q", "-m", f"fake: {parts[1]} {parts[2]}"], check=True)
+            commit(parts[2], f"fake: {parts[1]} {parts[2]}")
         case "check":
             if not Path(parts[2]).exists():
                 status = "red"

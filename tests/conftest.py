@@ -1,19 +1,31 @@
+import json
 import os
 import shutil
-import subprocess
+import socket
 import sys
 import time
 from pathlib import Path
 
 import pytest
+from repos import git, init_repo, replayed_git  # noqa: F401 - tests import `git` and `init_repo` from here
 
-from conductor import config, daemon, daemon_signals, request
+from conductor import config, daemon, daemon_signals, parked, request
 
 FAKE = Path(__file__).with_name("fake_claude.py")
 # How long a test waits for the daemon to get somewhere. Generous on purpose: a passing
 # test never waits it out, and a box held at 100% by a project's executor (58, 59) slows
 # every daemon tick and fake executor several times over (docs/development.md).
 WAIT_SECONDS = 180.0
+
+
+def until(cond, seconds: float = WAIT_SECONDS, step: float = 0.05):
+    """The first true value of `cond()`: for what another process or thread does in its own time."""
+    end = time.monotonic() + seconds
+    while not (got := cond()):
+        assert time.monotonic() < end, f"still not so after {seconds:g}s"
+        time.sleep(step)
+    return got
+
 
 CONTROL_GITIGNORE = """\
 queue/
@@ -42,24 +54,9 @@ def add_seed_ledger(repo: Path) -> None:
     git(repo, "commit", "-qm", "seed ledger")
 
 
-def git(cwd: Path, *args: str) -> str:
-    return subprocess.run(["git", "-C", str(cwd), *args], check=True, capture_output=True, text=True).stdout
-
-
-def init_repo(path: Path, files: dict[str, str]) -> None:
-    path.mkdir(parents=True)
-    git(path, "init", "-q", "-b", "main", "--template=")    # no sample hooks: every Env copies this
-    git(path, "config", "user.name", "test")
-    git(path, "config", "user.email", "test@example.com")
-    for name, text in files.items():
-        (path / name).write_text(text, encoding="utf-8", newline="\n")
-    git(path, "add", "-A")
-    git(path, "commit", "-q", "-m", "init")
-
-
 def build_template(root: Path) -> Path:
     """The code repo and control folder every `Env` starts from: built once per test
-    process and copied per test, since each git call costs ~30ms on Windows."""
+    process and copied per test."""
     init_repo(root / "code", {"README.md": "code\n"})
     toml = (
         'project = "test"\nlocks = ["gpu"]\n\n[defaults]\nmax_hours = 1\npoll_seconds = 0.1\n'
@@ -77,6 +74,8 @@ def build_template(root: Path) -> Path:
     ).replace("'", '"').replace("\\", "/")
     init_repo(root / "control", {"conductor.toml": toml, "state.md": "# state\n",
                                  ".gitignore": CONTROL_GITIGNORE, ".gitattributes": "* text=auto eol=lf\n"})
+    for name in ("code", "control"):        # one pack, not a folder per object: less for each `Env` to copy
+        git(root / name, "repack", "-adq")
     return root
 
 
@@ -90,7 +89,8 @@ class Env:
         self.cfg = config.load(self.control)
         self.lines: list[str] = []
         self.shown: list[tuple[str, str, str]] = []
-        self.d = self.new_daemon()
+        with replayed_git(root):
+            self.d = self.new_daemon()
 
     def notifier(self, title: str, body: str, tag: str) -> None:
         self.shown.append((title, body, tag))
@@ -212,6 +212,53 @@ def claude_config(tmp_path, monkeypatch):
     monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(path))
     monkeypatch.setenv("CONDUCTOR_QUIET_FILE", str(tmp_path / "quiet.json"))    # never the box's (quiet.py)
     return path
+
+
+def send(env, text: str, name: str = "s.signal") -> None:
+    env.signal(name, text)
+    # A just-written file can carry an mtime a hair ahead of time.time(): tick until taken.
+    env.tick_until(lambda: not (env.control / "signals" / name).exists())
+
+
+def report(env, name: str) -> str:
+    return (env.control / "reports" / f"code__{name}.md").read_text(encoding="utf-8")
+
+
+def flat(text: str) -> str:
+    return " ".join(text.split())
+
+
+def ask_line(**args) -> str:
+    return "FAKE ask " + json.dumps(args)
+
+
+def main_head(env) -> str:
+    return git(env.repo, "rev-parse", "main").strip()
+
+
+def write_parked(env, *lines: str) -> None:
+    parked.prepare(env.control)
+    parked.path(env.control, "code").write_text("".join(f"- {ln}\n" for ln in lines), encoding="utf-8")
+
+
+def free_port() -> int:
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
+def app_settings(tmp_path):
+    from PySide6.QtCore import QSettings
+    return QSettings(str(tmp_path / "app.ini"), QSettings.Format.IniFormat)
+
+
+def fin(env, name: str, **detail):
+    """A finished item made by hand: its file in `done/` and its `finish` event."""
+    done = env.control / "done" / "code"
+    done.mkdir(parents=True, exist_ok=True)
+    (done / f"{name}.md").write_text("x\n", encoding="utf-8")
+    detail.setdefault("session_id", transcript(f"s-{name}"))   # a retro forks it: none, none is due
+    return env.d.log.append("finish", item=f"code/{name}", repo="code", status=detail.pop("status", "done"), **detail)
 
 
 def transcript(session_id: str) -> str:

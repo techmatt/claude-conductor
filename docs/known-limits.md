@@ -23,7 +23,6 @@ Gaps nobody plans to fix unless they bite. Each says what would change that. A l
 - **`quiet` counts pipes.** `Tree.writes` counts pipe writes, so a chatty tool looks like work and holds a `quiet` off.
 - **A UAC prompt hangs an item invisibly**: the preamble forbids elevation, but nothing flags one. The memory sampler could raise an inbox line while `consent.exe` runs (needs a real prompt to test).
 - **Preamble scope over-matches**: *Servers* lands on every full item in some repos, "target" pulls in calibration lines, "candidate" pulls in *Pickers*.
-- **No `quiet` for timing work.** A request that holds other runs while one times something was not built; the load line only shows the contention.
 
 ## Processes and the daemon
 
@@ -44,8 +43,6 @@ Gaps nobody plans to fix unless they bite. Each says what would change that. A l
 - **The planner action rules** (signals only from Matt's words, `reviewed:` only inside processing) are rules, not checks.
 - **`ask` holds its session for its window** (up to its minutes; a non-blocking `ask` answered later by message is not built: Matt, Dec 18). Start background work first, as the preamble says.
 - **Bridge writes carry no session**, so a closed or superseded session writing over the file bridge is not refused (`stale-sessions.md`); the MCP route is.
-
-- **Two chats on one project** are only counted (142). If it bites: a session token.
 - **A conductor chat has no session identity**: `start_session("conductor")` opens none, so 193's stale-session refusal leaves it out and its `note` writes are unchecked; Matt's closed-sessions rule rests on the planner alone there. If it bites: give conductor chats a session number.
 
 ## Remote workers

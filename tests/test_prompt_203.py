@@ -7,7 +7,8 @@ from conductor import executor, planner_read, report_header, review, spend, stat
 from conductor.events import Event
 from conductor.util import read_text
 
-from test_prompt_123 import LONG, SHORT, flat, render
+from conftest import flat
+from test_prompt_123 import LONG, SHORT, render
 
 USD = {"input": 0.0001, "output": 0.24, "cache_read": 0.3, "cache_write": 0.66}
 

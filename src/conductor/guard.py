@@ -66,8 +66,9 @@ def take(control: Path, state_dir: Path, taken: str) -> Snapshot:
             (new / "files" / str(i)).write_bytes(data)
         else:
             files[rel] = ""
+    branch, head, refs = git.heads(control)
     snap = Snapshot(
-        head=git.head(control), branch=git.symbolic_head(control), refs=_guarded(git.refs(control)),
+        head=head, branch=branch, refs=_guarded(refs),
         tree=git.write_tree(control), files=files, blobs=blobs, taken=taken,
     )
     (new / "meta.json").write_text(json.dumps(snap.to_json(), indent=1), encoding="utf-8", newline="\n")
@@ -101,11 +102,12 @@ def load(state_dir: Path) -> Snapshot | None:
 def diff(control: Path, snap: Snapshot) -> list[str]:
     """Human-readable list of differences between the control folder and the snapshot."""
     changes = []
-    if git.symbolic_head(control) != snap.branch:
-        changes.append(f"HEAD moved to {git.symbolic_head(control) or 'detached'} (was {snap.branch})")
-    if git.head(control) != snap.head:
-        changes.append(f"new commit: HEAD {(git.head(control) or '-')[:10]} (was {(snap.head or '-')[:10]})")
-    now_refs, was = _guarded(git.refs(control)), _guarded(snap.refs)     # an older snapshot has them
+    branch, head, refs = git.heads(control)
+    if branch != snap.branch:
+        changes.append(f"HEAD moved to {branch or 'detached'} (was {snap.branch})")
+    if head != snap.head:
+        changes.append(f"new commit: HEAD {(head or '-')[:10]} (was {(snap.head or '-')[:10]})")
+    now_refs, was = _guarded(refs), _guarded(snap.refs)     # an older snapshot has them
     for ref in sorted(set(now_refs) | set(was)):
         if now_refs.get(ref) != was.get(ref) and ref != snap.branch:
             changes.append(f"ref {ref} changed")

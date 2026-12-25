@@ -4,14 +4,12 @@ round that has saved choices; a heredoc-fed script writing only under `out/` goe
 
 import json
 import os
-import sys
 from datetime import datetime, timedelta
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).parent))
-from conftest import git  # noqa: E402
+from conftest import git
 
-from conductor import items, picks, rules, state  # noqa: E402
+from conductor import items, picks, rules, state
 from conductor.preambles import texts
 
 

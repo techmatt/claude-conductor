@@ -4,7 +4,7 @@ until it can); an open question whose item finished reads as a ruling, not a blo
 from conductor import inbox, questions, state
 from conductor.app import model, stale
 from conductor.app.model import Project
-from test_app import _settings
+from conftest import app_settings
 
 
 def _design_and_live(env):
@@ -37,7 +37,7 @@ def test_a_finish_before_the_question_does_not_count(tmp_path):
 def test_the_questions_tab_marks_it_and_puts_it_below(qapp, env, tmp_path):
     from conductor.app.window import MainWindow
     done, live = _design_and_live(env)
-    win = MainWindow([env.control], settings=_settings(tmp_path), tray=False, interval_ms=60_000)
+    win = MainWindow([env.control], settings=app_settings(tmp_path), tray=False, interval_ms=60_000)
     win.refresh()
     panel = win.views[env.control.resolve()].questions_panel
     assert list(panel.cards) == [live.id, done.id]
@@ -71,7 +71,7 @@ def test_the_app_restarts_itself_once_nothing_is_mid_action(qapp, env, tmp_path,
     from conductor.app.widgets import SendBox
     from conductor.app.window import MainWindow
     questions.create(env.control, "code/001_x", "Which?", ["a"], "a", True, 10)
-    win = MainWindow([env.control], settings=_settings(tmp_path), tray=False, interval_ms=60_000)
+    win = MainWindow([env.control], settings=app_settings(tmp_path), tray=False, interval_ms=60_000)
     view = win.views[env.control.resolve()]
     restarts = []
     monkeypatch.setattr(stale, "restart", lambda w, folders: restarts.append(folders))

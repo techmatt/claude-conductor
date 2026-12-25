@@ -1,20 +1,13 @@
 """Run targets: `[run.<name>]`, the `run:` signal and `conductor run-target`."""
 
 import json
-import socket
 import sys
 
 import pytest
 
 from conductor import cli, config, procs, targets
 
-from conftest import git
-
-
-def free_port() -> int:
-    with socket.socket() as s:
-        s.bind(("127.0.0.1", 0))
-        return s.getsockname()[1]
+from conftest import free_port, git, send
 
 
 def add_target(env, name: str, command, url: str | None, **extra) -> None:
@@ -32,11 +25,6 @@ def add_target(env, name: str, command, url: str | None, **extra) -> None:
 
 def serve(port: int) -> list[str]:
     return [sys.executable, "-m", "http.server", str(port), "--bind", "127.0.0.1"]
-
-
-def send(env, text: str, name: str = "r.signal") -> None:
-    env.signal(name, text)
-    env.tick_until(lambda: not (env.control / "signals" / name).exists())
 
 
 @pytest.mark.slow

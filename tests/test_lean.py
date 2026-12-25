@@ -13,7 +13,7 @@ from conductor import ask_server, executor, git, session, state, talk
 from conductor.items import Item
 from conductor.util import now, stamp
 
-from conftest import transcript
+from conftest import fin, transcript
 
 
 def render(env, body: str = "x " * 200, run: dict | None = None, **meta) -> str:
@@ -177,14 +177,6 @@ def test_the_commit_event_is_dated_by_the_commit(env):
     [ev] = [e for e in env.events("commit") if e.detail.get("scope") == "code"]
     made = git.run(env.repo, "log", "-1", "--format=%cI", ev.detail["sha"]).strip()
     assert ev.ts == made and "happened" not in ev.detail
-
-
-def fin(env, name: str, **detail):
-    done = env.control / "done" / "code"
-    done.mkdir(parents=True, exist_ok=True)
-    (done / f"{name}.md").write_text("x\n", encoding="utf-8")
-    detail.setdefault("session_id", transcript(f"s-{name}"))   # a retro forks it: none, none is due
-    return env.d.log.append("finish", item=f"code/{name}", repo="code", status=detail.pop("status", "done"), **detail)
 
 
 def retro(env) -> str:

@@ -7,11 +7,11 @@ import re
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).parent))
-from test_picker import REF, post_save, send, write_manifest  # noqa: E402
+from conftest import send, until
+from test_picker import REF, post_save, write_manifest
 
-from conductor import inbox, on_pick, picker, picks, planner_read, session, state  # noqa: E402
-from conductor.util import read_text  # noqa: E402
+from conductor import inbox, on_pick, picker, picks, planner_read, session, state
+from conductor.util import read_text
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -86,10 +86,7 @@ def test_on_pick_waits_for_a_busy_main_checkout_and_a_timeout_is_shown(env):
     said = on_pick.read_output(env.control, "slow")
     assert "waiting since" in said and "002_b is landing" in said and on_pick.state(said) == "waiting"
     assert runner.poll(lambda repo: None) == [] and runner.busy_repo("code")     # started
-    import time
-    end = time.time() + 30
-    while not (done := runner.poll(lambda repo: None)) and time.time() < end:
-        time.sleep(0.1)
+    done = until(lambda: runner.poll(lambda repo: None))
     assert done[0]["timed_out"] and done[0]["item"] == "code/001_a" and not runner.busy_repo("code")
     assert on_pick.state(on_pick.read_output(env.control, "slow")) == "TIMED OUT"
 

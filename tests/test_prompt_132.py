@@ -6,7 +6,8 @@ from __future__ import annotations
 from conductor import inbox, session
 from conductor.preambles import texts
 
-from test_lean import fin, retro
+from conftest import fin
+from test_lean import retro
 
 ITEM = "code/264_face"
 QID = "code__264_face__2"

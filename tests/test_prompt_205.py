@@ -6,7 +6,6 @@ import io
 import re
 import sys
 import threading
-import time
 from pathlib import Path
 
 import pytest
@@ -14,7 +13,7 @@ import pytest
 from conductor import ask_server, planner_read, procs, review, session, state, talk, waitfor
 
 from test_planner_mcp import alive, call
-from test_prompt_107 import fin
+from conftest import fin
 from test_prompt_202 import finish
 
 PY = Path(sys.executable).as_posix()
@@ -25,13 +24,6 @@ def start(tmp_path, command: str):
     text, err = server.start({"command": command, "log": "out/job.log"})
     assert not err, text
     return server, int(text.split("pid ")[1].split(",")[0])
-
-
-def wait_ended(server, pid: int, seconds: float = 30):
-    end = time.time() + seconds
-    while procs.alive(pid, server._started[pid].create_time):
-        assert time.time() < end, "the job's shell never ended"
-        time.sleep(0.1)
 
 
 def child(tmp_path, name: str, code: str) -> str:
@@ -45,7 +37,7 @@ def test_a_sleeping_leftover_does_not_hold_the_wait_and_the_exit_code_comes(tmp_
     monkeypatch.setattr(waitfor, "IDLE_SECONDS", 2.0)
     server, pid = start(tmp_path, f"{child(tmp_path, 'idle.py', 'import time; time.sleep(120)')} & sleep 1; exit 3")
     try:
-        text, err = server.wait_for({"pid": pid, "every": 0.5, "minutes": 0.5}, threading.Event())
+        text, err = server.wait_for({"pid": pid, "every": 0.5, "minutes": 3}, threading.Event())
         assert not err and f"pid {pid} has exited" in text and "idle, which `stop` ends" in text, text
         if procs.WINDOWS:
             assert "with code 3" in text

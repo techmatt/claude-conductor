@@ -4,10 +4,7 @@ import pytest
 
 from conductor import config, executor, inbox, review, session, state
 
-
-def send(env, text: str, name: str) -> None:
-    env.signal(name, text)
-    env.tick_until(lambda: not (env.control / "signals" / name).exists())
+from conftest import send
 
 
 def conductor_root(tmp_path):

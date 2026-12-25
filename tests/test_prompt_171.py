@@ -3,17 +3,13 @@ returns its records, a `warnings:` value saying there are none is none, and a bu
 prefers the bullet whose bold lead is the phrase."""
 
 import json
-import sys
-from pathlib import Path
 
 import pytest
 
-sys.path.insert(0, str(Path(__file__).parent))
-from conftest import git  # noqa: E402
-from test_signals import send  # noqa: E402
+from conftest import git, send
 
-from conductor import daemon, inbox, planner_mcp, planner_read, warns  # noqa: E402
-from conductor.util import read_text  # noqa: E402
+from conductor import daemon, inbox, planner_mcp, planner_read, warns
+from conductor.util import read_text
 
 RESOURCES = {"schema": 2, "resources": [
     {"id": "iron", "name": "Iron", "tier": 1, "note": "smelts with titanium flux"},

@@ -11,9 +11,7 @@ from conductor.items import Item
 from test_preamble import SHORT, render
 from test_resume import finish_original, parsed, prompt
 
-
-def flat(text: str) -> str:
-    return " ".join(text.split())
+from conftest import flat
 
 
 def test_both_preambles_and_the_self_audit_fix_the_obvious_in_place(env):

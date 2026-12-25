@@ -6,16 +6,8 @@ import pytest
 from conductor import guard, state
 from conductor.daemon_merge import stamp_report
 
-from conftest import git
+from conftest import git, main_head, report
 from test_push import remote
-
-
-def main_head(env) -> str:
-    return git(env.repo, "rev-parse", "main").strip()
-
-
-def report(env, name: str) -> str:
-    return (env.control / "reports" / f"code__{name}.md").read_text(encoding="utf-8")
 
 
 def test_stamp_goes_under_the_header_and_replaces_an_earlier_one(tmp_path):
