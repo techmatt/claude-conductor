@@ -52,7 +52,7 @@ counts both per session (`stats.md`).
 | `queue_item(project, repo, name, body, meta?, held?)` | `queue/<repo>/NNN_name.md` or `proposed/` | the receipt: `queued as <id>; <start>`, or a rewrite's `rewritten: … (what changed)`; `meta.images` naming a picture not in `images/` is refused (`images.md`) |
 | `amend(project, item, text, answers?, images?, needs_pick?)` | `queue/<repo>/NNN_name.amend[.N].md` (`actions.amend`) | the receipt; `images` as `queue_item`'s; `needs_pick`: `picks-after.md` |
 | `signal(project, lines)` | `signals/planner-<stamp>-<n>.signal` (`actions.write_signal`) | the receipt; for a `review:` line, `review.md` (part 1) after it |
-| `edit_state(project, file, edits? \| sections? \| bullets? \| append? (+ section?) \| content? (+ shrink?) \| delete?, message?)` | `requests/<YYYYMMDD-HHMM>-mcp<SS><n>/` | the receipt (`committed <sha>`) |
+| `edit_state(project, file, sections? + bullets? + edits? + append? (+ section?) \| content? (+ shrink?) \| delete?, message?)` | `requests/<YYYYMMDD-HHMM>-mcp<SS><n>/` | the receipt (`committed <sha>`) |
 | `answer(project, question, text)` | `questions/<id>.answer.md` | the receipt |
 | `park(project, repo, line?, op?, match?)` | add: a line appended to `parked/<repo>.md`; remove / replace: a `park:` signal | the receipt, with what waits |
 | `memory_note(project, repo, note, op, body?, description?, edits?)` | `memory-edits/<stamp>-<n>.md`, applied by the daemon (`memory-notes.md`); op `read` writes nothing | the receipt; `read`: the note |
@@ -67,7 +67,7 @@ beside `repo`. An item queued while the same name is proposed (or the reverse) i
 (`memory_note` instead; `amend` too) or a `readonly` one naming `farm-seeds` or remote
 workers without `remote: true`.
 
-**`edit_state`**: `file` is a tracked control file, or `state.md`, `paged.md`, `habits.md`
+**`edit_state`** (several kinds in one call: `edit-state-mixed.md`): `file` is a tracked control file, or `state.md`, `paged.md`, `habits.md`
 before they are tracked, or with `content` a new top-level `.md`; a folder's new file
 is refused, and any other kind's refusal names `content` as the way to create one. `edits` (old/new) are first applied to the file on disk: `old`
 as whole lines when those occur once, else any piece of the text that occurs once, widened

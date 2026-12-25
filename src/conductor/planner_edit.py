@@ -1,11 +1,13 @@
 """`edit_state`'s text work for the planner's MCP server (`planner_mcp`, docs/mcp.md): an
 edit widened to whole lines, a `## ` section or a top-level bullet found by name, a missed
-edit's nearest lines, and whether edits go to the daemon as edit blocks or a whole file."""
+edit's nearest lines, several kinds of change in one call, and whether edits go to the daemon
+as edit blocks or a whole file."""
 
 from __future__ import annotations
 
 import json
 from difflib import SequenceMatcher
+from os.path import commonprefix
 
 from . import planner_read as rd
 from . import request
@@ -13,6 +15,8 @@ from . import request
 NEAR = 4                    # lines either side of a missed edit's best match
 GUARDED = ("state.md", "paged.md", "habits.md")     # a `content` write may not halve these unflagged
 SHRINK_FLOOR = 0.5
+MIX_ORDER = ("sections", "bullets", "edits", "append")      # how the kinds of one call apply
+MIX_LABEL = {"sections": "section op", "bullets": "bullet op", "edits": "edit"}
 
 
 class Refused(Exception):
@@ -67,6 +71,33 @@ def blocks_or_whole(rel: str, text: str, edits: list[tuple[str, str]], final: st
     return {rel: edits}, whole
 
 
+def bullet_op(rel: str, cur: str, op: dict, n: int) -> tuple[int, int, str, str]:
+    """One `bullets` operation on `cur`: (start line, end line, the text that replaces them,
+    what was done); refused as `bullet_edits` says."""
+    kind, match = str(op.get("op") or "").lower(), " ".join(str(op.get("match") or "").split())
+    if kind not in ("delete", "replace"):
+        raise Refused(f"bullet op {n}: `op` is delete or replace, not {kind!r}")
+    if not match:
+        raise Refused(f"bullet op {n}: give `match`, a phrase in the bullet's first line")
+    lines, where = cur.splitlines(keepends=True), rel
+    lo, hi = 0, len(lines)
+    if sec := str(op.get("section") or "").strip():
+        _, head = find_section(cur, sec, rel, n)
+        lo, hi = next((a, b) for h, a, b in rd.sections(cur) if h == head)
+        where = f"{rel} › {head}"
+    hits = [(a, b) for a, b in rd.find_bullets(cur, match, first_line=True) if lo <= a < hi]
+    hits = rd.by_lead(cur, hits, match)
+    if len(hits) != 1:
+        raise Refused(f"bullet op {n}: {rd.bullet_misses(cur, hits, match, where)}; nothing was written")
+    a, b = hits[0]
+    new = ""
+    if kind == "replace":
+        if not (body := (op.get("body") or "").replace("\r\n", "\n").strip("\n")):
+            raise Refused(f"bullet op {n}: a replace needs `body`, the new bullet (to drop it: delete)")
+        new = body + "\n"
+    return a, b, new, f"{'drop' if kind == 'delete' else 'rewrite'} bullet {rd._cut(lines[a].strip(), 50)!r}"
+
+
 def bullet_edits(rel: str, text: str, ops: list) -> tuple[dict, dict, str]:
     """`bullets` of `edit_state`, in order (so dropping an entry never means retyping it):
     {op: delete | replace, match: a phrase in one top-level bullet's first line (case and
@@ -75,36 +106,68 @@ def bullet_edits(rel: str, text: str, ops: list) -> tuple[dict, dict, str]:
     is written."""
     edits, cur, said = [], text, []
     for n, op in enumerate(ops, 1):
-        kind, match = str(op.get("op") or "").lower(), " ".join(str(op.get("match") or "").split())
-        if kind not in ("delete", "replace"):
-            raise Refused(f"bullet op {n}: `op` is delete or replace, not {kind!r}")
-        if not match:
-            raise Refused(f"bullet op {n}: give `match`, a phrase in the bullet's first line")
-        lines, where = cur.splitlines(keepends=True), rel
-        lo, hi = 0, len(lines)
-        if sec := str(op.get("section") or "").strip():
-            _, head = find_section(cur, sec, rel, n)
-            lo, hi = next((a, b) for h, a, b in rd.sections(cur) if h == head)
-            where = f"{rel} › {head}"
-        hits = [(a, b) for a, b in rd.find_bullets(cur, match, first_line=True) if lo <= a < hi]
-        hits = rd.by_lead(cur, hits, match)
-        if len(hits) != 1:
-            raise Refused(f"bullet op {n}: {rd.bullet_misses(cur, hits, match, where)}; nothing was written")
-        a, b = hits[0]
+        a, b, new, did = bullet_op(rel, cur, op, n)
+        lines = cur.splitlines(keepends=True)
         old = "".join(lines[a:b])
         old = old if old.endswith("\n") else old + "\n"
-        if kind == "replace":
-            if not (body := (op.get("body") or "").replace("\r\n", "\n").strip("\n")):
-                raise Refused(f"bullet op {n}: a replace needs `body`, the new bullet (to drop it: delete)")
-            new = body + "\n"
-        else:
-            new = ""
-        said.append(f"{'drop' if kind == 'delete' else 'rewrite'} bullet {rd._cut(lines[a].strip(), 50)!r}")
+        said.append(did)
         edits.append((old, new))
         cur = "".join(lines[:a]) + new + "".join(lines[b:])
         cur = cur if cur.endswith("\n") or not cur else cur + "\n"
     pairs, whole = blocks_or_whole(rel, text, edits, cur, {})
     return pairs, whole, "; ".join(said)
+
+
+def section_op(rel: str, texts: dict[str, str], whole: dict[str, str], op: dict, n: int, dest) -> tuple[str, str, str]:
+    """One `sections` operation on `texts[rel]`, which it changes, as it does a move's
+    destination (in `texts` and `whole`): (old text, new text, what was done). `dest(to)`
+    checks a move's destination and returns (its path, its text now)."""
+    kind, name = str(op.get("op") or "").lower(), str(op.get("section") or "")
+    if kind not in ("delete", "move", "replace"):
+        raise Refused(f"section op {n}: `op` is delete, move or replace, not {kind!r}")
+    old, head = find_section(texts[rel], name, rel, n)
+    new, said = "", f"drop *{head}*"
+    if kind == "replace":
+        body = (op.get("body") or "").replace("\r\n", "\n").strip("\n")
+        new = f"## {head}\n\n{body}\n\n" if body else f"## {head}\n\n"
+        said = f"rewrite *{head}*"
+    elif kind == "move":
+        to, now = dest(op.get("to") or "")
+        if to == rel:
+            raise Refused(f"section op {n}: a move needs another file than {rel}")
+        base = texts.get(to, now).rstrip("\n")
+        texts[to] = whole[to] = (base + "\n\n" if base else "") + old.rstrip("\n") + "\n"
+        said = f"move *{head}* to {to}"
+    texts[rel] = texts[rel].replace(old, new, 1)
+    return old, new, said
+
+
+def section_edits(rel: str, text: str, ops: list, dest) -> tuple[dict, dict, str]:
+    """`sections` of `edit_state`, in order: {op: delete | move | replace, section: a `## `
+    heading's start, to: the file a move appends it to (created if missing), body: a
+    replace's new text under the heading}. Returns (edit pairs, whole files, what was done).
+    A section not found names those that exist; nothing is written."""
+    texts, whole = {rel: text}, {}
+    done = [section_op(rel, texts, whole, op, n, dest) for n, op in enumerate(ops, 1)]
+    return (*blocks_or_whole(rel, text, [(o, new) for o, new, _ in done], texts[rel], whole),
+            "; ".join(said for *_, said in done))
+
+
+def text_edits(rel: str, text: str, edits: list) -> tuple[dict, dict, str, list[str]]:
+    """`edits` of `edit_state`, in order; also the numbers of those whose `old` was a piece of
+    a line."""
+    out, pieces = [], []
+    for n, e in enumerate(edits, 1):
+        try:
+            old, new = widen(text, str(e.get("old") or ""), str(e.get("new") or ""))
+        except Refused as exc:
+            raise Refused(f"edit {n} for {rel}: {exc}\nNothing was written. The lines of {rel} nearest "
+                          f"edit {n}'s old text, now:\n{near(text, str(e.get('old') or ''))}") from None
+        out.append((old, new))
+        if old != _lines(str(e.get("old") or "")):
+            pieces.append(str(n))
+        text = text.replace(old, new, 1)
+    return {rel: out}, {}, "planner edit", pieces
 
 
 def append_edits(rel: str, text: str, body: str, section: str = "") -> tuple[dict, dict, str]:
@@ -139,6 +202,133 @@ def append_edits(rel: str, text: str, body: str, section: str = "") -> tuple[dic
     final = "".join(lines[:start]) + new + "".join(lines[end:])
     pairs, whole = blocks_or_whole(rel, text, [(old, new)], final, {})
     return pairs, whole, f"append to {where}"
+
+
+class _Mix:
+    """A file while a call's several kinds of change apply in turn. `origin` holds, per line of
+    `cur`, its line in the file as it was, or the (kind, op) that wrote it; `gone`, per line
+    of the file as it was, the (kind, op) that changed or removed it."""
+
+    def __init__(self, rel: str, text: str):
+        self.rel, self.text = rel, text
+        self.cur = text if not text or text.endswith("\n") else text + "\n"
+        self.origin: list = list(range(len(self.cur.splitlines())))
+        self.gone: dict[int, tuple[str, str]] = {}
+
+    def set(self, cur: str, a: int, b: int, count: int, by: tuple[str, str]) -> None:
+        """Lines a..b of the text became `count` lines, written by `by`; the text is `cur`."""
+        self.gone.update({i: by for i in self.origin[a:b] if isinstance(i, int)})
+        self.origin[a:b] = [by] * count
+        self.cur = cur
+
+    def named(self, kind: str, op: dict, text: str) -> set[int]:
+        """The lines of `text` that `op` names: its section's heading, its bullet or its `old`.
+        What it doesn't find there is left out."""
+        found: set[int] = set()
+        try:
+            if kind != "edits" and (sec := str(op.get("section") or "").strip()):
+                _, head = find_section(text, sec, self.rel, 1)
+                found.add(next(a for h, a, _ in rd.sections(text) if h == head))
+            if kind == "bullets":
+                a, b, *_ = bullet_op(self.rel, text, op, 1)
+                found.update(range(a, b))
+            elif kind == "edits":
+                old, _ = widen(text, str(op.get("old") or ""), str(op.get("new") or ""))
+                a = _line_at(text, text.index(old))
+                found.update(range(a, a + len(old.splitlines())))
+        except Refused:
+            pass
+        return found
+
+    def clash(self, kind: str, op: dict) -> str:
+        """The op of another kind that changed text `op` names (in the file as it was, or
+        in what that op wrote), or ''. An `append` only adds, so only its heading counts."""
+        by = [self.gone.get(i) for i in self._solid(self.text, self.named(kind, op, self.text))]
+        if kind != "append":
+            by += [self.origin[i] for i in self._solid(self.cur, self.named(kind, op, self.cur))]
+        return next((b[1] for b in by if isinstance(b, tuple) and b[0] != kind), "")
+
+    @staticmethod
+    def _solid(text: str, found: set[int]) -> list[int]:
+        lines = text.splitlines()
+        return [i for i in sorted(found) if lines[i].strip()]
+
+
+def _line_at(text: str, i: int) -> int:
+    return len((text[:i] + "x").splitlines()) - 1
+
+
+def mixed_edits(rel: str, text: str, parts: dict[str, list], dest) -> tuple[dict, dict, str, list[str]]:
+    """Several kinds of change in one call (`parts`: kind to its operations, an `append` as
+    {body, section}), in `MIX_ORDER`, each seeing the result of those before. All or nothing:
+    every operation is tried, and one refusal names all that failed. Two kinds that touch
+    the same text are refused, never settled by the order."""
+    mix = _Mix(rel, text)
+    texts, whole = {rel: mix.cur}, {}
+    out: list[tuple[str, str]] = []
+    said, pieces, failed = [], [], []
+    for kind in MIX_ORDER:
+        for n, op in enumerate(parts.get(kind) or [], 1):
+            label = "append" if kind == "append" else f"{MIX_LABEL[kind]} {n}"
+            cur, by = mix.cur, (kind, label)
+            if other := mix.clash(kind, op):
+                failed.append(f"{label}: it touches text that {other} of this call changes: "
+                              "make both changes in one of them, or send this one in a second call")
+                continue
+            try:
+                if kind == "sections":
+                    old, new, did = section_op(rel, texts, whole, op, n, dest)
+                    a, keep = _line_at(cur, cur.index(old)), 1 if new else 0       # a replace keeps its heading
+                    mix.set(texts[rel], a + keep, a + len(old.splitlines()), len(new.splitlines()) - keep, by)
+                elif kind == "bullets":
+                    a, b, new, did = bullet_op(rel, cur, op, n)
+                    lines = cur.splitlines(keepends=True)
+                    old = "".join(lines[a:b])
+                    mix.set("".join(lines[:a]) + new + "".join(lines[b:]), a, b, len(new.splitlines()), by)
+                elif kind == "edits":
+                    old, new = widen(cur, str(op.get("old") or ""), str(op.get("new") or ""))
+                    did = f"edit {n}"
+                    if old != _lines(str(op.get("old") or "")):
+                        pieces.append(str(n))
+                    after = cur.replace(old, new, 1)
+                    was, now = cur.splitlines(), after.splitlines()
+                    top = len(commonprefix([was, now]))
+                    end = len(commonprefix([was[top:][::-1], now[top:][::-1]]))
+                    mix.set(after, top, len(was) - end, len(now) - end - top, by)
+                else:
+                    pairs, full, did = append_edits(rel, cur, op["body"], op["section"])
+                    out += pairs.get(rel, [])
+                    mix.cur = full[rel] if rel in full else request.apply_edits(cur, rel, pairs[rel])
+                    said.append(did)
+                    continue
+            except Refused as exc:
+                why = str(exc).removeprefix(f"{label}: ").removeprefix(f"section op {n}: ")
+                why = why.replace("; nothing was written", "")
+                if kind == "edits":
+                    why += f"\nThe lines nearest its old text:\n{near(cur, str(op.get('old') or ''))}"
+                failed.append(f"{label}: {why}")
+                continue
+            out.append((old, new))
+            said.append(did)
+    if failed:
+        after = " (lines as they stand after the parts of this call that did apply)" if mix.cur != text else ""
+        raise Refused(f"{rel}: {len(failed)} part(s) of this call failed, so nothing was written; fix "
+                      f"{'it' if len(failed) == 1 else 'them'} and send the whole call again{after}.\n"
+                      + "\n".join(failed))
+    return *blocks_or_whole(rel, text, out, mix.cur, whole), "; ".join(said), pieces
+
+
+def state_edits(rel: str, text: str, parts: dict[str, list], dest) -> tuple[dict, dict, str, list[str]]:
+    """An `edit_state` call's `parts` (as `mixed_edits` takes them) as (edit pairs per file,
+    whole files, what was done, the `edits` that replaced a piece of a line)."""
+    if len(parts) > 1:
+        return mixed_edits(rel, text, parts, dest)
+    [(kind, ops)] = parts.items()
+    if kind == "edits":
+        return text_edits(rel, text, ops)
+    if kind == "append":
+        return *append_edits(rel, text, ops[0]["body"], ops[0]["section"]), []
+    return *(section_edits(rel, text, ops, dest) if kind == "sections" else bullet_edits(rel, text, ops)), []
 
 
 def find_section(text: str, name: str, rel: str, n: int) -> tuple[str, str]:

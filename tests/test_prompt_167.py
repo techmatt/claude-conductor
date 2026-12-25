@@ -180,7 +180,7 @@ def targets_record(env) -> dict:
     return json.loads((env.cfg.state_dir / "run-web.json").read_text(encoding="utf-8"))
 
 
-def test_edit_state_says_one_kind_per_call():
+def test_edit_state_says_which_kinds_go_together():
     from conductor import planner_mcp
     [tool] = [t for t in planner_mcp.TOOLS if t["name"] == "edit_state"]
-    assert "exactly one kind per call" in tool["description"]
+    assert "`content` and `delete` go alone" in tool["description"]

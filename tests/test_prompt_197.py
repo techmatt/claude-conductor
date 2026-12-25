@@ -32,7 +32,7 @@ def test_edit_state_deletes_a_top_level_md_and_never_a_core_file(env):
         assert is_error and "can't be deleted" in text, text
     assert (env.control / "conductor.toml").is_file()
     text, is_error = call(env, "edit_state", {"file": "state.md", "delete": True, "append": "x"})
-    assert is_error and "one kind per call" in text
+    assert is_error and "each go alone in a call" in text
 
 
 def test_a_queued_prompt_cites_a_saved_image_copied_into_its_worktree(env):

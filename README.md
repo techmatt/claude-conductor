@@ -85,6 +85,7 @@ command (`docs/restart.md`).
 | `docs/app-status.md` | The app's icon, tab motion, window title, tray and toast clicks |
 | `docs/app-panels.md` | The app's tabs: Repos (with the Conversation view), Questions, Events, Proposed, Workers |
 | `docs/mcp.md` | `conductor mcp`, the planner's tools: each write and its receipt, attribution, reads, reach, registration, the self-check |
+| `docs/edit-state-mixed.md` | `sections`, `bullets`, `edits` and `append` in one `edit_state` call: order, all or nothing, clashes |
 | `docs/read-repo.md` | `read` `repo`: a code repo's tracked files, read-only; JSON records by `fields` or `match` |
 | `docs/read-items.md` | `read` `progress`, `item`, `file`; `match` finding a paragraph |
 | `docs/read-picks.md` | `read` `picks` (compact), `kept`; a picker's `on_pick` command |

@@ -37,8 +37,8 @@ from .app import actions
 from .daemon_receipts import rel_for
 from .events import EventLog
 from .nightshift import queue_name
-from .planner_edit import (Refused, _lines, _marker, append_edits, blocks_or_whole, bullet_edits, find_section,
-                           insert_under, near, op_list, shrink_guard, widen)
+from .planner_edit import (Refused, _marker, bullet_edits, find_section, insert_under, op_list,  # noqa: F401 (callers' names)
+                           shrink_guard, state_edits, widen)
 from .remote import hide_token
 from .util import FrontMatterError, read_text, split_front_matter
 
@@ -148,8 +148,10 @@ TOOLS = [
      "inputSchema": {"type": "object", "properties": {
          "project": P, "lines": {"type": "array", "items": {"type": "string"}}}, "required": ["project", "lines"]}},
     {"name": "edit_state", "description": (
-        "Change a tracked control file (state.md, paged.md, habits.md, conductor.toml, …) by request, exactly one "
-        "kind per call (two kinds: two calls, sent together, apply in order): "
+        "Change a tracked control file (state.md, paged.md, habits.md, conductor.toml, …) by request. `sections`, "
+        "`bullets`, `edits` and `append` go together in one call, one commit: applied in that order, each on "
+        "the result of the one before, all or nothing (a refusal names every part that failed; two kinds "
+        "touching the same text are refused); `content` and `delete` go alone. "
         "`edits`, old/new pairs checked against the file now, `old` whole lines or a piece found once (a miss "
         "or several returns the lines near it, nothing written); a piece's `new` replaces that piece alone, "
         "the rest of its line kept, so an empty `new` needs `old` to be whole lines; `sections`, in order, {op: delete | move | replace, section: a ## heading, with or without `## `, to: the "
@@ -673,12 +675,14 @@ class PlannerServer:
         # `content` may create a new top-level .md; a folder's files are the daemon's.
         name = (a.get("file") or "").replace("\\", "/").strip("/")
         rel = self.tracked_file(cfg, name, tracked, new_ok=a.get("content") is not None and "/" not in name)
-        edits, content, ops = op_list(a, "edits"), a.get("content"), op_list(a, "sections")
-        bullet_ops, append, delete = op_list(a, "bullets"), a.get("append"), a.get("delete") is True
-        if sum((bool(edits), content is not None, bool(ops), bool(bullet_ops), append is not None, delete)) != 1:
-            raise Refused("give one of `edits` (old/new pairs), `sections` (section operations), `bullets` "
-                          "(bullet operations), `append` (text to add), `content` (the whole file) or `delete: "
-                          "true`, one kind per call: for two, send two edit_state calls together (they apply in order)")
+        content, append, delete = a.get("content"), a.get("append"), a.get("delete") is True
+        parts = {k: ops for k in ("sections", "bullets", "edits") if (ops := op_list(a, k))}
+        if append is not None:
+            parts["append"] = [{"body": str(append), "section": str(a.get("section") or "")}]
+        if (content is not None) + delete + bool(parts) != 1:
+            raise Refused("`content` (the whole file) and `delete: true` each go alone in a call; otherwise give at "
+                          "least one of `edits` (old/new pairs), `sections` (section operations), `bullets` "
+                          "(bullet operations) and `append` (text to add), together if you like")
         if delete:
             try:
                 request.check_delete(rel)
@@ -693,41 +697,21 @@ class PlannerServer:
         current = rd._text(cfg.control / rel)
         pairs: dict[str, list[tuple[str, str]]] = {}
         whole: dict[str, str] = {}
-        pieces: list[str] = []          # edits whose `old` was a piece of a line
-        if ops:
+        said, pieces = "planner edit", []       # `pieces`: edits whose `old` was a piece of a line
+        if parts:
             if current is None:
-                raise Refused(f"{rel} doesn't exist yet: nothing to take sections from")
-            pairs, whole, said = self.section_ops(cfg, rel, current, ops, tracked)
-            default = f"{Path(rel).stem}: {said}"
-        elif bullet_ops:
-            if current is None:
-                raise Refused(f"{rel} doesn't exist yet: no bullets to change")
-            pairs, whole, said = bullet_edits(rel, current, bullet_ops)
-            default = f"{Path(rel).stem}: {said}"
-        elif append is not None:
-            if current is None:
-                raise Refused(f"{rel} doesn't exist yet: send `content` to create it")
-            pairs, whole, said = append_edits(rel, current, str(append), str(a.get("section") or ""))
-            default = f"{Path(rel).stem}: {said}"
-        elif edits:
-            if current is None:
-                raise Refused(f"{rel} doesn't exist yet: send `content` to create it")
-            pairs[rel], text = [], current
-            for n, e in enumerate(edits, 1):
-                try:
-                    old, new = widen(text, str(e.get("old") or ""), str(e.get("new") or ""))
-                except Refused as exc:
-                    raise Refused(f"edit {n} for {rel}: {exc}\nNothing was written. The lines of {rel} nearest "
-                                  f"edit {n}'s old text, now:\n{near(text, str(e.get('old') or ''))}") from None
-                pairs[rel].append((old, new))
-                if old != _lines(str(e.get("old") or "")):
-                    pieces.append(str(n))
-                text = text.replace(old, new, 1)
-            default = f"{Path(rel).stem}: planner edit"
+                raise Refused(f"{rel} doesn't exist yet: " + (
+                    "nothing to take sections from" if "sections" in parts else
+                    "no bullets to change" if "bullets" in parts else "send `content` to create it"))
+
+            def dest(to: str) -> tuple[str, str]:
+                to = self.tracked_file(cfg, to, tracked, new_ok=True)
+                return to, rd._text(cfg.control / to) or ""
+            pairs, whole, said, pieces = state_edits(rel, current, parts, dest)
         else:
             whole[rel] = content if content.endswith("\n") else content + "\n"
             shrink_guard(rel, current, whole[rel], a.get("shrink"))
-            default = f"{Path(rel).stem}: planner edit"
+        default = f"{Path(rel).stem}: {said}"
         if all(request.apply_edits(rd._text(cfg.control / t) or "", t, p) == rd._text(cfg.control / t)
                for t, p in pairs.items()) and all(rd._text(cfg.control / t) == text for t, text in whole.items()):
             return f"no change: {', '.join([*pairs, *whole])} already read(s) that way; nothing written"
@@ -736,41 +720,6 @@ class PlannerServer:
             said += (f"\nedit{'s' if len(pieces) > 1 else ''} {', '.join(pieces)}: replaced only the piece "
                      "given, the rest of its line kept")
         return said
-
-    def section_ops(self, cfg: config_mod.Config, rel: str, text: str, ops: list, tracked: set[str]):
-        """`sections` of `edit_state`, in order: {op: delete | move | replace, section: a `## `
-        heading's start, to: the file a move appends it to (created if missing), body: a
-        replace's new text under the heading}. Returns (edit pairs per file, whole files,
-        what was done). A section not found names those that exist; nothing is written."""
-        texts = {rel: text}
-        pairs: dict[str, list[tuple[str, str]]] = {rel: []}
-        whole: dict[str, str] = {}
-        said = []
-        for n, op in enumerate(ops, 1):
-            kind, name = str(op.get("op") or "").lower(), str(op.get("section") or "")
-            if kind not in ("delete", "move", "replace"):
-                raise Refused(f"section op {n}: `op` is delete, move or replace, not {kind!r}")
-            old, head = find_section(texts[rel], name, rel, n)
-            if kind == "delete":
-                new = ""
-                said.append(f"drop *{head}*")
-            elif kind == "replace":
-                body = (op.get("body") or "").replace("\r\n", "\n").strip("\n")
-                new = f"## {head}\n\n{body}\n\n" if body else f"## {head}\n\n"
-                said.append(f"rewrite *{head}*")
-            else:
-                to = self.tracked_file(cfg, op.get("to") or "", tracked, new_ok=True)
-                if to == rel:
-                    raise Refused(f"section op {n}: a move needs another file than {rel}")
-                if to not in texts:
-                    texts[to] = rd._text(cfg.control / to) or ""
-                base = texts[to].rstrip("\n")
-                texts[to] = whole[to] = (base + "\n\n" if base else "") + old.rstrip("\n") + "\n"
-                new = ""
-                said.append(f"move *{head}* to {to}")
-            pairs[rel].append((old, new))
-            texts[rel] = texts[rel].replace(old, new, 1)
-        return (*blocks_or_whole(rel, text, pairs[rel], texts[rel], whole), "; ".join(said))
 
     def send_request(self, cfg: config_mod.Config, pairs: dict[str, list[tuple[str, str]]],
                      whole: dict[str, str], message: str, deletes: list[str] = ()) -> str:
