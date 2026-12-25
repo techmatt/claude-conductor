@@ -110,7 +110,7 @@ marks nothing reviewed. Layout:
    `- cost:` (`reports.md`), a red's `- red: <reasons>`, then `- amendments:`, `- audit notes:` and `- setup
    log:` paths when those files exist, then the report: for
    `review: <ref>` or a red whole; else (`all`; `next`, the oldest due) whole up to 5 KB
-   (`SHORT`), in `all` while under 16 KB of them are (`ALL_WHOLE`), past that its brief
+   (`SHORT`; the only one due, 8: `ALONE`), in `all` while under 16 KB of them are (`ALL_WHOLE`), past that its brief
    (`planner_read.brief`, as `read` `report` first gives it, naming the rest). Its `# `
    title goes bold and its headings one level down. A missing report is one line (`- the report file is missing: …`).
 4. `all` only: `## Conductor reports`: the marker line from conductor's `planner-notes.md`

@@ -31,7 +31,7 @@ and not enforced.
 | No `%TEMP%`, `$TMP`, `/tmp`, `mktemp` or temp-file APIs | hook; a clause in both |
 | Never `isolation: worktree` (it lands in the main checkout) | hook only |
 | Helpers never `git checkout`/`restore`/`switch`/`stash`/`clean -f`/`reset --hard` | hook only |
-| Any fan-out ≤ 10 agents; a Workflow's `const MAX_AGENTS`, 10 when undeclared | hook; a clause in full |
+| Any fan-out ≤ 10 agents, a ceiling; a Workflow's `const MAX_AGENTS`, 10 when undeclared; a report-only part ≤ 3 readers, major findings checked | hook (the 10); a clause in full |
 | No elevation (`sudo`, `runas`, `-Verb RunAs`) | hook; a word in both |
 | No Bash `&`, `nohup`, `disown`, `setsid` jobs: `start` | hook (`rules.amp_job`: an `&` anywhere outside quotes, comments, `&&`, `>&`, `&>`, `\|&`); `start` in *Short calls*, "`&` jobs" in both |
 | No `sleep` ≥ 5 s or poll loop: `wait_for` | hook; `wait_for` in *Short calls* |

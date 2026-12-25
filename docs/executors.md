@@ -174,10 +174,12 @@ Every session conductor launches gets `executor.SUBAGENT_ENV`, by environment si
 stage and a merge executor get no `--settings`. `CLAUDE_CODE_SUBAGENT_MODEL=opus` with
 `CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1` (2.1.257+): every subagent and Workflow agent runs on Opus,
 not the lead's model (a Fable price doubles), and a per-call `model` is ignored; a fork keeps
-the lead's, sharing its cache. `CLAUDE_CODE_SUBAGENT_PROMPT_CACHE_TTL=1h` (2.1.242+): a helper's
-cache otherwise lapses after 5 idle minutes and each gap rewrites its context; the lead has 1 hour
-already. So a wait over a few minutes belongs to the lead (both preambles, *Short calls*).
-Probed (2.1.349, Fable lead): general-purpose, Explore and a Workflow agent on Opus, every write 1-hour.
+the lead's, sharing its cache. `CLAUDE_CODE_SUBAGENT_PROMPT_CACHE_TTL=5m` (`5m` or `1h`, 2.1.242+): it
+governs only requests outside the main conversation, so the lead keeps its 1 hour. Most helpers live
+under five minutes and a 1-hour write costs 1.6× a 5-minute one; a helper's cache lapses after 5 idle
+minutes and each gap rewrites its context. So a wait over a few minutes belongs to the lead (both preambles, *Short calls*).
+Probed (2.1.349, Fable lead): general-purpose, Explore and a Workflow agent on Opus.
+Probed at `5m` (2.1.356): a helper's writes all 5-minute, the lead's all 1-hour.
 The alias resolves in Claude Code, not `MODELS`: 2.1.354 gives `claude-opus-5-6`.
 
 The report it ends with, its header and the outcome: `reports.md`.

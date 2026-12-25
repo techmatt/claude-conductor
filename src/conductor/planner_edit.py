@@ -23,6 +23,10 @@ class Refused(Exception):
     """A write not made: the text says why (and the accepted form where there is one)."""
 
 
+class HalfLine(Refused):
+    """An empty `new` that would leave half a line: it shows that line, so no lines near it follow."""
+
+
 OP_FORMS = {"edits": '[{"old": "…", "new": "…"}]', "sections": '[{"op": "move", "section": "…", "to": "…"}]',
             "bullets": '[{"op": "delete", "match": "…"}]'}
 
@@ -159,7 +163,9 @@ def text_edits(rel: str, text: str, edits: list) -> tuple[dict, dict, str, list[
     out, pieces = [], []
     for n, e in enumerate(edits, 1):
         try:
-            old, new = widen(text, str(e.get("old") or ""), str(e.get("new") or ""))
+            old, new = widen_edit(text, e)
+        except HalfLine as exc:
+            raise Refused(f"edit {n} for {rel}: {exc}\nNothing was written.") from None
         except Refused as exc:
             raise Refused(f"edit {n} for {rel}: {exc}\nNothing was written. The lines of {rel} nearest "
                           f"edit {n}'s old text, now:\n{near(text, str(e.get('old') or ''))}") from None
@@ -233,7 +239,7 @@ class _Mix:
                 a, b, *_ = bullet_op(self.rel, text, op, 1)
                 found.update(range(a, b))
             elif kind == "edits":
-                old, _ = widen(text, str(op.get("old") or ""), str(op.get("new") or ""))
+                old, _ = widen_edit(text, op)
                 a = _line_at(text, text.index(old))
                 found.update(range(a, a + len(old.splitlines())))
         except Refused:
@@ -286,7 +292,7 @@ def mixed_edits(rel: str, text: str, parts: dict[str, list], dest) -> tuple[dict
                     old = "".join(lines[a:b])
                     mix.set("".join(lines[:a]) + new + "".join(lines[b:]), a, b, len(new.splitlines()), by)
                 elif kind == "edits":
-                    old, new = widen(cur, str(op.get("old") or ""), str(op.get("new") or ""))
+                    old, new = widen_edit(cur, op)
                     did = f"edit {n}"
                     if old != _lines(str(op.get("old") or "")):
                         pieces.append(str(n))
@@ -304,7 +310,7 @@ def mixed_edits(rel: str, text: str, parts: dict[str, list], dest) -> tuple[dict
             except Refused as exc:
                 why = str(exc).removeprefix(f"{label}: ").removeprefix(f"section op {n}: ")
                 why = why.replace("; nothing was written", "")
-                if kind == "edits":
+                if kind == "edits" and not isinstance(exc, HalfLine):
                     why += f"\nThe lines nearest its old text:\n{near(cur, str(op.get('old') or ''))}"
                 failed.append(f"{label}: {why}")
                 continue
@@ -349,30 +355,39 @@ def find_section(text: str, name: str, rel: str, n: int) -> tuple[str, str]:
     return "".join(lines[a:b]), head
 
 
-def widen(text: str, old: str, new: str) -> tuple[str, str]:
+def widen_edit(text: str, e: dict) -> tuple[str, str]:
+    """`widen` for one of a call's `edits`."""
+    return widen(text, str(e.get("old") or ""), str(e.get("new") or ""), e.get("cut") is True)
+
+
+def widen(text: str, old: str, new: str, cut: bool = False) -> tuple[str, str]:
     """An `edit_state` (old, new) as whole lines of `text`, as the request's edit blocks take
     them: `old` as given when its lines occur once, else a substring that occurs once, widened
     to the lines around it (state.md lines run to 2 KB, so a few words spare typing the line
     twice). Refused when it occurs no time or several. A piece is replaced alone, the
     rest of its line kept: so an empty `new` for a piece short of whole lines is refused,
-    showing the line(s) to send whole instead."""
+    showing the line(s) to send whole instead, unless `cut` says the piece alone is to go."""
     o, n = _lines(old), _lines(new)
     raw, new = old.replace("\r\n", "\n"), new.replace("\r\n", "\n")
     if not raw.strip():
         raise Refused("its `old` is empty")
-    if text.count(o) == 1:
+    empty = not new.strip()
+    # A line's tail with an empty `new` is a piece too: dropped as `o`, it would take the line's end along.
+    if text.count(o) == 1 and not (empty and (at := text.index(o)) and text[at - 1] != "\n"):
         return o, n
     count = text.count(raw)
     if count != 1:
         raise Refused(f"its old text occurs {count} times: give a longer piece of it" if count
                       else "its old text is not in the file now")
     i = text.index(raw)
+    raw = raw.rstrip("\n") if empty else raw
     start, end = text.rfind("\n", 0, i) + 1, text.find("\n", i + len(raw))
     end = len(text) if end < 0 else end + 1
     whole, rest = text[start:end], text[start:i] + text[i + len(raw):end]
-    if not new.strip() and rest.strip():
-        raise Refused(f"an empty `new` replaces only its piece, which would leave {rest.strip()[:80]!r} of the "
-                      "line behind; to drop the line, send it whole as `old` (it is, now): "
+    if empty and rest.strip() and not cut:
+        raise HalfLine(f"an empty `new` replaces only its piece, which would leave {rest.strip()[:80]!r} of the "
+                      "line behind; if that is meant, add `cut: true` to the edit; to drop the line, send it whole "
+                      "as `old` (it is, now): "
                       f"{whole.rstrip(chr(10))}")
     return whole, text[start:i] + new + text[i + len(raw):end]
 

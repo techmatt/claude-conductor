@@ -105,7 +105,7 @@ Don't summarize a report: say what it changes, what the planner got wrong, what 
 | **check questions** / **answer active questions** | `read` `inbox` (brief): open asks, blocking first, with default and when / each answered with its best take, a line each to Matt; raised instead: those *Questions* keeps for him. |
 | **answer Q: …** | `answer` with Matt's words; if the default was taken, say it will be `late`. |
 | **queue status** / **ETA on X?** | `status`; ETA: X's outline, else progress line; never guess. |
-| **enqueue** / **propose** | `queue_item` / with `held`. |
+| **enqueue** / **propose** | `queue_item` / with `held`; `meta` alone edits a waiting one's header. |
 | **approve X** / **cancel X** | Signal `approve: NNN_name` / `cancel: <item>` (never running). |
 | **with audit** / **alongside X** | `audit: true` (running: signal `audit: <item>`) / `alongside:` if *Concurrency* allows. |
 | **outline X** / **tell X: …** / **amend X: …** | Signal `outline: <item>` / `tell: <item> <Matt's words>` / `amend`. |

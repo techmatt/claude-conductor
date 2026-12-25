@@ -567,8 +567,11 @@ def _hold(cfg: Config, view: View, repo: str, head: Item, known: list[str]) -> D
         if dep is None:
             return hold(f"unknown dependency {ref}")
         status = view.status_of(dep)
-        if status == "queued" and dep.startswith(repo + "/"):
+        queue = [i.id for i in view.queued.get(repo, [])]
+        if status == "queued" and dep in queue and head.id in queue and queue.index(dep) > queue.index(head.id):
             return hold(f"depends on {dep}, which is later in its own queue")
+        if dep in view.set_aside:               # ahead of it, but going nowhere: said, not a quiet wait
+            return hold(f"depends on {dep}, itself held: {view.set_aside[dep]}")
         if status not in ("queued", "running", "done"):
             return hold(f"dependency {dep} ended {status}")
     return None

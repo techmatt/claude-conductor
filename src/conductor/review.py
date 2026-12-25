@@ -4,7 +4,8 @@ of its amendments, audit notes and setup log), then, for `review: all`, conducto
 reports past the planner's marker (`planner-notes.md`). `review: all` gives each report whole
 when short, while the bundle has room (`ALL_WHOLE`), else its brief (`planner_read.brief`:
 header, the sections that ask Matt or block, the rest by name), a red one whole; `review:
-next` is the oldest report due, whole when short, else its brief;
+next` is the oldest report due, whole when short, else its brief; the project's only report due
+is whole up to `ALONE`, by either;
 `review: <item>` gives it whole. Each carries what runs and is queued and the open questions.
 It marks nothing reviewed: that stays `reviewed:`."""
 
@@ -22,6 +23,7 @@ from .state import View
 from .util import clock, now, read_text
 
 SHORT = 5000            # bytes of report `review: next` and `all` give whole; a longer one comes as its brief
+ALONE = 8000            # the same when it is the project's only report due
 ALL_WHOLE = 16000       # bytes of whole reports in one `review: all`, oldest first; past it, briefs
 
 
@@ -31,8 +33,8 @@ class Room:
     def __init__(self, left: int):
         self.left = left
 
-    def take(self, size: int) -> bool:
-        if size > min(SHORT, self.left):
+    def take(self, size: int, most: int) -> bool:
+        if size > min(most, self.left):
             return False
         self.left -= size
         return True
@@ -52,12 +54,12 @@ def _demote(text: str, level: str) -> str:
                      for ln in text.splitlines())
 
 
-def _inline(path: Path, room: Room, call: str = "", level: str = "### ") -> list[str]:
+def _inline(path: Path, room: Room, call: str = "", level: str = "### ", most: int = SHORT) -> list[str]:
     """The report at `path`: whole, or with `call` (the read that names it) its brief unless it
-    is short and `room` has space for it."""
+    is short (`most` bytes) and `room` has space for it."""
     try:
         text = read_text(path).strip()
-        if call and room.take(len((short := planner_read.compact(text).strip()).encode("utf-8"))):
+        if call and room.take(len((short := planner_read.compact(text).strip()).encode("utf-8")), most):
             text = short
         elif call and planner_read.sections(text):
             text = planner_read.brief(text, call).strip()
@@ -69,7 +71,7 @@ def _inline(path: Path, room: Room, call: str = "", level: str = "### ") -> list
 
 
 def _item_section(cfg: Config, view: View, ev: Event, room: Room, log: EventLog | None = None,
-                  brief: bool = False) -> list[str]:
+                  brief: bool = False, most: int = SHORT) -> list[str]:
     repo, name = ev.item.split("/", 1)
     paths = RunPaths.for_name(cfg, repo, name)
     reviewed = f" · reviewed #{r.id}" if (r := view.reviews.get(ev.item)) and view.reviewed(ev.item) else ""
@@ -93,7 +95,7 @@ def _item_section(cfg: Config, view: View, ev: Event, room: Room, log: EventLog 
                    "(reviewing this report settles them; a ruling against one is a follow-up):")
         out += questions.default_lines(qs)
     brief = brief and ev.detail.get("status") != "red"        # a red comes whole
-    return out + _inline(paths.report, room, f'`read(what="report", name="{ev.item}")`' if brief else "")
+    return out + _inline(paths.report, room, f'`read(what="report", name="{ev.item}")`' if brief else "", most=most)
 
 
 def render(cfg: Config, view: View, rel: str, item_id: str | None = None, root: Path | None = None,
@@ -125,7 +127,7 @@ def render(cfg: Config, view: View, rel: str, item_id: str | None = None, root: 
     bundle = Bundle("", items=[ev.item for ev in finishes])
     room = Room(ALL_WHOLE)
     for ev in finishes:
-        out += _item_section(cfg, view, ev, room, log, brief=not item_id)
+        out += _item_section(cfg, view, ev, room, log, brief=not item_id, most=ALONE if len(due) == 1 else SHORT)
     if everything:
         out += ["", "## Conductor reports"]
         if (past := session.reports_past_marker(root)) is None:

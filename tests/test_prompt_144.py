@@ -178,7 +178,7 @@ def test_an_empty_new_on_a_piece_is_refused_and_a_piece_edit_says_what_it_did():
     old, new = planner_mcp.widen(text, "see 143", "see 144")
     assert old == whole + "\n" and new == whole.replace("143", "144") + "\n"
     desc = next(t for t in planner_mcp.TOOLS if t["name"] == "edit_state")["description"]
-    assert "an empty `new` needs `old` to be whole lines" in desc
+    assert "an empty `new` needs `old` to be whole lines, or `cut: true`" in desc
 
 
 def test_the_preamble_lines_from_aicomplete_300():

@@ -74,10 +74,10 @@ HUNT_TEMPLATE = "bug_hunt"     # stops on yield: no leftover-budget line
 
 PORT_VAR = "CONDUCTOR_PORT"
 
-# Subagents on Opus (forced) and the 1-hour cache, by env since a stage and a merge
+# Subagents on Opus (forced) and the 5-minute cache (the lead keeps 1 hour), by env since a stage and a merge
 # executor get no --settings (docs/executors.md, *Subagents*).
 SUBAGENT_ENV = {"CLAUDE_CODE_SUBAGENT_MODEL": "opus", "CLAUDE_CODE_SUBAGENT_MODEL_FORCE": "1",
-                "CLAUDE_CODE_SUBAGENT_PROMPT_CACHE_TTL": "1h"}
+                "CLAUDE_CODE_SUBAGENT_PROMPT_CACHE_TTL": "5m"}
 
 
 def launch_env(port: str | None = None) -> dict[str, str]:

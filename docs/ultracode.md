@@ -34,7 +34,8 @@ for the old term, not a workflow (`review_ultra` in `templates/preambles/blocks.
 Workflow runs (`fanout.py`): a script that declares `const MAX_AGENTS = <n>` over 10, or makes more
 than 10 `agent(` calls with no fan-out, is denied with the reason; a fan-out with no
 declaration is taken as 10. Slicing a fan-out to fit is the executor's; the run itself isn't counted.
-A helper's brief quotes the prompt's rulings word for word, never a paraphrase.
+Ten is a ceiling, not a target: a report-only part gets at most 3 readers and only its major
+findings are checked, unless its template sets its own counts. A helper's brief quotes the prompt's rulings word for word, never a paraphrase.
 
 **No `isolation: worktree`.** Claude Code puts an Agent or Workflow helper's worktree in
 the main checkout's `.claude/worktrees`, even from an item's worktree,

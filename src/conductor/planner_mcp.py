@@ -122,11 +122,12 @@ TOOLS = [
     {"name": "queue_item", "description": (
         "Write a queue item (or, `held`, a proposed one). `name`: a slug (numbered next) or NNN_slug (an existing "
         "one is rewritten). `meta`: front-matter beyond repo (template, max_hours, alongside, images: picture "
-        "files saved in the control folder's images/, copied into the item's worktree, …). Returns the "
+        "files saved in the control folder's images/, copied into the item's worktree, …). `meta` without `body`, for "
+        "an item still queued or proposed: only those keys change (null drops one), its body kept. Returns the "
         "receipt: the id taken and when it starts, or what a rewrite changed."),
      "inputSchema": {"type": "object", "properties": {
          "project": P, "repo": {"type": "string"}, "name": {"type": "string"}, "body": {"type": "string"},
-         "meta": {"type": "object"}, "held": {"type": "boolean"}}, "required": ["project", "repo", "name", "body"]}},
+         "meta": {"type": "object"}, "held": {"type": "boolean"}}, "required": ["project", "repo", "name"]}},
     {"name": "amend", "description": (
         "Add to a queued, staged or running item's instructions. `answers`: the staging questions it rules on, "
         "by the number the digests show (`[2]`, or \"all\"); only those close. Without it none close. `images`: "
@@ -154,7 +155,7 @@ TOOLS = [
         "touching the same text are refused); `content` and `delete` go alone. "
         "`edits`, old/new pairs checked against the file now, `old` whole lines or a piece found once (a miss "
         "or several returns the lines near it, nothing written); a piece's `new` replaces that piece alone, "
-        "the rest of its line kept, so an empty `new` needs `old` to be whole lines; `sections`, in order, {op: delete | move | replace, section: a ## heading, with or without `## `, to: the "
+        "the rest of its line kept, so an empty `new` needs `old` to be whole lines, or `cut: true` on that edit to drop just the piece; `sections`, in order, {op: delete | move | replace, section: a ## heading, with or without `## `, to: the "
         "file a move appends it to (a new .md is created), body: a replace's text under the heading}: text "
         "moves without retyping it, and a miss names the sections there are; `bullets`, in order, {op: delete | "
         "replace, match: a phrase in one top-level bullet's first line, section: a ## heading to look in, body: "
@@ -170,7 +171,8 @@ TOOLS = [
              "op": {"type": "string", "enum": ["delete", "replace"]}, "match": {"type": "string"},
              "section": {"type": "string"}, "body": {"type": "string"}}, "required": ["op", "match"]}},
          "edits": {"type": "array", "items": {"type": "object", "properties": {
-             "old": {"type": "string"}, "new": {"type": "string"}}, "required": ["old", "new"]}},
+             "old": {"type": "string"}, "new": {"type": "string"}, "cut": {"type": "boolean"}},
+             "required": ["old", "new"]}},
          "sections": {"type": "array", "items": {"type": "object", "properties": {
              "op": {"type": "string", "enum": ["delete", "move", "replace"]}, "section": {"type": "string"},
              "to": {"type": "string"}, "body": {"type": "string"}}, "required": ["op", "section"]}},
@@ -538,12 +540,14 @@ class PlannerServer:
             existing = [p.stem for p in [*items.item_files(cfg.path("queue", repo)), *items.item_files(cfg.path("proposed"))]
                         if p.stem.split("_", 1)[-1] == name]
             name = existing[0] if len(existing) == 1 else queue_name(cfg, self.view(cfg), repo, name)
-        self.check_images(cfg, meta.get("images"))
-        path = folder / f"{name}.md"
+        path, body = folder / f"{name}.md", a.get("body")
         other = (cfg.path("queue", repo) if held else cfg.path("proposed")) / f"{name}.md"
         if other.is_file():
             raise Refused(f"{name} is {'queued' if held else 'proposed'} already: rewrite it there "
                           f"(held={str(not held).lower()}), or signal `approve:` / `cancel:`")
+        if body is None:
+            meta, body = self.queued_text(cfg, path, repo, a.get("meta") or {})
+        self.check_images(cfg, meta.get("images"))
         deps = meta.get("depends_on")
         if not held and deps and (late := state.later_in_queue(
                 self.view(cfg), repo, name, deps if isinstance(deps, list) else [deps])):
@@ -553,8 +557,22 @@ class PlannerServer:
                           f"(a slug `name` is numbered last; same-repo order already serializes, so drop depends_on), "
                           f"or put {names} first with a signal `reorder: {repo} <the items in their new order>`")
         self.mark(cfg, path)
-        ms = write_file(path, item_text(meta, a.get("body") or ""))
-        return self.wait(cfg, cfg.rel(path), ms) + warn(a.get("body") or "", meta)
+        ms = write_file(path, item_text(meta, body))
+        return self.wait(cfg, cfg.rel(path), ms) + warn(body, meta)
+
+    def queued_text(self, cfg: config_mod.Config, path: Path, repo: str, change: dict) -> tuple[dict, str]:
+        """A waiting item's front-matter with `change` made (None drops a key), and its body."""
+        waiting = path.parent == cfg.path("proposed") or any(
+            i.name == path.stem for i in self.view(cfg).queued.get(repo, []))
+        if not change or not waiting or not path.is_file():
+            raise Refused(f"no `body`: that changes only the front-matter (`meta`) of an item still waiting, and "
+                          + (f"{cfg.rel(path)} is not one; a new item needs `body`" if change else "`meta` is empty")
+                          + "; nothing was written")
+        try:
+            meta, body = split_front_matter(read_text(path))
+        except (OSError, UnicodeDecodeError, FrontMatterError) as exc:
+            raise Refused(f"{cfg.rel(path)} doesn't read ({exc}): send `body` too; nothing was written") from None
+        return {k: v for k, v in {**meta, **change, "repo": repo}.items() if v is not None}, body
 
     def amend(self, cfg: config_mod.Config, a: dict) -> str:
         view = self.view(cfg)

@@ -49,7 +49,7 @@ counts both per session (`stats.md`).
 | `status(project?)` | `state.scan`, `daemon.json`, `events.db` | the planner writes since the newest session start (count; lines only for the bridge's, the newest 4: *Two chats*); per repo the running item (elapsed, kill time, the newest progress line *with a note*, the outline), staged, queue (six names, why the head waits), red hold; proposed; open questions; `unreviewed reports: N (ids)`; ≤1.5 KB. No project: a line each |
 | `start_session(project, label?, override?)` | signal `session: <label>`; refused over an open session (`stale-sessions.md`) | `planner.md` whole, the project's *Planner habits*, `=====`, then `session.md` (paged) once its header names the signal. `project="conductor"` (a chat on conductor itself): no signal; `planner.md`, the conductor reports past the mark, the ledger, `planner-notes.md`, HANDOFF *Open* |
 | `read(project?, what, name?, section?, part?, weeks?, fields?, records?, match?)` | see below | the text, ≤8 KB a part (`CAP`), cut at a line, `[part 1 of 3; next: read(…, part=2)]` |
-| `queue_item(project, repo, name, body, meta?, held?)` | `queue/<repo>/NNN_name.md` or `proposed/` | the receipt: `queued as <id>; <start>`, or a rewrite's `rewritten: … (what changed)`; `meta.images` naming a picture not in `images/` is refused (`images.md`) |
+| `queue_item(project, repo, name, body?, meta?, held?)` | `queue/<repo>/NNN_name.md` or `proposed/` | the receipt: `queued as <id>; <start>`, or a rewrite's `rewritten: … (what changed)`; `meta.images` naming a picture not in `images/` is refused (`images.md`) |
 | `amend(project, item, text, answers?, images?, needs_pick?)` | `queue/<repo>/NNN_name.amend[.N].md` (`actions.amend`) | the receipt; `images` as `queue_item`'s; `needs_pick`: `picks-after.md` |
 | `signal(project, lines)` | `signals/planner-<stamp>-<n>.signal` (`actions.write_signal`) | the receipt; for a `review:` line, `review.md` (part 1) after it |
 | `edit_state(project, file, sections? + bullets? + edits? + append? (+ section?) \| content? (+ shrink?) \| delete?, message?)` | `requests/<YYYYMMDD-HHMM>-mcp<SS><n>/` | the receipt (`committed <sha>`) |
@@ -62,7 +62,8 @@ counts both per session (`stats.md`).
 `nightshift.queue_name`, unless one queued or proposed item already ends in that slug, which
 is then rewritten) or `NNN_slug` (written as given; an existing one is rewritten; a taken
 number is renumbered by the daemon, its receipt saying so). `meta` is the front-matter
-beside `repo`. An item queued while the same name is proposed (or the reverse) is refused.
+beside `repo`. Without `body`, `meta`'s keys alone
+change (null drops one) on an item still waiting. An item queued while the same name is proposed (or the reverse) is refused.
 `warn` adds a `WARNING` for a body asking an executor to write under `~/.claude`
 (`memory_note` instead; `amend` too) or a `readonly` one naming `farm-seeds` or remote
 workers without `remote: true`.
@@ -70,9 +71,8 @@ workers without `remote: true`.
 **`edit_state`** (several kinds in one call: `edit-state-mixed.md`): `file` is a tracked control file, or `state.md`, `paged.md`, `habits.md`
 before they are tracked, or with `content` a new top-level `.md`; a folder's new file
 is refused, and any other kind's refusal names `content` as the way to create one. `edits` (old/new) are first applied to the file on disk: `old`
-as whole lines when those occur once, else any piece of the text that occurs once, widened
-to the lines around it (`widen`). A piece's `new` replaces it alone (the receipt says so); an empty one
-for less than whole lines is refused, showing the line. None or several writes nothing and returns the error plus the
+as whole lines when those occur once, else a piece found once, widened to its lines (`widen`). A piece's `new` replaces it alone (the receipt says so); an empty one
+for less than whole lines is refused, showing the line, unless the edit has `cut: true`. None or several writes nothing and returns the error plus the
 file's lines around the best match for the missed edit's first old line (`near`, numbered),
 so a retry needs no read. The request carries edit blocks (applied by the daemon against
 the live copy); text holding a conflict marker, or `content`, goes as a whole file written
