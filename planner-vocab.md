@@ -24,8 +24,8 @@ The rest of `planner.md`'s **Vocab**: read only when Matt uses one of these phra
 | **use remote workers** | `[remote]` only: default under `default = true` (`remote: false` opts out), else `remote: true`; seeded batches via `farm-seeds` (`--at <commit>`, `--native-only`, `--shard-seeds N`: `docs/farm-seeds.md`). Case farms: `range = "cases"`; `build_inputs` globs: unrelated commits keep the bundle. |
 | **cleanup R** | With unused notes, queues `template: cleanup`, `ultracode: true` (body: Matt's extras, rulings on its notes); with none (it would hold its queue), says so. |
 | **general cleanup R** | Queues `template: general_cleanup`, `ultracode: true`; it takes every unused note. |
-| **bug hunt R** [Nh] [focus] [notes only] | Queues `template: bug_hunt`, `ultracode: true`, `max_hours` N + 1 (default N = 3; a cap: it stops on yield), focus as body; "notes only" adds `readonly: true`. Scope: recent changes since the last hunt. |
-| **full bug hunt R** [Nh] … | The same, body led by "Full bug hunt: every lens.": each lens gets one real round, then stop on yield. |
+| **bug hunt R** [Nh] [focus] [notes only] | Queues `template: bug_hunt`, `ultracode: true`, `max_hours` N + 1 (default N = 3; a cap: it ends at the first round finding nothing a user would hit, once every changed area was driven; a stop rule in the body wins), focus as body; "notes only" adds `readonly: true`. Scope: recent changes since the last hunt. |
+| **full bug hunt R** [Nh] … | The same, body led by "Full bug hunt: every lens.": each lens gets one real round, then two such rounds in a row end it. |
 | **trim state** | One `edit_state` rewriting `state.md` to the wavefront (plan, status, queue, next, Matt's items, maintenance, pending fixes), dropping histories and what the repo's docs hold. |
 | **fold state** | One `edit_state` `bullets` folding each line the receipt names into one line as it now stands, its sub-bullets gone. |
 | **trim habits** | The next workflow retro or post-audit prunes `habits.md` to 15 and its 6 KB budget; none due: offer **post-audit X**. |

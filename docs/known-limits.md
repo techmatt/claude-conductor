@@ -8,6 +8,7 @@ Gaps nobody plans to fix unless they bite. Each says what would change that. A l
 - **Leftover worktrees.** One is retried only at daemon start, before a `disk_cleanup` launches, and when its repo's queue empties (never for the item that just emptied it). If a stray dev server keeps one around, add a periodic retry.
 - **`resolve` checks structure, not intent.** The merge executor is checked for markers gone and nothing else touched; whether it kept both sides' intent shows only by reading (in the sandbox it joined two rewrites of one sentence with a semicolon).
 - **A stage plan's question with no `?`** parses as none, so it never reaches `questions:` or the start prompt.
+- **`external_data` lands only at the end or by `land:`** (105). If it bites: a `land_now` progress field fast-forwarding main to the branch head between steps, refused while another item holds the repo.
 - **Hard cases for a code repo's `CLAUDE.md`.** A repo asking for one-line commits conflicts with Claude Code's `Co-Authored-By` trailer.
 
 ## Control folder and requests
@@ -43,6 +44,14 @@ Gaps nobody plans to fix unless they bite. Each says what would change that. A l
 - **The planner action rules** (signals only from Matt's words, `reviewed:` only inside processing) are rules, not checks.
 - **`ask` holds its session for its window** (up to its minutes; a non-blocking `ask` answered later by message is not built: Matt, Dec 18). Start background work first, as the preamble says.
 - **Bridge writes carry no session**, so a closed or superseded session writing over the file bridge is not refused (`stale-sessions.md`); the MCP route is.
+
+- **Two chats on one project** are only counted (142). If it bites: a session token.
+- **A conductor chat has no session identity**: `start_session("conductor")` opens none, so 193's stale-session refusal leaves it out and its `note` writes are unchecked; Matt's closed-sessions rule rests on the planner alone there. If it bites: give conductor chats a session number.
+
+## Remote workers
+
+- **A browser result refused (HTTP 4xx) is dropped**; its shard waits out its lease (10 min). Rare since 126. If it bites: post `ok: false` after a 4xx.
+- **`farm-seeds` keeps no per-worker offered/overtaken tally** in `job.json` (aicomplete 37).
 
 ## App and pickers
 

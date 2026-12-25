@@ -14,11 +14,19 @@ one real round first.
 
 **Stop on yield.** Work in rounds; end each with a progress line: what it found and the
 next round's plan. A round is *thin* when it found nothing a user would hit in normal
-use: only wording, stale lines or polish. **After two thin rounds in a row, the hunt is
-over**: finish the fixes in hand, make them committed and green, write the report. The
-time limit (the hunt plus an hour for setup, merge and the report) is a cap, not a
-target: never widen the hunt to fill it. Stop at the cap with whatever is committed and
-green; never start a fix you can't finish and test before then.
+use: only wording, stale lines or polish. When the hunt is over depends on its scope:
+
+- **Recent changes: at the first thin round**, once every changed area in scope has been
+  driven at least once. A thin round before that moves on to the areas not yet driven.
+- **Full bug hunt: after two thin rounds in a row**, once every lens has had its real round.
+- The planner's note wins over both where it asks for a longer hunt or names its own stop
+  rule.
+
+Then finish the fixes in hand, check the ones the last round made (that check is not a new
+round), make them committed and green, and write the report. The time limit (the hunt plus
+an hour for setup, merge and the report) is a cap, not a target: never widen the hunt to
+fill it. Stop at the cap with whatever is committed and green; never start a fix you can't
+finish and test before then.
 
 The lenses (a full bug hunt's rounds; otherwise only where a round points):
 
@@ -72,7 +80,7 @@ and stop on yield apply in full.
 
 Its header also carries `findings: N found, M fixed` (N: the findings this run raised, M: those it fixed in code; deferred and won't-fix are the rest); `conductor stats` reads it. After its header:
 - **Time**: start, scope (recent changes since <commit or date>, or full), actual end
-  and why it ended (`stopped on yield` after rounds N and N+1, or `at the cap`), then
+  and why it ended (`stopped on yield` after round N, a full hunt's N and N+1; or `at the cap`), then
   one line per round: the lens or area, how long, what it found (counts of user-facing
   bugs and of wording or polish), so the stop can be judged.
 - **Checker**: what it covers and how to run it (or, notes only, where it is).

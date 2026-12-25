@@ -113,14 +113,16 @@ running one that measures nothing), and a template item with
   where that is cheap); review contact sheets and use the app at real speed; fix clear
   bugs and make each automatable check a test; keep a findings list in the repo
   (`docs/qa-findings.md` unless it has a convention), read first so nothing known is
-  re-reported. **Scope and stop on yield** (Matt's "a budget is a target" does
-  not apply to hunts): **bug hunt** is the recent-changes one: the git log since
+  re-reported. **Scope and stop on yield** (no "a budget is a target"
+  for hunts): **bug hunt** is the recent-changes one: the git log since
   the last hunt, each changed area driven hard, plus the checker sweep; another lens
   (paths not yet driven, odd input, long runs, a content sweep, code reading, the
   checker itself) only where a round points at it. **Full bug hunt** (the body asks for
   it) gives every lens one real round first. A round is *thin* when it found nothing a
-  user would hit, only wording, stale lines or polish; two thin rounds in a row end the
-  hunt. `max_hours` (the vocab's N + 1: an hour for setup, merge, report) is a cap; no
+  user would hit, only wording or polish. A recent-changes hunt ends at its first thin
+  round once every changed area was driven; a full one at two in a row after its lenses;
+  a stop rule in the body wins. Last-round fixes are still checked. `max_hours`
+  (the vocab's N + 1: an hour for setup, merge, report) is a cap; no
   *Leftover budget* line. The body usually names a focus. With `readonly: true` it is
   *notes only*: find and record but change nothing tracked (checker and screenshots in
   a `shared` folder or nowhere, findings in the report only). The report has **Time**

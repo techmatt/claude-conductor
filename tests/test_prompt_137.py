@@ -60,17 +60,20 @@ def test_the_preamble_and_diff_review_name_docs_rulings_md_only_when_the_repo_ha
 
 def test_a_bug_hunt_is_told_to_stop_on_yield_and_reports_its_rounds(env):
     body = ("FAKE note **Time**: start 10:00am, scope: recent changes since abc1234, end 10:50am, "
-            "stopped on yield after rounds 3 and 4\\n- round 1, shop screen, 20m: 3 user-facing, 1 wording"
-            "\\n- round 3, checker sweep, 10m: 0 user-facing, 2 wording\\n- round 4, menus, 10m: 0 user-facing, 1 polish")
+            "stopped on yield after round 4\\n- round 1, shop screen, 20m: 3 user-facing, 1 wording"
+            "\\n- round 3, checker sweep, 10m: 1 user-facing, 2 wording\\n- round 4, menus, 10m: 0 user-facing, 1 polish")
     env.queue("001_hunt", body, template="bug_hunt", stage="false")
     env.tick_until(lambda: env.finished("code/001_hunt"))
     paths = executor.RunPaths.for_name(env.cfg, "code", "001_hunt")
     report_path, prompt = paths.report, flat(read_text(paths.prompt))
     assert "**Scope: recent changes**, unless the planner's note below asks for a **full bug hunt**" in prompt
-    assert "**After two thin rounds in a row, the hunt is over**" in prompt
+    assert ("**Recent changes: at the first thin round**, once every changed area in scope has been "
+            "driven at least once. A thin round before that moves on") in prompt       # 207
+    assert "**Full bug hunt: after two thin rounds in a row**, once every lens" in prompt
+    assert "The planner's note wins over both" in prompt and "that check is not a new round" in prompt
     assert "is a cap, not a target" in prompt and "ending early is never `partial`" in prompt
     assert "Leftover budget" not in prompt and "With over an hour of the time limit left" not in prompt
     assert "hunt-end" not in prompt
     assert env.finished("code/001_hunt").detail["status"] == "done"
     report = read_text(report_path)
-    assert "stopped on yield after rounds 3 and 4" in report and "- round 4, menus, 10m: 0 user-facing" in report
+    assert "stopped on yield after round 4" in report and "- round 4, menus, 10m: 0 user-facing" in report
