@@ -1,4 +1,5 @@
-"""JSON records of a code repo's file for `read` `repo`: by `fields` and by `match`."""
+"""A JSON file for `read` `repo` and `data`: its records by `fields` and by `match`, or the
+value at `records` alone."""
 
 from __future__ import annotations
 
@@ -21,6 +22,53 @@ def _dig(value, path: str):
     return value
 
 
+MISS = (KeyError, IndexError, TypeError, ValueError)     # `_dig` where the path isn't there
+KEYS_SHOWN = 40
+
+
+def _missing(data, path: str, label: str) -> str:
+    """Why `path` isn't in `data`: the first level that lacks it, with what that level has."""
+    at: list[str] = []
+    for key in [k for k in path.split(".") if k]:
+        try:
+            data = _dig(data, key)
+        except MISS:
+            break
+        at.append(key)
+    if isinstance(data, dict):
+        keys = list(data)
+        more = f" … and {len(keys) - KEYS_SHOWN} more" if len(keys) > KEYS_SHOWN else ""
+        has = f"has keys: {', '.join(keys[:KEYS_SHOWN]) or 'none'}{more}"
+    elif isinstance(data, list):
+        has = f"is a list of {len(data)}" + (f", 0 to {len(data) - 1}" if data else "")
+    else:
+        has = f"is one value ({type(data).__name__}), nothing under it"
+    return f"no {path!r} in {label}; {'.'.join(at) or 'its top level'} {has}"
+
+
+def _line(v) -> str:
+    """A value on one line: a string bare, unless that would be blank or several lines."""
+    return v if isinstance(v, str) and v.strip() and len(v.splitlines()) == 1 else json.dumps(v, ensure_ascii=False)
+
+
+def json_value(text: str, label: str, records: str) -> tuple[str, bool]:
+    """The value at the dotted path `records`, alone: a list a record a line, an object a
+    `key: value` line per key, a scalar as itself."""
+    try:
+        data = json.loads(text)
+    except ValueError as exc:
+        return f"{label} is not JSON ({exc}): `records` reads a JSON file's value", True
+    try:
+        value = _dig(data, records.strip())
+    except MISS:
+        return _missing(data, records.strip(), label), True
+    if isinstance(value, dict) and value:
+        return "\n".join(f"{k}: {_line(v)}" for k, v in value.items()), False
+    if isinstance(value, list) and value:
+        return "\n".join(map(_line, value)), False
+    return (value if isinstance(value, str) and value.strip() else json.dumps(value, ensure_ascii=False)), False
+
+
 def _json_records(data, label: str, records: str) -> tuple[str, list] | str:
     """(records path, [(key or index, record)]) of a JSON file's records, or why not. `records`
     is the dotted path to the list (or object of objects, keyed rows); empty, the file itself if
@@ -28,8 +76,8 @@ def _json_records(data, label: str, records: str) -> tuple[str, list] | str:
     if records.strip():
         try:
             rows = _dig(data, records.strip())
-        except (KeyError, IndexError, TypeError):
-            return f"no {records!r} in {label}"
+        except MISS:
+            return _missing(data, records.strip(), label)
     elif isinstance(data, list) or not isinstance(data, dict):
         rows = data
     else:
@@ -47,11 +95,18 @@ def _json_records(data, label: str, records: str) -> tuple[str, list] | str:
     return f"{records or label} is a {type(rows).__name__}, not a list of records"
 
 
-def _cell(rec, f: str) -> str:
+def _has(rec, f: str) -> bool:
     try:
-        v = _dig(rec, f)
-    except (KeyError, IndexError, TypeError):
+        _dig(rec, f)
+    except MISS:
+        return False
+    return True
+
+
+def _cell(rec, f: str) -> str:
+    if not _has(rec, f):
         return "-"
+    v = _dig(rec, f)
     return v if isinstance(v, str) else json.dumps(v, ensure_ascii=False)
 
 
@@ -62,8 +117,9 @@ def _field_rows(pairs: list, want: list[str], keyed: bool) -> list[str]:
 
 def json_fields(text: str, label: str, fields: str, records: str = "") -> tuple[str, bool]:
     """Chosen fields of a JSON file's records, one row each, so a few fields cost no read of
-    the whole file. A field may be dotted; one a record
-    lacks is `-`. Records as `_json_records` finds them."""
+    the whole file. A field may be dotted; one a record lacks is `-`; those no record has are
+    named before the rows, and with no other field there are no rows. Records as
+    `_json_records` finds them."""
     try:
         data = json.loads(text)
     except ValueError as exc:
@@ -76,12 +132,15 @@ def json_fields(text: str, label: str, fields: str, records: str = "") -> tuple[
     records, pairs = got
     keyed = bool(pairs) and not isinstance(pairs[0][0], int)
     where = f"{label}" + (f" → {records}" if records else "")
-    rows = "\n".join(_field_rows(pairs, want, keyed))
+    note = ""
     # A field no record has would be a silent column of `-`: name it, and those there
-    if missing := [f for f in want if all(_cell(rec, f) == "-" for _, rec in pairs)] if pairs else []:
+    if missing := [f for f in want if not any(_has(rec, f) for _, rec in pairs)] if pairs else []:
         there = sorted({k for _, rec in pairs if isinstance(rec, dict) for k in rec})
-        rows += f"\n\nno record has {', '.join(missing)}; their fields: {', '.join(there) or 'none (not objects)'}"
-    return f"{where}: {len(pairs)} records, fields {', '.join(want)}\n{rows}", False
+        note = f"no record has {', '.join(missing)}; their fields: {', '.join(there) or 'none (not objects)'}"
+        if missing == want:
+            return f"{where}: {len(pairs)} records; {note}", False
+    return "\n".join([f"{where}: {len(pairs)} records, fields {', '.join(want)}", *([note] if note else []),
+                      *_field_rows(pairs, want, keyed)]), False
 
 
 MATCH_RECORDS = 5       # records a JSON `match` returns whole; the count of the rest after them

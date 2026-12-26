@@ -108,7 +108,7 @@ TOOLS = [
         "corrections, planner writes per session by route) | repo (name = <repo>/<path>: a tracked text file of "
         "a code repo, read-only; a folder lists its names; section=\"search\" with `match` on a folder or file: every "
         "line holding it as path:line (40 shown); images stay on the file bridge; `fields` = \"a, b\" "
-        "reads a JSON file's records as one row each, `records` the dotted path to them; `match` on a JSON file: "
+        "reads a JSON file's records as one row each, `records` the dotted path to them (without `fields`: the value there, alone); `match` on a JSON file: "
         "the records holding it, whole or just `fields`) | planner | vocab | "
         "bridge | new-project | planner-notes | planner-ideas | ledger (conductor prompts run and waiting) | doc "
         "(name = a conductor docs/ topic) | conductor-report (name = NNN or a name: header first, as report; "

@@ -128,7 +128,7 @@ def test_every_op_a_warning_or_digest_names_has_a_vocab_row():
 def test_fields_names_a_field_no_record_has():
     from conductor.planner_json import json_fields
     text, err = json_fields('[{"id": 1, "score": 2}, {"id": 2, "tier": "a"}]', "x.json", "id, cost, tier")
-    assert not err and text.endswith("\n\nno record has cost; their fields: id, score, tier")
+    assert not err and text.splitlines()[1] == "no record has cost; their fields: id, score, tier"
     assert "no record has" not in json_fields('[{"id": 1}]', "x.json", "id")[0]
 
 

@@ -85,7 +85,7 @@ def test_fields_read_a_json_files_records_in_one_part(env):
     text, _ = planner_read.json_fields('{"a": {"n": 1}, "b": {}}', "k", "n", ".")
     assert "key | n" in text and "a | 1" in text and "b | -" in text
     text, err = read("code/data/catalog.json", fields="style", records="nope")
-    assert err and text == "no 'nope' in code/data/catalog.json"
+    assert err and text == "no 'nope' in code/data/catalog.json; its top level has keys: schema, modes"
     text, err = read("code/README.md", fields="style")
     assert err and "is not JSON" in text
 

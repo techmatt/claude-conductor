@@ -17,7 +17,7 @@ from . import config as config_mod
 from . import items, questions, report_header, session, spend, state
 from .events import EventLog
 from .inbox import latest_outline, outline_line, progress_line
-from .planner_json import MATCH_RECORDS, json_fields, json_match  # noqa: F401 (MATCH_RECORDS for tests)
+from .planner_json import MATCH_RECORDS, json_fields, json_match, json_value  # noqa: F401 (MATCH_RECORDS for tests)
 from .planner_match import (BULLET_RE, _cut, _squash, bullet_misses, bullet_read, bullets,  # noqa: F401 (callers' names)
                             by_lead, find_bullets, heading_of, section_span, section_text, sections, table_read)
 from .util import FrontMatterError, clock, duration, now, parse_stamp, read_text, split_front_matter
@@ -76,10 +76,20 @@ def parts(text: str, cap: int = CAP) -> list[str]:
     return out
 
 
+class PastEnd(Exception):
+    """A `part` past the last one; `read` answers with the message, alone."""
+
+    def __init__(self, part: int, count: int):
+        super().__init__(f"no part {part}: this read has {count} part{'s' * (count != 1)}")
+
+
 def paged(text: str, part: int, again: str, cap: int = CAP) -> str:
-    """Part `part` (1-based) of `text`, with a footer naming the call for the next part."""
+    """Part `part` (1-based) of `text`, with a footer naming the call for the next part.
+    Raises `PastEnd` when there are fewer."""
     pieces = parts(text, cap)
-    part = max(1, min(part, len(pieces)))
+    part = max(1, part)
+    if part > len(pieces):
+        raise PastEnd(part, len(pieces))
     body = pieces[part - 1].rstrip("\n")
     if len(pieces) == 1:
         return body
@@ -441,7 +451,20 @@ def _with_cost(cfg: config_mod.Config, path: Path, text: str) -> str:
 
 def read(cfg: config_mod.Config | None, what: str, name: str = "", section: str = "", part: int = 1,
          weeks: int | None = None, fields: str = "", records: str = "", match: str = "") -> tuple[str, bool]:
-    """(text, is_error) for `read`. `cfg` is None only for conductor's own files. `match`:
+    """(text, is_error) for `read`. A part past the last is one line with the count, also for
+    an answer that never pages (a report's brief, a folder's names)."""
+    try:
+        text, err = _read(cfg, what, name, section, part, weeks, fields, records, match)
+        if part > 1 and not err and not re.search(rf"^\[part {part} of \d+; ", text, re.M):
+            raise PastEnd(part, 1)
+    except PastEnd as exc:
+        return str(exc), False
+    return text, err
+
+
+def _read(cfg: config_mod.Config | None, what: str, name: str, section: str, part: int,
+          weeks: int | None, fields: str, records: str, match: str) -> tuple[str, bool]:
+    """`read`, bar a part past the end. `cfg` is None only for conductor's own files. `match`:
     the one top-level bullet holding that phrase, within `section` if one is named."""
     what = (what or "").strip().lower()
     again = f'read(what="{what}"' + (f', name="{name}"' if name else "") + (
@@ -715,7 +738,7 @@ def repo_file(cfg: config_mod.Config, name: str, section: str, part: int, again:
 
 def disk_file(path: Path, label: str, section: str, part: int, again: str, fields: str = "", records: str = "",
               match: str = "") -> tuple[str, bool]:
-    """A text file read as `repo` reads one: JSON by `fields` or `match`, else `doc_read`."""
+    """A text file read as `repo` reads one: JSON by `fields`, `match` or `records`, else `doc_read`."""
     try:
         data = path.read_bytes()
     except OSError as exc:
@@ -731,6 +754,9 @@ def disk_file(path: Path, label: str, section: str, part: int, again: str, field
         return (got, True) if err else (paged(got, part, again), False)
     if fields.strip():
         got, err = json_fields(text, label, fields, records)
+        return (got, True) if err else (paged(got, part, again), False)
+    if records.strip() and not match:
+        got, err = json_value(text, label, records)
         return (got, True) if err else (paged(got, part, again), False)
     return doc_read(text, label, section, part, again, match)
 

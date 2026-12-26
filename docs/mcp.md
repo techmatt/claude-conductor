@@ -48,7 +48,7 @@ counts both per session (`stats.md`).
 |---|---|---|
 | `status(project?)` | `state.scan`, `daemon.json`, `events.db` | the planner writes since the newest session start (count; lines only for the bridge's, the newest 4: *Two chats*); per repo the running item (elapsed, kill time, the newest progress line *with a note*, the outline), staged, queue (six names, why the head waits), red hold; proposed; open questions; `unreviewed reports: N (ids)`; ≤1.5 KB. No project: a line each |
 | `start_session(project, label?, override?)` | signal `session: <label>`; refused over an open session (`stale-sessions.md`) | `planner.md` whole, the project's *Planner habits*, `=====`, then `session.md` (paged) once its header names the signal. `project="conductor"` (a chat on conductor itself): no signal; `planner.md`, the conductor reports past the mark, the ledger, `planner-notes.md`, HANDOFF *Open* |
-| `read(project?, what, name?, section?, part?, weeks?, fields?, records?, match?)` | see below | the text, ≤8 KB a part (`CAP`), cut at a line, `[part 1 of 3; next: read(…, part=2)]` |
+| `read(project?, what, name?, section?, part?, weeks?, fields?, records?, match?)` | see below | the text, ≤8 KB a part (`CAP`), cut at a line, `[part 1 of 3; next: read(…, part=2)]`; past the last, the count |
 | `queue_item(project, repo, name, body?, meta?, held?)` | `queue/<repo>/NNN_name.md` or `proposed/` | the receipt: `queued as <id>; <start>`, or a rewrite's `rewritten: … (what changed)`; `meta.images` naming a picture not in `images/` is refused (`images.md`) |
 | `amend(project, item, text, answers?, images?, needs_pick?)` | `queue/<repo>/NNN_name.amend[.N].md` (`actions.amend`) | the receipt; `images` as `queue_item`'s; `needs_pick`: `picks-after.md` |
 | `signal(project, lines)` | `signals/planner-<stamp>-<n>.signal` (`actions.write_signal`) | the receipt; for a `review:` line, `review.md` (part 1) after it |
@@ -137,7 +137,7 @@ size in bytes is refused, naming both sizes and the accepted form, unless `shrin
   `receipt` (a write's path; none: the server's writes of the last 2 h), `stats` (`weeks`, default 4: `conductor stats`' text, `stats.md`);
 - `repo` (`name`: `<repo>/<path>`): a tracked text file of a project's code repo, read-only;
   a folder lists its names; `section="search"` + `match`: every line holding it, `path:line`;
-  a JSON file's records by `fields` or `match` (`read-repo.md`);
+  JSON by `fields`, `match`, `records` (`read-repo.md`);
 - conductor's own: `planner`, `vocab`, `bridge` (`planner-bridge.md`), `new-project`,
   `planner-notes`, `planner-ideas`, `ledger` (its last 12 lines and what waits in
   `prompts/inbox`), `doc` (`name`: a `docs/` topic; none names them all), `conductor-report`

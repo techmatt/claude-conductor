@@ -46,6 +46,11 @@ the declared folder is refused, as is anything undeclared.
 
 ## JSON records
 
+**`records` alone** (`json_value`; no `fields`, no `match`) returns the value at that dotted path
+and nothing else: a list a record a line, an object a `key: value` line per key (nested values
+as JSON), a scalar as itself. A path that isn't there is refused with the keys (up to 40) at
+the level that lacks it, whichever way `records` is used.
+
 **Finding them.** `records` is the dotted path to the list of records (`modes`), or to an
 object of objects, read as keyed rows. Without it: the file itself if it is a list, else its
 one top-level list of objects (several: refused, naming the keys), else, with none and the
@@ -53,8 +58,9 @@ file an object of objects, the file as keyed rows.
 
 **`fields`** (`"style, score, status, level, rank"`) reads chosen fields of every record:
 a header row (`key` first when keyed), then one ` | `-joined row each, a missing field `-`; a
-field may be dotted (`show.0.keep`). A field no record has is named after the rows, with the fields
-the records do have: `no record has cost; their fields: id, score, tier`.
+field may be dotted (`show.0.keep`). A field no record has is named before the rows, with the fields
+the records do have: `no record has cost; their fields: id, score, tier`; when no field named
+exists, that line comes alone, without rows.
 
 **`match`** on a `.json` file (`json_match`) returns the records holding the phrase
 (case and spacing free, in any key or value, or a keyed record's key): one compact JSON line

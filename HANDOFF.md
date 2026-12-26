@@ -67,14 +67,16 @@ Chores:
 - **203**, unseen live: an executor using `numbers_only:` (needs helium-hustle 469's section landed). Full text of the next four: 203's report.
 - **204**, unseen live: a real `closeout:` letting the next session start; claude.ai's client listing `override`; aicomplete's daemon was down, so its token retires at its next start.
 - **205**, unseen live: a cargo job's pid wait ending past `vctip.exe` with its exit code; a planner loading its tools in one search; a retro's *About conductor* noted the turn it is read.
+- **210**, unseen live: `read` `data` `records` without `fields` on Julia's save.
 - **206–209**, unseen live: settled calls left out of a cleanup's or hunt's report; a hunt ending at its first thin round; a mixed `edit_state`; helpers' cache writes at 5 minutes in `stats` (209 reversed 188's 1 hour).
 - wordwarriors 210 (retro of 199): staging ends with notes on the files it read (hooks, line numbers): 14 were read again; planner.md: each "any X has to…" in a goal is also a *Done when* bar; a cost or agent cap on diff reviews ($15 of $27; Dec 17 ruled as is); drop the preamble's no-`node_modules` line where setup ran `npm ci`; `stop` waits a few seconds before naming survivors.
 - wordwarriors s17 (#6971): parked edits ride a hunt or general cleanup, or a small item of their own when only templates wait; a `defaults: <item>` signal closes staging questions with no message to the executor.
+- wordwarriors 227 (retro of 224): two reviewers and one verifier for a ~1,200-line ultracode diff review (half of $19); staging searches before reading whole files, or the run starts fresh from the plan; `out/keep/` in the preamble: "and scripts a later item could reuse".
 - helium-hustle 490 (retro of 488): a launch over an hour after staging starts fresh from the plan (~$2).
 - mathwarriors 041 (retro of 026): planner.md: a prompt about something kept in a save names the interruptions in *Done when* (closed in the hub, in a room, after its last question, in battle, a second tab); spare time goes to a named risk, not the longest check (*Time*, leftover-budget line); `wait_for` says when a wait outruns the posted finish; a watch's messages signed as conductor's, not Matt's.
 - helium-hustle 457, left: a fresh run from the plan above ~150k staging tokens.
 - mathwarriors 018, 021, left: keep a killed item's scratch scripts; an overruling amendment names and marks the line it replaces; `wait_for` says at once a log nothing writes; `steps.md` lists most-printed files; watch #494 wrongly said the tools were gone.
-- **202**, unseen live: a planner processing reports by `review: next` alone; a new repo's first item with `config:`; answering design questions on its own take. Wordwarriors' `[data]` (its save folder on Drive) is its planner's to add.
+- **202**, unseen live: a planner processing reports by `review: next` alone; a new repo's first item with `config:`; answering design questions on its own take. Wordwarriors' planner should add `progress` to `[data]` (only `readout` is there, stale).
 - Don't undo the `ask` refusal without a `default overrides prompt:` line (helium-hustle 439).
 - Audit rulings (Matt, Dec 17; 393/394 logs): lead keeps the 1-hour cache; no earlier compaction or trimming; diff review as is.
 - **188**, unseen live: `stats`' `sub` share under Fable leads should fall.
