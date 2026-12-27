@@ -131,7 +131,7 @@ each with its default: a staged item's until an amendment answers them, then one
 its defaults until an amendment after launch answers them or its report is reviewed (one
 line, unquoted, once it finished; and while it runs once a read mark since the
 checkpoint reached its `start`, `inbox.read_since`; a new session's digest quotes them again), each marked when main moved under it (`questions.md`;
-also in `review.md`, which quotes a finished item's in its report's section). **Warnings**: each unreviewed report's
+also in `review.md`, in its report's section). **Held items**: those ready to approve (`held-items.md`). **Warnings**: each unreviewed report's
 `warnings:` line by kind, then per-kind repeats in its repo's last five reports
 (`warnings.md`). Then **Unreviewed reports**: every finished item without a `reviewed` event,
 oldest first, with its status (a red one's reasons after it), finish time, finish event id, report path and `carry:`

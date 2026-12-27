@@ -1,10 +1,10 @@
 # The daemon's shared state
 
 `Daemon` (`daemon.py`) is one class over 22 mixins, one `daemon_*.py` each. Its state is
-plain attributes on `self`: 49 set in `Daemon.__init__`, 40 more in the mixins' own
+plain attributes on `self`: 50 set in `Daemon.__init__`, 40 more in the mixins' own
 `_init_*` methods. Any mixin may read or write any of them; this page says who does, so a
 change to one field finds every hand on it. The tick (`Daemon.tick`) is a fixed sequence
-of 26 steps; a field written early in it is fresh for every later step of the same tick.
+of 27 steps; a field written early in it is fresh for every later step of the same tick.
 
 To rebuild the tables: walk the `daemon*.py` ASTs for `self.<field>` stores, subscript
 stores and mutating calls (`add`, `pop`, `discard`, `clear`, `update`, `setdefault`),
@@ -29,7 +29,7 @@ finished item's entry); others at most read it.
 | signals | `stop_requested`, `report_stats`, `_by` (the signal being applied; read by api, messages, reorder, watch) |
 | reorder | `_reorder_stuck` |
 | merge | `regen_jobs`, `landings` (read by api, core, emergency, reap) |
-| queue | `enqueued`, `invalid_seen` (only what is still queued or a stray folder still there), `queued_hashes`, `queued_texts`, `starts`; `_forget` (a cancel or reorder) and `_requeue` (a launch undone by a rewrite, `_launch_raced`) are its methods |
+| queue | `enqueued`, `invalid_seen` (only what is still queued or a stray folder still there), `queued_hashes`, `queued_texts`, `starts`, `_waits_due`; `_forget` (a cancel or reorder) and `_requeue` (a launch undone by a rewrite, `_launch_raced`) are its methods |
 | core | `holds` (`_hold`, below); `_inbox_at`, `_inbox_key`; the collaborators `log`, `cfg`, `runner`, `tools`, `picker`, `on_pick`, `opener`, `notifier`, `echo` (set once, never reassigned) |
 
 ## Written by more than one

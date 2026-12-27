@@ -147,7 +147,7 @@ suite's summary and failing test correctly and acted on the tell. The 60 s is a
 
 **Amendments.** An amendment adds to an item's instructions without rewriting its file,
 in any state but finished (receipt: `receipts.md`). The planner writes `queue/<repo>/NNN_name.amend.md` beside
-the item (the item may be queued, staged or already in `running/`; the amend file
+the item (held (`held-items.md`), queued, staged or in `running/`; the amend file
 always goes in `queue/`), or any `NNN_name.amend.<anything>.md` (a timestamp, so no
 need to check for an existing one), taken in name order, numbers as numbers:
 `.amend.md` < `.amend.2.md` < `.amend.10.md` < `.amend.20261020-1530.md`. Optional front-matter carries `by:` (`by: planner`; none is `unknown`) and `answers:`, the staging questions it closes (`questions.md`), `images:` (`images.md`) and `needs_pick:` (`picks-after.md`); the

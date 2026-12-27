@@ -70,7 +70,7 @@ class Toaster:
 class Note:
     """One event worth a toast: `label` counts it in a coalesced title ("2 done, 1 question")."""
     ev_id: int
-    label: str          # done | partial | red | question | picker | error | message
+    label: str          # done | partial | red | question | picker | error | message | ready
     item: str | None
     repo: str | None
     line: str           # what it says, without the project
@@ -124,6 +124,9 @@ def note(kind: str, item: str | None, repo: str | None, detail: dict, ev_id: int
             # A watch's plain `notify:` is status, panel only; its `notify!:` (or a held tell) toasts.
             return Note(ev_id, "message", item, repo, f"from the {detail.get('by') or 'planner'}",
                         str(detail.get("text", ""))[:BODY_CHARS])
+        case "held_ready":
+            return Note(ev_id, "ready", item, repo, f"{who} is ready to approve",
+                        f"{detail.get('waits_for')} finished {detail.get('status')}")
         case "tamper":
             who = who or ", ".join(detail.get("concurrent", [])) or "an executor"
             return err(f"{who} changed the control folder", "Reverted. " + "; ".join(detail.get("changes", [])))
@@ -169,7 +172,7 @@ def note(kind: str, item: str | None, repo: str | None, detail: dict, ev_id: int
 
 
 def _plural(n: int, label: str) -> str:
-    if label in ("done", "partial", "red") or n == 1:
+    if label in ("done", "partial", "red", "ready") or n == 1:
         return f"{n} {label}"
     return f"{n} {label}s"
 

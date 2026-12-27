@@ -112,8 +112,8 @@ size in bytes is refused, naming both sizes and the accepted form, unless `shrin
   file doesn't exist), `inbox`, `review`, `session`, `remote-diag`; `section` picks a `## `
   (else `### `) heading by its start, case-free. `inbox` comes brief first
   (`brief_inbox`): title, generated time and top event id, then only *Questions*, *Staging
-  questions*, *Red*, *Warnings* and *Unreviewed reports* (bar their standing how-to lines),
-  the other sections by name and line count; `section="all"` is the whole file;
+  questions*, *Held items*, *Red*, *Warnings* and *Unreviewed reports* (no how-to lines),
+  the others by name and line count; `section="all"` is the whole file;
 - `match`, on any read of a file: the one top-level bullet holding the phrase, with
   its sub-bullets, headed `(<file> › <section>, line N)`; with `section`, only there. Held
   by several, the one whose bold lead is it (or, failing that, starts with it: `by_lead`, as

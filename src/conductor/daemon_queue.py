@@ -13,7 +13,7 @@ import json
 import os
 import time
 
-from . import items, picks, state
+from . import items, picks, state, waits
 from .daemon_signals import SIGNAL_SETTLE_SECONDS
 from .util import FrontMatterError, file_hash, read_text, retry_io, split_front_matter
 
@@ -95,6 +95,9 @@ class QueueMixin:
 
         def dep_warning(item: items.Item) -> dict:
             warning = state.dependency_warning(view, item) if item.depends_on else None
+            if item.waits_for and self.log.last("approve", item=item.id) is None:
+                warning = "; ".join(filter(None, [warning, "`waits_for` holds nothing in the queue, only in proposed/ "
+                                                           "(held-items.md): it starts in its turn"]))
             return {"warning": warning} if warning else {}      # its receipt says so (docs/receipts.md)
 
         for repo, queue in view.queued.items():
@@ -154,6 +157,16 @@ class QueueMixin:
         strays = {f"queue/{d.name}" for d in view.stray}    # only what is still there: never grows
         self.invalid_seen = {k: v for k, v in self.invalid_seen.items() if k in queued or k in strays}
         return queued, edited
+
+    def check_waits(self) -> None:
+        """Announce each held item whose `waits_for` item has finished, once (`waits.py`)."""
+        if time.monotonic() < self._waits_due:
+            return
+        self._waits_due = time.monotonic() + waits.CHECK_SECONDS
+        for h in waits.held(self.cfg):
+            if waits.announced(self.log, h) is None and (fin := waits.ended(self.cfg, h.waits_for)):
+                self.log.append("held_ready", item=h.id, paths=[self.cfg.rel(h.path)], waits_for=h.waits_for,
+                                status=fin.detail.get("status", "unknown"), finished=fin.ts)
 
     def _refuse_late_writes(self, view: state.View) -> None:
         """A queue file named for an item that already launched (a rewrite that lost the race

@@ -60,7 +60,7 @@ Every kind the code raises has a row here and an `inbox.describe` case (`tests/t
 | `progress` | the executor called `progress` | seq, at, note (absent on an outline-only line), eta, done, remaining, outline ([{title, eta, done}]); grace (held, landed, passed); reply_to (the tell or running amendment it answers) |
 | `tell` | a `tell:` (or `outline:`) signal queued a message for a running executor (event id = message id); `by: conductor` for a memory, load or started-beside message | text, by; outline_request (an `outline:` signal's fixed request); beside; waiting_on (the open question its `ask` hands back for: `questions.md`; `answers` in older logs); pause, resume, extend; stuck (a watch's `stuck:`, `night-shift.md`) |
 | `delivered` | the message or amendment reached the executor | tell or amend, via (`hook`, `stop`; an amendment also `prompt`/`resume`; `progress` in older logs), text, waited_seconds, after_seq (progress lines by then); kept (an amendment's `.amend.md`) |
-| `amended` | an amend file was taken (the event id is the amendment's number) | text, by, state (`queued`/`staging`/`staged`/`running`), delivery, answers (staging questions it closed; `questions.md`), needs_pick (pickers whose choices it carries), stage_questions, open_numbers, open_questions |
+| `amended` | an amend file was taken (the event id is the amendment's number) | text, by, state (`held`/`queued`/`staging`/`staged`/`running`), delivery, answers (staging questions it closed; `questions.md`), needs_pick (pickers whose choices it carries), stage_questions, open_numbers, open_questions |
 | `planner_write` | the MCP server wrote a proposed item or parked file (which log no event of their own); not in the inbox | what (`proposed`, `parked`; `backlog` in older logs), via; paths: the file |
 | `memory_note` | the daemon changed an executor memory note on the planner's `memory_note` request (`memory-notes.md`) | repo, note, op (`write`, `edit`, `delete`), path, result, via; paths: the request |
 | `memory_refused` | a `memory_note` request not carried out (nothing written) | reason; paths: the request |
@@ -78,6 +78,7 @@ Every kind the code raises has a row here and an `inbox.describe` case (`tests/t
 | `open_refused` | an `open:` target failed its check (not red; the signal file goes on) | verb, target (as given), reason; by |
 | `notify` | a `notify:` signal or a watch's (toasts unless a watch's without `urgent`) | text, by; item, urgent, held_tell |
 | `approve` | a `proposed/` item moved into its queue | item, from |
+| `held_ready` | the item a held one `waits_for` finished; once, toasts (`held-items.md`) | item (the held one), waits_for, status, finished |
 | `cancel` | a queued or proposed item set aside in `.conductor/cancelled/` | from (`queue`/`proposed`), kept; dependents and warning (queued items that depend on it); retro_of (a retro conductor queued: never queued again, `retros.md`) |
 | `reorder` | items of a queue (repo) or of `proposed` renumbered | before, after (names in queue order); note (finished after a restart) |
 | any signal-caused event | a signal file had `by:` | by |

@@ -14,7 +14,7 @@ from datetime import datetime
 from pathlib import Path
 
 from . import config as config_mod
-from . import items, questions, report_header, session, spend, state
+from . import items, questions, report_header, session, spend, state, waits
 from .events import EventLog
 from .inbox import latest_outline, outline_line, progress_line
 from .planner_json import MATCH_RECORDS, json_fields, json_match, json_value  # noqa: F401 (MATCH_RECORDS for tests)
@@ -181,6 +181,7 @@ def project_status(cfg: config_mod.Config) -> str:
         out += repo_lines(cfg, log, view)
         proposed = sorted(cfg.path("proposed").glob("*.md")) if cfg.path("proposed").is_dir() else []
         out.append(f"proposed: {', '.join(p.stem for p in proposed) or 'none'}")
+        out += [f"  {ln}" for ln in waits.lines(cfg, log, waiting=True)]
         if open_qs := [q.id for q in questions.scan(cfg.control) if q.is_open]:
             out.append(f"questions open: {', '.join(open_qs)}")
         if line := state.unreviewed_line(cfg, view):
@@ -374,7 +375,7 @@ def brief(text: str, call: str = "") -> str:
 
 # What a review needs of the inbox; the whole inbox is mostly Night shift, Now, a commit list
 # and the chat's own amendments echoed back.
-BRIEF_SECTIONS = ("questions", "staging questions: open rulings", "red", "warnings", "unreviewed reports")
+BRIEF_SECTIONS = ("questions", "staging questions: open rulings", "held items", "red", "warnings", "unreviewed reports")
 BRIEF_DROP = re.compile(r"^\s+(Answer|Matt): write `questions/|^\s+Each stays unreviewed until|^\s+Conductor's stay until")
 
 
@@ -394,7 +395,7 @@ def brief_inbox(text: str) -> str:
             kept += ["", f"## {h}", *(ln for ln in body if not BRIEF_DROP.match(ln))]
         elif body:
             left.append(f"{h} ({len(body)})")
-    return "\n".join([head, *(kept or ["", "No open questions, reds, warnings or unreviewed reports."]), "",
+    return "\n".join([head, *(kept or ["", "No open questions, held items to approve, reds, warnings or unreviewed reports."]), "",
                       f"Not shown: {', '.join(left) or 'nothing'}. `section=\"all\"`: the whole inbox; "
                       "`section`: one by name."])
 

@@ -51,7 +51,7 @@ value is ignored, except in `tell`, `checkpoint`, `session`, `notify`, `park`, `
 - **approve** — the `proposed/` file must parse as a valid item whose `repo:` is
   configured, and `<repo>/NNN_name` must not already be queued, running, staged or done.
   It moves by one rename; `approve` is logged (item `<repo>/NNN_name`, `from`), then
-  the usual `enqueue`.
+  the usual `enqueue`; amendments sent while it was held go with it (`held-items.md`).
 - **cancel** — a name without a repo is looked up in `proposed/` first, then across
   every queue (a name found in two queues is ambiguous: refused). A running item is
   refused: cancel never kills an executor. A staged head has its stage discarded

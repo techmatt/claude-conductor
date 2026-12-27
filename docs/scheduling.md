@@ -39,7 +39,7 @@ lock but releases its named locks.
 - *needs_planner*: the repo's next item holds until the read mark is at or past the
   finished item's `finish` event id. That is all it holds: it never waits on anything
   else the planner means to do. To hold an item for a planner action, queue it `held`
-  (`proposed/`) and `approve:` it after; a `remote: true` item holds itself until the
+  (`proposed/`) and `approve:` it after (another project's item: `waits_for`, `held-items.md`); a `remote: true` item holds itself until the
   project has `[remote]` (`remote-workers.md`).
 - *remote*: an explicit `remote: true` head holds while its project has no loadable
   `[remote]` section, lifting on the first tick after one lands.

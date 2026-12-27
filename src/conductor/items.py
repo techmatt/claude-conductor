@@ -22,8 +22,10 @@ EMERGENCY_RE = re.compile(r"^E(\d+)_")     # an emergency response's (`E3_emerge
 LOOKERS = ("watch", "emergency")
 FIELDS = {"repo", "locks", "depends_on", "after_red", "needs_planner", "readonly", "max_hours",
           "paths", "stage", "ultracode", "audit", "template", "alongside", "resume", "rules", "needs_pick",
-          "remote", "external_data", "model", "images", "memory_gb", "config"}
+          "remote", "external_data", "model", "images", "memory_gb", "config", "waits_for"}
 GIST_CHARS = 160
+# `waits_for`: another project's item, `<project>/<repo>/<NNN_name>` (docs/held-items.md)
+WAITS_RE = re.compile(r"^[^/\\]+/[^/\\]+/(\d{3,}_[A-Za-z0-9][A-Za-z0-9_.-]*)$")
 # An image in the control folder's `images/` (docs/images.md): a plain file name
 IMAGE_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]*\.(png|jpe?g|webp|gif)$", re.IGNORECASE)
 
@@ -55,6 +57,7 @@ class Item:
     images: list[str] = field(default_factory=list)     # Matt's pictures in `images/`, copied in at launch
     memory_gb: float | None = None                      # its memory budget; None: `[defaults] memory_budget_gb`
     config: dict = field(default_factory=dict)          # conductor.toml values set when it lands (`repo_config`)
+    waits_for: str | None = None                        # held: announced as ready once this one finishes (`waits`)
     body: str = ""
     errors: list[str] = field(default_factory=list)
 
@@ -81,7 +84,7 @@ class Item:
 
 
 # Front-matter a stage never reads: a change to only these keeps a finished stage.
-STAGE_FREE = ("audit", "after_red", "depends_on", "locks", "needs_planner", "alongside")
+STAGE_FREE = ("audit", "after_red", "depends_on", "locks", "needs_planner", "alongside", "waits_for")
 
 
 def stage_hash(path: Path) -> str | None:
@@ -221,6 +224,11 @@ def parse(path: Path, repo: str) -> Item:
             item.errors.append("`config` is refused on a readonly item: nothing of it lands")
         else:
             item.config = meta["config"]
+    if meta.get("waits_for") is not None:
+        if not isinstance(meta["waits_for"], str) or not WAITS_RE.match(meta["waits_for"].strip()):
+            item.errors.append("`waits_for` must name one item of another project as <project>/<repo>/<NNN_name>")
+        else:
+            item.waits_for = meta["waits_for"].strip()
     if meta.get("model") is not None:
         value = str(meta["model"]).strip().lower()
         if meta.get("resume") is None:
@@ -275,6 +283,15 @@ def front_repo(path: Path) -> str | None:
         return None
     repo = (meta or {}).get("repo")
     return str(repo) if repo is not None else None
+
+
+def proposed(cfg) -> dict[str, Item]:
+    """The held items (`proposed/`) of configured repos, by the id each takes when approved."""
+    out = {}
+    for p in item_files(cfg.path("proposed")):
+        if (repo := front_repo(p)) in cfg.repos:
+            out[f"{repo}/{p.stem}"] = parse(p, repo)
+    return out
 
 
 def number_matches(name: str, ref: str) -> bool:

@@ -29,6 +29,7 @@ external_data: true      # changes data outside git: told to commit before each 
 images: [021_1.png]      # Matt's pictures in the control folder's images/: copied into the worktree, cited in the prompt (images.md)
 memory_gb: 16            # its memory budget, stated in the prompt and held at each sample; 0: none (memory.md, *Budget*)
 config: {setup: [npm ci]}   # conductor.toml values set as it lands (*Config on landing*)
+waits_for: other-project/repo/045_x   # a held item only: announced as ready to approve once that one finishes (held-items.md)
 ---
 Prompt body.
 ```
@@ -56,7 +57,7 @@ read, so a rewrite of a staging or staged item discards the stage (a staging exe
 killed) and stages it again from the new text when it still waits (`warning` *stage
 discarded … it starts again from the new text*; `worktrees.md`, *Staging*). Except:
 a rewrite changing only front-matter the stage never reads (`audit`, `after_red`,
-`depends_on`, `locks`, `needs_planner`, `alongside`: `items.STAGE_FREE`) keeps the stage,
+`depends_on`, `locks`, `needs_planner`, `alongside`, `waits_for`: `items.STAGE_FREE`) keeps the stage,
 and the launch reads the new flags; `edited` carries `stage_kept: true` (`staged: false`),
 the receipt says `its stage is kept (only front-matter the stage doesn't read changed)`.
 The stage record's `stage_hash` is the file's hash less those keys. Amendments

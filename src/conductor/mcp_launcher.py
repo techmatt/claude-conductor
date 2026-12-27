@@ -482,7 +482,7 @@ def selftest(control: Path | None = None, out=None) -> int:
         got = check("queue_item", {"repo": repo, "name": PROBE, "body": "conductor mcp --selftest: never runs",
                                    "held": True}, lambda t, e: not e and t.startswith("accepted: proposed"))
         name = next((w.strip("`)") for w in got.split() if w.strip("`)").endswith(PROBE)), PROBE)
-        check("amend", {"item": f"999_{NONE}", "text": "x"}, lambda t, e: e and "no queued, staged or running" in t)
+        check("amend", {"item": f"999_{NONE}", "text": "x"}, lambda t, e: e and "no held, queued, staged or running" in t)
         check("signal", {"lines": [f"cancel: proposed/{name}"]}, lambda t, e: not e and t.startswith("accepted"))
         check("edit_state", {"file": "state.md", "sections": [{"op": "delete", "section": NONE}]},
               lambda t, e: e and ("Its sections:" in t or "doesn't exist yet" in t))

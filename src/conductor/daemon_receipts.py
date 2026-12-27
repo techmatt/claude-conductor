@@ -18,7 +18,7 @@ import time
 from contextlib import contextmanager
 from pathlib import Path, PurePosixPath
 
-from . import daemon_signals, inbox, items, memory_notes, models, parked, request, session, talk
+from . import daemon_signals, inbox, items, memory_notes, models, parked, request, session, talk, waits
 from .events import Event
 from .util import FrontMatterError, clock, now, read_text, split_front_matter, write_text
 
@@ -336,10 +336,14 @@ class ReceiptsMixin:
             evs = self._planner_write(rel, "proposed", repo if repo in self.cfg.repos else None)
             if repo not in self.cfg.repos:
                 self._write_receipt(rel, evs, reason=f"`repo: {repo}` is not a configured repo")
-            elif errors := items.parse(p, repo).errors:
+                continue
+            item = items.parse(p, repo)
+            ref = item.waits_for
+            if errors := item.errors or ([why] if ref and (why := waits.problem(self.cfg, ref)) else []):
                 self._write_receipt(rel, evs, reason="; ".join(errors))
             else:
-                self._write_receipt(rel, evs, result=f"proposed for {repo}: waits for Matt (`approve: {p.stem}`)")
+                self._write_receipt(rel, evs, result=f"proposed for {repo}: waits for Matt (`approve: {p.stem}`)" + (
+                    f"; announced as ready to approve once {ref} has finished" if ref else ""))
 
     def process_parked(self) -> None:
         """A receipt for each new or rewritten `parked/<repo>.md`: how many edits wait there

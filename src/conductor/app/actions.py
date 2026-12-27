@@ -92,7 +92,7 @@ def outline(control: Path, item_id: str, by: str = BY) -> Path:
 
 def amend(control: Path, item_id: str, text: str, by: str = BY, before=None, answers=None, images=None,
           needs_pick=None) -> Path:
-    """An addition to queued, staged or running `item_id`'s instructions, any length:
+    """An addition to held, queued, staged or running `item_id`'s instructions, any length:
     `queue/<repo>/NNN_name.amend[.N].md` (after any already waiting), written as `.tmp`
     then renamed. The daemon logs `amended` and delivers it by the item's state. `answers`
     is the staging questions it answers, by number (or `all`); it closes only those. `images`:

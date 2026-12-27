@@ -146,6 +146,10 @@ class ReorderMixin:
             for o, n in j["pairs"]:
                 self._forget(f"{j['where']}/{o}")
                 talk.move_mail(self.cfg.control, f"{j['where']}/{o}", f"{j['where']}/{n}")
+        else:                       # a held item's amendments wait under the id it takes when approved
+            for o, n in j["pairs"]:
+                if (repo := items.front_repo(folder / f"{n}.md")) in self.cfg.repos:
+                    talk.move_mail(self.cfg.control, f"{repo}/{o}", f"{repo}/{n}")
         last = self.log.last("reorder", repo=j["where"])
         repeat = (recovered and not moved and last is not None
                   and last.detail.get("before") == j["before"] and last.detail.get("after") == j["after"])

@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 from . import config as config_mod
-from . import audits, desktop, items, memory, questions, state
+from . import audits, desktop, items, memory, questions, state, waits
 from .events import EventLog
 from .inbox import describe, latest_outline, outline_line, progress_line, render
 from .resume import label as resume_label
@@ -167,6 +167,8 @@ def cmd_status(args) -> int:
     proposed = sorted(cfg.path("proposed").glob("*.md")) if cfg.path("proposed").is_dir() else []
     if proposed:
         print(f"\nproposed: {', '.join(p.stem for p in proposed)}")
+    for ln in waits.lines(cfg, log, waiting=True):
+        print(f"  {ln}")
     if open_qs:
         print(f"\nquestions open: {', '.join(q.id for q in open_qs)}")
     if line := state.unreviewed_line(cfg, view):
@@ -269,13 +271,13 @@ def cmd_amend(args) -> int:
     from .app import actions
     cfg, log = _open(args.control)
     view = state.scan(cfg, log)
-    live = {*view.running, *view.staged, *(it.id for q in view.queued.values() for it in q)}
+    live = {*items.proposed(cfg), *view.running, *view.staged, *(it.id for q in view.queued.values() for it in q)}
     hits = sorted(set(_named(live, args.item)))
     if len(hits) != 1:
         done = _named(view.finishes, args.item)
         why = (f"{args.item!r} is ambiguous among {hits}" if hits else
                f"{done[0]} has finished; a correction to finished work is a new item" if done else
-               f"no queued, staged or running item {args.item!r}")
+               f"no held, queued, staged or running item {args.item!r}")
         print(f"conductor: {why}", file=sys.stderr)
         return 1
     item_id = hits[0]
@@ -296,7 +298,8 @@ def cmd_amend(args) -> int:
     how = ("in the resume message when its setup finishes (the stage is kept)" if setup and rec.get("staged") else
            "in its prompt when its setup finishes" if setup else
            "after its next tool call" if rec is not None else
-           "in the resume message (the stage is kept)" if item_id in view.staged else "in its prompt at launch")
+           "in the resume message (the stage is kept)" if item_id in view.staged else
+           "in its prompt at launch, once it is approved" if item_id in items.proposed(cfg) else "in its prompt at launch")
     print(f"wrote {cfg.rel(path)}: the daemon logs `amended`, and the executor gets it {how}")
     return 0
 
@@ -601,7 +604,7 @@ def main(argv: list[str] | None = None) -> int:
     sp.add_argument("item", help="sandbox/001_x, 001_x or 001")
     sp.add_argument("--control", help="control folder (default: $CONDUCTOR_CONTROL or .)")
     sp.set_defaults(fn=cmd_outline)
-    sp = sub.add_parser("amend", help="add to a queued, staged or running item's instructions")
+    sp = sub.add_parser("amend", help="add to a held, queued, staged or running item's instructions")
     sp.add_argument("item", help="sandbox/001_x, 001_x or 001")
     sp.add_argument("text", nargs="+", help="the amendment, or the path of a file holding it")
     sp.add_argument("--answers", help="the staging questions it answers: numbers (`2,3`) or `all`; only those close")

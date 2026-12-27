@@ -187,6 +187,7 @@ class Daemon(SignalsMixin, ReorderMixin, MessagesMixin, ReapMixin, MergeMixin, S
         self.queued_hashes: dict[str, str | None] = {}  # queued item → its file's hash: a change is `edited`
         self.queued_texts: dict[str, tuple] = {}        # queued item → (mtime_ns, text): what a rewrite changed
         self.starts: dict[str, str] = {}                # queued item → the start estimate its receipt last gave
+        self._waits_due = 0.0                       # monotonic time of the next `check_waits`
         self._inbox_key: tuple | None = None
         self._inbox_at = 0.0
         self._lock_file = cfg.state_dir / "daemon.json"
@@ -430,6 +431,7 @@ class Daemon(SignalsMixin, ReorderMixin, MessagesMixin, ReapMixin, MergeMixin, S
         self.night_shift()
         self._optional("retros", self.queue_retros)            # daemon_retros
         self.schedule()
+        self._optional("held items", self.check_waits)         # daemon_queue
         self._optional("inbox", self.write_inbox)
         self._optional("toasts", self.flush_toasts)            # daemon_toasts
 

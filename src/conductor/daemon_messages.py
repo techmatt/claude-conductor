@@ -18,6 +18,7 @@ if TYPE_CHECKING:
 
 OUTCOME_KINDS = {"answered": "answer", "default": "default"}     # anything else: question_closed
 AMEND_DELIVERY = {
+    "held": "kept with it, appended to the prompt at launch once it is approved",
     "queued": "appended to the prompt at launch",
     "staging": "added to the resume message; the stage is kept",
     "staged": "added to the resume message; the stage is kept",
@@ -225,7 +226,7 @@ class MessagesMixin:
     # ---------------------------------------------------------------- amendments
     def process_amends(self, view: state.View) -> set[str]:
         """Take every settled `queue/<repo>/NNN_name.amend[.<any>].md`, in name order, and deliver
-        it by the item's state: a queued or staged item gets it at launch (in its prompt,
+        it by the item's state: a held, queued or staged item gets it at launch (in its prompt,
         or in the resume message, the stage kept); a running one after its next tool call.
         A refused one (a finished or merging item's, bad front-matter) is deleted too, its text
         kept in the `amend_refused` event, so nothing in `queue/` looks waiting. Returns the items with
@@ -250,7 +251,7 @@ class MessagesMixin:
                     if self.amend_waiting.get(rel) != digest:
                         self.amend_waiting[rel] = digest
                         self.log.append("warning", item=item_id, paths=[rel],
-                                        note=f"{rel}: no item {item_id} is queued, staged or running; "
+                                        note=f"{rel}: no item {item_id} is held, queued, staged or running; "
                                              "left in place until it appears")
                     continue
                 self.amend_waiting.pop(rel, None)
@@ -322,7 +323,7 @@ class MessagesMixin:
         return {"amendments": ids} if ids else {}
 
     def _amend_state(self, item_id: str, view: state.View, queued: set[str]) -> str | None:
-        """queued | staging | staged | running | merging | finished, or None (not seen)."""
+        """held | queued | staging | staged | running | merging | finished, or None (not seen)."""
         rec = run.rec if (run := self.runs.get(item_id)) else view.running.get(item_id)
         if rec is not None and rec.get("phase") == "setup":
             # Not started yet: taken into its prompt (or resume message) when setup is done.
@@ -335,7 +336,9 @@ class MessagesMixin:
             return "finished"
         if item_id in view.staged and item_id in queued:
             return view.staged[item_id].get("phase", "staged")
-        return "queued" if item_id in queued else None
+        if item_id in queued:
+            return "queued"
+        return "held" if item_id in items.proposed(self.cfg) else None
 
     def _q_log(self, kind: str, q: questions.Question, paths: list[str], **detail) -> None:
         self.q_seen.add((kind, q.id))

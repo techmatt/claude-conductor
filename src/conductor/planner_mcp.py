@@ -31,7 +31,7 @@ import yaml
 
 from . import config as config_mod
 from . import daemon_receipts as receipts
-from . import git, grace, images, items, memory_notes, picks, questions, request, session, stale, state
+from . import git, grace, images, items, memory_notes, picks, questions, request, session, stale, state, waits
 from . import planner_read as rd
 from .app import actions
 from .daemon_receipts import rel_for
@@ -122,14 +122,15 @@ TOOLS = [
     {"name": "queue_item", "description": (
         "Write a queue item (or, `held`, a proposed one). `name`: a slug (numbered next) or NNN_slug (an existing "
         "one is rewritten). `meta`: front-matter beyond repo (template, max_hours, alongside, images: picture "
-        "files saved in the control folder's images/, copied into the item's worktree, …). `meta` without `body`, for "
+        "files saved in the control folder's images/, copied into the item's worktree; waits_for, held only: "
+        "<project>/<repo>/<NNN_name>, whose finish announces this one as ready to approve, …). `meta` without `body`, for "
         "an item still queued or proposed: only those keys change (null drops one), its body kept. Returns the "
         "receipt: the id taken and when it starts, or what a rewrite changed."),
      "inputSchema": {"type": "object", "properties": {
          "project": P, "repo": {"type": "string"}, "name": {"type": "string"}, "body": {"type": "string"},
          "meta": {"type": "object"}, "held": {"type": "boolean"}}, "required": ["project", "repo", "name"]}},
     {"name": "amend", "description": (
-        "Add to a queued, staged or running item's instructions. `answers`: the staging questions it rules on, "
+        "Add to a held, queued, staged or running item's instructions. `answers`: the staging questions it rules on, "
         "by the number the digests show (`[2]`, or \"all\"); only those close. Without it none close. `images`: "
         "picture files saved in the control folder's images/ it cites, copied into the item's worktree. `needs_pick`: a "
         "picker's name (or a list) whose saved choices are appended, as at a launch: never retype them. Returns "
@@ -548,6 +549,7 @@ class PlannerServer:
         if body is None:
             meta, body = self.queued_text(cfg, path, repo, a.get("meta") or {})
         self.check_images(cfg, meta.get("images"))
+        self.check_waits_for(cfg, meta if held else a.get("meta") or {}, held)
         deps = meta.get("depends_on")
         if not held and deps and (late := state.later_in_queue(
                 self.view(cfg), repo, name, deps if isinstance(deps, list) else [deps])):
@@ -559,6 +561,17 @@ class PlannerServer:
         self.mark(cfg, path)
         ms = write_file(path, item_text(meta, body))
         return self.wait(cfg, cfg.rel(path), ms) + warn(body, meta)
+
+    @staticmethod
+    def check_waits_for(cfg: config_mod.Config, meta: dict, held: bool) -> None:
+        """`waits_for` is a held item's, and names an item that exists (docs/held-items.md)."""
+        if (ref := meta.get("waits_for")) is None:
+            return
+        if not held:
+            raise Refused("`waits_for` is for a held item (`held: true`): in the queue it would hold nothing; "
+                          "nothing was written")
+        if isinstance(ref, str) and items.WAITS_RE.match(ref.strip()) and (why := waits.problem(cfg, ref.strip())):
+            raise Refused(f"{why}; nothing was written")     # a malformed one: the daemon's receipt says so
 
     def queued_text(self, cfg: config_mod.Config, path: Path, repo: str, change: dict) -> tuple[dict, str]:
         """A waiting item's front-matter with `change` made (None drops a key), and its body."""
@@ -576,12 +589,12 @@ class PlannerServer:
 
     def amend(self, cfg: config_mod.Config, a: dict) -> str:
         view = self.view(cfg)
-        live = sorted({*view.running, *view.staged, *(i.id for q in view.queued.values() for i in q)})
+        live = sorted({*items.proposed(cfg), *view.running, *view.staged, *(i.id for q in view.queued.values() for i in q)})
         ref = a.get("item") or ""
         hits = sorted({h for r in cfg.repos for h in items.ref_matches(ref, r, live)})
         if len(hits) != 1:
             raise Refused(f"{ref!r} is ambiguous: {', '.join(hits)}" if hits else
-                          f"no queued, staged or running item {ref!r}; a correction to finished work is a new item")
+                          f"no held, queued, staged or running item {ref!r}; a correction to finished work is a new item")
         names, errs = self.check_images(cfg, a.get("images")), []
         pickers = items.pick_names(a["needs_pick"], errs) if a.get("needs_pick") not in (None, "", []) else []
         if why := errs[0] if errs else picks.unsaved(cfg, view, pickers):

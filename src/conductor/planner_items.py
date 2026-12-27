@@ -54,9 +54,8 @@ def progress(cfg: config_mod.Config, name: str, part: int, again: str) -> tuple[
 def _located(cfg: config_mod.Config, view: state.View) -> dict[str, tuple[str, Path]]:
     """Every item conductor holds a file of: id → (state, file), the latest state winning."""
     out: dict[str, tuple[str, Path]] = {}
-    for p in items.item_files(cfg.path("proposed")):
-        if repo := items.front_repo(p):
-            out[f"{repo}/{p.stem}"] = ("proposed (not approved)", p)
+    for i, it in items.proposed(cfg).items():
+        out[i] = ("proposed (not approved)", it.path)
     for repo in cfg.repos:
         for p in items.item_files(cfg.path("done", repo)):
             ev = view.finishes.get(f"{repo}/{p.stem}")
@@ -78,7 +77,7 @@ def item(cfg: config_mod.Config, name: str, section: str, part: int, again: str,
     try:
         view = state.scan(cfg, log)
         found = _located(cfg, view)
-        item_id, why = _pick(name, list(cfg.repos), list(found), "queued, staged, running or finished item")
+        item_id, why = _pick(name, list(cfg.repos), list(found), "held, queued, staged, running or finished item")
         if item_id is None:
             return why, True
         amends = log.query(item=item_id, kinds=["amended"])

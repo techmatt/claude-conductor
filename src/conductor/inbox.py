@@ -6,7 +6,7 @@ import dataclasses
 from datetime import timedelta
 from pathlib import Path
 
-from . import audits, load, memory, models, nightshift, on_pick, parked, picks, questions, reds, stale, talk
+from . import audits, load, memory, models, nightshift, on_pick, parked, picks, questions, reds, stale, talk, waits
 from .config import Config
 from .inbox_questions import (GIST, STALE, gist, launch_defaults, open_question_lines, overrides_note, read_since,  # noqa: F401  (callers' `inbox.*`)
                               resolved_lines, staged_questions)
@@ -456,6 +456,8 @@ def describe(ev: Event) -> str:
             text += f"; adopts {', '.join(d['running'] + d['staging'])}" if d.get("running") or d.get("staging") else ""
         case "approve":
             text = f"{who} approved from {d.get('from')}"
+        case "held_ready":
+            text = f"held {who} is ready to approve: {waits.how(ev)}"
         case "cancel":
             text = f"{who} cancelled from {d.get('from')}; file kept at {d.get('kept')}"
             text += f"; warning: {d['warning']}" if d.get("warning") else ""
@@ -771,7 +773,7 @@ def render(cfg: Config, log: EventLog, view: View, heading: str | None = None, r
     changes += [e for e in events if e.kind == "merge"]
     other = [e for e in events if e not in red + holds + finished + changes + asked and not nightshift.is_watch_act(e)
              and e.kind not in ("read", "enqueue", "start", "ask", "hold", "stage", "worktree", "progress", "setup",
-                                "finish", "request", "commit", "planner_write", *NIGHT_KINDS)]
+                                "finish", "request", "commit", "planner_write", "held_ready", *NIGHT_KINDS)]
 
     out = [heading or f"# Inbox — {cfg.project}", ""]
     since = f"since read mark #{mark}" + (f" ({clock(mark_ev.ts)})" if mark_ev else "")
@@ -798,6 +800,9 @@ def render(cfg: Config, log: EventLog, view: View, heading: str | None = None, r
     if staged_qs := staged_questions(log, view):
         # Live too: an amendment answers them, before the item launches.
         out += ["", "## Staging questions: open rulings", *staged_qs]
+    if ready := waits.lines(cfg, log):
+        # Standing until approved or cancelled (docs/held-items.md).
+        out += ["", "## Held items", *(f"- {ln}" for ln in ready)]
     from . import session        # imports this module
     unreviewed, theirs = view.unreviewed(), session.conductor_reports(root)
     if warned := warning_lines(view, unreviewed):
