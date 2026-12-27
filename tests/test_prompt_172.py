@@ -58,7 +58,7 @@ def test_item_reads_front_matter_prompt_amendments_and_staging_questions(env):
     text, err = planner_read.read(env.cfg, "item", "002_b")
     assert not err and "queued (queue/code/002_b.md)" in text and "## Staging questions" in text and "blue" in text
     assert planner_read.read(env.cfg, "item", "1", section="Amendments")[0].startswith("## Amendments")
-    assert planner_read.read(env.cfg, "item", "7") == ("no queued, staged, running or finished item '7'", True)
+    assert planner_read.read(env.cfg, "item", "7") == ("no held, queued, staged, running or finished item '7'", True)
     env.release()
     env.tick_until(lambda: env.finished("code/001_a"))
     assert planner_read.read(env.cfg, "item", "1")[0].startswith("# code/001_a: finished done ")
