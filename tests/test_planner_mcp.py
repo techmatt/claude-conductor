@@ -74,7 +74,7 @@ def test_status_says_plainly_a_daemon_is_down(env):
     listing, _ = served(env, "status", {})
     assert listing.startswith("test: daemon DOWN, 0 running, 0 queued")
     other, is_error = served(env, "status", {"project": "nope"})
-    assert other == "no project 'nope'; known: test"
+    assert other == "no project 'nope', nor a control folder for it; known: test"
 
 
 def test_a_start_returns_the_rules_and_the_digest_in_one_call(env):

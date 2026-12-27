@@ -7,6 +7,13 @@ command line are added; the list is remembered across launches (QSettings, org
 *Remove project*. A remembered folder that fails to load (drive not mounted,
 `conductor.toml` broken) is reported in the status bar and stays remembered. Qt is
 imported only by this command; the daemon and CLI never need it.
+
+**A project not in the list.** The planner's tools and `conductor stats` know the listed
+projects only. One named but not listed is refused; if a folder beside the known ones is
+`<project>-control`, or its `conductor.toml` has that `project`, the refusal gives that
+file's full path and how to add it, or why it does not load (`planner_read.unknown`).
+Nothing is added by itself.
+
 **One app per user.** The app listens on a per-user local server (`QLocalServer`
 `conductor-app-<user>`: a named pipe on Windows, a socket file elsewhere). A later
 `conductor app [<folder> …]` connects, sends `{"folders": [...]}` as one JSON line and

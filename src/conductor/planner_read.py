@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 import re
 import time
+import tomllib
 from datetime import datetime
 from pathlib import Path
 
@@ -306,8 +307,39 @@ def status(controls: list[Path], project: str | None) -> str:
     return unknown(project, cfgs)
 
 
+def unlisted(project: str, cfgs: list[config_mod.Config]) -> Path | None:
+    """The control folder of a project no list holds, looked for beside the known ones (beside
+    this checkout when none is known): `<project>-control`, else one whose `project` is that name."""
+    want = (project or "").strip().lower()
+    if not want:
+        return None
+    parents = dict.fromkeys(c.control.parent for c in cfgs) or [ROOT.parent]
+    folders = [f.parent for p in parents for f in sorted(p.glob(f"*/{config_mod.CONFIG_NAME}"))]
+    for folder in folders:
+        if folder.name.lower() in (want, f"{want}-control"):
+            return folder
+    for folder in folders:
+        try:
+            if str(tomllib.loads(read_text(folder / config_mod.CONFIG_NAME)).get("project")).lower() == want:
+                return folder
+        except (OSError, ValueError):       # another project's broken config is its own
+            continue
+    return None
+
+
 def unknown(project: str, cfgs: list[config_mod.Config]) -> str:
-    return f"no project {project!r}; known: {', '.join(c.project for c in cfgs) or 'none'}"
+    """The refusal of a project not known here; of one that exists, where it is and how Matt adds it."""
+    known = f"known: {', '.join(c.project for c in cfgs) or 'none'}"
+    folder = unlisted(project, cfgs)
+    if folder is None:
+        return f"no project {project!r}, nor a control folder for it; {known}"
+    where = f"{project!r} is not in the app's list, but exists: {folder / config_mod.CONFIG_NAME}"
+    try:
+        config_mod.load(folder, claim=False)
+    except Exception as exc:                # adding it would fail the same way
+        return f"{where}, which does not load ({exc}). Tell Matt: it needs fixing first; {known}"
+    return (f"{where}. Tell Matt: in the app, Add project… and pick {folder}, then Start daemon on its tab "
+            f"if it is down; then call again; {known}")
 
 
 # ----------------------------------------------------------------- read
