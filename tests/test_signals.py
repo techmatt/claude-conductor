@@ -658,8 +658,9 @@ def test_digest_copies_state_md_lines_a_start_raises(tmp_path):
     text = "\n".join(session.from_state(tmp_path))
     assert "### Waiting on Matt\n- the art pick\n" in text
     assert "### Open questions\nNo *Open questions* section." in text
-    assert "### Pending fixes, due\n- **Due from checkpoint #1:** merge notes\n\n" in text and "later" not in text
-    assert text.endswith("### Maintenance, due\n- general cleanup due:\n  11 items since 068")
+    assert "### Pending fixes, due\n- **Due from checkpoint #1:** merge notes" in text and "later" not in text
+    assert "Maintenance" not in text and session.maintenance_due(tmp_path)[1:] == [      # 213: beside the facts
+        "- general cleanup due:", "  11 items since 068"]
     assert "Intro" not in text and "paged" not in text
 
 

@@ -41,6 +41,12 @@ def signal_invalid(ev: "Event") -> bool:
     return ev.kind == "invalid" and any(p.startswith("signals/") for p in ev.paths)
 
 
+def own_start(ev: "Event", start: "Event | None") -> bool:
+    """A push that worked, or `start`, the checkpoint a session's own start made: news to nobody."""
+    return (ev.kind == "push" or ev.kind == "closeout_push" and not ev.detail.get("failed")
+            or ev.kind == "checkpoint" and bool(ev.detail.get("session")) and start is not None and ev.id == start.id)
+
+
 def live_invalids(log: "EventLog") -> list["Event"]:
     """Rejected signals still to be seen: since the latest checkpoint (a session start's
     included) and not acknowledged by an `ack: invalid` (planner or the app's dismiss)."""

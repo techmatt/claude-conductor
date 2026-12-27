@@ -20,7 +20,8 @@ from .events import EventLog
 from .inbox import latest_outline, outline_line, progress_line
 from .planner_json import MATCH_RECORDS, json_fields, json_match, json_value  # noqa: F401 (MATCH_RECORDS for tests)
 from .planner_match import (BULLET_RE, _cut, _squash, bullet_misses, bullet_read, bullets,  # noqa: F401 (callers' names)
-                            by_lead, find_bullets, heading_of, section_span, section_text, sections, table_read)
+                            by_lead, find_bullets, heading_of, page_outline, section_span, section_text, sections,
+                            table_read)
 from .util import FrontMatterError, clock, duration, now, parse_stamp, read_text, split_front_matter
 
 CAP = 8000                  # bytes a read returns per part
@@ -50,7 +51,7 @@ MARKS_DIR = ".mcp"          # daemon_receipts.MARKS
 IMAGES = (".png", ".jpg", ".jpeg", ".gif", ".bmp", ".webp", ".ico", ".tif", ".tiff", ".svg", ".pdf")
 LISTED = 200                # names a folder read lists
 MARKDOWN = (".md", ".markdown")     # a repo read of one comes header-first, as a report
-SMALL_DOC = 4096            # a missed section of one this small gets the page whole, not its outline
+SMALL_DOC = 4096            # a page this small comes whole, on a bare read or a missed section; a longer one, its outline
 
 
 # ----------------------------------------------------------------- paging
@@ -482,9 +483,9 @@ def _with_cost(cfg: config_mod.Config, path: Path, text: str) -> str:
     return "\n".join([*rows[:n], line, *rows[n:]]) + "\n" * text.endswith("\n") if line else text
 
 
-def read(cfg: config_mod.Config | None, what: str, name: str = "", section: str = "", part: int = 1,
+def read(cfg: config_mod.Config | None, what: str, name: str = "", section: str = "", part: int = 0,
          weeks: int | None = None, fields: str = "", records: str = "", match: str = "") -> tuple[str, bool]:
-    """(text, is_error) for `read`. A part past the last is one line with the count, also for
+    """(text, is_error) for `read`; `part` 0: none asked, so a long page gives its outline. A part past the last is one line with the count, also for
     an answer that never pages (a report's brief, a folder's names)."""
     try:
         text, err = _read(cfg, what, name, section, part, weeks, fields, records, match)
@@ -527,6 +528,8 @@ def _read(cfg: config_mod.Config | None, what: str, name: str, section: str, par
         if what == "doc" and (not name or "/" in name or "\\" in name or not path.is_file()):
             docs = ", ".join(sorted(p.stem for p in (ROOT / "docs").glob("*.md")))
             return f"no conductor doc {name!r}; docs: {docs}", True
+        if what == "doc" and (text := _text(path)) is not None and _bare(text, section, part, match):
+            return page_outline(text, rel, True), False
         return _file(path, section, part, again, match)
     if cfg is None:
         return "name a `project` for that read", True
@@ -766,12 +769,18 @@ def repo_file(cfg: config_mod.Config, name: str, section: str, part: int, again:
     if rel.lower().endswith(IMAGES):
         return (f"{repo}/{rel} is an image: the planner looks at it itself, over the file bridge "
                 "(planner-bridge.md)"), True
-    return disk_file(root / rel, f"{repo}/{rel}", section, part, again, fields, records, match)
+    return disk_file(root / rel, f"{repo}/{rel}", section, part, again, fields, records, match, outlined=True)
+
+
+def _bare(text: str, section: str, part: int, match: str) -> bool:
+    """A page past `SMALL_DOC` read with nothing asked of it: its outline (`page_outline`) answers."""
+    return not section and not match and part < 1 and len(text.encode("utf-8")) > SMALL_DOC
 
 
 def disk_file(path: Path, label: str, section: str, part: int, again: str, fields: str = "", records: str = "",
-              match: str = "") -> tuple[str, bool]:
-    """A text file read as `repo` reads one: JSON by `fields`, `match` or `records`, else `doc_read`."""
+              match: str = "", outlined: bool = False) -> tuple[str, bool]:
+    """A text file read as `repo` reads one: JSON by `fields`, `match` or `records`, else `doc_read`;
+    `outlined`: a bare read of a long one gives its outline."""
     try:
         data = path.read_bytes()
     except OSError as exc:
@@ -791,6 +800,8 @@ def disk_file(path: Path, label: str, section: str, part: int, again: str, field
     if records.strip() and not match:
         got, err = json_value(text, label, records)
         return (got, True) if err else (paged(got, part, again), False)
+    if outlined and _bare(text, section, part, match):
+        return page_outline(text, label, label.lower().endswith(MARKDOWN)), False
     return doc_read(text, label, section, part, again, match)
 
 
@@ -812,7 +823,7 @@ def _top(text: str, label: str) -> str:
 
 
 def doc_read(text: str, label: str, section: str, part: int, again: str, match: str = "") -> tuple[str, bool]:
-    """A page read as `repo` reads one (a control file by `file` too): a Markdown page over
+    """A page's read, by `repo`, `file`, `item` or `data`: a Markdown page over
     `CAP` as its section list and its top (`_top`), a missed section answered with the page or
     its outline, else `_text_read`."""
     doc = label.lower().endswith(MARKDOWN) and bool(sections(text))
@@ -823,7 +834,7 @@ def doc_read(text: str, label: str, section: str, part: int, again: str, match: 
         miss = f"(no section {section!r} in {label}: "
         return (f"{miss}the page whole, {size} bytes)\n\n{text.rstrip()}" if small
                 else f"{miss}its outline)\n\n{outline(text)}"), False
-    if not section and not match and part == 1 and doc and size > CAP:
+    if not section and not match and part < 1 and doc and size > CAP:
         return _top(text, label), False     # its section list, then as much as fits; a page that fits whole
     return _text_read(text, label, section, part, again, match)
 

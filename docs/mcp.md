@@ -135,12 +135,12 @@ size in bytes is refused, naming both sizes and the accepted form, unless `shrin
 - `question` (an id or suffix), `picks` (a picker's saved choices, a line a row, with its
   `on_pick` output; `fields="files"`, `section="json"`) and `kept` (an item's kept files): `read-picks.md`,
   `receipt` (a write's path; none: the server's writes of the last 2 h), `stats` (`weeks`, default 4: `conductor stats`' text, `stats.md`);
-- `repo` (`name`: `<repo>/<path>`): a tracked text file of a project's code repo, read-only;
+- `repo` (`name`: `<repo>/<path>`): a code repo's tracked text file; read bare past 4 KB: its outline;
   a folder lists its names; `section="search"` + `match`: every line holding it, `path:line`;
   JSON by `fields`, `match`, `records` (`read-repo.md`);
 - conductor's own: `planner`, `vocab`, `bridge` (`planner-bridge.md`), `new-project`,
-  `planner-notes`, `planner-ideas`, `ledger` (its last 12 lines and what waits in
-  `prompts/inbox`), `doc` (`name`: a `docs/` topic; none names them all), `conductor-report`
+  `planner-notes`, `planner-ideas`, `ledger` (its tail, what waits in
+  `prompts/inbox`), `doc` (`name`: a `docs/` topic, outlined as `repo`; none: a list), `conductor-report`
   (`name`: `139`, a name or its start: header and sections first, as `report`; none: what is
   past the planner's *Last report reviewed* mark, the line every such read ends with),
   `handoff` (conductor's `HANDOFF.md`: *Open*; `section` a heading, `all` its outline).

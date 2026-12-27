@@ -68,7 +68,7 @@ def test_fields_read_a_json_files_records_in_one_part(env):
 
     def read(name, **kw):
         return planner_read.read(env.cfg, "repo", name, **kw)
-    whole, _ = read("code/data/catalog.json")
+    whole, _ = read("code/data/catalog.json", part=1)
     assert "[part 1 of " in whole                        # whole, it pages
     text, err = read("code/data/catalog.json", fields="style, score, status, level, rank")
     assert not err and "[part" not in text

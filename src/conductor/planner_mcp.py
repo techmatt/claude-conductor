@@ -95,7 +95,8 @@ TOOLS = [
     {"name": "read", "description": (
         "Read by name, capped ~8 KB a part (`part` for the next). `match` = a phrase: just the top-level bullet "
         "(with its sub-bullets) holding it, else a table row under its header, else its paragraph (a long one: the "
-        "block around the matched line, numbered), in any file read; held by 2 or 3, each whole. "
+        "block around the matched line, numbered), in any file read; held by 2 or 3, each whole; a paragraph's bold lead gives that paragraph. "
+        "A bare read of a repo or doc page over 4 KB gives its outline (sections, bold leads for `match`); section=\"all\" or a `part`: its text. "
         "what: progress (name = an item: its last 10 notes whole, reply tags) | item (name = NNN: front-matter, "
         "prompt, amendments, staging questions) | file (name = a tracked control file) | data (name = a [data] name, "
         "or <name>/<path>: the project's declared files outside git; none lists them) | state | paged | habits | inbox (brief: "
@@ -452,7 +453,7 @@ class PlannerServer:
         if name == "read":
             what = (a.get("what") or "").lower()
             cfg = None if what in rd.CONDUCTOR_KINDS else self.project(a, live=False)
-            text, err = rd.read(cfg, what, a.get("name") or "", a.get("section") or "", int(a.get("part") or 1),
+            text, err = rd.read(cfg, what, a.get("name") or "", a.get("section") or "", int(a.get("part") or 0),
                                 int(a["weeks"]) if a.get("weeks") else None, a.get("fields") or "",
                                 a.get("records") or "", a.get("match") or "")
             if err:

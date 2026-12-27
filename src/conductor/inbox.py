@@ -10,7 +10,7 @@ from . import audits, load, memory, models, nightshift, on_pick, parked, picks, 
 from .config import Config
 from .inbox_questions import (GIST, STALE, gist, launch_defaults, open_question_lines, overrides_note, read_since,  # noqa: F401  (callers' `inbox.*`)
                               resolved_lines, staged_questions)
-from .events import QUESTION_KINDS, RED_KINDS, Event, EventLog, live_invalids, signal_invalid
+from .events import QUESTION_KINDS, RED_KINDS, Event, EventLog, live_invalids, own_start, signal_invalid
 from .request import is_closeout
 from .resume import label as resume_label
 from .state import View, decide
@@ -620,10 +620,14 @@ def unreviewed_lines(view: View, finishes: list[Event], saved: dict[str, str] | 
     `slow:`, pick (and "picks saved <time>" from `saved`, `picks.saved_at`), a red item's
     reasons and whether it was carried from before the checkpoint. With `cfg`, also the
     `design: true` questions still unanswered whose default its landed work took
-    and its audit notes that need a decision."""
+    and its audit notes that need a decision: a count, with the text of those its report's own
+    sections and its open questions don't carry (`audits.uncarried`)."""
     saved = saved or {}
     design_open: dict[str, list[str]] = {}
+    asked: dict[str, list[str]] = {}
     for q in (questions.scan(cfg.control) if cfg else []):
+        if q.is_open:
+            asked.setdefault(q.item, []).append(q.body)
         if q.design and q.is_open:
             design_open.setdefault(q.item, []).append(q.id)
     out = []
@@ -634,7 +638,8 @@ def unreviewed_lines(view: View, finishes: list[Event], saved: dict[str, str] | 
             rests = f" · **{DESIGN_DEFAULT_NOTE}: {', '.join(f'`{i}`' for i in ids)}** (into `paged.md` with its default; tell Matt only if it left work undone or blocks)"
         if cfg and ev.repo in cfg.repos and audits.writes_notes(d) and (
                 calls := audits.decisions(audits.note_path(cfg, ev.repo, ev.item.split("/", 1)[1]))):
-            rests += f" · **{len(calls)} audit note(s) need a decision**: " + "; ".join(audits.decision_gist(c) for c in calls)
+            rests += f" · **{len(calls)} audit note(s) need a decision**" + audits.decisions_said(
+                calls, cfg.path("reports") / f"{ev.item.replace('/', '__', 1)}.md", asked.get(ev.item, []))
         why = f" ({'; '.join(d['reasons'])})" if d.get("status") == "red" and d.get("reasons") else ""
         report = f" — {ev.paths[0]}" if ev.paths else ""
         carry = f" · carry: {d['carry']}" if d.get("carry") is not None else ""
@@ -785,6 +790,8 @@ def render(cfg: Config, log: EventLog, view: View, heading: str | None = None, r
                + (f" · hidden as settled: {', '.join(hidden)}" if hidden else "") + ".")
     if cleared:
         out.append(reds.line(cleared))
+    if heading and all(own_start(e, view.checkpoint) for e in other):
+        other = []                      # a digest: only pushes and this session's start
     if heading is None:
         out.append(f"Mark read: write a file in `signals/` containing `read: {top}`.")
     if cp := view.checkpoint:

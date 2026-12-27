@@ -164,6 +164,36 @@ def decision_gist(note: str) -> str:
     return f"{first} {pick}" if pick else first
 
 
+CARRIED = 0.4           # share of a note's words one bullet of the report holds when it carries that note
+
+
+def uncarried(notes: list[str], report: str, asked: list[str] = ()) -> list[str]:
+    """The *Needs a decision* notes that no bullet of the `report`'s sections asking Matt or
+    blocking (`planner_read.DECIDES`: what every read of it gives whole), nor open question
+    (`asked`, printed under *Questions*), carries. A report rewords its notes, so by share of
+    words; a note it leaves out is always returned."""
+    from .planner_read import DECIDES, bullets, sections        # imports this module's callers
+    lines, held = report.splitlines(), [_words(q) for q in asked]
+    for head, a, b in sections(report):
+        if DECIDES.search(head):
+            held += [_words(" ".join(lines[a + x:a + y])) for x, y in bullets("\n".join(lines[a:b]))]
+    return [n for n in notes if not (w := _words(n)) or not any(len(w & h) >= CARRIED * len(w) for h in held)]
+
+
+def decisions_said(notes: list[str], report: Path, asked: list[str] = ()) -> str:
+    """What follows an item's count of notes needing a decision: the gists of those neither
+    its report nor its open questions carry."""
+    try:
+        text = read_text(report)
+    except (OSError, UnicodeDecodeError):
+        text = ""
+    left = uncarried(notes, text, asked)
+    held = len(notes) - len(left)
+    where = "" if not held else " (in its report)" if not left and not asked else (
+        f" ({held} in its report{' or question' if asked else ''})")
+    return where + (": " + "; ".join(decision_gist(n) for n in left) if left else "")
+
+
 BULLET_RE = re.compile(r"^\s{0,3}[-*]\s+(.*\S)")
 WORD_RE = re.compile(r"[a-z0-9_]{3,}")
 STOP = frozenset("the and for not that this with was are but its it's has have from into than then when which "

@@ -68,7 +68,7 @@ def test_review_next_is_whole_when_short_brief_when_long_and_names_open_question
 def test_a_page_over_the_cap_gives_its_sections_and_its_top():
     page = "# Guide\n\nThe opening.\n\n" + "".join(
         f"## Part {n}\n\n" + f"text of part {n} here\n" * 60 + "\n" for n in range(12))
-    text, err = planner_read.doc_read(page, "code/docs/guide.md", "", 1, "")
+    text, err = planner_read.doc_read(page, "code/docs/guide.md", "", 0, "")
     assert not err and len(text.encode("utf-8")) <= planner_read.CAP
     assert "- Part 11 (" in text and "The opening." in text and "text of part 0 here" in text
     assert "stopping inside *Part " in text and "text of part 11 here" not in text

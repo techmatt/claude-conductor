@@ -6,11 +6,15 @@ records?, match?)` (`planner_read.repo_file`; JSON in `planner_json.py`).
 
 ## Text files
 
-A tracked text file, paged (~8 KB a part) and `section`ed like the control files. A markdown
-file with `## ` sections that fits one part comes whole; a longer one as its section list with
-sizes, then its text from the top as far as the part holds, saying where it stopped
-(`planner_read._top`; `section`, or `"all"`, for the rest). A `section` that matches no
-heading of such a page returns it whole when 4 KB or less (`SMALL_DOC`), else its outline, not a
+A tracked text file, paged (~8 KB a part) and `section`ed like the control files. One of 4 KB or
+less (`SMALL_DOC`) comes whole. A longer one read bare (no `section`, `match`, `part`, `fields` or
+`records`) comes as its **outline** (`planner_match.page_outline`; `read` `doc` too): size, `## ` headings with
+sizes, the bold leads of a section holding over half the page (of the page, without headings; its
+bullets' when no paragraph has one), its first ~600 bytes, and how to read on. A lead is a `match`
+for its paragraph; `section="all"` or `part=1` gives the text. A source or JSON file has only the
+opening. Why: a bare read gave the first 8 KB where the planner needed a paragraph, 25,000 to
+30,000 tokens in helium-hustle session 58. A `section` that matches no
+heading of a markdown page returns it whole when 4 KB or less, else its section list, not a
 refusal, so a guess costs no extra call. `match` on a text file reads one bullet, table row or paragraph, as on
 any file (`mcp.md`); held by 2 or 3 (`FEW`), each comes whole under its place, within one part,
 rather than a refusal listing them; in a long one, the block around it (`read-items.md`, *`match` in
@@ -41,7 +45,7 @@ save = "C:/Code/gdrive-sync/wordwarriors/save"
 
 `read(what="data")` lists the names, `name="save"` a folder's files (newest first) or the file,
 `name="save/progress.json"` one under it, with `section`, `match`, `fields` and `records` as here
-(`planner_items.data_read`). Read only, text up to 2 MB; a path that climbs or links out of
+(`planner_items.data_read`). Read only, text up to 2 MB (a page past one part: its section list, then its top, `_top`); a path that climbs or links out of
 the declared folder is refused, as is anything undeclared.
 
 ## JSON records

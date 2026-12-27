@@ -604,14 +604,13 @@ def due_items(lines: list[str]) -> list[str]:
 
 def from_state(control: Path) -> list[str]:
     """`state.md`'s lines a session start raises, copied as written: *Waiting on Matt* and
-    *Open questions* whole, and the *Pending fixes* and *Maintenance* items marked due."""
+    *Open questions* whole, and the *Pending fixes* items marked due (*Maintenance*'s: `maintenance_due`)."""
     try:
         sections = state_sections(read_text(control / "state.md"))
     except (OSError, UnicodeDecodeError):
         return ["## From state.md", "", "No `state.md` readable."]
     out = ["## From state.md"]
-    for name, due in (("Waiting on Matt", False), ("Open questions", False),
-                      ("Pending fixes", True), ("Maintenance", True)):
+    for name, due in (("Waiting on Matt", False), ("Open questions", False), ("Pending fixes", True)):
         out += ["", f"### {name}" + (", due" if due else "")]
         if (body := sections.get(name.lower())) is None:
             out.append(f"No *{name}* section.")
@@ -623,6 +622,48 @@ def from_state(control: Path) -> list[str]:
             lines = lines[:-1]
         out += lines or ["none marked due" if due else "empty"]
     return out
+
+
+# A last-run record with its template names, numbers and dates taken out leaves only these.
+RUN_WORDS = re.compile(r"\b(?:workflow retros?|post-audits?|" + "|".join(w for _, w in reversed(MAINTENANCE)) + r"|last|runs?|ran|of|and"
+                       r"|never|done|partial|none|on|(?:jan|feb|mar|apr|may|june?|july?|aug|sept?|oct|nov|dec)[a-z]*)\b", re.I)
+
+
+def _clauses(text: str) -> list[str]:
+    """`text` cut after each `;` and sentence end outside parentheses."""
+    out, start, depth = [], 0, 0
+    for i, ch in enumerate(text):
+        depth = max(0, depth + (ch == "(") - (ch == ")"))
+        if depth == 0 and text[i + 1:i + 2] == " " and (ch == ";" or ch == "." and re.match(r" [A-Z*`]", text[i + 1:])):
+            out.append(text[start:i + 1].strip())
+            start = i + 1
+    return [c for c in [*out, text[start:].strip()] if c]
+
+
+def maintenance_due(control: Path) -> list[str]:
+    """`state.md`'s *Maintenance* items marked due, for the head of the digest's facts, without the
+    clauses that only record when a template last ran: the facts say that."""
+    try:
+        body = state_sections(read_text(control / "state.md")).get("maintenance")
+    except (OSError, UnicodeDecodeError):
+        return []                       # `from_state` says so
+    if body is None:
+        return ["No *Maintenance* section in `state.md`."]
+    items: list[list[str]] = []
+    for ln in due_items(body):
+        if ln.startswith(("- ", "* ")) or not items:
+            items.append([])
+        items[-1].append(ln)
+    out = []
+    for it in items:
+        lead, text = re.match(r"([-*] (?:`[^`]+`: )?)(.*)", " ".join(ln.strip() for ln in it)).groups()
+        said = _clauses(text)
+        kept = [c for c in said if re.search(r"[^\W\d_]", RUN_WORDS.sub("", c))]
+        if len(kept) == len(said):
+            out += it                   # as written
+        elif kept:
+            out.append(lead + " ".join(kept))
+    return ["From `state.md`:", *out] if out else []
 
 
 HABITS_NOTE = "The planner's own rules, from `{source}`: follow them; never list them to Matt."
@@ -726,7 +767,8 @@ def render(cfg: Config, log: EventLog, view: View, cp: Event, rel: str, top: int
     # digest re-read with it; a line says where they are.
     habits = [f"*Planner habits*: {n} in `{src}`, returned with planner.md: follow them, never list them."
               ] if (n := habits_count(cfg.control)) and (src := habits_source(cfg.control)) else []
-    out = [body.rstrip(), "", *from_state(cfg.control), *([""] + habits if habits else []), "", "## Maintenance facts"]
+    out = [body.rstrip(), "", *from_state(cfg.control), *([""] + habits if habits else []), "", "## Maintenance facts",
+           *maintenance_due(cfg.control)]
     try:
         state_text = read_text(cfg.control / "state.md")
     except (OSError, UnicodeDecodeError):

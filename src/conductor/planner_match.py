@@ -79,14 +79,15 @@ def find_bullets(text: str, match: str, first_line: bool = False) -> list[tuple[
             if want and want in _squash(lines[a] if first_line else " ".join(lines[a:b]))]
 
 
-LEAD_RE = re.compile(r"^(?:[-*+]|\d+[.)])\s+\*\*(.+?)\*\*")
+LEAD_RE = re.compile(r"^(?:(?:[-*+]|\d+[.)])\s+)?\*\*(.+?)\*\*")
+LEAD_END = " .:;,-—"
 
 
-def _lead(line: str) -> str:
-    """A bullet's bold lead (`- **Doc habit.** ...` → `doc habit`), squashed, its closing
-    punctuation dropped; empty when it opens with none."""
-    m = LEAD_RE.match(line)
-    return _squash(m[1]).rstrip(" .:;,-—") if m else ""
+def bold_lead(lines: list[str], a: int, b: int) -> str:
+    """The bold lead the bullet or paragraph `lines[a:b]` opens with (`- **Doc habit.** ...` →
+    `Doc habit`; it may wrap), its closing punctuation dropped; empty when it opens with none."""
+    m = LEAD_RE.match(" ".join(" ".join(lines[a:b]).split()))
+    return m[1].rstrip(LEAD_END) if m else ""
 
 
 def by_lead(text: str, hits: list[tuple[int, int]], match: str) -> list[tuple[int, int]]:
@@ -95,9 +96,9 @@ def by_lead(text: str, hits: list[tuple[int, int]], match: str) -> list[tuple[in
     mention); else `hits` unchanged."""
     if len(hits) < 2:
         return hits
-    want, lines = _squash(match).rstrip(" .:;,-—"), text.splitlines()
+    want, lines = _squash(match).rstrip(LEAD_END), text.splitlines()
     for test in (lambda lead: lead == want, lambda lead: lead.startswith(want)):
-        if len(got := [h for h in hits if (lead := _lead(lines[h[0]])) and test(lead)]) == 1:
+        if len(got := [h for h in hits if (lead := bold_lead(lines, *h).lower()) and test(lead)]) == 1:
             return got
     return hits
 
@@ -133,11 +134,55 @@ def _at(where: str, head: str | None, line: int) -> str:
     return f"({where.split(' › ', 1)[0]}{' › ' + head if head else ''}, line {line + 1})"
 
 
+def led_paragraphs(lines: list[str], lo: int, hi: int) -> list[tuple[int, int, str]]:
+    """(start, end, lead) of each paragraph of `lines[lo:hi]` opening with a bold lead, a heading above it left out."""
+    out = []
+    for a, b in paragraphs(lines, lo, hi):
+        while a < b and (not lines[a].strip() or HEADING_RE.match(lines[a])):
+            a += 1
+        if a < b and lines[a].startswith("**") and (lead := bold_lead(lines, a, b)):
+            out.append((a, b, lead))
+    return out
+
+
+def lead_paragraph(text: str, match: str, span: tuple[int, int]) -> tuple[int, int, bool] | None:
+    """(start, end, exact) of the one paragraph whose bold lead is `match`, failing that starts with it."""
+    lines, want = text.splitlines(), _squash(match).rstrip(LEAD_END)
+    leads = [(a, b, lead.lower()) for a, b, lead in led_paragraphs(lines, *span)]
+    for exact in (True, False):
+        got = [(a, b) for a, b, lead in leads if want and (lead == want if exact else lead.startswith(want))]
+        if len(got) == 1:
+            return *got[0], exact
+    return None
+
+
 def bullet_read(text: str, match: str, where: str, span: tuple[int, int] | None = None) -> tuple[str, bool]:
-    """The one top-level bullet (with its sub-bullets) holding `match`, within the lines `span` if
-    given; with several, the one whose first line has it, if just one does. None: a table row, then a
+    """`match`'s read (`_first_read`), bar one naming a paragraph by its bold lead: that paragraph,
+    then the other lines holding the phrase, where they would have been a refusal's list or a
+    passing mention would have answered instead."""
+    span = span or (0, len(text.splitlines()))
+    got, err = _first_read(text, match, where, span)
+    if (lead := lead_paragraph(text, match, span)) is None:
+        return got, err
+    a, b, exact = lead
+    lines = text.splitlines()
+    if not err and (not exact or lines[a] in got.splitlines() or any(
+            bold_lead(lines, *h).lower() == _squash(match).rstrip(LEAD_END) for h in find_bullets(text, match))):
+        return got, err
+    body = _at(where, heading_above(lines, a), a) + "\n" + "\n".join(lines[a:b])
+    others = [i for lo, hi in ((span[0], a), (b, span[1])) for i, _ in _matched(lines, lo, hi, match, [])]
+    if others:
+        body += f"\n\nAlso held by {len(others)} other line{'s' * (len(others) != 1)}:\n" + "\n".join(
+            f"- line {i + 1}: {_near(lines[i].strip(), match, 120)}" for i in others[:SHOWN])
+        body += f"\n- … {len(others) - SHOWN} more" if len(others) > SHOWN else ""
+    return (body, False) if len(body.encode("utf-8")) <= CAP else (got, err)
+
+
+def _first_read(text: str, match: str, where: str, span: tuple[int, int]) -> tuple[str, bool]:
+    """The one top-level bullet (with its sub-bullets) holding `match`, within the lines
+    `span`; with several, the one whose first line has it, if just one does. None: a table row, then a
     paragraph."""
-    lo, hi = span or (0, len(text.splitlines()))
+    lo, hi = span
     hits = [h for h in find_bullets(text, match) if lo <= h[0] < hi]
     hits = by_lead(text, hits, match)
     if len(hits) > 1 and len(first := [h for h in hits if h in find_bullets(text, match, True)]) == 1:
@@ -245,13 +290,14 @@ def _phrase(match: str) -> re.Pattern:
     return re.compile(r"\s+".join(re.escape(w) for w in match.split()), re.I)
 
 
-def _matched(lines: list[str], a: int, b: int, match: str) -> list[tuple[int, int]]:
-    """(first, last) line of each place in `lines[a:b]` holding `match` (it may cross lines)."""
+def _matched(lines: list[str], a: int, b: int, match: str, none: list | None = None) -> list[tuple[int, int]]:
+    """(first, last) line of each place in `lines[a:b]` holding `match` (it may cross lines);
+    with none, `none` if given, else its first line."""
     body, out = "\n".join(lines[a:b]), {}
     for m in _phrase(match).finditer(body):
         first = a + body.count("\n", 0, m.start())
         out.setdefault(first, first + m[0].count("\n"))
-    return list(out.items()) or [(a, a)]
+    return list(out.items()) or ([(a, a)] if none is None else none)
 
 
 def _indent(line: str) -> int:
@@ -359,3 +405,49 @@ def _around(text: str, lines: list[str], paras: list[tuple[int, int]], match: st
         out.append(f"({where.split(' › ', 1)[0]}, lines {a + 1}-{b} of {len(lines)}, the match on line {hit + 1}; "
                    f"wider: `part={part}` without `match` or `section`)\n{body}")
     return "\n\n".join(out), False
+
+
+# ------------------------------------------------- a long page's first read
+OPENING = 600               # bytes of its text an outline opens with
+HEADS_MAX, LEADS_MAX = 2500, 1500       # bytes of headings, of bold leads, an outline lists
+LEAD_CHARS = 60
+
+
+def _leads(lines: list[str], lo: int, hi: int) -> str:
+    """The bold leads of the paragraphs in `lines[lo:hi]` (of its top-level bullets when no
+    paragraph has one), each cut at a word so `match` still finds it."""
+    found = [lead for _, _, lead in led_paragraphs(lines, lo, hi)]
+    found = found or [bold_lead(lines, lo + a, lo + b) for a, b in bullets("\n".join(lines[lo:hi]))]
+    cut = [s if len(s) <= LEAD_CHARS else s[:LEAD_CHARS + 1].rsplit(" ", 1)[0] for s in found if s]
+    return _fitting(cut, " | ", LEADS_MAX)
+
+
+def _fitting(items: list[str], sep: str, most: int) -> str:
+    """`items` joined while they fit `most` bytes, then how many more."""
+    out, size = [], 0
+    for it in items:
+        size += len((it + sep).encode("utf-8"))
+        if size > most and out:
+            return sep.join([*out, f"… {len(items) - len(out)} more"])
+        out.append(it)
+    return sep.join(out)
+
+
+def page_outline(text: str, label: str, markdown: bool) -> str:
+    """A long page's first read: its size, its `## ` headings with sizes, the bold leads of a
+    section holding most of it (of the page, with no headings), its opening lines and how to read on."""
+    from .planner_read import parts         # imports this module
+    lines, size = text.splitlines(), len(text.encode("utf-8"))
+    out = [f"{label}: {size} bytes, {len(lines)} lines; its outline."]
+    if markdown:
+        found = sections(text)
+        out += ["", "Sections:", _fitting([f"- {h} ({_size(lines, a, b)} bytes)" for h, a, b in found], "\n", HEADS_MAX)
+                ] if found else []
+        name, a, b = max(found, key=lambda s: _size(lines, *s[1:]), default=("the page", 0, len(lines)))
+        if _size(lines, a, b) * 2 > size and (leads := _leads(lines, a, b)):
+            out += ["", f"Bold leads in {f'*{name}*' if found else name}: {leads}"]
+    opening = re.sub(r"(\n+#{1,6} [^\n]*)+$", "", parts(text, OPENING)[0].rstrip())     # not a lone heading
+    how = ("`fields`, `records` or `match` its records" if label.lower().endswith(".json") else
+           "`match` = a lead or phrase: its paragraph; `section` = a heading" if markdown else
+           "`match` = a phrase: the block around it")
+    return "\n".join([*out, "", "Opens:", opening, "", f"[read on: {how}; `section=\"all\"` or `part=1`: the text]"])

@@ -55,16 +55,16 @@ the planner reads one file instead of round-tripping a checkpoint, a re-stage an
    previous read mark, *Now*), then:
    - **From state.md**: the control folder's `state.md` lines a start raises, copied as
      written, so the planner need not stage it: *Waiting on Matt* and *Open questions*
-     whole, and *Pending fixes, due* and *Maintenance, due*: each top-level bullet (with
+     whole, and *Pending fixes, due*: each top-level bullet (with
      its indented lines) saying `due`, any case. Sections match
      by `## ` heading, ignoring a `(…)` after it; a missing one says so, as does a
      missing `state.md`;
    - **Planner habits**: one line, `*Planner habits*: N in `habits.md`, returned with
      planner.md` (else `state.md`'s section); left out when there are none. The
      habits themselves (`session.planner_habits`: under their own heading with a note
-     naming the file) come in `start_session`'s return after planner.md, not in the digest;
-     a bridge start stages `habits.md`;
-   - **Maintenance facts**: first `**due** trim state` when the control `state.md` is
+     naming the file) come in `start_session`'s return after planner.md;
+   - **Maintenance facts**: first, under "From `state.md`:", its *Maintenance* bullets saying `due`,
+     less the clauses that only record a template's last run (`session.maintenance_due`); then `**due** trim state` when the control `state.md` is
      past `state_budget_kb` (15 KB; `[defaults]`), with its growth and `fold:` lines (`receipts.md`);
      `**due** split state` instead while `state.md` still holds *Planner habits*, *Paged*
      or *Standing rulings* with content (`session.unsplit`), one line naming each and
@@ -89,9 +89,6 @@ the planner reads one file instead of round-tripping a checkpoint, a re-stage an
      and what it reads with `auto_retros` off). Last comes `parked edits waiting: N` (`parked.md`);
 3. a `read` event through the last event the digest shows (detail `session`: the
    checkpoint's id), so the next inbox and the next digest start after it.
-
-The digest stays until the next `session:`; the planner decides what to recommend
-from the facts.
 
 ## Review bundle
 
@@ -141,11 +138,10 @@ choices are saved (`picks.saved_at`; `session.md` and `review.md` too, so a plan
 the choices instead of asking); ` · resume of <orig>` for a resume
 item, `resume.md`); after the report path, ` · **commit rests on open design default:
 `<id>`**` for a `done`/`partial` item whose `design: true` question is still unanswered,
-and ` · **N audit note(s) need a decision**: …`, the bullets
-under its notes' *Needs a decision* heading (`audits.decisions`, a wrapped bullet joined),
-each as its first sentence whole plus the sentence naming its default (`Pick: …`;
-`audits.decision_gist`), for the planner to rule
-on at review; it shows on every inbox, read mark or not, until a `reviewed:`
+and ` · **N audit note(s) need a decision**`, the bullets
+under its notes' *Needs a decision* heading (`audits.decisions`), ruled on at
+review: counted `(in its report)` when a bullet of its deciding sections or an open question carries it
+(`audits.uncarried`), else its first sentence plus its default (`decision_gist`); it shows on every inbox, read mark or not, until a `reviewed:`
 signal names the item. After them, **conductor's own reports** past the planner's
 marker (*Conductor reports* below), one line each: ``- conductor's <name> **<status>** —
 `<absolute path>` `` (the value of its `status:` line, or *no status line*), until the
@@ -207,7 +203,7 @@ id, item, outcome and the answer's first 80 characters, a late answer as a tail,
 by `read(what="question", name=…)`; a reviewed item's are hidden as settled like its other
 events), **Requests and commits** (merges
 included), **Other** (a message sent as a question's answer, `(as the answer to …)`, cut to
-its first 80 characters); then **Now**: a load line after the memory line while the sample is fresh (`memory.md`, *Load*), the model line (the machine's model for new sessions, `executors.md`, *Model*; a running item on another says `(on <Model>)`), fresh `.conductor/now/*.line`s, an ETA warning on a running item's line (`progress.md`, *ETA drift*); first the memory line (`memory.line`: commit of
+its first 80 characters; none in a digest of only pushes and its own start, `events.own_start`); then **Now**: a load line after the memory line while the sample is fresh (`memory.md`, *Load*), the model line (the machine's model for new sessions, `executors.md`, *Model*; a running item on another says `(on <Model>)`), fresh `.conductor/now/*.line`s, an ETA warning on a running item's line (`progress.md`, *ETA drift*); first the memory line (`memory.line`: commit of
 limit, percent, free GiB, the biggest item from the daemon's latest sample, and the
 level, bold with *launches and stages paused* when not ok), then per repo, what is running (or merging), staged
 (`staging`/`staged`), queued, waiting or held, and *audit pending* if notes are unused

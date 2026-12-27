@@ -12,6 +12,11 @@ line after a line that ends a sentence. A heading alone takes the paragraph afte
 line, heading and first words. With none: `'<phrase>' is nowhere in <file>` (within
 `section` when one is named). Bullets and rows are found as in `mcp.md`.
 
+**A bold lead** (`lead_paragraph`): when the phrase is one paragraph's bold lead (`Tech level` for
+`**Tech level** …`), that paragraph comes back where a bullet's passing mention would have; when it
+is, or starts, one and the read would have been refused as held by too many, likewise. The other
+lines holding it follow, by number.
+
 **A long paragraph** (over 3,000 bytes, `LONG`: a source file's data array, say) comes as what is
 around the match, never from its top (`_around`): the innermost block holding the matched line
 that fits a read, found by indentation, with the line that opens it and the one that closes it (a
@@ -41,5 +46,5 @@ last `staged` event's, with their defaults). A long one comes header-first; `sec
 
 `read(what="file", name=<control-folder path>)`: any tracked text file of the control folder,
 which is what `edit_state` can write (helium-hustle's `balance-study.md` and
-`design-doc-updates.md`). It reads as `repo` reads a page. An untracked file is refused,
+`design-doc-updates.md`). A page past one part comes as its section list, then its top (`planner_read._top`). An untracked file is refused,
 naming the tracked `.md` and `.toml` files.
