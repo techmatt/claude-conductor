@@ -23,8 +23,8 @@ class EventModel(QAbstractTableModel):
 
     KIND = 2
 
-    def __init__(self):
-        super().__init__()
+    def __init__(self, parent=None):
+        super().__init__(parent)
         self.rows: list[Event] = []
         self._looks: dict[str, tuple] = {}
         self._bold = None                   # the view's font, bold; set by the panel
@@ -126,7 +126,7 @@ class EventsPanel(Panel):
         bar.addStretch(1)
         lay.addLayout(bar)
         split = QSplitter(Qt.Orientation.Horizontal)
-        self.model = EventModel()
+        self.model = EventModel(self)
         self.table = QTableView()
         self.table.setModel(self.model)
         self.table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)

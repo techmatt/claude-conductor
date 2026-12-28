@@ -19,13 +19,14 @@ def main(argv: list[str] | None = None) -> int:
         print(f"conductor app: PySide6 is not available ({exc})", file=sys.stderr)
         return 1
     from .. import procs
-    from . import blackbox, icon, model, single, stale, theme
+    from . import blackbox, gui_gc, icon, model, single, stale, theme
     from .window import MainWindow
 
     blackbox.arm()                            # every way the app ends leaves a line in its log
 
     procs.set_app_id()                        # the taskbar shows conductor's icon, not Python's
     app = QApplication.instance() or QApplication(sys.argv[:1])
+    gui_gc.install(app)                       # no Qt object is ever freed on a background thread
     app.setApplicationName("Conductor")
     app.setWindowIcon(icon.app_icon())
     folders = [f.resolve() for f in folders]   # the running app has its own cwd

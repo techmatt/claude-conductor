@@ -109,6 +109,11 @@ stack, every thread's. A `started` line with no `exited` after it and no stack m
 process was killed from outside: Task Manager, or `restart_all`'s kill (its own
 `restart.out.log` or console says so).
 
+**Garbage collection** (`app/gui_gc.py`) runs only on the GUI thread, from a 1s timer;
+automatic collection is off in the app. A collection on a background thread (the run target
+probes) that freed a removed project's Qt objects corrupted the heap (`0xc0000374`) and
+ended the app. Give a widget or model a Qt parent too, so it goes with its view.
+
 **Panels**: Repos (with each item's Conversation), Questions, Events and Proposed, in
 `docs/app-panels.md`.
 

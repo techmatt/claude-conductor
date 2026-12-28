@@ -313,6 +313,8 @@ class RemoteStatus:
         view.head.insertWidget(at, self.chip)
         view.head.insertWidget(at + 1, self.copy_btn)
         self.panel = WorkersPanel(self.copy_link, self.run_test)
+        self.panel.setParent(view)              # deleted with the view even while it is no tab
+        self.panel.hide()
         self.url = ""
         self._show(False)
 
