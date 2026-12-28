@@ -8,7 +8,8 @@ Code: `images.py`; launch in `daemon_setup._start_exec`, amendments in
 could only describe it, and two items misread the description (geodes 021's source image,
 035/036's "single crystal").
 
-**Saving.** The planner commits the picture over the file bridge to the control folder's
+**Saving.** The planner first crops out browser tabs, the address bar and anything else
+personal (helium-hustle 528's and 535's pictures showed Matt's tabs and email address), then commits the picture over the file bridge to the control folder's
 `images/<name>` (`planner.md`, *Images*): `<item-or-date>_<n>.png`, png, jpg, webp or gif, a
 plain file name. The daemon makes `images/` at start with a `.gitignore` of `*`, so the folder
 ignores itself (as `receipts/` and `parked/` do): nothing there is tracked or guarded, and no

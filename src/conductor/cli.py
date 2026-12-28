@@ -657,8 +657,8 @@ def main(argv: list[str] | None = None) -> int:
     sp.add_argument("action", choices=["test"])
     sp.add_argument("control", nargs="?", help="control folder (default: $CONDUCTOR_CONTROL or .)")
     sp.set_defaults(fn=cmd_remote)
-    sp = sub.add_parser("prune", help="remove reviewed kept worktrees' build output and old farm jobs, bundles, "
-                                      "trees now (the daemon does it hourly)")
+    sp = sub.add_parser("prune", help="remove reviewed kept worktrees' build output, week-old items' transcripts and "
+                                      "old farm jobs, bundles, trees now (the daemon does it hourly)")
     sp.add_argument("control", nargs="?", help="control folder (default: $CONDUCTOR_CONTROL or .)")
     sp.add_argument("--dry-run", action="store_true", help="say what would go; remove nothing")
     sp.set_defaults(fn=cmd_prune)

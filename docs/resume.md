@@ -66,7 +66,8 @@ template: self_audit          # optional; the only template a resume item may us
   nothing. So at launch conductor looks for `<config>/projects/*/<session>.jsonl`
   (`<config>` is `CLAUDE_CONFIG_DIR`, else `~/.claude`; `resume.session_file`), and a
   missing one fails the launch red: `resume: <orig>'s session <id> has no transcript
-  in Claude Code's projects folder`.
+  in Claude Code's projects folder`. Conductor removes it 7 days after the finish, unless a
+  waiting `resume:` item names it (`retention.md`).
 - The run record keeps `resume_of`, `resume_session` (the original's session id),
   `resume_since` (where the original's code stood: its merge commit; with
   `worktrees = false`, its last `commit` event, it having committed to `main`; else,

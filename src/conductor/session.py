@@ -714,7 +714,7 @@ def habits_source(control: Path) -> str | None:
     return found[1] if (found := control_section(control, "planner habits")) else None
 
 
-HABITS_CAP = 15     # planner.md: `habits.md` stays at this many or fewer; a workflow retro prunes it
+HABITS_CAP = 15     # planner.md: `habits.md` stays at this many or fewer; the planner prunes it, processing a retro
 
 
 def habits_line(control: Path) -> str | None:
@@ -726,7 +726,7 @@ def habits_line(control: Path) -> str | None:
     if count <= HABITS_CAP:
         return None
     return (f"- **due** trim habits: `{source}` {count} habits, cap {HABITS_CAP}: "
-            "the next workflow retro (or post-audit) prunes it to the cap")
+            "you prune it to the cap, by edit_state, while processing the next retro's report")
 
 
 def next_number(log: EventLog) -> int:

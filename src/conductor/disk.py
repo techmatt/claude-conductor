@@ -6,6 +6,7 @@
   `node_modules`) that git ignores, at any depth, never through a shared link and never under
   `out/`. Sources, `out/` and the branch stay, so `land:` and `retry:` still work (a retry
   rebuilds).
+- **Claude Code transcripts** of items finished a week ago or more (`transcripts.py`).
 - **`.conductor/remote/`**: farm jobs, bundles and trees (`remote/retention.py`).
 
 Each removal is a `pruned` event with its size. The daemon sweeps hourly, off its loop
@@ -114,6 +115,12 @@ def sweep(cfg: Config, log: EventLog, live: set[str], dry: bool = False) -> list
         if not dry:                                 # logged even when empty: the worktree isn't walked again
             log.append("pruned", item=item, repo=repo, paths=[wt.as_posix()],
                        **{k: v for k, v in row.items() if k not in ("item", "repo")})
+    from . import transcripts
+    row = transcripts.prune(cfg, log, live, dry)
+    if row["removed"] or row["kept"]:
+        rows.append(row)
+    if row["removed"] and not dry:
+        log.append("pruned", **row)
     from .remote import retention
     for p in retention.run(cfg.control, dry):
         row = {"what": f"farm {p.what}", "removed": len(p.names), "bytes": p.bytes, "names": p.names[:20],

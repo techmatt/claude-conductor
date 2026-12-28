@@ -28,7 +28,7 @@ The rest of `planner.md`'s **Vocab**: read only when Matt uses one of these phra
 | **full bug hunt R** [Nh] … | The same, body led by "Full bug hunt: every lens.": each lens gets one real round, then two such rounds in a row end it. |
 | **trim state** | One `edit_state` rewriting `state.md` to the wavefront (plan, status, queue, next, Matt's items, maintenance, pending fixes), dropping histories and what the repo's docs hold. |
 | **fold state** | One `edit_state` `bullets` folding each line the receipt names into one line as it now stands, its sub-bullets gone. |
-| **trim habits** | The next workflow retro or post-audit prunes `habits.md` to 15 and its 6 KB budget; none due: offer **post-audit X**. |
+| **trim habits** | You prune `habits.md` to 15 habits and its 6 KB budget, by `edit_state`, while processing the next workflow retro's or post-audit's report (the item itself never touches it); none due: offer **post-audit X**. |
 | **trim paged** | One `edit_state` rewriting `paged.md` under its 15 KB budget: settled or superseded calls go (an item's "defaults stand" once reviewed); each open call keeps one line with its default; a late-act note moves to `later-acts.md`, never trimmed. |
 | **doc trim** | The digest's **due** doc trim: offer an item trimming that doc under its budget. |
 | **split state** | Once per project: one `edit_state` on `state.md` with `sections` moving *Planner habits* to `habits.md` and *Paged* to `paged.md`, plus a parked edit or item per repo writing its rulings to `docs/rulings.md`, then `sections` deleting *Standing rulings* once it lands. |

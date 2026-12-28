@@ -1,7 +1,7 @@
 # Disk retention
 
-Conductor keeps its own disk use bounded without being asked. `disk.py` and
-`remote/retention.py`.
+Conductor keeps its own disk use bounded without being asked. `disk.py`,
+`transcripts.py` and `remote/retention.py`.
 
 ## When it runs
 
@@ -31,6 +31,30 @@ only one git ignores (`git check-ignore`), never under the worktree's top `out/`
 a shared link or other junction, and only the outermost match. `pruned` detail: `what: build
 output`, `path`, `dirs` (relative path → bytes), `bytes`.
 
+## Claude Code transcripts
+
+Claude Code writes each session to `<config>/projects/<folder>/<session>.jsonl`, with a
+`<session>/` folder for subagents and long tool results. An item's go when all of this holds
+(`transcripts.due`):
+
+- it finished 7 days ago or more (`transcripts.KEEP_DAYS`) and has not started since;
+- its run log is in `reports/` (`.log.gz`, or `.log` under 256 KB);
+- it has no kept worktree (`retry:` resumes a red item's session there);
+- no queued, proposed or running `resume:` item names it;
+- the transcript was not written to in 7 days (a session reopened by hand).
+
+They are found by the session ids in conductor's own events, never by folder name, so a session
+conductor did not start is never touched, even in the same folder. A project folder goes only
+once empty. `cleanupPeriodDays` (Claude Code's own, 30 by default) is the backstop.
+
+Seven days: of 94 resumes up to 2026-12-27, 92 came within 2.5 days of the original's finish
+(the others at 21 and 28). An **ask X** past it goes red at launch, naming the missing transcript.
+
+What is lost: compared on five helium-hustle items, the run log held every tool call and result
+of the lead session, but in two of the three that used subagents none of the subagents' own calls
+(145 and 1,034): those are only in the transcript. What the lead saw of them stays.
+`pruned` detail: `what: transcripts`, then as for the farm's below.
+
 ## `.conductor/remote/`
 
 In a project with `[remote]`, newest first:
@@ -39,7 +63,7 @@ In a project with `[remote]`, newest first:
 |---|---|---|
 | `jobs/<id>/` | past its age, or the oldest past the size cap in all (the newest within its age always stays) | `keep_jobs_days` (2), `keep_jobs_gb` (5) |
 | `bundles/<key>` with its `.build.log`, `.spawn.log`, `.failed` | past the count or its age | `keep_bundles` (20), `keep_bundles_days` (3) |
-| `trees/<n>/` and `<n>.json` | while more than the bound exist, the highest-numbered one no live process holds (a free tree is reused lowest first) | `keep_trees` (3) |
+| `trees/<n>/` and `<n>.json` | while more than the bound exist, the highest-numbered one no live process holds (a free tree is reused lowest first) | `keep_trees` (2) |
 | `rev-*/` | a `--at` extraction a killed run left, after a day | none |
 
 Never pruned: a job the broker still has open (`board.json`), one whose `farm-seeds` is alive

@@ -50,13 +50,16 @@ def problem(view, item) -> str | None:
     return None
 
 
+def projects_dir() -> Path:
+    return Path(os.environ.get(CONFIG_ENV) or Path.home() / ".claude") / "projects"
+
+
 def session_file(session_id: str) -> Path | None:
     """The transcript Claude Code keeps for a session, or None. Checked before a fork is
     launched: `--resume <missing> --fork-session --session-id <new>` exits 0 and silently
     starts a fresh session (Claude Code 2.1.306), which would answer from nothing."""
-    root = Path(os.environ.get(CONFIG_ENV) or Path.home() / ".claude") / "projects"
     try:
-        return next(root.glob(f"*/{session_id}.jsonl"), None)
+        return next(projects_dir().glob(f"*/{session_id}.jsonl"), None)
     except OSError:
         return None
 
@@ -80,7 +83,7 @@ def prepare(cfg: Config, log: EventLog, rec: dict) -> str | None:
     if not sid:
         return f"resume: {orig} has no finished session"
     if session_file(sid) is None:
-        return f"resume: {orig}'s session {sid} has no transcript in Claude Code's projects folder"
+        return f"resume: {orig}'s session {sid} has no transcript in Claude Code's projects folder (they go a week after a finish: docs/retention.md)"
     run = original_run(cfg, orig)
     rec["resume_session"] = sid
     # A fork keeps its source session's model, as a stage does (models.py); a source that

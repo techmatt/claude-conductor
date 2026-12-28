@@ -87,7 +87,8 @@ def test_digest_marks_habits_over_the_cap(env):
     assert session.habits_line(env.control) is None
     habits(env, 17)
     assert session.habits_line(env.control) == (
-        "- **due** trim habits: `habits.md` 17 habits, cap 15: the next workflow retro (or post-audit) prunes it to the cap")
+        "- **due** trim habits: `habits.md` 17 habits, cap 15: you prune it to the cap, by edit_state, "
+        "while processing the next retro's report")
 
 
 def test_the_session_digest_carries_the_mark(env):

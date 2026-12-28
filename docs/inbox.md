@@ -70,7 +70,7 @@ the planner reads one file instead of round-tripping a checkpoint, a re-stage an
      or *Standing rulings* with content (`session.unsplit`), one line naming each and
      where it goes (`habits.md`, `paged.md`, the code repo's `docs/rulings.md`); then
      `**due** trim habits` when the planner habits hold more than 15 top-level bullets
-     (`session.HABITS_CAP`), naming the file and count, for the next retro to prune;
+     (`session.HABITS_CAP`), naming the file and count, for the planner to prune;
      `**due** trim paged` / `**due** trim habits` when `paged.md` / `habits.md` is past
      `paged_budget_kb` (15 KB) / `habits_budget_kb` (6 KB), with its growth; then per repo, with no judgement: for each template (bug hunt,
      general cleanup, cleanup, test cleanup, claude.md cleanup, disk space cleanup; an item run under an old name, `general_audit`, `test_perf` or `disk_audit`, counts as the new one) the

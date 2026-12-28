@@ -79,7 +79,7 @@ The inbox shows the `retro` event as `workflow retro <item> queued: post-audit o
 
 Process a retro's report as any self-audit's: each **About conductor** point to
 `planner-notes.md` by `note(kind="planner_note")` in the turn it is read (nothing else carries
-them: helium-hustle 473's were read and never noted), project findings to `state.md`, then prune the planner habits (`habits.md`, or an
+them: helium-hustle 473's were read and never noted), project findings to `state.md`, then the planner itself prunes the habits by `edit_state` (never the retro item; `habits.md`, or an
 unsplit `state.md`'s *Planner habits*) to 15 or fewer; past that the digest marks
 `**due** trim habits`. Never offer **post-audit** for
 a retro conductor queues. A retro or `friction:` line showing a failure the rule ledger
