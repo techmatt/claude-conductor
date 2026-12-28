@@ -19,7 +19,8 @@ child process of its own (`python -m conductor.notify`, never waited for; a fail
   and a picker opened by
   someone else (`pick_open` not `by: app` / `cli`); a `notify:` signal from the planner or Matt
   (**ping me**); a watch's `notify!:` (urgent: red or stuck, a blocking decision, a check past
-  its cap) and its held tell (`held_tell`, the round cap); a held item now ready to approve
+  its cap) and its held tell (`held_tell`, the round cap); a farm running with no remote worker, once
+  an item (`remote-workers.md`, *Farming alone*); a held item now ready to approve
   (`held_ready`: `held-items.md`).
 - **Errors (something stopped)**: a `finish` red (the `red` event itself does not toast),
   `tamper`, `hold`, `checkout_dirty`, `run_failed`, `pick_failed`, `amend_refused`,

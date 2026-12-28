@@ -6,7 +6,7 @@ import dataclasses
 from datetime import timedelta
 from pathlib import Path
 
-from . import audits, load, memory, models, nightshift, on_pick, parked, picks, questions, reds, stale, talk, waits
+from . import audits, load, memory, models, nightshift, on_pick, parked, picks, questions, reds, remote, stale, talk, waits
 from .config import Config
 from .inbox_questions import (GIST, STALE, gist, launch_defaults, open_question_lines, overrides_note, read_since,  # noqa: F401  (callers' `inbox.*`)
                               resolved_lines, staged_questions)
@@ -777,8 +777,8 @@ def render(cfg: Config, log: EventLog, view: View, heading: str | None = None, r
              and not (e.kind == "ask" and e.detail.get("question") in open_ids)]
     changes += [e for e in events if e.kind == "merge"]
     other = [e for e in events if e not in red + holds + finished + changes + asked and not nightshift.is_watch_act(e)
-             and e.kind not in ("read", "enqueue", "start", "ask", "hold", "stage", "worktree", "progress", "setup",
-                                "finish", "request", "commit", "planner_write", "held_ready", *NIGHT_KINDS)]
+             and not e.detail.get("farm_alone") and e.kind not in (
+                 "read", "enqueue", "start", "ask", "hold", "stage", "worktree", "progress", "setup", "finish", "request", "commit", "planner_write", "held_ready", *NIGHT_KINDS)]
 
     out = [heading or f"# Inbox — {cfg.project}", ""]
     since = f"since read mark #{mark}" + (f" ({clock(mark_ev.ts)})" if mark_ev else "")
@@ -810,6 +810,8 @@ def render(cfg: Config, log: EventLog, view: View, heading: str | None = None, r
     if ready := waits.lines(cfg, log):
         # Standing until approved or cancelled (docs/held-items.md).
         out += ["", "## Held items", *(f"- {ln}" for ln in ready)]
+    if alone := remote.alone_lines(cfg.control, view.running):       # until a worker joins
+        out += ["", "## Farming alone", *(f"- {ln}" for ln in alone)]
     from . import session        # imports this module
     unreviewed, theirs = view.unreviewed(), session.conductor_reports(root)
     if warned := warning_lines(view, unreviewed):

@@ -2,13 +2,14 @@
 and a cold bundle with a browser joined holds the main box briefly."""
 
 import json
+import os
 import threading
 import time
 
 import pytest
 
 from conductor import remote
-from conductor.remote import coldbundle, settings
+from conductor.remote import alone, coldbundle, settings
 
 from .conftest import remote_section
 from .test_remote_hooks import no_broker  # noqa: F401 - the fixture
@@ -19,25 +20,28 @@ def _status(p, workers, at=None):
     r.state.mkdir(parents=True, exist_ok=True)
     (r.state / "status.json").write_text(json.dumps({"at": at or time.time(), "url": "http://box:8770/w/t",
                                                      "workers": workers}), encoding="utf-8")
+    if (info := r.state / "broker.json").is_file():          # a broker long up: past `alone.GRACE_SECONDS`
+        os.utime(info, (time.time() - 3600,) * 2)
 
 
 def test_a_launch_with_only_the_main_box_says_so_and_one_with_a_worker_does_not(project, no_broker):
     p = project("on", remote_section())
+    news = lambda control=p.control: remote.alone_news(control, {"code/185_farm": True}).get("code/185_farm")   # noqa: E731
     main = {"id": "main", "kind": "main", "fresh": True}
     _status(p, [main])
-    line = remote.launch_alone(p.control, "code/185_farm")
+    line = news()
     assert line.startswith("code/185_farm launched to farm with no remote worker joined") and "Copy worker link" in line and "http" not in line
     _status(p, [main, {"id": "b1", "kind": "browser", "fresh": False}])          # gone quiet: alone
-    assert remote.launch_alone(p.control, "x")
+    assert news()
     _status(p, [main, {"id": "b1", "kind": "browser", "fresh": True}])
-    assert remote.launch_alone(p.control, "x") is None
+    assert not news()
     _status(p, [main, {"id": "b1", "kind": "browser", "fresh": True}], at=time.time() - 60)   # no broker now
-    assert "open the worker page" in remote.launch_alone(p.control, "x")
-    assert remote.launch_alone(project("plain").control, "x") is None                   # no [remote]
+    assert "open the worker page" in news()
 
 
 @pytest.mark.slow
-def test_the_daemon_tells_matt_once_with_a_toast_and_an_inbox_line(project, no_broker):
+def test_the_daemon_tells_matt_once_with_a_toast(project, no_broker, monkeypatch):
+    monkeypatch.setattr(alone, "GRACE_SECONDS", 0)
     p = project("on", remote_section())
     p.queue("001_job", "FAKE note hi", remote="true")
     p.tick_until(lambda: p.d.log.last("finish", item="code/001_job"))
@@ -45,9 +49,8 @@ def test_the_daemon_tells_matt_once_with_a_toast_and_an_inbox_line(project, no_b
     assert ev.item == "code/001_job" and ev.detail["by"] == "conductor" and "main box alone" in ev.detail["text"]
     from conductor import notify
     assert notify.note(ev.kind, ev.item, ev.repo, ev.detail).line == "from the conductor"
-    p.d.write_inbox(force=True)
-    assert "toast: code/001_job launched to farm with no remote worker joined" in (
-        p.control / "inbox.md").read_text(encoding="utf-8")
+    p.d.write_inbox(force=True)                              # its line stood while it ran (test_remote_216)
+    assert "no remote worker joined" not in (p.control / "inbox.md").read_text(encoding="utf-8")
 
 
 class FakeBroker:

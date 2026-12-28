@@ -15,7 +15,7 @@ from datetime import datetime
 from pathlib import Path
 
 from . import config as config_mod
-from . import items, questions, report_header, session, spend, state, waits
+from . import globs, items, questions, remote, report_header, session, spend, state, waits
 from .events import EventLog
 from .inbox import latest_outline, outline_line, progress_line
 from .planner_json import MATCH_RECORDS, json_fields, json_match, json_value  # noqa: F401 (MATCH_RECORDS for tests)
@@ -184,6 +184,7 @@ def project_status(cfg: config_mod.Config) -> str:
         proposed = sorted(cfg.path("proposed").glob("*.md")) if cfg.path("proposed").is_dir() else []
         out.append(f"proposed: {', '.join(p.stem for p in proposed) or 'none'}")
         out += [f"  {ln}" for ln in waits.lines(cfg, log, waiting=True)]
+        out += remote.alone_lines(cfg.control, view.running)
         if open_qs := [q.id for q in questions.scan(cfg.control) if q.is_open]:
             out.append(f"questions open: {', '.join(open_qs)}")
         if line := state.unreviewed_line(cfg, view):
@@ -408,7 +409,7 @@ def brief(text: str, call: str = "") -> str:
 
 # What a review needs of the inbox; the whole inbox is mostly Night shift, Now, a commit list
 # and the chat's own amendments echoed back.
-BRIEF_SECTIONS = ("questions", "staging questions: open rulings", "held items", "red", "warnings", "unreviewed reports")
+BRIEF_SECTIONS = ("questions", "staging questions: open rulings", "held items", "farming alone", "red", "warnings", "unreviewed reports")
 BRIEF_DROP = re.compile(r"^\s+(Answer|Matt): write `questions/|^\s+Each stays unreviewed until|^\s+Conductor's stay until")
 
 
@@ -751,7 +752,8 @@ def repo_file(cfg: config_mod.Config, name: str, section: str, part: int, again:
         if not tracked:
             return f"no tracked file or folder {repo}/{rel}", True
         from .planner_search import search
-        got, err = search(root, f"{repo}/{rel}" if rel else repo, tracked, match, IMAGES)
+        skip = [g for g in cfg.opts(repo).search_skip if not globs.matches(rel, g)]     # one named itself is searched
+        got, err = search(root, f"{repo}/{rel}" if rel else repo, tracked, match, IMAGES, skip)
         return (got, True) if err else (paged(got, part, again), False)
     if rel not in tracked:
         if tracked:                         # a folder: its names, one level down

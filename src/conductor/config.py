@@ -19,7 +19,7 @@ RUNTIME = (
 )
 
 REPO_KEYS = {"path", "worktrees", "stage", "main", "shared", "setup", "prose", "background", "push", "append_only",
-             "doc_budget_exempt", "warning_checks", "rebuildable", "results", "worktree_skip", "regenerate", "images"}
+             "doc_budget_exempt", "warning_checks", "rebuildable", "results", "worktree_skip", "search_skip", "regenerate", "images"}
 DEFAULT_RESULTS = "experiments/results"     # where the full preamble files working papers
 DEFAULT_IMAGES = "references/feedback"      # where an item's `images:` (Matt's pictures) are placed
 DEFAULT_REBUILDABLE = ["target", "node_modules"]   # build output a kept worktree loses once reviewed (disk.py)
@@ -49,6 +49,7 @@ class RepoOptions:
     warning_checks: list[str] = field(default_factory=list)     # commands the preamble has an executor run for `warnings:`
     rebuildable: list[str] = field(default_factory=lambda: list(DEFAULT_REBUILDABLE))  # folder names trimmed from a reviewed kept worktree ([] off)
     worktree_skip: list[str] = field(default_factory=list)      # tracked-file globs new worktrees leave out (sparse)
+    search_skip: list[str] = field(default_factory=list)        # globs `read` `repo`'s folder search leaves out (generated copies)
     results: str = DEFAULT_RESULTS   # committed working papers' folder; git-ignored or "out/keep": papers kept, not committed
     images: str = DEFAULT_IMAGES     # the folder an item's `images:` are copied into (docs/images.md)
     regenerate: regen.Regenerate | None = None   # generated files a rebase conflict in is regenerated, not red
@@ -227,7 +228,7 @@ def _repo_options(name: str, table: dict) -> RepoOptions:
                 raise ConfigError(f"{where}.{key} must be a folder inside the repo")
             setattr(opts, key, rel.replace("\\", "/").strip("/"))
     for key in ("shared", "setup", "prose", "background", "append_only", "doc_budget_exempt", "warning_checks",
-                "rebuildable", "worktree_skip"):
+                "rebuildable", "worktree_skip", "search_skip"):
         value = table.get(key, getattr(opts, key))
         if isinstance(value, str):
             value = [value]
@@ -250,7 +251,7 @@ def _repo_options(name: str, table: dict) -> RepoOptions:
     for glob in opts.worktree_skip:
         if glob.startswith(("!", "#")) or glob.endswith("/"):
             raise ConfigError(f"{where}.worktree_skip: {glob!r} must be a glob of files (like \"a/**/*.png\")")
-    for key in ("prose", "append_only", "doc_budget_exempt", "worktree_skip"):
+    for key in ("prose", "append_only", "doc_budget_exempt", "worktree_skip", "search_skip"):
         for glob in getattr(opts, key):
             if globs.invalid(glob):
                 raise ConfigError(f"{where}.{key}: {glob!r} must be a relative glob inside the repo")

@@ -13,7 +13,7 @@ import json
 import os
 import time
 
-from . import items, picks, state, waits
+from . import items, picks, remote, state, waits
 from .daemon_signals import SIGNAL_SETTLE_SECONDS
 from .util import FrontMatterError, retry_io, split_front_matter
 
@@ -93,8 +93,10 @@ class QueueMixin:
         edited: set[str] = set()
         texts = self.queued_texts
 
-        def dep_warning(item: items.Item) -> dict:
+        def dep_warning(item: items.Item, new: bool = False) -> dict:
             warning = state.dependency_warning(view, item) if item.depends_on else None
+            if new and (alone := remote.queued_alone(self.cfg.control, item)):
+                warning = "; ".join(filter(None, [warning, alone]))
             if item.waits_for and self.log.last("approve", item=item.id) is None:
                 warning = "; ".join(filter(None, [warning, "`waits_for` holds nothing in the queue, only in proposed/ "
                                                            "(held-items.md): it starts in its turn"]))
@@ -114,7 +116,7 @@ class QueueMixin:
                     self.starts[item.id] = starts = state.start_estimate(self.cfg, view, item)
                     carries = {"parked": p} if (p := state.parked_estimate(self.cfg, view, item)) else {}
                     self.log.append("enqueue", item=item.id, paths=[self.cfg.rel(item.path)],
-                                    **meta, starts=starts, **carries, **dep_warning(item))
+                                    **meta, starts=starts, **carries, **dep_warning(item, new=True))
                 # A queued item may be rewritten until it launches: the launch (and a
                 # stage, which a change discards below) reads the file as it is then.
                 # Judged as the version parsed: one written since is the next tick's.

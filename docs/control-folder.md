@@ -141,6 +141,7 @@ background = ["npm test*", "*playwright test*"]       # shell commands executors
 doc_budget_exempt = ["docs/cards.md"]                 # docs never listed as trim due (inbox.md)
 warning_checks = ["uv run python tools/design_check.py"]  # commands every executor runs for its `warnings:` line (warnings.md)
 worktree_skip = ["experiments/results/**/*.png"]  # tracked files new worktrees leave out (sparse; default none; worktrees.md)
+search_skip = ["content/prose*.md"]  # generated copies `read` `repo`'s folder search leaves out (default none; read-repo.md)
 regenerate = { files = ["src/tests/golden.rs"], command = "python scripts/set_golden.py", test = "cargo test" }
                               # generated files: a rebase conflicting only there regenerates and lands (minutes = 30; worktrees.md)
 rebuildable = ["target", "node_modules"]  # the default: ignored folders a reviewed kept worktree loses ([] off; retention.md)

@@ -3,6 +3,7 @@
 - `check_update_restart` (each tick, every `UPDATE_CHECK_SECONDS`): while an update waits
   for a restart and work is running or queued, one `warning` per boot and day naming the
   active hours outside which Windows may restart by itself.
+- `check_farm_alone` (each tick): a farming item with no remote worker joined.
 - `_continue_interrupted` (restart rule 5, `daemon_setup._recover_spawned`): an executor
   gone with no result is resumed in place, once: the same session (`--resume`) in its
   kept worktree, still in `running/`, its deadline moved by the time lost, told what
@@ -45,6 +46,18 @@ def cut_time(rec: dict) -> datetime:
 class MachineMixin:
     _update_seen: tuple | None = None
     _update_due: float = 0.0
+
+    def check_farm_alone(self) -> None:
+        """Each tick: a running item that farms with no remote worker joined is announced, once
+        (a toast; its inbox and `status` line stands until one joins: `remote/alone.py`)."""
+        from . import remote
+        waiting = {i: bool(run.rec.get("farm_named")) for i, run in self.runs.items()
+                   if run.rec.get("remote") and not run.rec.get("farm_alone") and run.rec.get("phase", "exec") == "exec"}
+        for item_id, text in (remote.alone_news(self.cfg.control, waiting) if waiting else {}).items():
+            self.runs[item_id].rec |= {"farm_alone": True} if text else {"farm_named": False}
+            self._save(self.runs[item_id])
+            if text:
+                self.log.append("notify", item=item_id, text=text, by="conductor", farm_alone=True)
 
     def check_update_restart(self) -> None:
         if time.monotonic() < self._update_due:

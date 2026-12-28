@@ -150,5 +150,5 @@ farming them spends no seeds, and no seed ledger takes them.
 
 <!-- remote_alone -->
 **No remote worker had joined at launch**: farms run on the main box alone until one does.
-Conductor has told Matt ({{where}}), so don't ask him. Before a farm over ~15 minutes, look again
+Conductor tells Matt once you farm ({{where}}), so don't ask him. Before a farm over ~15 minutes, look again
 with `farm-seeds --workers`; still none: a `progress` line says it runs locally, and you farm.

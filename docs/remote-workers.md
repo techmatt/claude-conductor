@@ -109,13 +109,19 @@ only committed code) and that a lost broker means the main box finishes, said
 
 Its farm tree (`pin`), commit, `--at`, `--native-only`, `--shard-seeds`, `--workers`, its job record, failed shards, `--cancel`, a cold bundle's wait: `farm-seeds.md`.
 
-**Launched alone.** When an item that farms launches (its first launch, not a
-continue or retry) and `status.json` shows no fresh worker besides the main box (or no
-broker serving), the daemon logs one `notify` (`by: conductor`): a toast `from the
-conductor` and the inbox line `toast: <item> launched to farm with no remote worker joined:
-its farms run on the main box alone; open the worker page on another machine (the app's Copy worker link button) to share them`
-(`remote.launch_alone`). The item hears it too: the same check appends `ALONE` to its prompt
-(no worker at launch; before a farm over ~15 minutes, look again with `farm-seeds --workers`).
+**Farming alone** (`remote/alone.py`, 216). Matt hears, once per item, that its farms run on the
+main box alone: when it launches, if it asks for the farm itself (`remote: true`, or its prompt
+names it: `remote.named`), else when a farm job of its own is open with no worker joined
+(`status.json`'s `farming`, not a `--native-only` job). So an item with the farm only by `default`
+that never uses it says nothing, and a worker leaving mid-item counts (helium-hustle 537). It is one `notify` (`by: conductor`, `farm_alone`), a toast `from the
+conductor`, and a line under *Farming alone* in the inbox (brief too) and in `status` while the item runs
+and nobody has joined: `<item> is farming with no remote worker joined: its farms run on the
+main box alone; open the worker page on Work laptop, last here 12:41am (the app's Copy worker link
+button) to share them`. The machine named is the browser worker seen last, within 7 days, among those that won shards and
+aren't on the main box (`alone.usual`, from `board.json`). A worker or broker gone under 60 s
+(`GRACE_SECONDS`) isn't missed yet. The queue receipt of an item naming the farm
+`warning`s too when nobody is joined. The item hears it at launch (`remote_alone` in its prompt:
+before a farm over ~15 minutes, look again with `farm-seeds --workers`).
 **A missing worker is a notice, never a question** (200): the item farms on the main box and
 says so in a `progress` line. The preamble and the staging template say a default needing Matt to act goes
 through `progress` or `ask`, never PushNotification, which reaches no one headless.
@@ -180,7 +186,7 @@ Delete `src/conductor/remote/`, the three hooks (the end of `Daemon.startup` and
 `keep_broker` lines in `Daemon.tick`, in `daemon.py`; the `remote.wants` lines in
 `daemon_setup._start_exec`, and `rec.get("remote")`'s in `daemon_machine._continue_interrupted`), the app's
 optional import of `remote.app` in `app/window.py` (with `self.remote` and its refresh line), the imports
-in `planner_mcp.py` (`hide_token`), `daemon_api.py`, `daemon_merge.py`, `disk.py` and `cli.py`, `remote` from
+and `alone` lines in `inbox.py`, `planner_read.py`, `daemon_queue.py` and `check_farm_alone`, the import in `planner_mcp.py` (`hide_token`), `daemon_api.py`, `daemon_merge.py`, `disk.py` and `cli.py`, `remote` from
 `items.FIELDS` and `Item`, the `src/conductor/remote/tests` entry of `pytest.ini`'s
 `testpaths`, every project's `[remote]` section, and these docs with their index lines.
 `inbox.now_files`, `ReposPanel.note_suffix` and `remote-diag.md` in `config.RUNTIME` may stay, as may the

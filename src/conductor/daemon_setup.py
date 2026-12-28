@@ -276,8 +276,8 @@ class SetupMixin:
         if remote.wants(cfg.control, item) and (farm := remote.item_launch(cfg.control, paths.prompt, item.id)):
             env |= farm
             rec["remote"] = True                 # what it ran with, `remote:` or the default (its start event)
-            if alone := remote.launch_alone(cfg.control, item.id, paths.prompt):    # the item hears it too
-                self.log.append("notify", item=item.id, text=alone, by="conductor")   # a toast and an inbox line
+            rec["farm_named"] = remote.named(item)       # `check_farm_alone`: told at launch, not at its first farm
+            remote.launch_alone(cfg.control, paths.prompt)
         elif item.template != executor.WATCH_TEMPLATE:
             env |= remote.item_no_farm(cfg.control)  # `farm-seeds` says why it can't farm
         try:

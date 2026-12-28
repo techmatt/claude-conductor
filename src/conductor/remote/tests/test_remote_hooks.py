@@ -230,7 +230,7 @@ def test_no_file_event_or_read_shows_the_token_and_a_worker_joins_by_its_link(pr
         link.call("hello", {"worker": "w1", "kind": "browser", "cores": 2, "label": "laptop"})
         link.call("hello", {"worker": "w1", "kind": "browser", "cores": 2, "label": "laptop", "clock": 0,
                             "log": [[0, "page", f"import failed: http://box/w/{token}/bundle/x.js"]]})
-        alone = remote.launch_alone(p.control, "code/001_x") or ""
+        alone = str(remote.alone_news(p.control, {"code/001_x": True}))
         seen = [f for f in p.control.rglob("*") if f.is_file() and f.name != "token" and ".git" not in f.parts
                 and token.encode() in f.read_bytes()]
         assert seen == [] and token not in alone

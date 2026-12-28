@@ -259,7 +259,7 @@ class Board(Views):
     def _remember(self, w: Worker) -> None:
         """A worker forgotten after an hour's silence keeps its counts under its id, so a
         reconnect (a laptop asleep overnight) carries on from them rather than at 0."""
-        self.past[w.id] = {"kind": w.kind, "shards": w.shards, "day": w.day, "today": w.today,
+        self.past[w.id] = {"kind": w.kind, "label": w.label, "box": w.box, "shards": w.shards, "day": w.day, "today": w.today,
                            "first_seen": w.first_seen, "last_seen": w.last_seen}
         for old in sorted(self.past, key=lambda x: self.past[x]["last_seen"])[:-PAST_KEPT]:
             del self.past[old]

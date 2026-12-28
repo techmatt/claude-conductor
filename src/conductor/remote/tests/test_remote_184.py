@@ -31,8 +31,7 @@ def test_the_no_worker_line_reaches_the_item(project, no_broker, tmp_path):
     p = project("on", remote_section())
     prompt = tmp_path / "p.md"
     prompt.write_text("# prompt\n", encoding="utf-8")
-    line = remote.launch_alone(p.control, "code/378_farm", prompt)
-    assert line and "no remote worker joined" in line
+    remote.launch_alone(p.control, prompt)
     text = prompt.read_text(encoding="utf-8")
     assert "No remote worker had joined at launch" in text and "open the worker page" in text
     assert "pin each sha once" in " ".join(preambles.texts()["remote"].split())

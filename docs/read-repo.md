@@ -25,7 +25,9 @@ prose*). `<repo>` or a folder (`<repo>/<dir>/`) lists its tracked names.
 `read(what="repo", name="<repo>/<folder or file>", section="search", match="<phrase>")`
 (`planner_search.search`): every line of the tracked text files there holding the phrase, case
 and spacing free, as `path:line: text`, a long line cut to 160 characters around its hit;
-headed with the hit, file and searched counts. Past 40 hits (`HITS`): the count and the files
+headed with the hit, file and searched counts. A repo's `search_skip` globs (`conductor.toml`; generated copies of text
+searched already) stay out of a wider search, which counts them: ``Left out by `search_skip`: 38 lines in
+content/prose.md (24), …``; a `name` a glob covers is searched. Past 40 hits (`HITS`): the count and the files
 the rest are in. Images, binaries, non-UTF-8 and files over 2 MB are passed over; untracked
 and ignored files are never seen (`git ls-files`). Why: finding where a rule lives took about
 ten guessed-file `match` reads in helium-hustle session 46; now one search, then one `match`.

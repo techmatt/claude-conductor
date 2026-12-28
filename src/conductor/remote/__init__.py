@@ -1,6 +1,6 @@
 """Remote workers (opt-in, removable; docs/remote-workers.md).
 
-The rest of conductor reaches this package through four hooks only, each a no-op unless
+The rest of conductor reaches this package through these hooks only, each a no-op unless
 the project's `conductor.toml` has a `[remote]` section (or, for `launch_hold`, an item
 says `remote: true`), and none able to raise:
 
@@ -12,9 +12,11 @@ says `remote: true`), and none able to raise:
   loadable `[remote]`;
 - `item_launch`, from `_start_exec` for an item `wants` says farms (`remote: true`, or no
   `remote:` under `[remote] default = true`): the `farm-seeds` command on its PATH, and one
-  paragraph naming it at the end of its prompt; there too `launch_alone`, the toast
-  when no worker is joined, also appended to the prompt; `item_no_farm` for any
+  paragraph naming it at the end of its prompt; there too `launch_alone`, its paragraph
+  when no worker is joined; `item_no_farm` for any
   other item: a `farm-seeds` that only says it has no farm;
+- `alone_news`, from `Daemon.tick`, `alone_lines`, from the inbox and `status`, and
+  `queued_alone`, from the queue receipt: Matt hears that a farm runs with no worker (`alone.py`);
 - `hide_token`, on every text the planner's MCP server returns;
 - `farms_cases`, from the executor's preamble: a `range = "cases"` project gets no
   seed-ledger line.
@@ -191,32 +193,60 @@ def print_workers(r) -> int:
     return 0
 
 
-def launch_alone(control: Path, item: str, prompt: Path | None = None) -> str | None:
-    """At a farm item's launch: the line telling Matt no worker has joined, so its
-    farms run on the main box alone, or None while one is joined (or without `[remote]`). With
-    `prompt`, the item hears it too (`ALONE` appended). Never raises."""
+def launch_alone(control: Path, prompt: Path) -> None:
+    """At the launch of an item with the farm and no worker joined: the item hears it
+    (`remote_alone` appended to its prompt). Matt hears by `alone_news`. Never raises."""
     try:
-        from . import settings
+        from . import alone, settings
         r = settings.load(control)
         if r is None:
-            return None
+            return
         status, fresh, workers = joined(r)
         if workers:
-            return None
-        where = _where(status, fresh)
-        if prompt is not None:
-            with open(prompt, "a", encoding="utf-8", newline="\n") as f:
-                from .. import preambles     # the item hears it too
-                f.write(preambles.text("remote_alone", trail="\n", where=where))
-        return (f"{item} launched to farm with no remote worker joined: its farms run on the main box alone; "
-                f"{where} to share them")
+            return
+        from .. import preambles
+        text = preambles.text("remote_alone", trail="\n", where=alone.where(r, status, fresh))
+        with open(prompt, "a", encoding="utf-8", newline="\n") as f:
+            f.write(text)
     except Exception:                            # noqa: BLE001 - a note, never in the way of a launch
+        pass
+
+
+def alone_news(control: Path, items: dict[str, bool]) -> dict[str, str]:
+    """Each tick: the running farm items to announce as having no worker (`alone.news`)."""
+    try:
+        from . import alone
+        return alone.news(control, items)
+    except Exception:                            # noqa: BLE001 - a notice, never in the daemon's way
+        return {}
+
+
+def alone_lines(control: Path, running: dict[str, dict]) -> list[str]:
+    """The inbox's and `status`'s lines for those announced, until a worker joins."""
+    try:
+        from . import alone
+        return alone.standing(control, running)
+    except Exception:                            # noqa: BLE001
+        return []
+
+
+def queued_alone(control: Path, item) -> str | None:
+    """The queue receipt's warning for an item whose prompt names the farm, with no worker now."""
+    try:
+        from . import alone, settings
+        r = settings.load(control) if named(item) else None
+        do = alone.absent(r) if r else None
+        return do and f"no remote worker is joined now, so its farms would run on the main box alone: {do}"
+    except Exception:                            # noqa: BLE001 - never in the way of an enqueue
         return None
 
 
-def _where(status: dict, fresh: bool) -> str:
-    return ("open the worker page on another machine (the app's Copy worker link button)" if fresh and status.get("url")
-            else "open the worker page")
+def named(item) -> bool:
+    """Whether the item itself asks for the farm (`remote: true`, or its prompt names it), rather
+    than having it by `[remote] default`."""
+    if item.remote is not None:
+        return bool(item.remote)
+    return not item.template and bool(FARM_NAME_RE.search(getattr(item, "body", "") or ""))
 
 
 def farms_cases(control: Path) -> bool:
@@ -241,7 +271,7 @@ def wants(control: Path, item) -> bool:
     try:
         from . import settings
         r = settings.load(control)
-        if r and FARM_NAME_RE.search(getattr(item, "body", "") or ""):
+        if r and named(item):
             return True
         return bool(r and r.default and not item.readonly)
     except Exception:                            # noqa: BLE001 - a bad [remote] warns at daemon start

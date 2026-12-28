@@ -431,6 +431,7 @@ class Daemon(SignalsMixin, ReorderMixin, MessagesMixin, ReapMixin, MergeMixin, S
         self.night_shift()
         self._optional("retros", self.queue_retros)            # daemon_retros
         self.schedule()
+        self._optional("farm alone", self.check_farm_alone)    # daemon_machine
         self._optional("held items", self.check_waits)         # daemon_queue
         self._optional("inbox", self.write_inbox)
         self._optional("toasts", self.flush_toasts)            # daemon_toasts

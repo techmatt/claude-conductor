@@ -175,7 +175,8 @@ class Views:
             tabs = sum(w.cores for w in self.workers.values() if w.box and self._fresh(w, now))
             box = {"threads": self.threads, "main_slots": self.main_slots or 1, "tab_cores": tabs,
                    "used": (self.main_slots or 1) + tabs}
-            return {"now": now, "job": job, "workers": rows, "items": list(self.items), "main_box": box,
+            farming = sorted({j.item for j in jobs if j.item and not j.native_only})    # `alone.news`
+            return {"now": now, "job": job, "farming": farming, "workers": rows, "items": list(self.items), "main_box": box,
                     "gate_fails": [dict(g) for g in self.gate_fails], "reruns": list(self.reruns)}
 
     def _plan_row(self, w: Worker) -> dict:

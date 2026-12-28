@@ -112,12 +112,12 @@ size in bytes is refused, naming both sizes and the accepted form, unless `shrin
   file doesn't exist), `inbox`, `review`, `session`, `remote-diag`; `section` picks a `## `
   (else `### `) heading by its start, case-free. `inbox` comes brief first
   (`brief_inbox`): title, generated time and top event id, then only *Questions*, *Staging
-  questions*, *Held items*, *Red*, *Warnings* and *Unreviewed reports* (no how-to lines),
+  questions*, *Held items*, *Farming alone*, *Red*, *Warnings* and *Unreviewed reports*,
   the others by name and line count; `section="all"` is the whole file;
 - `match`, on any read of a file: the one top-level bullet holding the phrase, with
   its sub-bullets, headed `(<file> › <section>, line N)`; with `section`, only there. Held
   by several, the one whose bold lead is it (or, failing that, starts with it: `by_lead`, as
-  `bullets`), then the one whose first line has it; else all whole if 3 or fewer (`several`), else refused, listing them. No bullet holds
+  `bullets`), then whose first line has it; else all whole if 3 or fewer (`several`), else a refusal lists them. No bullet holds
   it: the table row(s) that do, under their table's header (`table_read`), rows whose first cell has it first, at most 3; no row
   either: its paragraph, or the block around the match in a long one (`read-items.md`), else `'<phrase>' is nowhere in <file>`;
 - `progress` (an item's last 10 notes whole), `item` (an item's front-matter, prompt,
