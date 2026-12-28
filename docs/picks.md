@@ -66,7 +66,9 @@ executor need not ask Matt to "select the bare tile to carry it".
 out: Matt selects the few he likes (every project). A
 default naming a key the row lacks, or any other `kind`, refuses the manifest. Its saved
 row has `keys` (kept, in option order) instead of `key`, and is *changed* when they
-differ from the default.
+differ from the default. `"expect": N`, optional on a many row (ignored on another), is how many
+picks the prompt hoped for: saving with some but fewer asks once on the page ("Only 1 picked in
+Outfits. Save anyway?"), since an item with `needs_pick` launches on the save; none picked asks nothing.
 
 **Surviving the merge.** Generated images belong in a `shared` folder, never committed
 build output (the preamble says so, and a planner checks `conductor.toml` before queuing a

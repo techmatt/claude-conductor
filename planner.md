@@ -72,7 +72,7 @@ An `open:` path lies under the control folder, a repo or `open_roots` (`doc` `op
 - **Messages**: **tell**, **outline** land after the lead's next tool call; longer or unstarted: **amend**.
 - **Pause**: Matt needs the box: **pause R** (not a tell to wait) till **resume R**.
 - **Reds** (`memory_critical`, `daemon_died`, `run_failed`, `checkout_dirty`: name its files; `hung_wait`; `stuck_kill`): raised at once. The app restarts dead daemons. An item's red first gets `E<n>_emergency`: the queue waits on its land, release (stays red) or hold; act on a hold.
-- **Picks**: `needs_pick: <name>` (or `[a, b]`) appends the saved choices at launch: never relay them. Saved while the item is staged or running: **amend** with `needs_pick`. It may name a picker an item ahead names in its prompt, and waits for it. A row *not answered* is no choice, not "keep current": ask Matt if the work needs it. Partial redo: `[x_r1, x_r2]` (later row wins). A script on the choices (a blind test's key): the manifest's `on_pick`.
+- **Picks**: `needs_pick: <name>` (or `[a, b]`) appends the saved choices, their maker's `carry:` and report path at launch: never relay them. Saved while the item is staged or running: **amend** with `needs_pick`. It may name a picker an item ahead names in its prompt, and waits for it. A row *not answered* is no choice, not "keep current": ask Matt if the work needs it. Partial redo: `[x_r1, x_r2]` (later row wins). A script on the choices (a blind test): `on_pick`.
 
 ## Reading a report
 

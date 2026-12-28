@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -60,6 +61,7 @@ class Item:
     waits_for: str | None = None                        # held: announced as ready once this one finishes (`waits`)
     body: str = ""
     errors: list[str] = field(default_factory=list)
+    read: tuple | None = None       # (hash, mtime_ns, text) of the version parsed: a rewrite may land since
 
     @property
     def id(self) -> str:
@@ -140,8 +142,9 @@ def image_names(value, errors: list[str]) -> list[str]:
     return list(dict.fromkeys(names))
 
 
-def parse(path: Path, repo: str) -> Item:
-    """Parse an item file. Problems are collected in `errors`, never raised."""
+def parse(path: Path, repo: str, text: str | None = None) -> Item:
+    """Parse an item file (or `text`, about to be written there). Problems are collected in
+    `errors`, never raised."""
     item = Item(repo=repo, name=path.stem, path=path)
     m = NAME_RE.match(path.stem)
     if not m:
@@ -151,7 +154,14 @@ def parse(path: Path, repo: str) -> Item:
     if amend_of(path) is not None:          # the queue would take it for an amendment
         item.errors.append("named like an amendment (.amend[.<tag>].md); rename it")
     try:
-        meta, body = split_front_matter(read_text(path))
+        if text is None:
+            with open(path, "rb") as fh:
+                mtime, raw = os.fstat(fh.fileno()).st_mtime_ns, fh.read()
+            digest = hashlib.sha256(raw).hexdigest()        # as `util.file_hash`
+            item.read = (digest, mtime, None)               # not UTF-8: no text
+            text = raw.decode("utf-8-sig").replace("\r\n", "\n")
+            item.read = (digest, mtime, text)
+        meta, body = split_front_matter(text)
     except (FrontMatterError, OSError, UnicodeDecodeError) as exc:
         item.errors.append(str(exc))
         return item

@@ -40,7 +40,9 @@ key (a many row's kept keys), its option label, the chosen image as `<repo>/<pat
 `changed`, and Matt's note. A `not answered` row is no choice: the section says an earlier round's
 stands, else to leave it and name it in the report. A retired picker with saved choices is accepted (its picks stay in
 place), so a wiring item for a partial redo names both rounds, `needs_pick: [art_r1, art_r2]`:
-each section says the later round's row wins where both have one. The text
+each section says the later round's row wins where both have one. Each ends with the `carry:`
+line and report path of the item that made the picker (the newest finish before the save whose
+`pick:` names it; none: nothing), as the item launches before the planner reads that report. The text
 is fixed at launch, in the run record; a staged item's stage waits too, since it would
 read a prompt without them, and its resume message repeats them. It takes a list too, `needs_pick: [project_art_r1, research_glyphs_r1]`:
 it waits for every picker, and appends each one's section in the order given (a repeat counts

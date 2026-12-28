@@ -137,7 +137,7 @@ class Server:
         return {
             "name": manifest.name, "title": manifest.title, "intro": manifest.intro, "ref": manifest.ref,
             "rows": [{"id": row.id, "label": row.label, "note": row.note,
-                      **({"many": True, "default": list(row.default)} if row.many else {}),
+                      **({"many": True, "default": list(row.default), "expect": row.expect} if row.many else {}),
                       "options": [{"key": o.key, "label": o.label, "src": f"img/{r}/{i}"}
                                   for i, o in enumerate(row.options)]}
                      for r, row in enumerate(manifest.rows)],

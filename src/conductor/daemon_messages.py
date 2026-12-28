@@ -305,7 +305,7 @@ class MessagesMixin:
                     readonly = run is not None and items.parse(run.md_path, repo).readonly
                     text += "\n\n" + executor.amend_images_text(rels, readonly)
                 if pickers:         # as a launch appends them (`picks.section`)
-                    text += "\n" + picks.section(self.cfg, pickers).rstrip()
+                    text += "\n" + picks.section(self.cfg, pickers, self.log).rstrip()
                 left = [(i, q) for i, q in still if answers != "all" and i not in answers]
                 staging = ({"stage_questions": n_staged, "open_questions": questions.open_summary(left),
                             "open_numbers": [i for i, _ in left]} if n_staged else {})

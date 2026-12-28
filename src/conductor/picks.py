@@ -59,6 +59,7 @@ class Row:
     options: tuple[Option, ...]
     many: bool = False                  # `"kind": "many"`: each option kept or dropped, any number kept
     default: tuple[str, ...] = ()       # a many row's keys kept to start with (`default`); none by default
+    expect: int = 0                     # a many row's `expect`: the page asks before saving fewer (but some)
 
     @property
     def keys(self) -> list[str]:
@@ -232,8 +233,11 @@ def _manifest(data, ref: str, path: Path, root: Path) -> Manifest:
         if kind == "many" and (not isinstance(default, list)
                                or not all(isinstance(k, str) and k in keys for k in default)):
             raise ValueError(f"{where}default: a many row's default is a list of its own option keys")
+        expect = raw.get("expect", 0) if kind == "many" else 0
+        if type(expect) is not int or expect < 0:
+            raise ValueError(f"{where}expect: {expect!r} must be a whole number, the picks a many row expects")
         rows.append(Row(row_id, label, note, tuple(options), kind == "many",
-                        tuple(k for k in (o.key for o in options) if kind == "many" and k in default)))
+                        tuple(k for k in (o.key for o in options) if kind == "many" and k in default), expect))
     return Manifest(ref, path, name, title, intro, tuple(rows), root, on_pick)
 
 
@@ -521,10 +525,11 @@ def _chosen(key: str, labels: dict[str, str]) -> str:
     return f"`{key}` ({labels[key]})" if labels.get(key) else f"`{key}`"
 
 
-def section(cfg: Config, names: list[str] | str | None) -> str:
+def section(cfg: Config, names: list[str] | str | None, log: EventLog | None = None) -> str:
     """What a `needs_pick` item's prompt gains: each named picker's saved choices, in the
     order given (`_one`). Two rounds of one series (a partial redo wired with the round it
-    redoes): the later round's row wins where both have one, and each section says so."""
+    redoes): the later round's row wins where both have one, and each section says so. With
+    `log`, each ends with what the item that made the picker reported (`_from_maker`)."""
     names = [names] if isinstance(names, str) else list(names or [])
     rounds = {n: s for n in names if (s := series(n))}
     def later(n: str) -> list[str]:
@@ -533,7 +538,22 @@ def section(cfg: Config, names: list[str] | str | None) -> str:
     def earlier(n: str) -> list[str]:
         s = rounds.get(n)
         return [m for m, t in rounds.items() if s and t[0] == s[0] and t[1] < s[1]]
-    return "".join(_one(cfg, n, later(n), earlier(n)) for n in names)
+    return "".join(_one(cfg, n, later(n), earlier(n)) + (_from_maker(cfg, log, n) if log else "") for n in names)
+
+
+def _from_maker(cfg: Config, log: EventLog, name: str) -> str:
+    """The `carry:` line and report path of the finished item whose `pick:` named the picker (the
+    newest before the save), since the planner may not have read them; nothing if none did."""
+    saved = load_choices(cfg.control, name)
+    fin = next((ev for ev in reversed(log.query(kinds=["finish"])) if saved and ev.item
+                and saved["manifest"] in refs(ev.detail) and _after(saved["saved_at"], ev.ts)), None)
+    if fin is None:
+        return ""
+    carry, report = fin.detail.get("carry"), cfg.report_path(*fin.item.split("/", 1))
+    lines = [f"- Its `carry:` line: {carry}"] if carry and carry != "none" else []
+    if report.is_file():
+        lines.append(f"- Its report, which you may read though it is in the control folder: `{report.resolve()}`")
+    return f"\nThese options were made by `{fin.item}`:\n" + "\n".join(lines) + "\n" if lines else ""
 
 
 def _one(cfg: Config, name: str, later: list[str] = (), earlier: list[str] = ()) -> str:

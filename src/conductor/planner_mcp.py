@@ -124,8 +124,9 @@ TOOLS = [
         "Write a queue item (or, `held`, a proposed one). `name`: a slug (numbered next) or NNN_slug (an existing "
         "one is rewritten). `meta`: front-matter beyond repo (template, max_hours, alongside, images: picture "
         "files saved in the control folder's images/, copied into the item's worktree; waits_for, held only: "
-        "<project>/<repo>/<NNN_name>, whose finish announces this one as ready to approve, …). `meta` without `body`, for "
-        "an item still queued or proposed: only those keys change (null drops one), its body kept. Returns the "
+        "<project>/<repo>/<NNN_name>, whose finish announces this one as ready to approve, …). `meta` without `body` (or an empty "
+        "one), for an item still queued or proposed: only those keys change (null drops one), its body kept. A "
+        "refused rewrite changes nothing. Returns the "
         "receipt: the id taken and when it starts, or what a rewrite changed."),
      "inputSchema": {"type": "object", "properties": {
          "project": P, "repo": {"type": "string"}, "name": {"type": "string"}, "body": {"type": "string"},
@@ -547,7 +548,7 @@ class PlannerServer:
         if other.is_file():
             raise Refused(f"{name} is {'queued' if held else 'proposed'} already: rewrite it there "
                           f"(held={str(not held).lower()}), or signal `approve:` / `cancel:`")
-        if body is None:
+        if not (body or "").strip() and (path.is_file() or not meta.get("template")):   # a new template needs none
             meta, body = self.queued_text(cfg, path, repo, a.get("meta") or {})
         self.check_images(cfg, meta.get("images"))
         self.check_waits_for(cfg, meta if held else a.get("meta") or {}, held)
@@ -559,9 +560,21 @@ class PlannerServer:
                           f"than {name}: it would hold forever. Nothing was written. Queue it after {names} instead "
                           f"(a slug `name` is numbered last; same-repo order already serializes, so drop depends_on), "
                           f"or put {names} first with a signal `reorder: {repo} <the items in their new order>`")
+        text = item_text(meta, body or "")
+        if path.is_file():
+            self.check_rewrite(cfg, path, repo, text, held)
         self.mark(cfg, path)
-        ms = write_file(path, item_text(meta, body))
-        return self.wait(cfg, cfg.rel(path), ms) + warn(body, meta)
+        ms = write_file(path, text)
+        return self.wait(cfg, cfg.rel(path), ms) + warn(body or "", meta)
+
+    def check_rewrite(self, cfg: config_mod.Config, path: Path, repo: str, text: str, held: bool) -> None:
+        """Refuse, before it is written, a rewrite the daemon would find invalid."""
+        item = items.parse(path, repo, text)
+        if not held:
+            with closing(EventLog(cfg.events_db)) as log:
+                state.check_items(cfg, log, state.scan(cfg, log), [item])
+        if item.errors:
+            raise Refused(f"{'; '.join(item.errors)}. Nothing was written: {path.stem} is as it was")
 
     @staticmethod
     def check_waits_for(cfg: config_mod.Config, meta: dict, held: bool) -> None:

@@ -49,7 +49,10 @@ planner and the Events tab see that the rewrite landed) whose `changes` say what
 now holds (`daemon_queue.changes`): each front-matter field added, removed or changed
 (`needs_pick: art_alts_183 added`, `max_hours: 2 → 3`), then `body +A −R line(s)`, or
 `whitespace only`; the receipt repeats them, so a planner checks there that its edit
-arrived. A rewrite adding or changing `needs_pick` whose picker
+arrived. `queue_item` checks a rewrite as the daemon will (`items.parse`, `state.check_items`)
+before writing it, so a refused one leaves the file as it was; a write over the file bridge is
+checked only once it is there. The scan judges the version it parsed
+(`Item.read`); one landing mid-tick is the next tick's. A rewrite adding or changing `needs_pick` whose picker
 is already saved carries those choices at launch (`choices`; the receipt says so). A write
 of identical bytes (a newer mtime, nothing else) logs `edited` with `identical: true` and a
 receipt saying nothing changed, with a warning to resend or amend. A stage belongs to the text it

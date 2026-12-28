@@ -18,6 +18,8 @@ plain one-line `label` saying what it is ("pencil sketch, warm light") unless it
 key make that obvious; cut near-duplicates first, and keep a row to one kind of choice (new
 paintings, or ways to lay one out, never both). For keep or
 drop per option, give the row `"kind": "many"`: the choice comes back as the kept keys.
+When the prompt speaks of several picks from such a row, add `"expect": N` to it, the number
+hoped for: saving fewer asks Matt first.
 Rows start with nothing selected (leave out `default`): Matt selects the few he likes. Each
 image shows a few pieces where they can be judged (close-ups, a couple of cards), never a
 whole-UI sheet; split into more rows or options rather than shrink content to fit. Generated

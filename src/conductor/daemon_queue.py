@@ -15,7 +15,7 @@ import time
 
 from . import items, picks, state, waits
 from .daemon_signals import SIGNAL_SETTLE_SECONDS
-from .util import FrontMatterError, file_hash, read_text, retry_io, split_front_matter
+from .util import FrontMatterError, retry_io, split_front_matter
 
 VALUE_CHARS = 40        # a front-matter value in a change line, at most
 
@@ -117,11 +117,8 @@ class QueueMixin:
                                     **meta, starts=starts, **carries, **dep_warning(item))
                 # A queued item may be rewritten until it launches: the launch (and a
                 # stage, which a change discards below) reads the file as it is then.
-                digest = file_hash(item.path)
-                try:
-                    mtime, text = item.path.stat().st_mtime_ns, read_text(item.path)
-                except (OSError, UnicodeDecodeError):
-                    mtime, text = None, None
+                # Judged as the version parsed: one written since is the next tick's.
+                digest, mtime, text = item.read or (None, None, None)
                 seen_mtime, seen_text = texts.get(item.id, (mtime, text))
                 if self.queued_hashes.get(item.id, digest) != digest:
                     edited.add(item.id)
@@ -146,7 +143,7 @@ class QueueMixin:
                     texts[item.id] = (mtime, text)
                 if item.errors:
                     # Per file version and reason: a `resume:` item's reason moves with the queue.
-                    key = f"{item.id}:{item.path.stat().st_mtime}:{'; '.join(item.errors)}"
+                    key = f"{item.id}:{mtime}:{'; '.join(item.errors)}"
                     if self.invalid_seen.get(item.id) != key:
                         self.invalid_seen[item.id] = key
                         self.log.append("invalid", item=item.id, paths=[self.cfg.rel(item.path)],

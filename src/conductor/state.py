@@ -209,14 +209,27 @@ def scan(cfg: Config, log: EventLog) -> View:
     for ev in view.finishes.values():
         if ev.detail.get("needs_planner") and ev.id > view.read_mark:
             view.planner_hold.setdefault(ev.repo, ev)
-    for item in (i for q in view.queued.values() for i in q if i.resume_of and not i.errors):
+    check_items(cfg, log, view, [i for q in view.queued.values() for i in q])
+    view.cancelled = {ev.item for ev in log.query(kinds=["cancel"]) if ev.item and ev.detail.get("from") == "queue"}
+    known = view.known()
+    for item in (i for q in view.queued.values() for i in q if i.depends_on):
+        if gone := cancelled_dependency(view, item, known):
+            view.set_aside[item.id] = f"waits on cancelled {gone}: requeue {_short(gone)} or cancel this"
+    _emergencies(cfg, log, view)
+    return view
+
+
+def check_items(cfg: Config, log: EventLog, view: View, queue: list[Item]) -> None:
+    """Add to each item's `errors` what makes it invalid as the queue stands (its `resume`,
+    `config`, `needs_pick`): for `scan`, and for a rewrite before it is written (`planner_mcp`)."""
+    for item in (i for i in queue if i.resume_of and not i.errors):
         if why := resume.problem(view, item):
             item.errors.append(why)
-    for item in (i for q in view.queued.values() for i in q if i.config and not i.errors):
+    for item in (i for i in queue if i.config and not i.errors):
         if why := repo_config.problem(cfg, item.repo, item.config):
             item.errors.append(why)
     running = None
-    for item in (i for q in view.queued.values() for i in q if i.needs_pick and not i.errors):
+    for item in (i for i in queue if i.needs_pick and not i.errors):
         running = running_items(cfg, view) if running is None else running
         ahead = [i for i in view.queued[item.repo] if (i.num, i.name) < (item.num, item.name)] + running
         for name in item.needs_pick:
@@ -225,13 +238,6 @@ def scan(cfg: Config, log: EventLog) -> View:
                     view.pick_makers.setdefault(item.id, {})[name] = maker
                 else:
                     item.errors.append(why)
-    view.cancelled = {ev.item for ev in log.query(kinds=["cancel"]) if ev.item and ev.detail.get("from") == "queue"}
-    known = view.known()
-    for item in (i for q in view.queued.values() for i in q if i.depends_on):
-        if gone := cancelled_dependency(view, item, known):
-            view.set_aside[item.id] = f"waits on cancelled {gone}: requeue {_short(gone)} or cancel this"
-    _emergencies(cfg, log, view)
-    return view
 
 
 EMERGENCY_WAIT = "emergency response"       # a wait's reason that starts so logs no `hold`

@@ -255,7 +255,7 @@ class SetupMixin:
             rec["parked"] = [{"n": n, "text": e.text}
                              for n, e in enumerate(parked.take(cfg.control, item), 1)]
         # Fixed at the first launch, so a restart's new launch or a later round can't change them.
-        rec.setdefault("choices", picks.section(cfg, item.needs_pick))
+        rec.setdefault("choices", picks.section(cfg, item.needs_pick, self.log))
         if budget := executor.memory_budget(cfg, item):
             rec["memory_budget_gb"] = budget            # what each sample holds its tree to (daemon_memory)
         self._place_images(item.id, rec, cwd, [*item.images, *(n for m in amends if talk.is_amend(m)
@@ -366,7 +366,7 @@ class SetupMixin:
         paths.report.parent.mkdir(parents=True, exist_ok=True)
         for stale in (paths.stage_log, paths.stage_stderr):
             stale.unlink(missing_ok=True)
-        write_text(paths.stage_prompt, executor.build_stage_prompt(cfg, item, rec, picks.section(cfg, item.needs_pick),
+        write_text(paths.stage_prompt, executor.build_stage_prompt(cfg, item, rec, picks.section(cfg, item.needs_pick, self.log),
                                                                    talk.waiting_amends(cfg.control, item.id)))
         try:
             run.popen = procs.spawn(executor.command(cfg, rec["session_id"], None, model=rec.get("model")),

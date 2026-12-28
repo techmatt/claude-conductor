@@ -375,7 +375,7 @@
       }
       if (s) text = typeof s.note === "string" ? s.note : "";
       return { id: r.id, label: r.label || "", note: r.note || "", options: r.options, pick: pick, text: text,
-               many: many, dflt: dflt,
+               many: many, dflt: dflt, expect: many && r.expect || 0,
                kept: r.options.map(function (o) { return keep.indexOf(o.key) >= 0; }) };
     });
     // Baseline for the dirty flag, in manifest row order. A row the saved file lacks, or whose
@@ -393,6 +393,11 @@
 
   function save() {
     if (saving || !rows.length) return;
+    // A row that expects several picks ("expect": N) and has some, but fewer: one question for them all.
+    var few = rows.filter(function (r) { var n = keptKeys(r).length; return n > 0 && n < r.expect; });
+    if (few.length && !window.confirm("Only " + few.map(function (r) {
+      return keptKeys(r).length + " picked in " + (r.label || r.id);
+    }).join(", ") + ". Save anyway?")) return;
     saving = true;
     var body = serialized();
     setStatus("saving…", "");

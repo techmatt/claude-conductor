@@ -62,8 +62,8 @@ counts both per session (`stats.md`).
 `nightshift.queue_name`, unless one queued or proposed item already ends in that slug, which
 is then rewritten) or `NNN_slug` (written as given; an existing one is rewritten; a taken
 number is renumbered by the daemon, its receipt saying so). `meta` is the front-matter
-beside `repo`. Without `body`, `meta`'s keys alone
-change (null drops one) on an item still waiting. An item queued while the same name is proposed (or the reverse) is refused.
+beside `repo`. Without `body` (or an empty one), only `meta`'s keys
+change (null drops), on a waiting item; a refused one writes nothing (`items.md`). No name is both queued and held.
 `warn` adds a `WARNING` for a body asking an executor to write under `~/.claude`
 (`memory_note` instead; `amend` too) or one with `remote: false` naming
 `farm-seeds` or remote workers.
