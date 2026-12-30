@@ -11,7 +11,7 @@ A prompt's own time line ("aim for about N hours") is your outline's target, wha
 An item that stops for time says in its report which limit it assumed and where it came from (the prompt's line, `max_hours`).
 
 <!-- spare -->
-Spare time: your outline's last row before the report is a `spare time` row saying what the hours left go to once the bars are met (the prompt's own spare-time line first; else more seeds, search passes, the goal's next lever). Start the final read or readout ~40 min before {{cap}} and fill every minute before it; finishing earlier needs a report line `nothing useful left: <why>`.
+Spare time: your outline's last row before the report is a `spare time` row saying what the hours left go to once the bars are met (the prompt's own spare-time line first; else more seeds, search passes, the goal's next lever). Start the final read or readout ~40 min before {{cap}} and fill every minute before it; finishing earlier needs a report line `nothing useful left: <why>`, listing which of the prompt's cases (players, timelines, runs) were not read.
 
 <!-- time_light -->
 Time: {{max_hours}}h, a target; killed at {{deadline}}, later if blocked.

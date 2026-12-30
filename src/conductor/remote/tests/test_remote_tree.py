@@ -2,11 +2,12 @@
 working tree mid-farm never reaches its shards, its build output stays out of the item's
 tree, a different key gets its own tree, and a worker's *Now* line is its latest gate."""
 
+import os
 import sys
 import threading
 import time
 
-from conductor.remote import client, tree
+from conductor.remote import client, retention, tree
 
 from .conftest import git
 from .test_remote_board import board, job
@@ -129,3 +130,54 @@ def test_now_shows_a_workers_latest_gate_only_and_blames_a_bundle_node_failed_to
     assert b.poll("lr")["task"] == "gate"
     assert b.gate("lr", "k2", "fp2")
     assert "failed the fingerprint gate" not in b.now_line()               # 6:09pm's failure, five passes on
+
+
+def test_worktree_skip_files_stay_out_of_a_tree_at_a_commit_too(farm, tmp_path):
+    pinned_project(farm, tmp_path)
+    repo, conf = tmp_path / "code", farm.r.control / "conductor.toml"
+    (repo / "res").mkdir()
+    (repo / "res" / "a.png").write_text("img", encoding="utf-8")
+    (repo / "res" / "a.json").write_text("{}", encoding="utf-8")
+    git(repo, "add", "-A")
+    git(repo, "commit", "-q", "-m", "results")
+    a, _ = tree.take(farm.r.state, repo, "k1")
+    assert (a / "res" / "a.png").exists()
+    tree.release(a)
+    conf.write_text(conf.read_text(encoding="utf-8").replace(
+        'code = "../code"', 'code = { path = "../code", worktree_skip = ["res/**/*.png"] }'), encoding="utf-8")
+    for key, rev in (("k2", None), ("k3", "HEAD")):             # a tree that had it loses it
+        a, _ = tree.take(farm.r.state, repo, key, rev=rev)
+        assert a.name == "0" and not (a / "res" / "a.png").exists() and (a / "res" / "a.json").exists()
+        tree.release(a)
+
+
+def _built(state, n, rel, age, now):
+    d = state / tree.TREES / str(n) / "target" / rel
+    (d / "build").mkdir(parents=True)
+    for tag in {state / tree.TREES / str(n) / "target", d.parent}:
+        (tag / "CACHEDIR.TAG").write_text("", encoding="utf-8")
+    (d / ".cargo-lock").write_text("", encoding="utf-8")
+    for p in (d / "build", d / ".cargo-lock", d):
+        os.utime(p, (now - age, now - age))
+    (state / tree.TREES / f"{n}.json").write_text('{"key": "k", "files": {}, "holds": {}}', encoding="utf-8")
+    return d
+
+
+def test_superseded_build_output_goes_and_a_profile_in_use_stays_in_every_tree(farm, tmp_path):
+    pinned_project(farm, tmp_path)
+    r, now, day = farm.r, time.time(), 86400
+    old = [_built(r.state, 0, "release", 2 * day, now), _built(r.state, 1, "release", 3 * day, now)]
+    host = _built(r.state, 0, "bundle", 9 * day, now)           # a wasm profile's proc macros, rarely rewritten
+    keep = [_built(r.state, 0, "farm", 60, now), _built(r.state, 1, "farm", 5 * day, now), host,
+            _built(r.state, 0, "wasm32/bundle", 60, now)]
+    dry = retention.prune_tree_builds(r, dry=True, now=now)
+    assert len(dry.names) == 2 and all(p.exists() for p in old)
+    r.native_build = ["cargo", "build", "--release"]            # the project's own command names it
+    assert not retention.prune_tree_builds(r, now=now).names
+    r.native_build = []
+    tree.hold(r.state / tree.TREES / "1", os.getpid())          # a farm runs from tree 1
+    assert retention.prune_tree_builds(r, now=now).names == ["0/target/release"]
+    tree.release(r.state / tree.TREES / "1")
+    assert retention.prune_tree_builds(r, now=now).names == ["1/target/release"]
+    assert not any(p.exists() for p in old) and all(p.exists() for p in keep)
+    assert not list(r.state.glob("rev-*"))

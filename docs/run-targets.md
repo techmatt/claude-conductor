@@ -26,7 +26,8 @@ The signal `run: <name>` (planner, app) or `conductor run-target <name>` (CLI):
   again as below. Tools (`ToolRunner`) are never restarted so.
 - **Down:** the command starts detached (as the app starts the daemon: no window, its
   own process group, out of the caller's job; a daemon stop leaves it running), output
-  appended to `.conductor/run-<name>.log`, pid and creation time in
+  appended to `.conductor/run-<name>.log` (past 5 MB it first moves to `.log.1`, one kept;
+  tools' logs too), pid and creation time in
   `.conductor/run-<name>.json`; `run_start`. When the ready URL answers, `run_ready`
   (waited_seconds) and the URL opens, `run_open`.
 - **Starting already:** its recorded process is alive but not answering yet, so nothing

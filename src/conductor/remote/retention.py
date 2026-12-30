@@ -26,12 +26,13 @@ from . import selftest, settings, tree
 JOB_RE = re.compile(r"\bj\d+-\d+\b")
 KEY_RE = re.compile(r"\b[0-9a-f]{12}(?:-[0-9a-f]{8})?\b")
 BUILD_STALE_SECONDS = 45 * 60           # as `client.BUILD_STALE_SECONDS`: an older lock is a dead build's
+BUILD_IDLE_SECONDS = 86400              # a build profile no farm wrote to in this long, with a newer one in use, is superseded
 REV_STALE_SECONDS = 86400               # a `--at` extraction left by a killed farm-seeds
 
 
 @dataclass
 class Pruned:
-    what: str                           # jobs | bundles | trees
+    what: str                           # jobs | bundles | trees | tree builds
     names: list[str] = field(default_factory=list)
     bytes: int = 0
     kept: int = 0
@@ -228,6 +229,60 @@ def prune_trees(r: settings.Remote, dry: bool = False, now: float | None = None)
     return out
 
 
+def _profiles(folder: Path) -> list[Path]:
+    """The cargo profile folders (each holds a `.cargo-lock`) of a farm tree's target folders
+    (each holds a `CACHEDIR.TAG`): `target/<profile>`, `target/<triple>/<profile>`."""
+    out = []
+    for root, dirs, files in os.walk(folder):
+        here = Path(root)
+        dirs[:] = [d for d in dirs if not _link(here / d)]
+        if "CACHEDIR.TAG" in files:
+            dirs.clear()
+            out += [p.parent for pat in ("*/.cargo-lock", "*/*/.cargo-lock") for p in here.glob(pat)]
+    return out
+
+
+def _written(profile: Path) -> float:
+    """When a build last wrote to a profile folder: the newest of it, its children and theirs."""
+    return _mtime(profile, *profile.glob("*"), *profile.glob("*/*"))
+
+
+def prune_tree_builds(r: settings.Remote, dry: bool = False, now: float | None = None) -> Pruned:
+    """Superseded build output in the farm trees no live process holds: each cargo profile the
+    `[remote]` commands don't name, that no tree wrote to in `BUILD_IDLE_SECONDS`, while another
+    profile was built since. Judged by profile name over every tree and target triple (a wasm build
+    keeps its proc macros in the native folder of its own profile), so what the next build of
+    a profile in use reuses stays, in an idle tree too."""
+    now = time.time() if now is None else now
+    out = Pruned("tree builds")
+    trees = r.state / tree.TREES
+    if not trees.is_dir():
+        return out
+    named = {w.lstrip("-") for w in re.split(r"[^\w-]+", " ".join(r.native + r.native_build + r.build + r.fingerprint))}
+    with tree._Lock(r.state / tree.LOCK):
+        found = [(meta, p) for meta in trees.glob("*.json") if meta.stem.isdigit() for p in _profiles(trees / meta.stem)]
+        used: dict[str, float] = {}
+        for _, p in found:
+            used[p.name] = max(used.get(p.name, 0.0), _written(p))
+        newest = max(used.values(), default=0.0)
+        for meta, p in found:
+            held = any(tree._alive(int(k), v) for k, v in (tree._read(meta).get("holds") or {}).items())
+            n, at = size(p), used[p.name]
+            gone = r.state / f"rev-build-{meta.stem}-{p.parent.name}-{p.name}"    # one left behind goes as a `rev-*` does
+            if not held and p.name not in named and at < newest and now - at > BUILD_IDLE_SECONDS and not gone.exists():
+                try:
+                    if not dry:
+                        p.rename(gone)              # whole or not at all: an exe still running refuses it
+                        remove(gone)
+                    out.names.append(p.relative_to(trees).as_posix())
+                    out.bytes += n
+                    continue
+                except OSError:
+                    pass
+            out.kept, out.kept_bytes = out.kept + 1, out.kept_bytes + n
+    return out
+
+
 def run(control: Path, dry: bool = False) -> list[Pruned]:
     """Every rule, for a project with `[remote]` (else nothing)."""
     try:
@@ -237,4 +292,5 @@ def run(control: Path, dry: bool = False) -> list[Pruned]:
     if r is None or not r.state.is_dir():
         return []
     text = item_text(r.control)
-    return [prune_jobs(r, text, dry), prune_bundles(r, text, dry), prune_trees(r, dry)]
+    return [prune_jobs(r, text, dry), prune_bundles(r, text, dry), prune_trees(r, dry),
+            prune_tree_builds(r, dry)]

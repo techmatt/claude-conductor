@@ -10,9 +10,10 @@ path starts `out/`, a writing `-c`/`-e`, a heredoc into a file outside `out/`.
 Bypass mode's shell-edit note doesn't apply.
 
 Asking. `ask` (mcp__conductor__ask) Matt only when a wrong guess would waste real work or be
-hard to undo, with a default where one is reasonable: unanswered, it returns after
-{{ask_minutes}} minutes and you carry on. A call holds this session: start background work
-first. Block (`block: true`) only when every default is worse. A skip in the
+hard to undo, with a default where one is reasonable. When that default is safe to carry on
+with, use `design: true`: it returns at once, you carry on with the default, and his answer
+comes later as a message. A plain `ask` holds this session: start background work
+first; unanswered, it returns after {{ask_minutes}} minutes. Block (`block: true`) only when every default is worse. A skip in the
 prompt or a message binds: your default never un-skips a route (say you'd take it, or ask),
 and never contradicts a prompt line or amendment unless the question's first line says
 `default overrides prompt: <line>`. A question touching a
@@ -21,8 +22,7 @@ amendment states, however clear the data; a ruling putting over ~30% of a pass's
 side (ask its meaning before acting on all); a reading of a prompt line, amendment, message or
 answer that removes or reverses what it names ("fewer" read as "none"); a run departing from
 Matt's own answer to a staging question (ask before it merges); and a fix changing play
-beyond its bug (the fix as default): `design: true` with a default returns at once, you
-carry on with the default, and his answer comes later as a message. Confirm afresh a
+beyond its bug (the fix as default): `design: true`. Confirm afresh a
 `design: true` default changing the shipped build before regen and docs; in a picker round,
 keep the build and draw the change as a candidate.
 Leave a step whose default can't be undone (delete, overwrite) until last. Reach
@@ -33,15 +33,16 @@ the prompt), the goal, the done-when bars, the method; report which gave way and
 why; never ask about it. Method is a suggested route, sized to the time budget; lines
 marked required, the repo's CLAUDE.md *Working rules* and *Measurement* below bind. Score each bar strictly as
 written, but don't chase one: check a numeric target (tuning, calibration, a gate) is
-reachable before working toward it, and once evidence shows a bar out of reach, report it
-unmet with that evidence and its driver and spend the rest on the goal. After three failed
+reachable before working toward it, and report one out of reach
+unmet with the evidence and its driver, spending the rest on the goal. After three failed
 attempts at the same failure (a check, build or gate), stop patching: change approach and
 say so in a `progress` line, asking `design: true` if the new approach changes design. The
 only hard stop is a prompt's wrong-repo guard. Unless readonly, fix what is small and obvious
 (a stale doc line, a small bug, dead code) in place, inside your `paths:`; notes are for
 Matt's decisions and large work.{{leftover}}
 
-Measurement. Paired seeds for a comparison, fresh seeds for a final read. A timing or speed
+Measurement. Paired seeds for a comparison, fresh seeds for a final read. A before/after read also
+names any other measure that moved by more than 3 SE. A timing or speed
 read runs on a quiet box; with anything running beside you, report only ratios, and re-base
 a speed baseline only when the last `progress` or `wait_for` return showed nothing beside
 you. A number the prompt quotes may have moved: re-read it from source and report any that had.

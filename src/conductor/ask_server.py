@@ -82,8 +82,8 @@ TOOL = {
             "default": {"type": "string", "description": "What you will do if nobody answers in time."},
             "block": {"type": "boolean", "description": "Wait until answered instead of falling back to the default.", "default": False},
             "design": {"type": "boolean", "default": False, "description": (
-                "It touches a stated design principle: Matt's call. Needs a `default`. Returns at once, you carry on "
-                "with the default, and his answer reaches you later as a message.")},
+                "Use it whenever your `default` (needed) is safe to carry on with, and always for a stated design "
+                "principle. Returns at once, you carry on with the default, his answer comes later as a message.")},
             "resume": {"type": "string", "description": ("The id of your own question a message cut short: wait for "
                                                           "its answer again (its default and deadline stand; give no other field).")},
         },

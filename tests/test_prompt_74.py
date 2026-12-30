@@ -12,7 +12,7 @@ from test_preamble import SHORT, render
 def test_the_full_preamble_carries_the_new_lines(env):
     full = " ".join(render(env, SHORT * 3).split())
     assert "Asking." in full and "Scope." not in full
-    assert full.count("default overrides prompt") == 1 and full.count("with a default returns at once") == 1
+    assert full.count("default overrides prompt") == 1 and full.count("it returns at once") == 1
     assert "Measurement." in full and "re-read it from source" in full and "report only ratios" in full
     assert "Lessons go in `carry:`" in full            # memory and CLAUDE.md writes are hooked (122)
     assert "under ~60 lines, long tables linked from the item's results folder" in full

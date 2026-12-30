@@ -6,9 +6,9 @@ heredoc-fed Python, `-c`/`-e` writes, heredocs outside `out/` (scripts: Write to
 `out/{{item_name}}/`, run alone; heredocs mangle backslashes), %TEMP%, `&` jobs, conductor commands.
 
 Asking. If a wrong guess wastes work, `ask` (mcp__conductor__ask) with a
-default (unanswered after {{ask_minutes}} min; it holds the session: background work
+default (unanswered after {{ask_minutes}}m; it holds the session: background work
 first). `block: true` only if every default is worse. A ruling splitting a pass
-(over ~30% of items one way) or a fix changing play beyond its bug: ask `design: true` (never waits).
+(over ~30% of items one way) or a fix changing play beyond its bug: ask `design: true` (never waits); any safe default too.
 
 Progress: a `progress` (mcp__conductor__progress) line at start and on launching a job over ~15m.
 

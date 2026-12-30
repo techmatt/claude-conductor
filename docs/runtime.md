@@ -21,10 +21,10 @@ write.
 - `load-items.json`: this daemon's items' pids, for other daemons' load lines (`memory.md`).
 - `push/<target>.log`: the last push's output (`push.md`).
 - `leftovers.json`: worktrees to retry removing (`worktrees.md`).
-- `kept/<repo>/<NNN_name>/`: a removed worktree's `out/keep/`, the newest 3 per repo (`worktrees.md`, *Kept reads*).
+- `kept/<repo>/<NNN_name>/`: a removed worktree's `out/keep/`, the newest 3 per repo and any a report names for a week (`worktrees.md`, *Kept reads*).
 - `merge-attributes/<repo>.attributes`: the union-merge attributes a rebase lands `append_only` files with (`merge-conflicts.md`).
 - `landing/<repo>__NNN_name.json`: a `land:` still landing, resumed after a restart (`worktrees.md`).
-- `run-<name>.log`, `run-<name>.json`: run targets (`run-targets.md`).
+- `run-<name>.log`, its `.log.1`, `run-<name>.json`: run targets (`run-targets.md`).
 - `tool-<name>.log`, `tool-<name>.json`: project tools (`app.md`).
 - `remote/`: remote workers' broker, bundles and jobs, in a project with `[remote]` (`remote-workers.md`);
   jobs, bundles and trees pruned hourly to `[remote]`'s bounds (`retention.md`).

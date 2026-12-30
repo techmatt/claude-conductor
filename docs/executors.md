@@ -48,7 +48,7 @@ during it are named in its return (`Meanwhile N subagent(s) finished: …`). Cla
 so a bash job waits on a `log` line or a marker `path`, or is launched with `start`. A `wait_for` counts as one tool call
 and pings as `ask` does (*Long tool calls*). Code: `waitfor.py`, `ask_server.py`.
 
-**A hung wait**, one open 30+ min, is interrupted, then killed: `hung-wait.md`.
+**A hung wait**, one open 30+ min, is sent a message, interrupted, then killed: `hung-wait.md`.
 
 **`start`** (`mcp__conductor__start`) launches a long job that must outlive its shell:
 a Git Bash `&` (or `nohup`, or a `run_in_background` command) dies when Claude Code ends or

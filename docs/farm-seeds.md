@@ -86,7 +86,10 @@ is now; N file(s) copied in)`. `src/conductor/remote/tree.py`; tests `test_remot
 - **Where.** `.conductor/remote/trees/<n>/`, with `<n>.json` (its key, the files it copied, its
   holders). Runs of one key share a tree; a tree nobody holds is synced to the next key
   (changed files only, with a fresh mtime, so builds stay incremental: `target/` stays in the
-  tree); none free, a new one. Deleting `trees/` while no farm runs only costs a full build.
+  tree); none free, a new one. The repo's
+  `worktree_skip` files are left out, as in item worktrees (`--at` archives hold them all).
+  Superseded build output is cleared hourly (`retention.md`).
+  Deleting `trees/` while no farm runs only costs a full build.
 - An argument naming a file the tree lacks (a spec in a git-ignored folder) is copied in at
   the same place; a file outside the repo is read where it is.
 - The item's own `target/` is never built or locked by a farm: an item that runs the native exe

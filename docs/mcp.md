@@ -95,7 +95,7 @@ closing punctuation dropped) equals the phrase, failing that the one whose lead 
 it (`by_lead`). None or several still left refuses, listing each candidate's
 line number and first line.
 
-`append` adds text after the file's last line, or with `section` (a `## ` heading)
+`append` adds text after the file's last line, or with `section` (a `## ` heading, else a `### ` one)
 after that section's, with no anchor typed: a bullet straight under a bullet, anything else after a blank line
 (`planner_edit.append_edits`; the edit's old side is the last lines, widened until unique).
 `section` without `append` is refused.

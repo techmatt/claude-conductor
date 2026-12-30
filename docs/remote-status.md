@@ -132,14 +132,14 @@ and `view`, from `Board.view`); its own come from its Web Workers' messages.
   compiling or starting the bundle, the fingerprint check; elapsed; its last ms a seed only
   while that was this job's; working tiles pulse softly), the broker's core count with its last reason, the cap slider
   (`remote-cores.md`), Pause, and *Keep screen awake*.
-- **Throughput:** seeds a minute (the last 60 s; `—` while nothing is out here) with a 2-minute sparkline; ms a seed per
+- **Throughput:** seeds a minute (the last 60 s; `—` while nothing is out here) with a 2-minute sparkline; time a seed (seconds, 2 significant figures; ms under 100) per
   core (the median of the last six shards for this commit and arguments) against the main
   box's native rate in this job (`0.95× the main box per core`; per main slot, so per core
   only for a single-threaded native command). **Inferred slowdown:** at 25% or more over
   the tab's own best for the same commit and arguments (six shards in), it says
   `~35% slower than its best: background tab, power saving or other load?`. The page says
   that other programs' CPU use isn't visible to it.
-  An older job's figure reads `last job: 95 ms a seed per core`, muted.
+  An older job's figure reads `last job: 0.95 s a seed per core`, muted.
 - **Cluster:** no item running; an item running with no farm work out yet (named); or the
   oldest open job as one bar (this tab / others / out / pending) with an
   ETA from its rate so far and the bundle building (elapsed) or failed (its error line), the other workers (name, state, cores, shards, ms a seed in this job),

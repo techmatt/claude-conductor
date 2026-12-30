@@ -9,7 +9,7 @@ shards hold (Windows). A tree's build output (`target/`) stays in the tree, so a
 incremental and the item's own exe is never locked by a farm.
 
 Layout, under `.conductor/remote/trees/`: `<n>/` is a copy of the repo's files (tracked,
-plus untracked and unignored: the set `client.repo_key` hashes); `<n>.json` its key, the
+plus untracked and unignored: the set `client.repo_key` hashes, less `worktree_skip`); `<n>.json` its key, the
 files it copied (`rel -> [size, mtime_ns, sha256]` of the source) and its holders (pid ->
 create time). A tree is shared by every holder of its key; a tree no live process holds is
 synced to a new key (only changed files are copied, with a fresh mtime, so a build sees
@@ -29,6 +29,8 @@ import time
 from pathlib import Path
 
 import psutil
+
+from ..globs import matches
 
 TREES = "trees"
 LOCK = "trees.lock"
@@ -107,11 +109,34 @@ def _sha(path: Path) -> str:
     return h.hexdigest()
 
 
-def sync(root: Path, tree: Path, files: dict, listing: list[str] | None = None) -> tuple[dict, int]:
+def skip_globs(state: Path, root: Path) -> list[str]:
+    """The `worktree_skip` globs of the repo `root` is a checkout of: the tracked files its item
+    worktrees leave out stay out of its farm trees too (an `--at` archive holds them all).
+    Nothing when the config or git can't say: the tree is then a full copy."""
+    from . import settings
+    control = state.parents[len(settings.STATE) - 1]
+    try:
+        git_dir = subprocess.run(["git", "-C", str(root), "rev-parse", "--git-common-dir"],
+                                 capture_output=True, text=True, encoding="utf-8", check=True, **NO_WINDOW).stdout.strip()
+        main = (root / git_dir).resolve().parent     # relative in the main checkout
+        for table in (settings._toml(control).get("repos") or {}).values():
+            if isinstance(table, dict) and (control / str(table.get("path"))).resolve() == main:
+                skip = table.get("worktree_skip") or []
+                return [g.replace("\\", "/").lstrip("/") for g in ([skip] if isinstance(skip, str) else skip)]
+    except (OSError, subprocess.CalledProcessError, AttributeError, TypeError):
+        pass
+    return []
+
+
+def sync(root: Path, tree: Path, files: dict, listing: list[str] | None = None,
+         skip: list[str] | None = None) -> tuple[dict, int]:
     """Make `tree` hold `root`'s files as they are now (`listing`, else `source_files`). `files`
-    is what the tree copied last time; returns the new map and how many files were copied or removed."""
+    is what the tree copied last time; returns the new map and how many files were copied or removed.
+    A file a `skip` glob covers is left out."""
     new, changed = {}, 0
     for rel in (source_files(root) if listing is None else listing):
+        if any(matches(rel, g) for g in skip or ()):
+            continue
         src, dst = root / rel, tree / rel
         try:
             st = src.stat()
@@ -151,6 +176,7 @@ def take(state: Path, root: Path, key: str, pid: int | None = None, rev: str | N
     """A tree holding `key`'s code, held for `pid` (this process by default) until `release`.
     Returns the tree (the repo root's copy) and the files copied into it now. With `rev`, the
     code is that commit's, not the working tree's."""
+    skip = skip_globs(state, root)
     if rev:
         state.mkdir(parents=True, exist_ok=True)
         tmp = Path(tempfile.mkdtemp(prefix="rev-", dir=state))
@@ -159,13 +185,14 @@ def take(state: Path, root: Path, key: str, pid: int | None = None, rev: str | N
                 listing = extract(root, rev, tmp)
             except (OSError, subprocess.CalledProcessError, tarfile.TarError) as exc:
                 raise TreeError(f"commit {rev} could not be read: {exc}") from exc
-            return _take(state, tmp, key, pid, listing)
+            return _take(state, tmp, key, pid, listing, skip)
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
-    return _take(state, root, key, pid, None)
+    return _take(state, root, key, pid, None, skip)
 
 
-def _take(state: Path, root: Path, key: str, pid: int | None, listing: list[str] | None) -> tuple[Path, int]:
+def _take(state: Path, root: Path, key: str, pid: int | None, listing: list[str] | None,
+          skip: list[str]) -> tuple[Path, int]:
     pid = pid or os.getpid()
     trees = state / TREES
     with _Lock(state / LOCK):
@@ -189,7 +216,7 @@ def _take(state: Path, root: Path, key: str, pid: int | None, listing: list[str]
         tree = trees / meta.stem
         tree.mkdir(parents=True, exist_ok=True)
         try:
-            files, changed = sync(root, tree, data.get("files") or {}, listing)   # the same key: a stat per file, no copy
+            files, changed = sync(root, tree, data.get("files") or {}, listing, skip)   # the same key: a stat per file, no copy
         except (OSError, subprocess.CalledProcessError) as exc:
             raise TreeError(f"the farm tree {tree} could not be synced: {exc}") from exc
         holds = {k: v for k, v in (data.get("holds") or {}).items() if _alive(int(k), v)}

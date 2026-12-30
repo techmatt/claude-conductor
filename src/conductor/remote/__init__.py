@@ -243,9 +243,9 @@ def queued_alone(control: Path, item) -> str | None:
 
 def named(item) -> bool:
     """Whether the item itself asks for the farm (`remote: true`, or its prompt names it), rather
-    than having it by `[remote] default`."""
+    than having it by `[remote] default`. A retro's `remote: true` only lets it farm."""
     if item.remote is not None:
-        return bool(item.remote)
+        return bool(item.remote) and item.template != "self_audit"
     return not item.template and bool(FARM_NAME_RE.search(getattr(item, "body", "") or ""))
 
 

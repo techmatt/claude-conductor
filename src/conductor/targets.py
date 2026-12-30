@@ -2,7 +2,7 @@
 started on request and opened in the default browser.
 
     .conductor/run-<name>.json    the process conductor started: pid, create_time, started
-    .conductor/run-<name>.log     its stdout and stderr, appended
+    .conductor/run-<name>.log     its stdout and stderr, appended (past 5 MB, moved to `.log.1` at a start)
 
 One process per target. Something other than the target's own recorded process tree on its
 port (another project's server, a stray) fails the request with `run_failed` naming it, and
@@ -21,6 +21,7 @@ crash, leaves them to the next daemon, which finds them by their record.
 from __future__ import annotations
 
 import json
+import os
 import shlex
 import subprocess
 import time
@@ -55,6 +56,19 @@ def state_path(cfg: Config, name: str, prefix: str = "run") -> Path:
 
 def log_path(cfg: Config, name: str, prefix: str = "run") -> Path:
     return cfg.state_dir / f"{prefix}-{name}.log"
+
+
+LOG_CAP = 5_000_000             # a run log past this moves to `<name>.log.1` at the next start
+
+
+def rotate(log: Path) -> None:
+    """Before a start: a log past `LOG_CAP` becomes `<log>.1`, over the one before. One a
+    process still writes to can't move (Windows): it waits for a later start."""
+    try:
+        if log.stat().st_size > LOG_CAP:
+            os.replace(log, log.with_name(log.name + ".1"))
+    except OSError:
+        pass
 
 
 def answers(url: str, timeout: float = PROBE_SECONDS) -> bool:
@@ -252,6 +266,7 @@ class Runner:
         else:
             command = t.command if isinstance(t.command, str) else [procs.resolve(t.command[0]), *t.command[1:]]
             log = self._log_path(name)
+            rotate(log)
             try:
                 p = procs.spawn_detached(command, t.cwd, log, below_normal=self.below_normal)
             except OSError as exc:
@@ -277,6 +292,8 @@ class Runner:
                             **self._by(by))
             self.pending.setdefault(name, Pending(now + t.ready_seconds, now, by, offset))
             return
+        rotate(log)
+        offset = log.stat().st_size if log.exists() else 0
         try:
             p = procs.spawn_detached(job_command(t.command), t.cwd, log, below_normal=self.below_normal)
         except OSError as exc:

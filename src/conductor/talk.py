@@ -395,6 +395,8 @@ def pre_hook(event: dict, cap_seconds: float, background: list[str], control: Pa
     `fanout.check`, or a preamble rule, `rules.check`), the rewritten input, or None."""
     from . import fanout, rules
     if why := fanout.check(event) or rules.check(event, control, readonly, item):
+        if event.get("tool_name") in SHELL_TOOLS:       # a chain is refused whole (helium-hustle 550 carried on)
+            why += " Nothing in this call ran, any part before or after the refused one included."
         return json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
                                                   "permissionDecisionReason": why}})
     tool = pre_tool(event, cap_seconds, background)

@@ -2,7 +2,7 @@
 Diff review. Before the report, send one read-only subagent `git diff {{base}}` (this item's
 whole change, bar generated files), the prompt's rulings quoted word for word,{{rulings}} its done-when list, and the repo
 CLAUDE.md's *What failure looks like* section if it has one. It looks for bugs and for
-done-when rows unmet or broken, each finding naming a file and line, no style-only comments.
+done-when rows unmet or broken, findings numbered from 1, each naming a file and line, no style-only comments.
 Fix what is real; at most one more pass, on the new diff only. Any item with a bar read on
 seeds (rules, tuning, sim players, balance) gets it before its fresh seeds, so its fixes need
 no second set; a self-check of the config diff is not it. An art or render round gets it, and a
@@ -14,7 +14,7 @@ the repo's `docs/rulings.md` (where it indexes pages, only those the change touc
 
 <!-- review_ultra -->
 Diff review. Your Ultracode adversarial review of the diff (`git diff {{base}}`) is this item's
-diff review{{rulings}}: fix what is real, then one line in the report body: `Diff review: N found, M
+diff review{{rulings}}: number its findings, fix what is real, then one line in the report body: `Diff review: N found, M
 fixed, K rejected (why)`. Any item with a bar read on seeds (rules, tuning, sim players,
 balance) gets it before its fresh seeds, an art or render round (with a whole-record check)
 before its final high-res pass; a self-check of the config diff is not it. A diff
@@ -36,15 +36,15 @@ Short calls. A message only gets in between tool calls, so keep a foreground she
 under ~{{cap}} seconds (`timeout` ≤ {{cap_ms}}); conductor moves one still running past that to
 the background{{bg}}. Run longer work with `run_in_background` and a `timeout` sized to its
 estimate with margin; a job that may outlast 10 minutes goes through `start`
-(mcp__conductor__start, detached), then `wait_for` its pid; end one early with `stop` (its pid:
-a `kill` ends only its shell, and what it ran goes on). Wait with `wait_for`
+(mcp__conductor__start, detached), then `wait_for` its pid; end one early with `stop` (its pid),
+never `kill`. Wait with `wait_for`
 (mcp__conductor__wait_for: a path, a pid exiting, a log line, or `agent`, a subagent's id; a
 message returns it early), never by ending your turn: a message cannot reach you idle.
 For a job's end wait on the process itself (`pid`), never on a line it may write elsewhere:
 a log line is progress, not completion. For a background subagent, `wait_for` with `agent` (its id) and `minutes` near its expected
 length; other subagents finishing (a Workflow's) don't end it. Never a path nothing will write,
 nor a line in Claude Code's task output file (it may hold only `[exited with code N]`): give `pid`,
-or redirect into `out/` and wait on that. A Workflow's output isn't pure JSON: read `journal.jsonl`.
+or redirect into `out/` and wait on that. A Workflow's output: read `journal.jsonl`.
 A wait over a few minutes is yours, never a subagent's (its cache lapses while it waits): a
 helper that starts a long job hands back its pid or log for your `wait_for`. One `wait_for` per
 message. Never chain a long job behind one whose result could change it. A wait past 30 minutes
@@ -56,8 +56,8 @@ on something outside (a usage or image limit) is Matt's call: `ask`, default fin
 <!-- calls_light -->
 Short calls. Foreground under ~{{cap}} s (`timeout` ≤ {{cap_ms}}); longer: `run_in_background`
 with a `timeout`, over 10m mcp__conductor__start. Wait with mcp__conductor__wait_for (a job: `pid`,
-not a log line; a subagent: `agent`, `minutes` near its length), never by ending your turn. A wait over a few minutes is yours, never a subagent's (its cache lapses
-while it waits): a helper that starts a long job hands back its pid or log for your `wait_for`.
+not a log line; a subagent: `agent`, `minutes` near its length), never by ending your turn. A wait over a few minutes is yours, never a subagent's (its cache
+lapses): a helper that starts a long job hands back its pid or log for your `wait_for`.
 
 <!-- servers -->
 Servers. Any server you start uses port {{port}} (`CONDUCTOR_PORT`), never the repo's usual

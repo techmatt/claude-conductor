@@ -48,7 +48,8 @@ Each tick after a `finish`, `pause`, `resume` or `retro` event, for each repo:
   or while a self-audit is already queued or running there (one at a time per repo);
 - otherwise the due one is written to `queue/<repo>/<NNN>_post_audit_<X's number>.md`,
   numbered like any item (`nightshift.queue_name`), front-matter `resume: <repo>/<X>`,
-  `template: self_audit`, no body, and logged as a `retro` event (`of`, `why`,
+  `template: self_audit`, `remote: true` when X ran with the farm (a template has none by
+  default; `session.farmed`), no body, and logged as a `retro` event (`of`, `why`,
   `by: conductor`). It fixes the obvious in place and lands like any serial item (`resume.md`), so a red's retro waits behind its hold until `clear:`.
 - **A cancel sticks**: `cancel:` of a retro conductor queued records `retro_of` on
   its `cancel` event, its item counts as covered and the cancel as a marker, so it is never
@@ -71,7 +72,7 @@ self-audit that ran (item, time), then `queued: <item>` or `running: <item>`, th
 count since. A due one reads `next: post-audit <X> (why)` with when it queues: `queued once
 <item> ends`, `queued when <repo> resumes`, or `conductor queues it` (the tick before the
 digest had not yet run). With `auto_retros = false` it reads `**due**: post-audit <X>
-(why): queue it now (`queue_item`, `meta` `resume: <repo>/<X>`, `template: self_audit`, body
+(why): queue it now (`queue_item`, `meta` `resume: <repo>/<X>`, `template: self_audit` (and `remote: true` when X farmed), body
 empty); if it would hold up something running, raise it first instead`: no vocab read.
 The inbox shows the `retro` event as `workflow retro <item> queued: post-audit of <X> (why)`.
 

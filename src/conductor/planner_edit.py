@@ -6,6 +6,7 @@ as edit blocks or a whole file."""
 from __future__ import annotations
 
 import json
+import re
 from difflib import SequenceMatcher
 from os.path import commonprefix
 
@@ -178,7 +179,7 @@ def text_edits(rel: str, text: str, edits: list) -> tuple[dict, dict, str, list[
 
 def append_edits(rel: str, text: str, body: str, section: str = "") -> tuple[dict, dict, str]:
     """`append` of `edit_state` (so an addition costs no read for an anchor line): `body`
-    after the last line of the file, or of the `## ` section `section` names, with no anchor
+    after the last line of the file, or of the `## ` or `### ` section `section` names, with no anchor
     typed. A bullet after a bullet goes straight under it, anything else
     after a blank line. The edit's old side is found here: the section whole, or the file's
     last lines until they occur once."""
@@ -186,8 +187,7 @@ def append_edits(rel: str, text: str, body: str, section: str = "") -> tuple[dic
         raise Refused("`append` needs text")
     lines = text.splitlines(keepends=True)
     if section.strip():
-        _, head = find_section(text, section, rel, 1)
-        lo, hi = next((a, b) for h, a, b in rd.sections(text) if h == head)
+        head, lo, hi = append_span(text, section, rel)
         where = f"*{head}*"
     else:
         lo, hi, where = 0, len(lines), rel
@@ -233,8 +233,11 @@ class _Mix:
         found: set[int] = set()
         try:
             if kind != "edits" and (sec := str(op.get("section") or "").strip()):
-                _, head = find_section(text, sec, self.rel, 1)
-                found.add(next(a for h, a, _ in rd.sections(text) if h == head))
+                if kind == "append":
+                    found.add(append_span(text, sec, self.rel)[1])
+                else:
+                    _, head = find_section(text, sec, self.rel, 1)
+                    found.add(next(a for h, a, _ in rd.sections(text) if h == head))
             if kind == "bullets":
                 a, b, *_ = bullet_op(self.rel, text, op, 1)
                 found.update(range(a, b))
@@ -353,6 +356,32 @@ def find_section(text: str, name: str, rel: str, n: int) -> tuple[str, str]:
                       + ("; ".join(heads) or "none"))
     head, a, b = hits[0]
     return "".join(lines[a:b]), head
+
+
+def append_span(text: str, name: str, rel: str) -> tuple[str, int, int]:
+    """The section an `append` names, as (heading, start line, end line): a `## ` one as
+    `find_section` finds it, else the one `### ` heading `name` is (or starts); `### X` looks
+    among those alone. A `### ` section ends at the next heading of its level or above."""
+    refused = None
+    if not name.strip().startswith("### "):
+        try:
+            _, head = find_section(text, name, rel, 1)
+            return next(s for s in rd.sections(text) if s[0] == head)
+        except Refused as exc:
+            refused = exc
+            if "sections start" in str(exc):
+                raise
+    want = name.strip().lstrip("#").strip().strip("*").strip().lower()
+    subs = [(h, a, h.strip("*").strip().lower()) for h, a, _ in rd.sections(text, "### ")]
+    hits = [s for s in subs if s[2] == want] or [s for s in subs if want and s[2].startswith(want)]
+    if len(hits) != 1:
+        if refused and not hits:
+            raise refused
+        raise Refused(f"append: {len(hits) or 'no'} `### ` section{'' if len(hits) == 1 else 's'} {name!r} in {rel}; "
+                      "nothing was written. Its `### ` sections: " + ("; ".join(h for h, _, _ in subs) or "none"))
+    head, a, _ = hits[0]
+    lines = text.splitlines()
+    return head, a, next((i for i in range(a + 1, len(lines)) if re.match(r"#{1,3} ", lines[i])), len(lines))
 
 
 def widen_edit(text: str, e: dict) -> tuple[str, str]:

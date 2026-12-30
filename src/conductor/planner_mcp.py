@@ -179,7 +179,7 @@ TOOLS = [
          "sections": {"type": "array", "items": {"type": "object", "properties": {
              "op": {"type": "string", "enum": ["delete", "move", "replace"]}, "section": {"type": "string"},
              "to": {"type": "string"}, "body": {"type": "string"}}, "required": ["op", "section"]}},
-         "append": {"type": "string"}, "section": {"type": "string", "description": "with `append`: the ## section"},
+         "append": {"type": "string"}, "section": {"type": "string", "description": "with `append`: the ## (or ###) section"},
          "content": {"type": "string"}, "shrink": {"type": "boolean", "description": "with `content`: the shrink "
                                                     "is intended"},
          "delete": {"type": "boolean", "description": "true: remove the file (a top-level .md, not a core file)"},

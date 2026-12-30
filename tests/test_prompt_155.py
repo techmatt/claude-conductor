@@ -138,6 +138,7 @@ def test_open_wait_reads_heartbeats_and_results(tmp_path):
 
 def _hung_item(env, monkeypatch, call: str):
     monkeypatch.setattr(daemon_hung, "HUNG_EVERY", 0)
+    monkeypatch.setattr(daemon_hung, "HUNG_NUDGE_MINUTES", 0)
     monkeypatch.setattr(daemon_hung, "HUNG_KILL_MINUTES", 0)
     env.queue("001_hung", env.hold())
     env.tick_until(lambda: "code/001_hung" in env.d.runs and env.d.runs["code/001_hung"].rec.get("pid"))
@@ -147,27 +148,28 @@ def _hung_item(env, monkeypatch, call: str):
     return run
 
 
-def test_a_hung_wait_is_interrupted_then_the_executor_killed(env, monkeypatch):
+def test_a_hung_wait_is_nudged_interrupted_then_the_executor_killed(env, monkeypatch):
     _hung_item(env, monkeypatch, "t9")
     env.d.check_hung_waits()
     first = env.events("hung_wait")
-    assert [e.detail["action"] for e in first] == ["interrupt"] and first[0].detail["minutes"] == 31
+    assert [e.detail["action"] for e in first] == ["nudge"] and first[0].detail["minutes"] == 31
+    assert "servers" not in first[0].detail                    # its tools are left alone
     env.tick_until(lambda: env.finished("code/001_hung"))      # the call stays open: killed
-    assert [e.detail["action"] for e in env.events("hung_wait")] == ["interrupt", "kill"]
+    assert [e.detail["action"] for e in env.events("hung_wait")] == ["nudge", "interrupt", "kill"]
     fin = env.finished("code/001_hung").detail
     assert fin["status"] == "red" and any("hung in `wait_for` for 31 min" in r for r in fin["reasons"])
 
 
-def test_an_interrupt_that_ends_the_call_is_not_followed_by_a_kill(env, monkeypatch):
+def test_a_message_that_ends_the_call_keeps_the_tools(env, monkeypatch):
     run = _hung_item(env, monkeypatch, "t8")
     env.d.check_hung_waits()
     with open(run.rec["log"], "a", encoding="utf-8") as fh:
         fh.write(_result_line("t8"))
     env.d.check_hung_waits()
-    assert [e.detail["action"] for e in env.events("hung_wait")] == ["interrupt"]
+    assert [e.detail["action"] for e in env.events("hung_wait")] == ["nudge"]
     assert not env.events("kill") and "code/001_hung" in env.d.runs
     mail = talk.pending(env.control, "code/001_hung")
-    assert mail and "Conductor ended your `wait_for` call" in mail[0].read_text(encoding="utf-8")
+    assert mail and "Your tools still work" in mail[0].read_text(encoding="utf-8")
     env.release()
     env.tick_until(lambda: env.finished("code/001_hung"))
 

@@ -3,8 +3,8 @@ its specs, a readonly item's write-up) outlives the worktree, so the next item r
 instead of farming it again.
 
 When a worktree is discarded its `out/keep/` moves to `.conductor/kept/<repo>/<item>/`;
-each repo keeps its newest `KEEP_ITEMS` and at most `KEEP_BYTES` in all, so disk doesn't
-grow. The preamble's tail names what is kept for the item's repo (`section`).
+each repo keeps its newest `KEEP_ITEMS`, and any a report names for `CITED_DAYS`, at most
+`KEEP_BYTES` in all, so disk doesn't grow. The preamble's tail names what is kept for the item's repo (`section`).
 """
 
 from __future__ import annotations
@@ -12,6 +12,7 @@ from __future__ import annotations
 import json
 import os
 import shutil
+import time
 from datetime import datetime
 from pathlib import Path
 
@@ -21,6 +22,7 @@ from .util import clock
 
 KEEP_DIR = Path("out") / "keep"
 KEEP_ITEMS = 3                   # newest items kept per repo
+CITED_DAYS = 7                   # one a report names stays this long (as its session: `transcripts.KEEP_DAYS`)
 KEEP_BYTES = 2_000_000_000       # and at most this much per repo; the newest always stays
 
 SEEDS = Path("remote") / "seeds.jsonl"      # `farm-seeds`' ledger (`remote.client.note_seeds`)
@@ -89,12 +91,29 @@ def size(path: Path) -> int:
     return sum(f.stat().st_size for f in path.rglob("*") if f.is_file())
 
 
+def cited(cfg: Config, repo: str, name: str) -> bool:
+    """Whether one of the repo's reports names `name`'s kept folder (`kept/<repo>/<name>`, or
+    `out/keep/<name>`)."""
+    marks = (f"kept/{repo}/{name}", f"out/keep/{name}")
+    for p in cfg.path("reports").glob(f"{repo}__*.md"):
+        try:
+            text = p.read_text(encoding="utf-8", errors="replace").replace("\\", "/")
+        except OSError:
+            continue
+        if not p.name.endswith((".prompt.md", ".steps.md")) and any(m in text for m in marks):
+            return True
+    return False
+
+
 def prune(cfg: Config, repo: str) -> list[str]:
-    """Drop all but the newest `KEEP_ITEMS`, then the oldest past `KEEP_BYTES`; the names dropped."""
-    dropped, total = [], 0
+    """Drop all but the newest `KEEP_ITEMS` and those `cited` in the last `CITED_DAYS`, then the
+    oldest past `KEEP_BYTES`; the names dropped."""
+    dropped, total, cutoff = [], 0, time.time() - CITED_DAYS * 86400
     for i, p in enumerate(listed(cfg, repo)):
         total += size(p)
-        if i >= KEEP_ITEMS or (i and total > KEEP_BYTES):
+        past = i >= KEEP_ITEMS and not (p.stat().st_mtime > cutoff and cited(cfg, repo, p.name))
+        if past or (i and total > KEEP_BYTES):
+            total -= size(p)
             shutil.rmtree(p, ignore_errors=True)
             dropped.append(p.name)
     return dropped
@@ -150,7 +169,7 @@ def farms_cases(cfg: Config) -> bool:
 def section(cfg: Config, repo: str) -> str:
     """The prompt's *Kept reads* section for an item of `repo`, or nothing."""
     rows, spent = [], seeds(cfg, repo)
-    for p in listed(cfg, repo):
+    for p in listed(cfg, repo)[:KEEP_ITEMS]:
         files = sorted(f.relative_to(p).as_posix() for f in p.rglob("*") if f.is_file())
         shown = ", ".join(files[:6]) + (f" and {len(files) - 6} more" if len(files) > 6 else "")
         when = clock(datetime.fromtimestamp(p.stat().st_mtime).astimezone())

@@ -3,7 +3,7 @@
 The executor's PreToolUse hook (`talk.pre_hook`, matcher `talk.PRE_TOOLS`: the shell, file,
 Agent/Task and Workflow tools) denies a call that breaks a rule a hook can check cheaply and
 reliably, with a one-line `permissionDecisionReason` starting `conductor: refused:` that says
-what to do instead. The checks live in `rules.py` (the agent cap in `fanout.py`); the hook also
+what to do instead; a shell call's adds that nothing in it ran. The checks live in `rules.py` (the agent cap in `fanout.py`); the hook also
 caps shell timeouts (`progress.md`, *Short calls*). It runs as
 `<python> -m conductor.talk pre --cap <s> --control <folder> [--readonly] [--background=<glob> …]`,
 one Python start per matched call. A hook error lets the call through. Checked live: a

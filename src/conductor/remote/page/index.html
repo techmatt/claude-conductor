@@ -208,6 +208,8 @@
   let ran = 0, wake = null, wakeWanted = false, firstWork = 0;
 
   const fmtN = (n) => n >= 10000 ? (n / 1000).toFixed(1) + "k" : String(Math.round(n));
+  // a duration in ms, shown in seconds to 2 significant figures (whole ones from 100 s; ms under 100 ms)
+  const fmtMs = (ms) => Math.round(ms) < 100 ? `${Math.round(ms)} ms` : ms >= 99500 ? `${Math.round(ms / 1000)} s` : `${(ms / 1000).toPrecision(2)} s`;
   const fmtS = (s) => s < 60 ? `${s.toFixed(s < 10 ? 1 : 0)} s` : s < 3600 ? `${Math.floor(s / 60)}m ${String(Math.round(s % 60)).padStart(2, "0")}s` : `${(s / 3600).toFixed(1)} h`;
   const clock = () => new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit", second: "2-digit" });
   const median = (a) => { const s = [...a].sort((x, y) => x - y); return s.length ? s[Math.floor(s.length / 2)] : null; };
@@ -675,7 +677,7 @@
       const at = step && t.step === "waiting" && c ? c.at : t.at;
       const tEl = building && el != null ? fmtS(el) : (t.state === "run" || t.state === "prep") && at ? fmtS((now - at) / 1000) : "";
       // the last shard's timing only while it is this job's: an older job's would mislead
-      const last = t.msSeed && job && t.msJob === job.id ? `${t.msSeed.toFixed(0)} ms a seed` : "";
+      const last = t.msSeed && job && t.msJob === job.id ? `${fmtMs(t.msSeed)} a seed` : "";
       d.children[2].textContent = [tEl, last].filter(Boolean).join(" · ") || "—";
     });
 
@@ -687,15 +689,15 @@
     const r = rateNow();
     $("perCore").className = "num";
     if (r && job && r.job === job.id) {
-      $("perCore").textContent = `${r.recent.toFixed(0)} ms a seed per core (best ${r.best.toFixed(0)})`;
+      $("perCore").textContent = `${fmtMs(r.recent)} a seed per core (best ${fmtMs(r.best)})`;
       const main = view?.main?.ms_seed;
-      $("vsMain").textContent = main ? `${(main / r.recent).toFixed(2)}× the main box per core (native ${main.toFixed(0)} ms a seed)` : "";
+      $("vsMain").textContent = main ? `${(main / r.recent).toFixed(2)}× the main box per core (native ${fmtMs(main)} a seed)` : "";
       const gap = r.recent / r.best - 1;
       const working = now - perSeed[perSeed.length - 1].t < 20000;     // an idle tab has no slowdown to explain
       $("slow").hidden = !(working && r.n >= 6 && gap >= 0.25);
       $("slow").textContent = `~${Math.round(gap * 100)}% slower than its best: background tab, power saving or other load?`;
     } else {
-      $("perCore").textContent = r ? `last job: ${r.recent.toFixed(0)} ms a seed per core` : job ? "no shard of this job run here yet" : "no shard run yet";
+      $("perCore").textContent = r ? `last job: ${fmtMs(r.recent)} a seed per core` : job ? "no shard of this job run here yet" : "no shard run yet";
       $("perCore").className = "num muted";
       $("vsMain").textContent = ""; $("slow").hidden = true;
     }
@@ -720,7 +722,7 @@
     }
     const ws = view?.workers || [];
     rows($("workers"), ws.length ? ws.map((w) => [`${w.kind === "browser" ? "◍" : "▣"} ${w.label || w.kind}`,
-      `${w.state}${w.state === "working" ? ` · ${w.out} out` : ""} · ${w.cores} core${w.cores === 1 ? "" : "s"} · ${w.shards} shards` + (w.ms_seed ? ` · ${w.ms_seed.toFixed(0)} ms` : "")]) : [["none connected", ""]]);
+      `${w.state}${w.state === "working" ? ` · ${w.out} out` : ""} · ${w.cores} core${w.cores === 1 ? "" : "s"} · ${w.shards} shards` + (w.ms_seed ? ` · ${fmtMs(w.ms_seed)}` : "")]) : [["none connected", ""]]);
     const mb = view?.main;
     $("mainState").textContent = mb ? (mb.state === "working" ? `working · ${mb.detail} running` : "idle: no shard running here") : "";
     const ld = view?.load;

@@ -234,7 +234,9 @@ WAIT_TAIL_BYTES = 1 << 20       # a hung wait's log grows by a ~300-byte heartbe
 def open_wait(log: Path) -> dict | None:
     """The lead's `wait` or `wait_for` call still open at the end of the run log: {id, tool,
     seconds}, `seconds` from Claude Code's last heartbeat for it (0 when it has none yet).
-    None when the last such call has its result, or there is no log."""
+    None when every such call has its result, or there is no log. Of several open, the first with a heartbeat, else the first:
+    Claude Code runs a message's calls one after another, so a later one has not begun
+    (helium-hustle 545: two 20-minute waits in one message read as one of 30)."""
     try:
         with open(log, "rb") as fh:
             size = fh.seek(0, os.SEEK_END)
@@ -244,6 +246,7 @@ def open_wait(log: Path) -> dict | None:
     except OSError:
         return None
     calls: dict[str, dict] = {}
+    beaten = set()
     for raw in lines[1:] if start else lines:
         if b"tool_" not in raw:
             continue
@@ -259,6 +262,7 @@ def open_wait(log: Path) -> dict | None:
                     seconds = float(obj.get("elapsed_time_seconds") or 0)
                 except (TypeError, ValueError):
                     seconds = 0.0
+                beaten.add(parent)
                 calls[parent] = {"id": parent, "tool": obj["tool_name"], "seconds": seconds}
             continue
         for part in message_content(obj):
@@ -267,7 +271,7 @@ def open_wait(log: Path) -> dict | None:
                 calls.setdefault(part.get("id"), {"id": part.get("id"), "tool": part["name"], "seconds": 0.0})
             elif part.get("type") == "tool_result":
                 calls.pop(part.get("tool_use_id"), None)
-    return list(calls.values())[-1] if calls else None
+    return next((c for i, c in calls.items() if i in beaten), next(iter(calls.values()), None))
 
 
 GZIP_MIN_BYTES = 256 << 10     # a finished log smaller than this stays plain text

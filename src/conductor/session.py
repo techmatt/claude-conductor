@@ -435,6 +435,13 @@ def retros(log: EventLog, view: View, repo: str) -> Retro:
     return Retro(last, (pend[1], pend[2]) if pend else None, since, due, parts)
 
 
+def farmed(log: EventLog, item: str) -> bool:
+    """Whether `item` ran with the farm: its retro then gets `remote: true`, since a template
+    has no farm by default and its look back may need a short read."""
+    ev = log.last("start", item=item)
+    return bool(ev and ev.detail.get("remote"))
+
+
 def workflow_retro(log: EventLog, view: View, repo: str, auto: bool = False) -> str:
     """The digest's line: the last retro, the one queued or running, the items counted
     since, and the one due. With `auto` (`[defaults] auto_retros`) conductor queues a due
@@ -447,8 +454,9 @@ def workflow_retro(log: EventLog, view: View, repo: str, auto: bool = False) -> 
     if r.due:
         what = f"post-audit {r.due.item.split('/', 1)[1]} ({', '.join(r.why)})"
         if not auto:
+            farm = ", `remote: true`" if farmed(log, r.due.item) else ""
             text += (f" · **due**: {what}: queue it now (`queue_item`, `meta` `resume: {r.due.item}`, `template: "
-                     "self_audit`, body empty); if it would hold up something running, raise it first instead")
+                     f"self_audit`{farm}, body empty); if it would hold up something running, raise it first instead")
         elif r.pending:
             text += f" · next: {what}, queued once {r.pending[0].split('/', 1)[1]} ends"
         elif repo in view.paused:
@@ -640,8 +648,13 @@ def _clauses(text: str) -> list[str]:
     return [c for c in [*out, text[start:].strip()] if c]
 
 
+# A project's own trigger for a template: `General cleanup: after ~20 feature items`, `Triggers: …`.
+THRESHOLD = re.compile(r"\btriggers\b|\b(?:after|every) (?:about |around )?~?\d+", re.I)
+
+
 def maintenance_due(control: Path) -> list[str]:
-    """`state.md`'s *Maintenance* items marked due, for the head of the digest's facts, without the
+    """`state.md`'s *Maintenance* items marked due and those giving the project's own thresholds
+    (they win over planner.md's defaults), for the head of the digest's facts, without the
     clauses that only record when a template last ran: the facts say that."""
     try:
         body = state_sections(read_text(control / "state.md")).get("maintenance")
@@ -650,11 +663,17 @@ def maintenance_due(control: Path) -> list[str]:
     if body is None:
         return ["No *Maintenance* section in `state.md`."]
     items: list[list[str]] = []
-    for ln in due_items(body):
-        if ln.startswith(("- ", "* ")) or not items:
-            items.append([])
-        items[-1].append(ln)
-    out = []
+    due = due_items(body)
+    for ln in body:
+        if ln.startswith(("- ", "* ")):
+            items.append([ln])
+        elif items and items[-1] and ln.startswith((" ", "\t")) and ln.strip():
+            items[-1].append(ln)
+        else:
+            items.append([])            # a blank or paragraph line ends the item
+    items = [it for it in items if it and (it[0] in due or THRESHOLD.search(" ".join(it)))]
+    out = [ln[m.start():] if (m := re.search(r"\btriggers\b", ln, re.I)) else ln
+           for ln in body if ln.strip() and not ln.startswith(("- ", "* ", " ", "\t")) and THRESHOLD.search(ln)]
     for it in items:
         lead, text = re.match(r"([-*] (?:`[^`]+`: )?)(.*)", " ".join(ln.strip() for ln in it)).groups()
         said = _clauses(text)

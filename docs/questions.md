@@ -46,7 +46,8 @@ Options:
   check; the same call again goes through.
 - **Block.** `block: true`, or no default at all: the call waits until answered,
   however long. That time does not count toward `max_hours`.
-- **Design**. `design: true`, which needs a default and refuses `block`, is for a
+- **Design**. `design: true`, which needs a default and refuses `block`, is for any default safe to
+  carry on with, and always for a
   question touching a stated design principle: Matt's call, not a planner's turn-around.
   So is a lever that reverses a direction the brief or an amendment states, however clear the
   data. In both preambles, so are a ruling that puts over ~30% of a pass's items on one side (asked

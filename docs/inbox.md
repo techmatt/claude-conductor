@@ -63,7 +63,7 @@ the planner reads one file instead of round-tripping a checkpoint, a re-stage an
      planner.md` (else `state.md`'s section); left out when there are none. The
      habits themselves (`session.planner_habits`: under their own heading with a note
      naming the file) come in `start_session`'s return after planner.md;
-   - **Maintenance facts**: first, under "From `state.md`:", its *Maintenance* bullets saying `due`,
+   - **Maintenance facts**: first, under "From `state.md`:", its *Maintenance* lines saying `due` or giving a threshold,
      less the clauses that only record a template's last run (`session.maintenance_due`); then `**due** trim state` when the control `state.md` is
      past `state_budget_kb` (15 KB; `[defaults]`), with its growth and `fold:` lines (`receipts.md`);
      `**due** split state` instead while `state.md` still holds *Planner habits*, *Paged*

@@ -40,7 +40,10 @@ hooked rules: `hooks.md`. The preambles' structure: `preambles.md`.
 | End a started job with `stop`, never `kill` (ends only its shell) | full *Short calls*; the `start` tool text |
 | Scratch in `out/<item>/`; the rest of `out/` is not fresh | both |
 | Working papers under the results folder, committed; readonly: in `out/keep/<item>/`, named at its kept path in report and carry lines | full (`papers` / `papers_readonly`); light readonly the readonly line |
-| Reusable reads in `out/keep/`, named in the report | full |
+| Reusable reads in `out/keep/`, named in the report, with how long they last | full |
+| `design: true` on any ask whose default is safe to carry on with (537 waited 10 min on a plain one) | both |
+| A staging default narrowing a read names what it leaves unread, there and in the report (537) | *stage*, `stage_defaults` |
+| A before/after read names any other measure that moved over 3 SE (550 hid one falling 2,160 to 0) | full, *Measurement* |
 | Scripts in files (read-only one-liners pass the hook) | full (a clause) |
 | Heavy compute below normal priority, at most `{threads}` threads in all, children counted, half beside others (one budget) | full; light `nice` and threads |
 | A full test suite only between sims | both |
@@ -58,11 +61,11 @@ hooked rules: `hooks.md`. The preambles' structure: `preambles.md`.
 | `write_roots` writable | both |
 | Readonly: nothing merges, so ledger entries go in `carry:` | both |
 | *Running beside you*; the latest return rules | both |
-| **Diff review** before the report: one read-only subagent, the diff, rulings, done-when, *What failure looks like*; one more pass at most; a `Diff review:` line; a rules change gets it before fresh seeds, a config self-check is not it | full, writable, not template; Ultracode's adversarial review counts |
+| **Diff review** before the report: one read-only subagent, its findings numbered so the counts check, the diff, rulings, done-when, *What failure looks like*; one more pass at most; a `Diff review:` line; a rules change gets it before fresh seeds, a config self-check is not it | full, writable, not template; Ultracode's adversarial review counts |
 | **Numbers only**: a change the repo's docs define as that: no diff review, a report of a few lines | both (`numbers_only` / `numbers_only_light`), writable, not template |
 | Report header, statuses (`done` / `partial` / `red`, a soft-band miss is `done`), the report-path line | both word for word |
 | Declared `max_hours` a target; none no limit; a stop for time names its limit | `preambles.md` *Time* |
-| A `spare time` outline row; the final read ~40 min before the cap; an early end needs `nothing useful left:` | full, with a time target (`spare`) |
+| A `spare time` outline row; the final read ~40 min before the cap; an early end needs `nothing useful left:`, listing the prompt's cases not read | full, with a time target (`spare`) |
 | A long Python CLI runs unbuffered (`python -u`) | full, *The box* |
 | An art or render round gets the diff review and a whole-record check before its final high-res pass | full, *Diff review* (both forms) |
 | Parts lines exactly `1: done — <why>`, `A<id>: …`, not a bullet | both |

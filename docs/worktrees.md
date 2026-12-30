@@ -104,9 +104,9 @@ tells the executor to commit to its branch, leave nothing uncommitted, and never
   contents, not a doubled `<NNN_name>/<NNN_name>/`. The full
   preamble names that kept path (`kept.where`; a `worktrees = false` repo's own `out/keep/`) for the report
   to point at, and tells an executor to put read outputs a later item could reuse there (a farm's `games.jsonl`, its specs, a readonly
-  write-up). Each repo keeps its newest 3 items' (`KEEP_ITEMS`) and at most 2 GB
-  (`KEEP_BYTES`; the newest always stays). Every non-watch prompt for that repo ends with a
-  *Kept reads* section naming each folder, its item, when it was kept and its files, and (in a
+  write-up). Each repo keeps its newest 3 items' (`KEEP_ITEMS`), any a
+  report names for 7 days (`CITED_DAYS`), and at most 2 GB in all (`KEEP_BYTES`; the newest always stays). Every non-watch prompt for that repo ends with a
+  *Kept reads* section naming each of the newest 3 folders, its item, when it was kept and its files, and (in a
   project that farms) the seed ranges its `farm-seeds` runs spent, from the ledger
   `.conductor/remote/seeds.jsonl`, and
   says the worktree has none of them: an `out/keep/<item>/` in an older report or carry line

@@ -10,7 +10,7 @@ import os
 from . import items, nightshift, session, state
 from .util import write_text
 
-RETRO_FRONT = "---\nrepo: {repo}\nresume: {orig}\ntemplate: self_audit\n---\n"
+RETRO_FRONT = "---\nrepo: {repo}\nresume: {orig}\ntemplate: self_audit\n{farm}---\n"
 
 
 class RetrosMixin:
@@ -75,7 +75,8 @@ class RetrosMixin:
             path = self.cfg.path("queue", repo, f"{name}.md")
             if path.exists():
                 continue
-            write_text(path, RETRO_FRONT.format(repo=repo, orig=orig))
+            write_text(path, RETRO_FRONT.format(
+                repo=repo, orig=orig, farm="remote: true\n" if session.farmed(self.log, orig) else ""))
             rel = self.cfg.rel(path)
             self.log.append("retro", item=f"{repo}/{name}", paths=[rel], file=rel, of=orig, why=r.why,
                             by="conductor")

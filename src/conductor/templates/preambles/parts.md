@@ -28,17 +28,17 @@ Working papers go in `out/keep/{{item_name}}/`, kept at `{{papers}}`: name files
 <!-- papers -->
 Working papers the prompt asks for go
 under the repo's results folder (`{{results}}/{{item_name}}/`), committed (unless the repo's CLAUDE.md files them elsewhere); read outputs
-a later item could reuse go in `out/keep/`, kept at `{{kept}}` for your report to name.
+a later item could reuse go in `out/keep/`, kept at `{{kept}}` for your report to name (it then stays a week, else until 3 newer items keep theirs).
 
 <!-- papers_kept -->
 Working papers the prompt asks for, and read
 outputs a later item could reuse, go in `out/keep/{{item_name}}/` (this repo commits no results folder: the report carries what matters). It is kept at
-`{{papers}}`: your report and `carry:` lines name files there, never `out/keep/`.
+`{{papers}}`, a week once your report names it: your report and `carry:` lines name files there, never `out/keep/`.
 
 <!-- papers_readonly -->
 Working papers the prompt asks for, and read
 outputs a later item could reuse, go in `out/keep/{{item_name}}/` (nothing you write commits). It is kept at
-`{{papers}}`: your report and `carry:` lines name files there, never `out/keep/`.
+`{{papers}}`, a week once your report names it: your report and `carry:` lines name files there, never `out/keep/`.
 
 <!-- run_checks -->
 run them before the report, alone, never chained, output to a file in your `out/` folder: in
