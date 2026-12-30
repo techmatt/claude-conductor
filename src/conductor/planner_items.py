@@ -175,7 +175,8 @@ def data_read(cfg: config_mod.Config, name: str, section: str, part: int, again:
               records: str = "", match: str = "") -> tuple[str, bool]:
     """A file the project declares under `[data]` (conductor.toml: name = a file or folder outside
     git, a Drive folder's `progress.json`, say), read only, by `<name>` or `<name>/<path>`; a folder
-    lists its names, newest first. A path that climbs or links out of it is refused."""
+    lists its names, newest first. A path that climbs or links out of it is refused. A `match`
+    refused though lines hold it says how to search."""
     ref = name.replace("\\", "/").strip().strip("/")
     if not ref:
         rows = [f"- {n}: {p}{'' if p.exists() else ' (missing)'}" for n, p in cfg.data.items()]
@@ -188,7 +189,10 @@ def data_read(cfg: config_mod.Config, name: str, section: str, part: int, again:
     path = (root / rel).resolve() if rel else root
     if ":" in rel or not path.is_relative_to(root):
         return f"{ref!r} is outside the declared {root}", True
+    search = section.strip().lower() == "search"
     if path.is_dir():
+        if search:
+            return f"{ref}/ is a folder: a data search takes one file (without `section`: its names)", True
         found = sorted(((p.stat().st_mtime, p) for p in path.iterdir()), key=lambda f: f[0], reverse=True)
         rows = [f"- {p.name}/" if p.is_dir() else f"- {p.name} ({p.stat().st_size:,} bytes, "
                 f"{clock(datetime.fromtimestamp(at))})" for at, p in found[:LISTED]]
@@ -200,7 +204,15 @@ def data_read(cfg: config_mod.Config, name: str, section: str, part: int, again:
         return f"{ref} is an image: only text files read", True
     if path.stat().st_size > KEPT_MAX_BYTES:
         return f"{ref} is {path.stat().st_size} bytes: over the {KEPT_MAX_BYTES} a read takes", True
-    return disk_file(path, ref if rel else root.name, section, part, again, fields, records, match)
+    label = ref if rel else root.name
+    if match and fields.strip() and not search and not label.lower().endswith(".json"):
+        got, err = "`match` with `fields` reads a `.json` file's records", True
+    else:
+        got, err = disk_file(path, label, section, part, again, fields, records, match)
+    if err and match and not search and not records.strip() and not disk_file(path, label, "search", 0, "", match=match)[1]:
+        got += ("\n\nEvery line holding it: `section=\"search\"` with this `match`"
+                " (JSON lines: `fields=\"a, b.c\"` for just those keys).")
+    return got, err
 
 
 KEPT_MAX_BYTES = 2_000_000      # a kept file larger than this isn't read (a farm's games.jsonl)

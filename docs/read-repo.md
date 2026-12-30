@@ -50,6 +50,16 @@ save = "C:/Code/gdrive-sync/wordwarriors/save"
 (`planner_items.data_read`). Read only, text up to 2 MB (a page past one part: its section list, then its top, `_top`); a path that climbs or links out of
 the declared folder is refused, as is anything undeclared.
 
+**Search in one** (`planner_search.line_search`): `section="search"` with `match` lists every line of
+the file holding the phrase, case and spacing free, as `<line number>: text`, 40 shown (`HITS`) under
+the full count, a line over 300 characters (`DATA_CHARS`) cut around its hit. One file at a time, not a folder. For JSON
+lines (a play log), `fields="tick, run, gains.credits"` prints only those keys, a ` | `-joined row a
+line after its number: dotted for nested ones, blank where a line lacks one, a key none of them has
+named above the rows with the keys they do have; a line that is no JSON object keeps its text. A `match` without
+`section` that is refused though lines hold it names this search. The phrase is matched as the file
+writes it: `"kind":"retirement"` does not find `"kind": "retirement"`. Why: about 20 calls, half of
+them refused, to follow a few events through a 1 MB log in helium-hustle session 67.
+
 ## JSON records
 
 **`records` alone** (`json_value`; no `fields`, no `match`) returns the value at that dotted path

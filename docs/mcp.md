@@ -122,7 +122,7 @@ size in bytes is refused, naming both sizes and the accepted form, unless `shrin
   either: its paragraph, or the block around the match in a long one (`read-items.md`), else `'<phrase>' is nowhere in <file>`;
 - `progress` (an item's last 10 notes whole), `item` (an item's front-matter, prompt,
   amendments and staging questions), `file` (a tracked control file): `read-items.md`;
-- `data` (a `[data]` file or folder outside git): `read-repo.md`, *Declared data*;
+- `data` (a `[data]` file or folder outside git; `section="search"`): `read-repo.md`, *Declared data*;
 - `report` (`name`: `NNN`, `NNN_name`, `repo/NNN_name`): first its brief (`reports.md`, *Briefs*; `review: all`
   gives a long report so; `review` parts are 24 KB) with its `cost:` line; `section` reads one, `"all"` the whole bar a diff review's found /
   fixed / rejected lists and the `Report written to` line (`compact`), `"full"` the file

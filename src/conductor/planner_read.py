@@ -515,11 +515,12 @@ def _read(cfg: config_mod.Config | None, what: str, name: str, section: str, par
     what = (what or "").strip().lower()
     again = f'read(what="{what}"' + (f', name="{name}"' if name else "") + (
         f', section="{section}"' if section else "") + (f', fields="{fields}"' if fields else "") + (
-        f', records="{records}"' if records else "") + (f', match="{match.strip()}"' if match.strip() else "") + ", part={part})"
+        f', records="{records}"' if records else "") + (f', match="{match.strip()}"' if match.strip() else "")
+    again = again.replace("{", "{{").replace("}", "}}") + ", part={part})"      # a JSON phrase holds braces
     match = match.strip()
     json_repo = what in ("repo", "data") and name.strip().lower().endswith(".json")
     if match and (what in ("stats", "picks", "ledger", "progress") or (what == "receipt" and not name.strip())
-                  or (fields.strip() and not json_repo)):
+                  or (fields.strip() and not json_repo and what != "data")):      # `data_read` has its own
         return f"`match` reads a bullet of a file, not {'records' if fields.strip() else what}", True
     if what == "ledger":                    # read before writing a conductor prompt: what ran, what waits
         tail = (_text(ROOT / "prompts" / "ledger.md") or "").splitlines()[-LEDGER_LINES:]
@@ -793,7 +794,8 @@ def _bare(text: str, section: str, part: int, match: str) -> bool:
 def disk_file(path: Path, label: str, section: str, part: int, again: str, fields: str = "", records: str = "",
               match: str = "", outlined: bool = False) -> tuple[str, bool]:
     """A text file read as `repo` reads one: JSON by `fields`, `match` or `records`, else `doc_read`;
-    `outlined`: a bare read of a long one gives its outline."""
+    `outlined`: a bare read of a long one gives its outline; `section` `search` (`data`; `repo` has
+    its own): its lines holding `match`."""
     try:
         data = path.read_bytes()
     except OSError as exc:
@@ -804,6 +806,10 @@ def disk_file(path: Path, label: str, section: str, part: int, again: str, field
         text = data.decode("utf-8-sig").replace("\r\n", "\n")
     except UnicodeDecodeError:
         return f"{label} is not UTF-8 text", True
+    if section.strip().lower() == "search":
+        from .planner_search import line_search
+        got, err = line_search(text, label, match, fields)
+        return (got, True) if err else (paged(got, part, again), False)
     if match and label.lower().endswith(".json"):
         got, err = json_match(text, label, match, fields, records)
         return (got, True) if err else (paged(got, part, again), False)
