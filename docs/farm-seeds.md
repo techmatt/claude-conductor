@@ -84,12 +84,17 @@ is now; N file(s) copied in)`. `src/conductor/remote/tree.py`; tests `test_remot
   a build beside a farmed read fails with "Access is denied" on the `target/release` exe its
   shards hold.
 - **Where.** `.conductor/remote/trees/<n>/`, with `<n>.json` (its key, the files it copied, its
-  holders). Runs of one key share a tree; a tree nobody holds is synced to the next key
-  (changed files only, with a fresh mtime, so builds stay incremental: `target/` stays in the
-  tree); none free, a new one. The repo's
+  holders). Runs of one key share a tree. The repo's
   `worktree_skip` files are left out, as in item worktrees (`--at` archives hold them all).
   Superseded build output is cleared hourly (`retention.md`).
   Deleting `trees/` while no farm runs only costs a full build.
+- **Which tree a key takes** (`tree._pick`): the one already holding it; else an idle one (no
+  live process holds it) whose last good native build is this code's (*Bundles keyed on build
+  inputs*); else a new one while fewer than `keep_trees` (2) are idle; else the least recently
+  used idle one, synced (changed files only, with a fresh mtime, so its build is incremental:
+  `target/` stays in the tree). So two revisions farmed in turn (`--at A`, `--at B`, A, B…)
+  each keep a tree, and going back to either builds nothing. A third revision takes over the
+  older one's tree: farm three or more arms one arm at a time. A tree's first build is a full one.
 - An argument naming a file the tree lacks (a spec in a git-ignored folder) is copied in at
   the same place; a file outside the repo is read where it is.
 - The item's own `target/` is never built or locked by a farm: an item that runs the native exe
@@ -109,11 +114,12 @@ and the native fingerprint. `src/conductor/remote/inputs.py`; tests `test_remote
   reused` when it is. The farm tree is still the commit's.
 - **Trust.** The fingerprint is in the key, so a glob list that misses a file the native code
   reads gets a fresh bundle once the fingerprint moves; the gate decides trust as before.
-- **Native build.** A farm tree records the inputs digest of its last good `native_build`
-  (`<n>.json` `built`); a farm with the same digest skips it: `farm-seeds: native_build skipped:
-  its build inputs are unchanged since this farm tree's last build`. List every file the
+- **Native build.** A farm tree records its last good `native_build` (`<n>.json` `built`: a hash
+  of the inputs digest and the command, cleared while a build runs); a farm with the same one skips it:
+  `farm-seeds: native_build skipped: its build inputs are unchanged since this farm tree's last build`. List every file the
   builds read: a native build skipped on a stale list runs a stale exe.
-- Shown on the sandbox: a doc-only commit's farm kept the key and reused the bundle.
+- Shown on the sandbox: a doc-only commit's farm kept the key and reused the bundle; `--at` A, B, A, B took
+  23, 27, 1.1 and 1.1 s, the last two with both builds skipped.
 
 ## A named commit: `--at`
 

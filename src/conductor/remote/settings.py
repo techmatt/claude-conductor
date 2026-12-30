@@ -67,7 +67,7 @@ class Remote:
     keep_jobs_gb: float = 5.0              # ... and the oldest past this much in all
     keep_bundles: int = 20                 # wasm bundles: the newest this many ...
     keep_bundles_days: float = 3.0         # ... none older than this
-    keep_trees: int = 2                    # farm trees no live process holds, past this many in all, are removed
+    keep_trees: int = 2                    # idle farm trees kept, each with its build; more are removed
     build_inputs: list[str] = field(default_factory=list)   # globs the builds read: bundles keyed on them (`inputs.py`)
 
     @property

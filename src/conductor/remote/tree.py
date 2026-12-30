@@ -11,9 +11,11 @@ incremental and the item's own exe is never locked by a farm.
 Layout, under `.conductor/remote/trees/`: `<n>/` is a copy of the repo's files (tracked,
 plus untracked and unignored: the set `client.repo_key` hashes, less `worktree_skip`); `<n>.json` its key, the
 files it copied (`rel -> [size, mtime_ns, sha256]` of the source) and its holders (pid ->
-create time). A tree is shared by every holder of its key; a tree no live process holds is
-synced to a new key (only changed files are copied, with a fresh mtime, so a build sees
-them); none free: a new one. `trees.lock` serialises taking and releasing."""
+create time). A tree is shared by every holder of its key. Another key takes a tree no live
+process holds (`_pick`): one already built from the same inputs, else a new one while fewer than
+`keep_trees` are idle, else the least recently used, synced (only changed files are copied,
+with a fresh mtime, so a build sees them). So two revisions farmed in turn each keep their
+build. `trees.lock` serialises taking and releasing."""
 
 from __future__ import annotations
 
@@ -172,10 +174,42 @@ def extract(root: Path, rev: str, dest: Path) -> list[str]:
         return sorted(m.name for m in tar.getmembers() if m.isfile())
 
 
-def take(state: Path, root: Path, key: str, pid: int | None = None, rev: str | None = None) -> tuple[Path, int]:
+def used(meta: Path) -> int:
+    """When a farm last took or left the tree: its record is written at both."""
+    try:
+        return meta.stat().st_mtime_ns
+    except OSError:
+        return 0
+
+
+def _pick(trees: Path, key: str, keep: int, mark) -> tuple[Path, dict]:
+    """The record of the tree `key` runs in, and what it holds now ({} for a new one). `mark()`
+    is what `built` would say after a build of this code, or "" (no `build_inputs`)."""
+    metas = sorted((p for p in trees.glob("*.json") if p.stem.isdigit()), key=lambda p: int(p.stem))
+    free = []
+    for meta in metas:
+        data = _read(meta)
+        live = any(_alive(int(k), v) for k, v in (data.get("holds") or {}).items())
+        if data.get("key") == key and (live or (trees / meta.stem).is_dir()):
+            return meta, data
+        if not live:
+            free.append((meta, data))
+    if any(d.get("built") for _, d in free) and (want := mark()):
+        for meta, data in free:
+            if data.get("built") == want and (trees / meta.stem).is_dir():
+                return meta, data
+    if free and len(free) >= keep:
+        return min(free, key=lambda f: used(f[0]))
+    return trees / f"{int(metas[-1].stem) + 1 if metas else 0}.json", {}
+
+
+def take(state: Path, root: Path, key: str, pid: int | None = None, rev: str | None = None, keep: int = 2,
+         mark=None) -> tuple[Path, int]:
     """A tree holding `key`'s code, held for `pid` (this process by default) until `release`.
     Returns the tree (the repo root's copy) and the files copied into it now. With `rev`, the
-    code is that commit's, not the working tree's."""
+    code is that commit's, not the working tree's. `keep`: the idle trees to have before one is
+    synced to other code. `mark(root, names)`: the `built` a build of these files would leave
+    (`inputs.take`)."""
     skip = skip_globs(state, root)
     if rev:
         state.mkdir(parents=True, exist_ok=True)
@@ -185,34 +219,24 @@ def take(state: Path, root: Path, key: str, pid: int | None = None, rev: str | N
                 listing = extract(root, rev, tmp)
             except (OSError, subprocess.CalledProcessError, tarfile.TarError) as exc:
                 raise TreeError(f"commit {rev} could not be read: {exc}") from exc
-            return _take(state, tmp, key, pid, listing, skip)
+            return _take(state, tmp, key, pid, listing, skip, keep, mark)
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
-    return _take(state, root, key, pid, None, skip)
+    return _take(state, root, key, pid, None, skip, keep, mark)
 
 
 def _take(state: Path, root: Path, key: str, pid: int | None, listing: list[str] | None,
-          skip: list[str]) -> tuple[Path, int]:
+          skip: list[str], keep: int, mark) -> tuple[Path, int]:
     pid = pid or os.getpid()
     trees = state / TREES
     with _Lock(state / LOCK):
-        metas = sorted((p for p in trees.glob("*.json") if p.stem.isdigit()), key=lambda p: int(p.stem))
-        held, free = None, None
-        for meta in metas:
-            data = _read(meta)
-            live = {k: v for k, v in (data.get("holds") or {}).items() if _alive(int(k), v)}
-            if data.get("key") == key and (live or (trees / meta.stem).is_dir()):
-                held = (meta, data)
-                break
-            if not live and free is None:
-                free = (meta, data)
-        if held:
-            meta, data = held
-        elif free:
-            meta, data = free
-        else:
-            n = int(metas[-1].stem) + 1 if metas else 0
-            meta, data = trees / f"{n}.json", {}
+        def wanted() -> str:
+            names = source_files(root) if listing is None else listing
+            return mark(root, [n for n in names if not any(matches(n, g) for g in skip)]) if mark else ""
+        try:
+            meta, data = _pick(trees, key, keep, wanted)
+        except (OSError, subprocess.CalledProcessError) as exc:
+            raise TreeError(f"no farm tree could be picked: {exc}") from exc
         tree = trees / meta.stem
         tree.mkdir(parents=True, exist_ok=True)
         try:
@@ -232,7 +256,7 @@ def files(tree: Path) -> dict:
 
 
 def built(tree: Path) -> str:
-    """The build-inputs digest of the tree's last good `native_build`, or ""."""
+    """`inputs.mark` of the tree's last good `native_build`, or ""."""
     return str(_read(tree.with_name(tree.name + ".json")).get("built") or "")
 
 

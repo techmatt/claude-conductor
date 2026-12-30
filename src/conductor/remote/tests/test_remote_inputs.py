@@ -7,7 +7,7 @@ import sys
 
 import pytest
 
-from conductor.remote import contract, inputs, settings, tree
+from conductor.remote import client, contract, inputs, settings, tree
 
 from .conftest import git
 from .test_remote_tree import pinned_project
@@ -36,8 +36,35 @@ def test_a_doc_only_commit_keeps_the_bundle_key_and_skips_the_native_build(farm,
     git(repo, "commit", "-q", "-am", "conf")
     assert farm.run(0, 2) == (0, b"0 new\n1 new\n")
     err = capsys.readouterr().err
-    assert keys(err) != first and "skipped" not in err and built.read_text() == "xx"
+    other = farm.r.state / tree.TREES / "1" / "built.txt"                    # its own tree: the first keeps its build
+    assert keys(err) != first and "skipped" not in err and (built.read_text(), other.read_text()) == ("x", "x")
     assert farm.record()["key"] == keys(err)[0]
+
+
+def test_two_revisions_farmed_in_turn_each_keep_their_build(farm, tmp_path, capsys):
+    """helium-hustle 587: twelve `--at` farms alternating two commits rebuilt tree 0 each time."""
+    pinned_project(farm, tmp_path, build_inputs='["sim.py", "conf.txt"]', seed_seconds="10")
+    repo, trees = tmp_path / "code", farm.r.state / tree.TREES
+    revs = [git(repo, "rev-parse", "HEAD").strip()]
+    for name in ("conf.txt", "README.md", "conf.txt"):                       # B, B plus docs, C
+        (repo / name).write_text(f"{name} {len(revs)}\n", encoding="utf-8")
+        git(repo, "commit", "-q", "-am", name)
+        revs.append(git(repo, "rev-parse", "HEAD").strip())
+    a, b, b_docs, c = revs
+
+    def at(rev):
+        assert client.main(["--at", rev, "0", "2", str(tmp_path / "o.txt")]) == 0
+        return "native_build skipped" in capsys.readouterr().err
+    assert [at(r) for r in (a, b, a, b, a, b_docs)] == [False, False, True, True, True, True]
+    assert not at(c) and sorted(p.name for p in trees.glob("*.json")) == ["0.json", "1.json"]   # bounded: a's tree goes
+    assert at(b) and at(c) and not at(a)
+    farm.r.native_build = [*farm.r.native_build, "other"]                    # another command: built again
+    assert inputs.native_build(farm.r, trees / "0", trees / "0", "d", lambda *_: _Failed, lambda _: None) == 1
+    assert tree.built(trees / "0") == ""                                     # a failed build leaves no claim
+
+
+class _Failed:
+    returncode, stderr = 1, ""
 
 
 def test_the_bundle_key_moves_with_the_fingerprint_and_without_inputs_stays_the_commit(farm, tmp_path, capsys):

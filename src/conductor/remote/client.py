@@ -828,7 +828,7 @@ def _dispatch(r: settings.Remote, first: int, count: int, out: Path, args: list[
     pinned = None
     if key and r.pin:
         try:
-            pinned, copied = tree.take(r.state, root, key)
+            pinned, copied = inputs.take(r, root, key)
             say(f"runs from farm tree {pinned} (the code as it is now; {copied} file(s) copied in)")
             tree.add_args(root / r.dir, pinned / r.dir, args)
         except tree.TreeError as exc:
@@ -853,7 +853,7 @@ def _dispatch_at(r: settings.Remote, first: int, count: int, out: Path, args: li
     named = "" if sha.startswith(rev.lower()) else f", resolved now: give later queued runs {key}"
     say(f"native from commit {key} (--at {rev}{named}; the working tree is not used)")
     try:
-        pinned, copied = tree.take(r.state, root, key, rev=sha)
+        pinned, copied = inputs.take(r, root, key, rev=sha)
     except tree.TreeError as exc:
         say(str(exc))
         return 2

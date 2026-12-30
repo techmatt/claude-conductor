@@ -189,8 +189,7 @@ def prune_bundles(r: settings.Remote, text: str, dry: bool = False, now: float |
 
 
 def prune_trees(r: settings.Remote, dry: bool = False, now: float | None = None) -> Pruned:
-    """Farm trees: while there are more than `keep_trees`, the highest-numbered one no live
-    process holds goes (a free tree is reused lowest first, so the high ones are the idle ones).
+    """Farm trees no live process holds: the `keep_trees` most recently used stay, the rest go.
     Also a `--at` extraction a killed run left behind."""
     now = time.time() if now is None else now
     out = Pruned("trees")
@@ -211,10 +210,8 @@ def prune_trees(r: settings.Remote, dry: bool = False, now: float | None = None)
             data = tree._read(meta)
             if not any(tree._alive(int(k), v) for k, v in (data.get("holds") or {}).items()):
                 free.append(meta)
-        count = len(metas)
-        for meta in reversed(free):
-            if count <= r.keep_trees:
-                break
+        free.sort(key=tree.used, reverse=True)
+        for meta in free[r.keep_trees:]:
             folder = trees / meta.stem
             n = size(folder)
             if not dry:
@@ -222,7 +219,6 @@ def prune_trees(r: settings.Remote, dry: bool = False, now: float | None = None)
                 meta.unlink(missing_ok=True)
             out.names.append(meta.stem)
             out.bytes += n
-            count -= 1
         for meta in metas:
             if meta.stem not in out.names:
                 out.kept, out.kept_bytes = out.kept + 1, out.kept_bytes + size(trees / meta.stem)

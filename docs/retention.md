@@ -63,7 +63,7 @@ In a project with `[remote]`, newest first:
 |---|---|---|
 | `jobs/<id>/` | past its age, or the oldest past the size cap in all (the newest within its age always stays) | `keep_jobs_days` (2), `keep_jobs_gb` (5) |
 | `bundles/<key>` with its `.build.log`, `.spawn.log`, `.failed` | past the count or its age | `keep_bundles` (20), `keep_bundles_days` (3) |
-| `trees/<n>/` and `<n>.json` | while more than the bound exist, the highest-numbered one no live process holds (a free tree is reused lowest first) | `keep_trees` (2) |
+| `trees/<n>/` and `<n>.json` | idle (no live process holds it) and past the bound, the least recently used first; held ones don't count | `keep_trees` (2) |
 | a tree's `target/` profiles | superseded: not named in the `[remote]` commands, written by no farm in a day, another profile built since | none |
 | `rev-*/` | a `--at` extraction (or a cleared profile) a killed run left, after a day | none |
 

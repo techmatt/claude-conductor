@@ -115,16 +115,17 @@ def test_bundles_keep_the_newest_and_any_in_use(tmp_path):
     assert (r.state / "bundles" / "aaaaaaaaaaa4").is_dir() and (r.state / "bundles" / "bbbbbbbbbbb5").is_dir()
 
 
-def test_free_farm_trees_past_the_bound_go_highest_first(tmp_path):
+def test_idle_farm_trees_past_the_bound_go_least_recently_used_first(tmp_path):
     r = _remote(tmp_path, keep_trees=2)
     trees = r.state / "trees"
     for n in range(4):
         (trees / str(n)).mkdir(parents=True)
         holds = {str(os.getpid()): None} if n == 3 else {}
         (trees / f"{n}.json").write_text(json.dumps({"key": f"k{n}", "files": {}, "holds": holds}), encoding="utf-8")
+        os.utime(trees / f"{n}.json", (1e9 - n, 1e9 - n))
     p = retention.prune_trees(r)
-    assert p.names == ["2", "1"]                               # 3 is held; 0 is kept
-    assert sorted(x.name for x in trees.iterdir()) == ["0", "0.json", "3", "3.json"]
+    assert p.names == ["2"]                                    # 3 is held; of the idle, 0 and 1 were used last
+    assert sorted(x.name for x in trees.iterdir()) == ["0", "0.json", "1", "1.json", "3", "3.json"]
 
 
 def test_a_pruned_bundle_is_built_again(tmp_path):

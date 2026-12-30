@@ -63,11 +63,20 @@ def test_a_tree_is_shared_by_its_key_synced_when_free_and_another_key_gets_its_o
     for t in (a, b):
         tree.release(t)
     (repo / "extra.txt").write_text("x", encoding="utf-8")
-    c, copied = tree.take(state, repo, "k3")                             # free again: synced in place
+    c, copied = tree.take(state, repo, "k3")                             # two idle: the least recently used, synced
     assert c.name == "0" and copied == 2 and (c / "conf.txt").read_text() == "new\n"
     (repo / "extra.txt").unlink()
     tree.release(c)
-    c, copied = tree.take(state, repo, "k4")
+    c, copied = tree.take(state, repo, "k4", keep=1)
+    assert c.name == "1"                                                 # 0 was used last
+    tree.release(c)
+    (repo / "extra.txt").write_text("x", encoding="utf-8")
+    c, copied = tree.take(state, repo, "k5")
+    assert c.name == "0" and copied == 0
+    (repo / "extra.txt").unlink()
+    tree.release(c)
+    tree.release(tree.take(state, repo, "k6")[0])
+    c, copied = tree.take(state, repo, "k7")
     assert copied == 1 and not (c / "extra.txt").exists()                # a file gone from the source goes
     tree.release(c)
     git(repo, "checkout", "conf.txt")
@@ -146,7 +155,7 @@ def test_worktree_skip_files_stay_out_of_a_tree_at_a_commit_too(farm, tmp_path):
     conf.write_text(conf.read_text(encoding="utf-8").replace(
         'code = "../code"', 'code = { path = "../code", worktree_skip = ["res/**/*.png"] }'), encoding="utf-8")
     for key, rev in (("k2", None), ("k3", "HEAD")):             # a tree that had it loses it
-        a, _ = tree.take(farm.r.state, repo, key, rev=rev)
+        a, _ = tree.take(farm.r.state, repo, key, rev=rev, keep=1)
         assert a.name == "0" and not (a / "res" / "a.png").exists() and (a / "res" / "a.json").exists()
         tree.release(a)
 
