@@ -365,6 +365,8 @@ def outline(text: str) -> str:
 # A report's sections a first read (and `review: all`) returns whole: what Matt decides, what blocks
 # and what a retro asks the planner to carry to conductor (*About conductor*).
 DECIDES = re.compile(r"for matt|decision|default|question|deferred|block|partial|\bred\b|about conductor", re.I)
+# And what the planner acts on in the same turn: what missed or comes next, the design doc's lines.
+ACTS = re.compile(r"still off|off target|design doc", re.I)
 REVIEW_LIST = re.compile(r"^\s*(- )?\**diff review\b", re.I)
 
 
@@ -384,18 +386,27 @@ def compact(text: str) -> str:
     return "\n".join(out).rstrip() + "\n"
 
 
-def brief(text: str, call: str = "") -> str:
-    """A report's first read: its header, the sections that ask Matt or say what blocks,
-    whole, and the rest by name and size. `call`: the read that names it (`review: all`)."""
+def brief(text: str, call: str = "", opening: bool = True) -> str:
+    """A report's first read: its header, its opening (what stands before the first section),
+    the sections that ask Matt, block, missed or change the design doc, whole, and the rest by
+    name and size. `call`: the read that names it (`review: all`); without `opening`, a bundle
+    short of room, that is listed instead."""
     body = compact(text)
     lines = body.splitlines()
     n = next((i for i, ln in enumerate(lines) if not re.match(r"^[a-z_]+:", ln)), len(lines))
     rest = "\n".join(lines[n:])
     title = next((ln for ln in rest.splitlines() if ln.startswith("# ")), "")
     whole, listed, rows = [], [], rest.splitlines()
-    for h, a, b in sections(rest):
+    found = sections(rest)
+    top = "\n".join(ln for ln in rows[:found[0][1] if found else len(rows)] if ln != title).strip()
+    if top and opening:
+        whole.append(top)
+    elif top:
+        listed.append(f"- its opening, before the first section ({len(top.encode('utf-8'))} bytes): "
+                      "left out for room, in `\"all\"`")
+    for h, a, b in found:
         chunk = "\n".join(rows[a:b]).rstrip()
-        if DECIDES.search(h):
+        if DECIDES.search(h) or ACTS.search(h):
             whole.append(chunk)
         else:
             listed.append(f"- {h} ({len(chunk.encode('utf-8'))} bytes)")

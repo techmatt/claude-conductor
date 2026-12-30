@@ -3,9 +3,10 @@ The unreviewed-reports summary, then each report (with a red item's reasons and 
 of its amendments, audit notes and setup log), then, for `review: all`, conductor's own
 reports past the planner's marker (`planner-notes.md`). `review: all` gives each report whole
 when short, while the bundle has room (`ALL_WHOLE`), else its brief (`planner_read.brief`:
-header, the sections that ask Matt or block, the rest by name), a red one whole; `review:
-next` is the oldest report due, whole when short, else its brief; the project's only report due
-is whole up to `ALONE`, by either;
+header, opening, the sections that ask Matt, block, missed or change the design doc, the
+rest by name), a red one whole; past one part (`planner_read.REVIEW_CAP`) the newest briefs
+lose their opening first. `review: next` is the oldest report due, whole when short, else its
+brief; the project's only report due is whole up to `ALONE`, by either;
 `review: <item>` gives it whole. Each carries what runs and is queued and the open questions.
 It marks nothing reviewed: that stays `reviewed:`."""
 
@@ -28,16 +29,26 @@ ALL_WHOLE = 16000       # bytes of whole reports in one `review: all`, oldest fi
 
 
 class Room:
-    """What is left of a bundle's bytes for whole reports."""
+    """What is left of a bundle's bytes for whole reports, and its briefs with and without
+    their opening, in order."""
 
     def __init__(self, left: int):
         self.left = left
+        self.briefs: list[tuple[str, str]] = []
 
     def take(self, size: int, most: int) -> bool:
         if size > min(most, self.left):
             return False
         self.left -= size
         return True
+
+    def fit(self, text: str, cap: int) -> str:
+        """`text` with its briefs' openings left out, newest first, until it is within `cap`."""
+        for full, short in reversed(self.briefs):
+            if len(text.encode("utf-8")) <= cap:
+                break
+            text = text.replace(full, short, 1)
+        return text
 
 
 @dataclass
@@ -62,7 +73,10 @@ def _inline(path: Path, room: Room, call: str = "", level: str = "### ", most: i
         if call and room.take(len((short := planner_read.compact(text).strip()).encode("utf-8")), most):
             text = short
         elif call and planner_read.sections(text):
-            text = planner_read.brief(text, call).strip()
+            full, bare = (_demote(planner_read.brief(text, call, opening).strip(), level) for opening in (True, False))
+            if len(bare) < len(full):
+                room.briefs.append((full, bare))
+            return ["", full]
         return ["", _demote(text, level)]
     except FileNotFoundError:
         return [f"- the report file is missing: `{path}`"]
@@ -113,8 +127,8 @@ def render(cfg: Config, view: View, rel: str, item_id: str | None = None, root: 
     out = [f"# Review — {cfg.project}", "",
            f"Written for `{rel}` at {clock(now())}: `review: {what}`. Nothing is marked reviewed: "
            "`reviewed:` comes only from processing a report, as process X / process all does."
-           + (" Each short report below is whole while they fit, any other its brief (header, what asks Matt "
-              "or blocks; a red whole): read those sections by name." if everything else "")
+           + (" Each short report below is whole while they fit, any other its brief (header, opening, what "
+              "asks Matt, blocks, missed or changes the design doc; a red whole): read the rest by name." if everything else "")
            + (f" {len(due)} due, this the oldest." if due_next and due else ""),
            f"Now: {inbox.model_line()}.",
            *(planner_read.repo_lines(cfg, log, view) if log else []),
@@ -139,5 +153,5 @@ def render(cfg: Config, view: View, rel: str, item_id: str | None = None, root: 
                 bundle.conductor.append(name)
                 call = f'`read(what="conductor-report", name="{name}")`'
                 out += ["", f"### {name}", f"- report: `{p}`", *_inline(p, room, call, "#### ")]
-    bundle.text = "\n".join(out) + "\n"
+    bundle.text = room.fit("\n".join(out) + "\n", planner_read.REVIEW_CAP)
     return bundle

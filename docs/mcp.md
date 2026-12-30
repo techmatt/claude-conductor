@@ -123,11 +123,8 @@ size in bytes is refused, naming both sizes and the accepted form, unless `shrin
 - `progress` (an item's last 10 notes whole), `item` (an item's front-matter, prompt,
   amendments and staging questions), `file` (a tracked control file): `read-items.md`;
 - `data` (a `[data]` file or folder outside git): `read-repo.md`, *Declared data*;
-- `report` (`name`: `NNN`, `NNN_name`, `repo/NNN_name`): first its header lines (bar
-  `model:` and those saying `none`), its `cost:` line (`reports.md`), title, the sections asking Matt or saying what blocks
-  whole (*For Matt*, decisions, defaults, questions, deferred, blocks, partial, red, *About conductor*: `planner_read.brief`; `review: all`
-  gives a long report so; `review` parts are 24 KB) and the
-  rest by name and size; `section` reads one, `"all"` the whole bar a diff review's found /
+- `report` (`name`: `NNN`, `NNN_name`, `repo/NNN_name`): first its brief (`reports.md`, *Briefs*; `review: all`
+  gives a long report so; `review` parts are 24 KB) with its `cost:` line; `section` reads one, `"all"` the whole bar a diff review's found /
   fixed / rejected lists and the `Report written to` line (`compact`), `"full"` the file
   as written; `audit`: its notes. A report with no `## ` sections comes as `"all"` at once. A
   resume's prompt (`.api2.md`) never makes a name ambiguous; a missing report says why

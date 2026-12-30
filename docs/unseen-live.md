@@ -1,0 +1,25 @@
+# Shipped, not yet seen live
+
+What a prompt shipped and tests cover, but no real project has shown working yet. Beside
+`HANDOFF.md` *Open*, which holds the newest ones and the work to do; a line goes once its case is
+seen live (or found broken: then it is an *Open* line).
+
+- Unseen live: `◐ 1 running` on a cut taskbar button (127); `matt:` only on real hand-offs (131–132); the revisit nudge, `--at` old sides (133); aicomplete's cause in a sim's last 20 lines (134).
+- **119–124**: the worker test with the laptop joined; the farm reminder only on real direct runs (124); anything lost in *Dropped in 123*, diff reviews' worth; unseen: **Run game** (119), `UNCHANGED_RE` over-catching (121), legit denials (122).
+- **190**, unseen live: an item reading its design doc tab itself (a headless probe read helium's).
+- **172**, unseen live: does `SessionStart` `compact` fire in `-p`?
+- **182**, unseen live: does a `Stop` hook block in `-p`, and does Claude Code honour its 660 s timeout? A `parts:` false positive on a prompt's numbered method steps?
+- **184**, unseen live: do executors keep to the `spare time` row?
+- **181**, unseen live: a loaded farm beside the laptop (`farm:` 0 local?); does its own load flap it?
+- **174**, unseen live: an `on_pick` on a real save (fractals' next blind test), a busy-repo wait.
+- Unseen live: a two-picker `needs_pick`, `kept/` carry paths (150); SubagentStop's `agent_id` = the Agent call's id? (151); `( … ) &` refusals, fresh seeds after review, `use`/`needs` slow lines (152); a cut's time, landed lines (153); a `hung_wait` interrupt or kill (155); a crash's app restart (162); a watch's design conflict as a `notify:` (159), its `notify!:` only when Matt must act (179); a review on the brief inbox, `bullets` on a live state.md (163); a `header:` warning, `land`'s parked (164).
+- **143**, unseen live: a `[rules]` edit carried; a `memory_note`; a stub report; `quiet` holding another project. **148**: do executors stop writing heredoc scripts?
+- **147**, unseen live: the hourly sweep in a daemon; job order on a multi-row farm; `--native-only`; 2 days / 5 GB of jobs right?
+- **144**, fake-tested only: check the usage-limit wait (box's zone) and `retry: … model:` on the first live limit red; build nothing till then.
+- **114–115**, unseen live: `--cancel` freeing `aic-sim.exe`, a killed `native_build` finishing; toast settle times, a renumbered item's `depends_on`.
+- **199**, unseen live: an item with the setting on `opus` recording `model: claude-opus-5-6` (the setting was `fable` when it landed).
+- **201**, unseen live: an `amend` with `needs_pick`; a `match` in a big source file answering in one read.
+- **200**, unseen live: an item running `farm-seeds --workers` instead of asking for a worker; a planner queuing a due retro at start.
+- **135**: unseen live: does a `--resume` with `--model` keep the stage's cache; do Fable items obey preamble and hooks?
+- **111**: unseen live: a `--resume` after a 403 carrying on mid-step, its cost. **110**: kept reads' 3 items / 2 GB right?
+- **109's `warnings:`**: unseen live. aicomplete's design checker (205) is the first user: its `CLAUDE.md` *Warning checks* or `warning_checks` is its planner's to add; do executors run the checks and copy the parts verbatim?

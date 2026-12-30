@@ -180,9 +180,24 @@ The signals that mark a report read (`signals.md` has the file format and *Tidy-
   for a later `report_changed` to name.
 - **review** — `review: all`, `review: next` or `review: <ref>` (one token; the ref resolves as for
   `reviewed:`, so `code/2` works) rewrites `review.md` whole: the unreviewed reports'
-  briefs (a red whole), the oldest one due (in a file with `reviewed:` lines before it, the one after those), or that one finished item's report whole, reviewed or not, plus conductor's own past
+  briefs (*Briefs*; a red whole), the oldest one due (in a file with `reviewed:` lines before it, the one after those), or that one finished item's report whole, reviewed or not, plus conductor's own past
   the planner's marker for `all` (layout: `inbox.md`, *Review bundle*), and logs `review`.
   It marks nothing reviewed. A queued or running item, an unknown or ambiguous ref, or
   a non-repo prefix is refused (`review: code/003_x has not finished; only a finished
   item's report can be reviewed`, `review: no finished item '009'`); a multi-word
   value fails the syntax check.
+
+## Briefs
+
+A report's first read, and a long one's part of `review: all` / `next` (`planner_read.brief`):
+its header lines (bar `model:` and those saying `none`), its title, its **opening** (all that
+stands before the first `## ` section), and whole, the sections whose heading matches:
+
+- `DECIDES`: *For Matt*, decision, default, question, deferred, block, partial, red, *About
+  conductor*;
+- `ACTS` (217): "still off", "off target", "design doc": what missed or comes next, and the
+  design doc lines the planner edits in the same turn.
+
+The rest is listed by name and size. A bundle past one part (`REVIEW_CAP`, 24 KB) leaves
+openings out, the newest report's first and the oldest's last, until it fits; each is then
+listed with its size as `left out for room`. The report's own `read` always has it.

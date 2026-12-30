@@ -97,3 +97,4 @@ command (`docs/restart.md`).
 | `docs/daemon-state.md` | The daemon's fields: which mixin writes each, which share writers, `holds` |
 | `docs/development.md` | The test suite, its lanes and the fake executor |
 | `docs/known-limits.md` | Accepted gaps, by area |
+| `docs/unseen-live.md` | Shipped and tested, not yet seen working on a real project |
