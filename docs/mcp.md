@@ -20,7 +20,8 @@ it says so and names `read(what="receipt")` for later. The daemon tells its writ
 prints it (`requests/<stamp>`), the receipt's own path or a failed request's `.failed`
 folder; with no receipt it says `failed: <reason>` for a request the daemon refused, or
 `written, no receipt yet` for a mark not taken. A request whose handling raised still
-gets its receipt.
+gets its receipt. An accepted write may end with an `open staging questions: …` line (`questions.md`,
+*On a write's receipt*).
 
 Every write tool but `start_session` and `note` takes `session`, the chat's own session
 number; a closed or superseded session's write is refused (`stale-sessions.md`).

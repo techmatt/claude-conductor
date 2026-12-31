@@ -51,7 +51,7 @@ def progress(cfg: config_mod.Config, name: str, part: int, again: str) -> tuple[
     return paged("\n".join([head, *lines]), part, again), False
 
 
-def _located(cfg: config_mod.Config, view: state.View) -> dict[str, tuple[str, Path]]:
+def located(cfg: config_mod.Config, view: state.View) -> dict[str, tuple[str, Path]]:
     """Every item conductor holds a file of: id → (state, file), the latest state winning."""
     out: dict[str, tuple[str, Path]] = {}
     for i, it in items.proposed(cfg).items():
@@ -76,7 +76,7 @@ def item(cfg: config_mod.Config, name: str, section: str, part: int, again: str,
     log = EventLog(cfg.events_db)
     try:
         view = state.scan(cfg, log)
-        found = _located(cfg, view)
+        found = located(cfg, view)
         item_id, why = _pick(name, list(cfg.repos), list(found), "held, queued, staged, running or finished item")
         if item_id is None:
             return why, True

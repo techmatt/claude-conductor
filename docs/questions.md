@@ -150,6 +150,16 @@ reviewed", and `review.md` quotes them in that item's own section, not under the
 `reviewed:` drops them (a ruling against one is a follow-up). An amendment after the launch answers them too, those its `answers` names: once all are,
 the entry becomes one line, "its N questions answered by amendment #a, #b".
 
+**On a write's receipt** (`open_rulings.py`): the planner's MCP server ends an accepted `signal`,
+`queue_item`, `amend`, `edit_state`, `answer` or `park` with one line while a ruling is open:
+`open staging questions: app/602_x (4, staged 2:12pm) · read(what="item", name="602")`, or
+`(3, running on defaults)` once launched, until it merges; a running item's open `design` questions as
+`open design questions: app/602_x (1, running on defaults) · read(what="question", name=…)`; several joined by `; `.
+Each is named once to a planner session, again when the item asks something new or launches on
+its defaults, never because some were answered. Text that already lists them (an amendment's
+receipt, the review after `review:`) counts as naming them. What was named is kept in
+`.conductor/rulings_named.json`, for the last 5 sessions. Receipt files and bridge writes don't carry it.
+
 **Main moved under a stage**. The launch's `start` carries `landed` (commits since the stage); with any, the resume
 message's defaults paragraph adds *Main moved since you staged (N commit(s))*: re-check each
 question's premise on the current tree, and follow the tree over a default it answers. The

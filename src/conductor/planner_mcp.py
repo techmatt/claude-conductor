@@ -31,7 +31,7 @@ import yaml
 
 from . import config as config_mod
 from . import daemon_receipts as receipts
-from . import git, grace, images, items, memory_notes, picks, questions, request, session, stale, state, waits
+from . import git, grace, images, items, memory_notes, open_rulings, picks, questions, request, session, stale, state, waits
 from . import planner_read as rd
 from .app import actions
 from .daemon_receipts import rel_for
@@ -470,7 +470,8 @@ class PlannerServer:
         cfg = self.project(a)
         if stale.checked(name, a):
             self.check_session(cfg, name, a)
-        return getattr(self, name)(cfg, a)
+        said = getattr(self, name)(cfg, a)
+        return said + open_rulings.after_write(cfg, a, said) if name in open_rulings.WRITES else said
 
     def check_session(self, cfg: config_mod.Config, name: str, a: dict) -> None:
         """Refuse a write from a closed or superseded session (`stale.py`); an `exception:`

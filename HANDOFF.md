@@ -64,6 +64,7 @@ Accepted gaps nobody plans to fix unless they bite live in `docs/known-limits.md
 
 Chores:
 
+- **222**, unseen live: a planner reading an item's staging questions on a receipt's `open staging questions:` line.
 - **221**, unseen live: a planner following an event through a play log in one search.
 - **220**, unseen live: helium-hustle's next paired `--at` reads saying `native_build skipped` from each side's second farm on.
 - helium-hustle 588 (retro of 561), staging template: for a new rule, program line or verb, have the staging plan fill in a table with one row per outcome (did all, did some, nothing to do, short, locked) and what the player sees for each, and ask about every empty cell. Would have saved 561 a question and about 15 minutes of rework; the prompt side is now a helium-hustle planner habit.
