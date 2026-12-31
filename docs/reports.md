@@ -201,3 +201,7 @@ stands before the first `## ` section), and whole, the sections whose heading ma
 The rest is listed by name and size. A bundle past one part (`REVIEW_CAP`, 24 KB) leaves
 openings out, the newest report's first and the oldest's last, until it fits; each is then
 listed with its size as `left out for room`. The report's own `read` always has it.
+
+`review: next` gives a report of up to 6 KB (`review.NEXT`, measured without the diff-review
+lists) whole, under the line `- the report is whole below …: don't read it again`. If that
+takes the bundle past `REVIEW_CAP`, it gives the brief instead, for a red too.

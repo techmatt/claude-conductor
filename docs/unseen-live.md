@@ -4,6 +4,8 @@ What a prompt shipped and tests cover, but no real project has shown working yet
 `HANDOFF.md` *Open*, which holds the newest ones and the work to do; a line goes once its case is
 seen live (or found broken: then it is an *Open* line).
 
+- **221**, unseen live: a planner following an event through a play log in one search.
+- **220**, unseen live: helium-hustle's next paired `--at` reads saying `native_build skipped` from each side's second farm on.
 - **202**, unseen live: a planner processing reports by `review: next` alone; a new repo's first item with `config:`; answering design questions on its own take.
 - **203**, unseen live: an executor using `numbers_only:` (needs helium-hustle 469's section landed). Full text of 203–206: 203's report.
 - **204**, unseen live: a real `closeout:` letting the next session start; claude.ai's client listing `override`; aicomplete's daemon was down, so its token retires at its next start.

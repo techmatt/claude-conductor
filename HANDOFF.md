@@ -64,6 +64,7 @@ Accepted gaps nobody plans to fix unless they bite live in `docs/known-limits.md
 
 Chores:
 
+- **224**, unseen live: a planner processing a report `review: next` gave whole (to 6 KB) without reading it again; helium-hustle re-read 616 and 617, whole already.
 - **223**, unseen live: a planner reading `playlogs/newest` with `part=-1`.
 - Matt, Dec 30: always use the Oxford comma, across all his projects. Executors see it only if the preamble (or each repo's CLAUDE.md) says so; helium-hustle's text rules get it by a parked edit.
 - helium-hustle 611 (retro of 602): when an item takes a goal or tool away from a stretch of play, planner.md's prompt guidance could ask what the player sees there instead; for 602 it would have saved an amendment to 609.
@@ -73,8 +74,6 @@ Chores:
 - helium-hustle 611: "Size the plan to use it" in the staging prompt invites an outline stretched to the cap (602 said 8:00pm, finished 6:03pm); ask for the expected time, the cap a limit only.
 - helium-hustle 618 (general cleanup): with no `remote: true`, `farm-seeds` is a stub, so its paired read ran natively (~34 min, plus ~20 min of friction). On a `[remote]` project the vocab's **general cleanup R** row could set `remote: true`.
 - **222**, unseen live: a planner reading an item's staging questions on a receipt's `open staging questions:` line.
-- **221**, unseen live: a planner following an event through a play log in one search.
-- **220**, unseen live: helium-hustle's next paired `--at` reads saying `native_build skipped` from each side's second farm on.
 - helium-hustle 588 (retro of 561), staging template: for a new rule, program line or verb, have the staging plan fill in a table with one row per outcome (did all, did some, nothing to do, short, locked) and what the player sees for each, and ask about every empty cell. Would have saved 561 a question and about 15 minutes of rework; the prompt side is now a helium-hustle planner habit.
 - helium-hustle 588 (retro of 561), commit names in reports: 561's report names four branch commits, but its branch landed squashed, so none is on main. Have conductor add the landed commit to the report's header.
 - helium-hustle 588 (retro of 561), fast answers to design questions: a planner's answer to a `design: true` question was reversed by Matt about three minutes later, after it was built. Let such an answer be marked provisional, so the executor waits before building a non-default part. Small saving in 561, where the answer was also the default.
