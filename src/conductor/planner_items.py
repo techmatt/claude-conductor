@@ -13,7 +13,8 @@ from . import config as config_mod
 from . import git, items, kept, on_pick, picks, questions, spend, state
 from .events import EventLog
 from .inbox import outline_line, progress_line, reply_to
-from .planner_read import IMAGES, LISTED, disk_file, doc_read, paged
+from .planner_match import _squash
+from .planner_read import IMAGES, disk_file, doc_read, paged
 from .util import FrontMatterError, clock, read_text, split_front_matter
 
 NOTES = 10                  # progress notes a `progress` read returns, newest last
@@ -171,11 +172,43 @@ def picks_read(cfg: config_mod.Config, name: str, fields: str, section: str, par
     return paged("\n".join(out), part, again), False
 
 
+DATA_LISTED = 10                # names a bare read of a data folder lists
+DATA_MAX_BYTES = 20_000_000     # a long game's play log passes 5 MB; a read still returns one part
+
+
+def _by_time(folder: Path) -> list[tuple[float, Path]]:
+    """What `folder` holds, last changed first, as (time, path)."""
+    return sorted(((p.stat().st_mtime, p) for p in folder.iterdir()), key=lambda f: f[0], reverse=True)
+
+
+def _row(at: float, p: Path, lead: str = "- ") -> str:
+    return f"{lead}{p.name}/" if p.is_dir() else (
+        f"{lead}{p.name} ({p.stat().st_size:,} bytes, {clock(datetime.fromtimestamp(at))})")
+
+
+def _folder(path: Path, ref: str, section: str, part: int, again: str, match: str) -> tuple[str, bool]:
+    """A data folder's names, newest first: `DATA_LISTED` and the total on a bare read, all of them
+    by `part`, those holding `match` by that."""
+    found = _by_time(path)
+    if match:
+        hits = [f for f in found if _squash(match) in _squash(f[1].name)]
+        if not hits:
+            return f"no name in {ref}/ holds {match!r} ({len(found)} there)", True
+        head = f"{ref}/ ({len(hits)} of {len(found)} names hold {match!r}, newest first):"
+        return paged("\n".join([head, *(_row(*f) for f in hits)]), part, again), False
+    rows = [f"{ref}/ ({len(found)}, newest first):", *(_row(*f) for f in found)]
+    if part == 0 and section.strip().lower() != "all" and len(found) > DATA_LISTED:
+        return "\n".join([*rows[:DATA_LISTED + 1], f"… and {len(found) - DATA_LISTED} more: `part=1` lists all, "
+                          f"`match` the names holding a phrase; `{ref}/newest` reads the newest file"]), False
+    return paged("\n".join(rows), part, again), False
+
+
 def data_read(cfg: config_mod.Config, name: str, section: str, part: int, again: str, fields: str = "",
               records: str = "", match: str = "") -> tuple[str, bool]:
     """A file the project declares under `[data]` (conductor.toml: name = a file or folder outside
     git, a Drive folder's `progress.json`, say), read only, by `<name>` or `<name>/<path>`; a folder
-    lists its names, newest first. A path that climbs or links out of it is refused. A `match`
+    lists its newest names (`_folder`), and `<folder>/newest` is its last changed file, named in
+    the first line. A path that climbs or links out of it is refused. A `match`
     refused though lines hold it says how to search."""
     ref = name.replace("\\", "/").strip().strip("/")
     if not ref:
@@ -190,20 +223,27 @@ def data_read(cfg: config_mod.Config, name: str, section: str, part: int, again:
     if ":" in rel or not path.is_relative_to(root):
         return f"{ref!r} is outside the declared {root}", True
     search = section.strip().lower() == "search"
+    head = ""
+    if path.name.lower() == "newest" and not path.exists() and path.parent.is_dir():
+        found = [f for f in _by_time(path.parent) if f[1].is_file() and f[1].resolve().is_relative_to(root)]
+        folder = ref.rpartition("/")[0]
+        if not found:
+            return f"no file directly in {folder}/", True
+        path = found[0][1]
+        asked, ref = name, f"{folder}/{path.name}"
+        head = f"{_row(*found[0], f'{folder}/')}, the newest of {len(found)} files:\n\n"
+        esc = [f'name="{n}"'.replace("{", "{{").replace("}", "}}") for n in (asked, ref)]
+        again = again.replace(*esc, 1)          # the next part is this file's, whatever is newest by then
     if path.is_dir():
         if search:
             return f"{ref}/ is a folder: a data search takes one file (without `section`: its names)", True
-        found = sorted(((p.stat().st_mtime, p) for p in path.iterdir()), key=lambda f: f[0], reverse=True)
-        rows = [f"- {p.name}/" if p.is_dir() else f"- {p.name} ({p.stat().st_size:,} bytes, "
-                f"{clock(datetime.fromtimestamp(at))})" for at, p in found[:LISTED]]
-        more = [f"… and {len(found) - LISTED} more"] if len(found) > LISTED else []
-        return paged("\n".join([f"{ref}/ ({len(found)}, newest first):", *rows, *more]), part, again), False
+        return _folder(path, ref, section, part, again, match)
     if not path.is_file():
         return f"no file {ref!r} in the declared data", True
     if path.suffix.lower() in IMAGES:
         return f"{ref} is an image: only text files read", True
-    if path.stat().st_size > KEPT_MAX_BYTES:
-        return f"{ref} is {path.stat().st_size} bytes: over the {KEPT_MAX_BYTES} a read takes", True
+    if path.stat().st_size > DATA_MAX_BYTES:
+        return f"{ref} is {path.stat().st_size} bytes: over the {DATA_MAX_BYTES} a read takes", True
     label = ref if rel else root.name
     if match and fields.strip() and not search and not label.lower().endswith(".json"):
         got, err = "`match` with `fields` reads a `.json` file's records", True
@@ -212,7 +252,7 @@ def data_read(cfg: config_mod.Config, name: str, section: str, part: int, again:
     if err and match and not search and not records.strip() and not disk_file(path, label, "search", 0, "", match=match)[1]:
         got += ("\n\nEvery line holding it: `section=\"search\"` with this `match`"
                 " (JSON lines: `fields=\"a, b.c\"` for just those keys).")
-    return got, err
+    return (got if err else head + got), err
 
 
 KEPT_MAX_BYTES = 2_000_000      # a kept file larger than this isn't read (a farm's games.jsonl)

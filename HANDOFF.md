@@ -64,6 +64,14 @@ Accepted gaps nobody plans to fix unless they bite live in `docs/known-limits.md
 
 Chores:
 
+- **223**, unseen live: a planner reading `playlogs/newest` with `part=-1`.
+- Matt, Dec 30: always use the Oxford comma, across all his projects. Executors see it only if the preamble (or each repo's CLAUDE.md) says so; helium-hustle's text rules get it by a parked edit.
+- helium-hustle 611 (retro of 602): when an item takes a goal or tool away from a stretch of play, planner.md's prompt guidance could ask what the player sees there instead; for 602 it would have saved an amendment to 609.
+- helium-hustle 611: the preamble could say that a part with a named surface left undone reads `partly`, even when the report explains it; 602's `done` hid one.
+- helium-hustle 611: 602's raw read was gone within six hours, most likely because its report didn't name the folder and three later items kept theirs; a finish-time warning ("`out/keep` has files the report doesn't name") would have saved it.
+- helium-hustle 611: warn at finish when `friction:` has no minutes or `slow:` names a step under 15 minutes; 602's lines had both faults.
+- helium-hustle 611: "Size the plan to use it" in the staging prompt invites an outline stretched to the cap (602 said 8:00pm, finished 6:03pm); ask for the expected time, the cap a limit only.
+- helium-hustle 618 (general cleanup): with no `remote: true`, `farm-seeds` is a stub, so its paired read ran natively (~34 min, plus ~20 min of friction). On a `[remote]` project the vocab's **general cleanup R** row could set `remote: true`.
 - **222**, unseen live: a planner reading an item's staging questions on a receipt's `open staging questions:` line.
 - **221**, unseen live: a planner following an event through a play log in one search.
 - **220**, unseen live: helium-hustle's next paired `--at` reads saying `native_build skipped` from each side's second farm on.
@@ -74,18 +82,12 @@ Chores:
 - **218**, unseen live: the hourly sweep taking helium-hustle's old `release` output (2.1 GB, due Dec 30 from ~11am); a hung wait ended by the message alone; an executor using `design: true` for any safe default (each one is a toast and a line for the planner: watch the count); a farmed item's retro with `remote: true`.
 - helium s63: a way to get an item's kept files into the planner's workspace with no folder prompt (14 tables, ~160 KB, came by the bridge; `read` `kept` gives 8 KB a part, in the chat). Not built (218): the MCP server can only answer into the chat, so it needs a new route.
 - helium-hustle 546, left out of planner.md (218): a cost or balance prompt's done-when names the whole table from a new game, every tier, timeline 1 shown. It fits only a game with tiers and timelines, and helium-hustle's `habits.md` has it.
-- **203**, unseen live: an executor using `numbers_only:` (needs helium-hustle 469's section landed). Full text of the next four: 203's report.
-- **204**, unseen live: a real `closeout:` letting the next session start; claude.ai's client listing `override`; aicomplete's daemon was down, so its token retires at its next start.
-- **205**, unseen live: a cargo job's pid wait ending past `vctip.exe` with its exit code; a planner loading its tools in one search; a retro's *About conductor* noted the turn it is read.
-- **214**, unseen live: an executor setting `expect`; a wiring item reading its art round's report.
 - **215**, unseen live: the sweep taking week-old transcripts (~6.8 GB on its first run), an **ask X** after it. helium-hustle's `worktree_skip` is its planner's to send (215's report has the request).
 - **216**, unseen live: a *Farming alone* toast on a real farm; **examine** answered in one turn. helium-hustle's `search_skip` is its planner's to send (216's report).
 - helium-hustle 528: the prompt text tells executors to commit the pictures in `references/feedback/`, which that repo git-ignores on purpose (they can show Matt's tabs or email): drop the line for such a repo.
 - helium-hustle 529 (retro of 523), for planner.md: run a bar's named command on main before writing it; give a sweep a closed edge (a command whose output is the list, or "these files; list the rest"); an engine feature and a page-wide text sweep are two items (together: 368K context, a compaction). Worked: a `design: true` question returning at once, answered by message 5 min later.
 - **213**, unseen live: a planner going from an outline to one `match`; a review whose decisions are only counted. helium 511: say "farm fresh seeds only after the diff review" in *Measurement* too (missed inside the diff-review paragraph; ~8 min).
 - helium s58 (due from checkpoint #18964): each saved-memory edit reloads the memory snapshot into the chat (~10k tokens): planner.md's closeout section should say to batch them in one turn, at closeout where they can wait.
-- **210–212**, unseen live: a refusal's unlisted path relayed; a real `waits_for`; `read` `data` `records` alone.
-- **206–209**, unseen live: settled calls left out of a cleanup's or hunt's report; a hunt ending at its first thin round; a mixed `edit_state`; helpers' cache writes at 5 minutes in `stats` (209 reversed 188's 1 hour).
 - wordwarriors 228 (idle CPU, 2026-12-25): conductor is ~half the box's idle CPU (~7.6% of ~14.6%), mostly re-reading; est. down to ~2.5-3%. Its report has the detail: `talk.py` `delivered` and `questions.py` `scan` skip unchanged files, `check_reviewed_reports` once a minute; `load.py` `Sampler.sample` in one system call; `app/model.py` `TargetProbe` one shared connection-table read every ~10 s, hidden tabs refreshed less; `procs.py` `alive` without `status()` on Windows. One item, load sample first. Waits for Matt's word.
 - helium s55: an executor waited ~20 of 29 min on the log of a test job the hook had refused (helium-hustle 500): a refused background job says plainly nothing started and no log will come, or a wait on a log with no live job ends at once (due from checkpoint #18560).
 - helium s56: a staging question whose default would overturn a named ruling of Matt's holds the item until he answers: the stager marks it (`overturns: <ruling>`), conductor holds and toasts. helium-hustle 504 launched on such a default; 506 undid it (17 min, $3.03) (due from checkpoint #18577).
@@ -96,10 +98,8 @@ Chores:
 - mathwarriors 041 (retro of 026): planner.md: a prompt about something kept in a save names the interruptions in *Done when* (closed in the hub, in a room, after its last question, in battle, a second tab); spare time goes to a named risk, not the longest check (*Time*, leftover-budget line); `wait_for` says when a wait outruns the posted finish; a watch's messages signed as conductor's, not Matt's.
 - helium-hustle 457, left: a fresh run from the plan above ~150k staging tokens.
 - mathwarriors 018, 021, left: keep a killed item's scratch scripts; an overruling amendment names and marks the line it replaces; `wait_for` says at once a log nothing writes; `steps.md` lists most-printed files; watch #494 wrongly said the tools were gone.
-- **202**, unseen live: a planner processing reports by `review: next` alone; a new repo's first item with `config:`; answering design questions on its own take.
 - Don't undo the `ask` refusal without a `default overrides prompt:` line (helium-hustle 439).
 - Audit rulings (Matt, Dec 17; 393/394 logs): lead keeps the 1-hour cache; no earlier compaction or trimming; diff review as is.
-- **188**, unseen live: `stats`' `sub` share under Fable leads should fall.
 - helium-hustle, geodes, fractals: drop `watch_every_minutes = 0` from `[defaults]`, now the default (planner, 185).
 - **193**, unseen live: a superseded chat telling Matt and stopping on its refusal (not retrying, not self-granting `exception:`); claude.ai sending the required `session` on every write.
 - **196**, needs an app quit and restart (the launcher itself changed); then unseen live: whether the desktop app re-lists tools on `notifications/tools/list_changed`. `queue_item` has listed `session` since 193; helium s44's chat (tools listed Dec 18 3:15pm, after 193) still didn't see it, so suspect the client's copy.

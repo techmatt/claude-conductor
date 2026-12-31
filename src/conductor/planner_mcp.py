@@ -93,13 +93,14 @@ TOOLS = [
      "inputSchema": {"type": "object", "properties": {"project": P, "label": {"type": "string"},
                                                       "override": {"type": "string"}}, "required": ["project"]}},
     {"name": "read", "description": (
-        "Read by name, capped ~8 KB a part (`part` for the next). `match` = a phrase: just the top-level bullet "
+        "Read by name, capped ~8 KB a part (`part` for the next; part=-1 the last, -2 the one before it). `match` = a phrase: just the top-level bullet "
         "(with its sub-bullets) holding it, else a table row under its header, else its paragraph (a long one: the "
         "block around the matched line, numbered), in any file read; held by 2 or 3, each whole; a paragraph's bold lead gives that paragraph. "
         "A bare read of a repo or doc page over 4 KB gives its outline (sections, bold leads for `match`); section=\"all\" or a `part`: its text. "
         "what: progress (name = an item: its last 10 notes whole, reply tags) | item (name = NNN: front-matter, "
         "prompt, amendments, staging questions) | file (name = a tracked control file) | data (name = a [data] name, "
-        "or <name>/<path>: the project's declared files outside git; none lists them; section=\"search\" with `match`: "
+        "or <name>/<path>: the project's declared files outside git; none lists them; a folder: its 10 newest names and the total, the rest by `part` or `match`; "
+        "<folder>/newest: its last changed file; section=\"search\" with `match`: "
         "every line of the file holding it, numbered (40 shown), and of JSON lines just `fields` = \"a, b.c\", a row a line) | state | paged | habits | inbox (brief: "
         "questions, reds, warnings, unreviewed reports; section=\"all\" for the whole) | review | "
         "session | remote-diag (control files; `section` = a ## heading) | report (name = NNN or repo/NNN_name: "

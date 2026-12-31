@@ -52,11 +52,11 @@ def test_a_missing_path_is_refused_with_the_keys_there(read):
 
 def test_a_part_past_the_end_is_one_line(read):
     assert read(records="log", part=99)[0].startswith("no part 99: this read has ")
-    assert read(records="levels", part=2) == ("no part 2: this read has 1 part", False)
+    assert read(records="levels", part=2) == ("no part 2: this read has 1 part; `part=-1` is the last", False)
     whole, _ = read(part=1)
     count = int(whole.split("[part 1 of ")[1].split(";")[0])
     assert read(part=count)[0].endswith("that was the last]")
-    assert read(part=count + 1) == (f"no part {count + 1}: this read has {count} parts", False)
+    assert read(part=count + 1) == (f"no part {count + 1}: this read has {count} parts; `part=-1` is the last", False)
 
 
 def test_a_reports_part_past_the_end_is_one_line(env):
@@ -64,7 +64,7 @@ def test_a_reports_part_past_the_end_is_one_line(env):
     env.tick_until(lambda: env.finished("code/001_a"))
     for section in ("", "all", "full"):
         assert planner_read.read(env.cfg, "report", "001", section=section, part=5) == (
-            "no part 5: this read has 1 part", False)
+            "no part 5: this read has 1 part; `part=-1` is the last", False)
 
 
 def test_fields_nobody_has_are_named_first(read):

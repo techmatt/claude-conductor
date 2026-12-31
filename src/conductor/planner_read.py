@@ -22,9 +22,9 @@ from .planner_json import MATCH_RECORDS, json_fields, json_match, json_value  # 
 from .planner_match import (BULLET_RE, _cut, _squash, bullet_misses, bullet_read, bullets,  # noqa: F401 (callers' names)
                             by_lead, find_bullets, heading_of, page_outline, section_span, section_text, sections,
                             table_read)
+from .planner_paging import CAP, PastEnd, paged, parts
 from .util import FrontMatterError, clock, duration, now, parse_stamp, read_text, split_front_matter
 
-CAP = 8000                  # bytes a read returns per part
 REVIEW_CAP = 24000          # `review.md`'s: its whole reports (`review.ALL_WHOLE`) and the lines around them in one
 STATUS_CHARS = 1500         # `status` lands in the planner's context every call
 NOTE_CHARS = 160
@@ -52,51 +52,6 @@ IMAGES = (".png", ".jpg", ".jpeg", ".gif", ".bmp", ".webp", ".ico", ".tif", ".ti
 LISTED = 200                # names a folder read lists
 MARKDOWN = (".md", ".markdown")     # a repo read of one comes header-first, as a report
 SMALL_DOC = 4096            # a page this small comes whole, on a bare read or a missed section; a longer one, its outline
-
-
-# ----------------------------------------------------------------- paging
-def parts(text: str, cap: int = CAP) -> list[str]:
-    """`text` cut at line ends into pieces of at most `cap` bytes (a longer line is cut)."""
-    out, cur, size = [], [], 0
-    for ln in text.splitlines(keepends=True):
-        b = len(ln.encode("utf-8"))
-        while b > cap:                      # one huge line: cut it
-            if cur:
-                out.append("".join(cur))
-                cur, size = [], 0
-            head = ln.encode("utf-8")[:cap].decode("utf-8", "ignore")
-            out.append(head)
-            ln = ln[len(head):]
-            b = len(ln.encode("utf-8"))
-        if size + b > cap and cur:
-            out.append("".join(cur))
-            cur, size = [], 0
-        cur.append(ln)
-        size += b
-    if cur or not out:
-        out.append("".join(cur))
-    return out
-
-
-class PastEnd(Exception):
-    """A `part` past the last one; `read` answers with the message, alone."""
-
-    def __init__(self, part: int, count: int):
-        super().__init__(f"no part {part}: this read has {count} part{'s' * (count != 1)}")
-
-
-def paged(text: str, part: int, again: str, cap: int = CAP) -> str:
-    """Part `part` (1-based) of `text`, with a footer naming the call for the next part.
-    Raises `PastEnd` when there are fewer."""
-    pieces = parts(text, cap)
-    part = max(1, part)
-    if part > len(pieces):
-        raise PastEnd(part, len(pieces))
-    body = pieces[part - 1].rstrip("\n")
-    if len(pieces) == 1:
-        return body
-    more = f"; next: {again.format(part=part + 1)}" if part < len(pieces) else "; that was the last"
-    return f"{body}\n\n[part {part} of {len(pieces)}{more}]"
 
 
 # ----------------------------------------------------------------- projects
@@ -497,11 +452,13 @@ def _with_cost(cfg: config_mod.Config, path: Path, text: str) -> str:
 
 def read(cfg: config_mod.Config | None, what: str, name: str = "", section: str = "", part: int = 0,
          weeks: int | None = None, fields: str = "", records: str = "", match: str = "") -> tuple[str, bool]:
-    """(text, is_error) for `read`; `part` 0: none asked, so a long page gives its outline. A part past the last is one line with the count, also for
-    an answer that never pages (a report's brief, a folder's names)."""
+    """(text, is_error) for `read`; `part` 0: none asked, so a long page gives its outline. A part past the last (or, negative, before the
+    first) is one line with the count, also for an answer that never pages (a report's brief, a folder's names)."""
     try:
         text, err = _read(cfg, what, name, section, part, weeks, fields, records, match)
         if part > 1 and not err and not re.search(rf"^\[part {part} of \d+; ", text, re.M):
+            raise PastEnd(part, 1)
+        if part < -1 and not err and not re.search(r"^\[part \d+ of \d+[;,] ", text, re.M):
             raise PastEnd(part, 1)
     except PastEnd as exc:
         return str(exc), False
@@ -788,7 +745,7 @@ def repo_file(cfg: config_mod.Config, name: str, section: str, part: int, again:
 
 def _bare(text: str, section: str, part: int, match: str) -> bool:
     """A page past `SMALL_DOC` read with nothing asked of it: its outline (`page_outline`) answers."""
-    return not section and not match and part < 1 and len(text.encode("utf-8")) > SMALL_DOC
+    return not section and not match and part == 0 and len(text.encode("utf-8")) > SMALL_DOC
 
 
 def disk_file(path: Path, label: str, section: str, part: int, again: str, fields: str = "", records: str = "",
@@ -853,7 +810,7 @@ def doc_read(text: str, label: str, section: str, part: int, again: str, match: 
         miss = f"(no section {section!r} in {label}: "
         return (f"{miss}the page whole, {size} bytes)\n\n{text.rstrip()}" if small
                 else f"{miss}its outline)\n\n{outline(text)}"), False
-    if not section and not match and part < 1 and doc and size > CAP:
+    if not section and not match and part == 0 and doc and size > CAP:
         return _top(text, label), False     # its section list, then as much as fits; a page that fits whole
     return _text_read(text, label, section, part, again, match)
 

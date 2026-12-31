@@ -4,6 +4,14 @@ What a prompt shipped and tests cover, but no real project has shown working yet
 `HANDOFF.md` *Open*, which holds the newest ones and the work to do; a line goes once its case is
 seen live (or found broken: then it is an *Open* line).
 
+- **202**, unseen live: a planner processing reports by `review: next` alone; a new repo's first item with `config:`; answering design questions on its own take.
+- **203**, unseen live: an executor using `numbers_only:` (needs helium-hustle 469's section landed). Full text of 203–206: 203's report.
+- **204**, unseen live: a real `closeout:` letting the next session start; claude.ai's client listing `override`; aicomplete's daemon was down, so its token retires at its next start.
+- **205**, unseen live: a cargo job's pid wait ending past `vctip.exe` with its exit code; a planner loading its tools in one search; a retro's *About conductor* noted the turn it is read.
+- **206–209**, unseen live: settled calls left out of a cleanup's or hunt's report; a hunt ending at its first thin round; a mixed `edit_state`; helpers' cache writes at 5 minutes in `stats` (209 reversed 188's 1 hour).
+- **210–212**, unseen live: a refusal's unlisted path relayed; a real `waits_for`; `read` `data` `records` alone.
+- **214**, unseen live: an executor setting `expect`; a wiring item reading its art round's report.
+- **188**, unseen live: `stats`' `sub` share under Fable leads should fall.
 - Unseen live: `◐ 1 running` on a cut taskbar button (127); `matt:` only on real hand-offs (131–132); the revisit nudge, `--at` old sides (133); aicomplete's cause in a sim's last 20 lines (134).
 - **119–124**: the worker test with the laptop joined; the farm reminder only on real direct runs (124); anything lost in *Dropped in 123*, diff reviews' worth; unseen: **Run game** (119), `UNCHANGED_RE` over-catching (121), legit denials (122).
 - **190**, unseen live: an item reading its design doc tab itself (a headless probe read helium's).

@@ -45,10 +45,16 @@ A project's files outside git (a save file on Drive) read only when `conductor.t
 save = "C:/Code/gdrive-sync/wordwarriors/save"
 ```
 
-`read(what="data")` lists the names, `name="save"` a folder's files (newest first) or the file,
+`read(what="data")` lists the names, `name="save"` a folder's 10 newest names and the total (all by
+`part`, those holding a phrase by `match`) or the file, `name="save/newest"` the folder's last changed file,
 `name="save/progress.json"` one under it, with `section`, `match`, `fields` and `records` as here
-(`planner_items.data_read`). Read only, text up to 2 MB (a page past one part: its section list, then its top, `_top`); a path that climbs or links out of
+(`planner_items.data_read`). Read only, text up to 20 MB (a page past one part: its section list, then its top, `_top`); a path that climbs or links out of
 the declared folder is refused, as is anything undeclared.
+
+**The newest file**: `<folder>/newest` takes the files directly in that folder (a file really named
+`newest` wins). The first line names the one chosen, with its size and time, and the footer's next call
+names that file, not `newest`, so a later part stays in it. `section="search"` and `match` work on it too.
+What Matt has just seen in play: `read(what="data", name="playlogs/newest", part=-1)`.
 
 **Search in one** (`planner_search.line_search`): `section="search"` with `match` lists every line of
 the file holding the phrase, case and spacing free, as `<line number>: text`, 40 shown (`HITS`) under
@@ -59,6 +65,14 @@ named above the rows with the keys they do have; a line that is no JSON object k
 `section` that is refused though lines hold it names this search. The phrase is matched as the file
 writes it: `"kind":"retirement"` does not find `"kind": "retirement"`. Why: about 20 calls, half of
 them refused, to follow a few events through a 1 MB log in helium-hustle session 67.
+
+## From the end
+
+`part=-1` is the last part of any read that comes in parts, `-2` the one before it
+(`planner_paging.paged`); the footer then names the part before. A last part under half a part's size
+is filled up with the end of the one before it, and says so. A part that starts inside a line (one
+longer than a part) opens with `(starts inside line 412)`. Why: helium-hustle session 70 took four
+reads, one a guess at the last part's number, for a play log's last few lines.
 
 ## JSON records
 
