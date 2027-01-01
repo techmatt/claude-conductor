@@ -1,6 +1,7 @@
 """What the `wait_for` tool waits on (`ask_server.py`): a path appearing, a pid exiting, or a
 line turning up in a log, which a failure line also ends, and either of those with the pid
-doing the work (`Worker`). Each target answers two things: `check()`, the text of what
+doing the work (`Worker`; a log `start` opened has its job's without asking). A log nothing
+is known to be writing ends the wait after a grace (`Unwritten`). Each target answers two things: `check()`, the text of what
 happened or None, and `state()`, how it stands when the wait ends without that."""
 
 from __future__ import annotations
@@ -14,6 +15,8 @@ from . import procs
 
 READ_BYTES = 1 << 20        # a log is read in steps of this, from where the last check stopped
 TAIL_CHARS = 200            # the last line a timed-out wait quotes
+TAIL_LINES = 5              # a log's last lines, quoted when its job ended without the line
+MISSING_SECONDS = 45.0      # a log not there this long, with no known writer: under one default `every`
 # Failure lines, not every "error" (a passing `test ..._is_an_error_not_a_panic ... ok`
 # is no failure): a panic, a line starting `error`, `error:` or
 # `error[E…]:`, an `XxxError` name, `FAILED`, a line starting `ERROR`, a Python traceback.
@@ -146,23 +149,68 @@ class LogTarget:
             age = ""
         return f"no line matches in {self.path} yet ({self.offset:,} bytes{age}; last line: {self.last[-TAIL_CHARS:]})"
 
+    def unmatched(self) -> str:
+        """How the log stands once its job has ended: `line` never came, and the last lines."""
+        try:
+            with open(self.path, "rb") as fh:
+                size = fh.seek(0, os.SEEK_END)
+                fh.seek(max(0, size - 4096))
+                text = fh.read().decode("utf-8", errors="ignore").replace("\x00", "")
+            age = round(time.time() - self.path.stat().st_mtime)
+        except OSError:
+            return f"{self.path} does not exist, so no line matches `line`"
+        tail = [ln[:TAIL_CHARS] for raw in text.splitlines() if (ln := ANSI.sub("", raw).rstrip())][-TAIL_LINES:]
+        if not tail:
+            return f"no line matches `line`: {self.path} is empty"
+        return (f"no line matches `line` in {self.path} ({size:,} bytes, last written {age}s ago). Its last lines:\n  "
+                + "\n  ".join(tail) + "\n")
+
 
 class Worker:
-    """A path or log target with the process that should produce it: its exit ends the wait."""
+    """A path or log target with the process that should produce it: its exit ends the wait.
+    `found`: conductor knew it, as the job `start` made for the log; the caller gave no `pid`."""
 
-    def __init__(self, target, pid: PidTarget):
-        self.target, self.pid = target, pid
+    def __init__(self, target, pid: PidTarget, found: bool = False):
+        self.target, self.pid, self.found = target, pid, found
 
     def check(self) -> str | None:
         if hit := self.target.check():
             return hit
         if gone := self.pid.check():
             # It may have written the line between the two looks.
-            return self.target.check() or f"{gone}, and {self.target.state()}"
+            how = self.target.unmatched() if isinstance(self.target, LogTarget) else self.target.state()
+            return self.target.check() or f"{'The job writing this log ended: ' if self.found else ''}{gone}, and {how}"
         return None
 
     def state(self) -> str:
         return f"{self.target.state()}; {self.pid.state()}"
+
+
+class Unwritten:
+    """A log target whose file may never come: `writer()` says whether anything known may still
+    write it. Missing for `MISSING_SECONDS` with no writer ends the wait; a log that exists
+    never does, however quiet (a shell job may just be slow)."""
+
+    def __init__(self, target: LogTarget, writer):
+        self.target, self.writer = target, writer
+        self._missing: float | None = None
+
+    def check(self) -> str | None:
+        if hit := self.target.check():
+            return hit
+        if self.target.path.exists():
+            self._missing = None
+            return None
+        at = time.monotonic()
+        self._missing = at if self._missing is None else self._missing
+        if at - self._missing < MISSING_SECONDS or self.writer() or self.target.path.exists():
+            return None
+        return (f"{self.target.path} does not exist, and nothing is known to be writing it: no running `start` job or "
+                f"subagent, and no background command that names it. Check that its job started (a refused call starts "
+                f"nothing) and that the path is right; if a process will write it later, give that `pid` too")
+
+    def state(self) -> str:
+        return self.target.state()
 
 
 class AgentTarget:
@@ -197,7 +245,7 @@ def _pid(value, groups: dict | None = None) -> tuple[PidTarget | None, str | Non
 
 
 def log_of(target) -> LogTarget | None:
-    target = target.target if isinstance(target, Worker) else target
+    target = target.target if isinstance(target, (Worker, Unwritten)) else target
     return target if isinstance(target, LogTarget) else None
 
 

@@ -33,7 +33,12 @@ starting `error`, `error:` / `error[E…]:`, an `XxxError`, `FAILED`, a line sta
 traceback; `""` turns it off), `line` winning
 on one line that matches both; the result says to narrow `fail` if the line is harmless, since
 the same call would stop on it again. A `pid` beside `path` or `log` is the process doing the
-work: its exit ends the wait with how things stand. After `minutes` it says
+work: its exit ends the wait with how things stand. A `log` that `start` opened needs no `pid`:
+its newest job counts as if given (not once a later command redirects into that log), and when
+it ends without `line` the return has its exit code and the log's last lines. A log that still
+doesn't exist after 45 s (`waitfor.MISSING_SECONDS`; seen at the second look, 50 s) ends the wait when nothing is known
+to be writing it: no running `start` job, subagent or Workflow, and no background shell command
+naming it. One that exists is waited for, however quiet. After `minutes` it says
 how things stand: `path` not there, `pid` running, or `log`'s size, age and last line. The target
 is checked every `every` seconds, the item's mailbox every second, so a message ends the
 wait at once and the hook after the call delivers it; each mail file does that once, so a
@@ -42,11 +47,17 @@ another target, waits on a background subagent: the executor's
 `SubagentStop` hook (`talk.py subagent`) appends a line to
 `.conductor/touch/<repo>__<NNN_name>.subagents.jsonl`, and a wait returns for a line it names
 written after it began (`Subagent <id> (<type>) finished after Ns: …`; an id prefix of 6+
-characters matches). No other subagent ends a wait; those finishing
+characters matches), or at once for an agent that had already finished and isn't running again
+(beside another target, once per finish); SendMessage resumes it, and the next wait is for its
+next finish. `any` with none running returns at once, except beside another target or once the
+session has launched a Workflow, whose agents come and go. Who runs is known from
+`<repo>__<NNN_name>.launches.jsonl` (`launched.py`: the `SubagentStart` hook, which fires on a
+resume too, and the message hook on `Agent`, `SendMessage` and `TaskStop`; probed in 2.1.358); an agent
+cut off with its session counts as running. No other subagent ends a wait; those finishing
 during it are named in its return (`Meanwhile N subagent(s) finished: …`). Claude Code
 2.1.326 runs that hook as a background subagent ends, while the lead is inside another call. `pid` is a Windows pid: Git Bash's `$!` is not one,
 so a bash job waits on a `log` line or a marker `path`, or is launched with `start`. A `wait_for` counts as one tool call
-and pings as `ask` does (*Long tool calls*). Code: `waitfor.py`, `ask_server.py`.
+and pings as `ask` does (*Long tool calls*). Code: `waitfor.py`, `launched.py`, `ask_server.py`.
 
 **A hung wait**, one open 30+ min, is sent a message, interrupted, then killed: `hung-wait.md`.
 

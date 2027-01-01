@@ -29,7 +29,7 @@ seen live (or found broken: then it is an *Open* line).
 - **184**, unseen live: do executors keep to the `spare time` row?
 - **181**, unseen live: a loaded farm beside the laptop (`farm:` 0 local?); does its own load flap it?
 - **174**, unseen live: an `on_pick` on a real save (fractals' next blind test), a busy-repo wait.
-- Unseen live: a two-picker `needs_pick`, `kept/` carry paths (150); SubagentStop's `agent_id` = the Agent call's id? (151); `( … ) &` refusals, fresh seeds after review, `use`/`needs` slow lines (152); a cut's time, landed lines (153); a `hung_wait` interrupt or kill (155); a crash's app restart (162); a watch's design conflict as a `notify:` (159), its `notify!:` only when Matt must act (179); a review on the brief inbox, `bullets` on a live state.md (163); a `header:` warning, `land`'s parked (164).
+- Unseen live: a two-picker `needs_pick`, `kept/` carry paths (150); `( … ) &` refusals, fresh seeds after review, `use`/`needs` slow lines (152); a cut's time, landed lines (153); a `hung_wait` interrupt or kill (155); a crash's app restart (162); a watch's design conflict as a `notify:` (159), its `notify!:` only when Matt must act (179); a review on the brief inbox, `bullets` on a live state.md (163); a `header:` warning, `land`'s parked (164).
 - **143**, unseen live: a `[rules]` edit carried; a `memory_note`; a stub report; `quiet` holding another project. **148**: do executors stop writing heredoc scripts?
 - **147**, unseen live: the hourly sweep in a daemon; job order on a multi-row farm; `--native-only`; 2 days / 5 GB of jobs right?
 - **144**, fake-tested only: check the usage-limit wait (box's zone) and `retry: … model:` on the first live limit red; build nothing till then.

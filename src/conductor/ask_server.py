@@ -12,8 +12,8 @@ hands out no waiting message (the PostToolUse hook after it does, on the lead's 
 `wait(minutes?)` is how a paused item idles: it returns once a message waits for the item
 (the hook after it delivers it) or the minutes pass. `wait_for(path | pid | log + line | agent,
 every?, minutes?)` replaces an executor's shell polls: it checks every ~50s and returns when the
-target changes, a message waits, the subagent `agent` names finishes (the SubagentStop hook,
-`talk.note_subagent`; only one it names, others counted in the return), or the
+target changes, a message waits, the subagent `agent` names finishes or already had (`launched.agents`;
+only one it names, others counted in the return), the job `start` made for the `log` ends, or the
 minutes pass, saying what changed. `start(command, log?)`
 starts a long job detached (`procs.spawn_detached`), so it outlives the shell call, and
 returns its pid at once, its own job or process group holding all it starts; `stop(pid)`
@@ -34,7 +34,7 @@ import time
 from datetime import datetime
 from pathlib import Path
 
-from . import git, memory, procs, questions, talk, waitfor
+from . import git, launched, memory, procs, questions, talk, waitfor
 from .util import clock, duration, now, parse_stamp
 
 POLL_SECONDS = 1.0
@@ -154,12 +154,15 @@ WAIT_FOR_TOOL = {
         "Wait for background work without polling: until `path` exists, `pid` exits, or a line "
         "matching `line` appears in `log`. Give one of `path` or `log`, or `pid` alone; a `pid` "
         "beside either is the process doing the work, and its exit ends the wait too, with how "
-        "things stand. A `log` wait also ends on a line matching `fail`. Returns "
+        "things stand. A `log` that `start` opened needs no `pid`: its job's exit ends the wait, with the exit code and "
+        "last lines. A `log` also ends the wait on a line matching `fail`, or when it still doesn't exist after about "
+        "a minute and nothing is known to be writing it. Returns "
         "with what changed, or early for a message from conductor (delivered as the call "
         "returns), or after `minutes` with how things stand; then call it again if you still "
         "need to. To wait on a background subagent, give `agent` (its id, or \"any\"), alone or "
         "beside another target, with `minutes` near its expected length: only that one finishing "
-        "returns early; others (a Workflow's own agents) are counted in the return. Never a path "
+        "returns early, at once if it already has; others (a Workflow's own agents) are counted in the return. To wait "
+        "for its next finish, resume it with SendMessage first. Never a `path` "
         "nothing will write. `pid` is a Windows pid: Git Bash's `$!` is not one, so there use a `log` line "
         "or a marker `path` the command writes last."
     ),
@@ -180,7 +183,7 @@ WAIT_FOR_TOOL = {
                                                         "a line starting `ERROR`, a traceback; not a word like "
                                                         "`..._is_an_error_...` in a test name; \"\" for none).")},
             "agent": {"type": "string", "description": ("A background subagent's id (from the Agent call's result), "
-                                                        "or \"any\": its finishing ends the wait.")},
+                                                        "or \"any\" (the next to finish; returns at once when none is running).")},
             "every": {"type": "number", "description": f"Seconds between checks (default {WAIT_FOR_EVERY})."},
             "minutes": {"type": "number", "description": f"At most this long (default and most: {WAIT_MAX_MINUTES})."},
         },
@@ -283,6 +286,8 @@ class Server:
         self._log_read: dict[Path, int] = {}    # log → bytes its last `wait_for` read (`fresh`)
         self._siblings = self._sibling_heads()  # companion repos' HEADs at launch (`_landed`)
         self._started: dict[int, procs.Detached] = {}   # pid → what `start` started (`stop`, `wait_for`)
+        self._jobs: list[tuple[Path, procs.Detached, str, float]] = []  # each `start`: log, job, command, when
+        self._told: dict[str, int] = {}         # subagent id → how many of its finishes a `wait_for` has returned
 
     def send(self, obj: dict) -> None:
         with self._lock:
@@ -448,6 +453,7 @@ class Server:
         except OSError as exc:
             return f"could not start it: {exc}", True
         self._started[job.pid] = job
+        self._jobs.append((path.resolve(), job, command, time.time()))
         aside = f" An older log there moved to {moved.name}." if moved else ""
         where = f" in {cwd}/" if run_in != self.workdir else ""
         return (f"Started{where}, pid {job.pid}, detached: it outlives your shell. Output: {log} (fresh).{aside} Wait with "
@@ -669,11 +675,56 @@ class Server:
         target, why = waitfor.target(args, self.workdir, self._log_read, self._started)
         if why:
             return why, True
+        if isinstance(target, waitfor.LogTarget):       # no `pid` given
+            target = self._with_writer(target)
         try:
             return self._wait_for(target, args, cancel, token)
         finally:
             if log := waitfor.log_of(target):       # a `fresh` wait on it later starts here
                 self._log_read[log.path.resolve()] = log.consumed
+
+    def _with_writer(self, target: waitfor.LogTarget):
+        """A log wait with no `pid`: the newest `start` job for that log ends it, unless something
+        launched since writes there too; with no such job, a file that never appears does."""
+        log = target.path.resolve()
+        job, since = next(((j, at) for p, j, _, at in reversed(self._jobs) if p == log), (None, 0.0))
+        if job:
+            later = [c for _, _, c, at in self._jobs if at > since] + launched.shells(self.control, self.item, since)
+            if any(launched.writes(c, log) for c in later):
+                return target
+            return waitfor.Worker(target, waitfor.PidTarget(job.pid, job), found=True)
+
+        def writer() -> bool:
+            if any(launched.names(c, log) for c in launched.shells(self.control, self.item)):
+                return True
+            now_ = launched.agents(self.control, self.item)
+            return bool(now_.running) or now_.workflow or any(
+                procs.group_pids(j) for _, j, _, _ in self._jobs)
+        return waitfor.Unwritten(target, writer)
+
+    def _already_over(self, agent: str, target) -> str | None:
+        """What a wait on `agent` returns at once: the one it names is not running and has
+        finished (`any`: none is running). Beside another target that is said once per finish,
+        so a second call waits on the rest; `any` beside one never ends it here."""
+        alone = isinstance(target, waitfor.AgentTarget)
+        stand = launched.agents(self.control, self.item)
+        again = "To wait for its next finish, resume it with SendMessage, then call `wait_for` again."
+        if agent == "any":
+            if not alone or stand.running or stand.workflow:
+                return None
+            return f"No subagent is running, so none can finish: read the results of those you launched. {again}"
+        over = [r for r in stand.last.values() if waitfor.named(agent, r)]
+        if not over or any(waitfor.named(agent, {"agent_id": a}) for a in stand.running):
+            return None
+        d = max(over, key=lambda r: r.get("at") or 0)
+        aid = d["agent_id"]
+        if not alone and self._told.get(aid) == stand.finishes[aid]:
+            return None
+        self._told[aid] = stand.finishes[aid]
+        at = d.get("at")
+        when = f" at {clock(datetime.fromtimestamp(at).astimezone())}" if isinstance(at, (int, float)) else ""
+        rest = "" if alone else f" So far: {target.state()}; call again to wait on that."
+        return f"Subagent {aid} ({d.get('agent_type') or 'subagent'}) had already finished{when}: read its result. {again}{rest}"
 
     def _wait_for(self, target, args: dict, cancel: threading.Event, token) -> tuple[str | None, bool]:
         every, minutes = args.get("every", WAIT_FOR_EVERY), args.get("minutes", WAIT_MAX_MINUTES)
@@ -684,6 +735,7 @@ class Server:
         end, checked = started + min(minutes, WAIT_MAX_MINUTES) * 60, 0.0
         mark = talk.subagent_mark(self.control, self.item)     # subagents finishing after this count
         agent = (args.get("agent") or "").strip()
+        looked = not agent          # whether `agent` had finished before the call: looked at once
         while not cancel.is_set():
             at = time.time()
             if at - checked >= every or at >= end:      # a last look: it may have ended since the last one
@@ -696,14 +748,20 @@ class Server:
                 return (f"A message from conductor is waiting: it reaches you as this call returns. Do what it "
                         f"says, then call `wait_for` again if you still need to. So far: {target.state()}."
                         f"{self._meanwhile(mark)}{self._running_now()}"), False
+            if not looked:
+                looked = True
+                if over := self._already_over(agent, target):
+                    return f"{over}{self._running_now()}", False
             # SubagentStop. Only the one `agent` names ends it: a Workflow's inner agents
             # would otherwise return every call early.
             if agent and (done := [d for d in talk.subagents_done(self.control, self.item, mark)
                                    if waitfor.named(agent, d)]):
                 d = done[0]
+                self._told[d.get("agent_id") or ""] = launched.agents(self.control, self.item).finishes[d.get("agent_id")]
+                far = "" if isinstance(target, waitfor.AgentTarget) else f" So far: {target.state()}."
                 return (f"Subagent {d.get('agent_id') or '?'} ({d.get('agent_type') or 'subagent'}) finished after "
                         f"{round(at - started)}s: read its result as this call returns, then call `wait_for` "
-                        f"again if you still need to. So far: {target.state()}.{self._running_now()}"), False
+                        f"again if you still need to.{far}{self._running_now()}"), False
             if at >= end:
                 return (f"Nothing yet after {round(at - started)}s: {target.state()}.{self._meanwhile(mark)}"
                         f"{self._running_now()}"), False

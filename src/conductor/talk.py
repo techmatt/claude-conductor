@@ -326,6 +326,10 @@ def hook_settings(python: str, control: Path, item: str, cap_seconds: float = 0,
         "type": "command", "command": python, "timeout": HOOK_TIMEOUT_SECONDS,
         "args": ["-m", "conductor.talk", "subagent", "--control", str(control), "--item", item],
     }]}]
+    hooks["SubagentStart"] = [{"matcher": "", "hooks": [{       # a resume too: `launched.agents`
+        "type": "command", "command": python, "timeout": HOOK_TIMEOUT_SECONDS,
+        "args": ["-m", "conductor.talk", "substart", "--control", str(control), "--item", item],
+    }]}]
     hooks["SessionStart"] = [{"matcher": "compact", "hooks": [{     # its prompt after a compaction
         "type": "command", "command": python, "timeout": HOOK_TIMEOUT_SECONDS,
         "args": ["-m", "conductor.talk", "compact", "--control", str(control), "--item", item],
@@ -513,6 +517,11 @@ def hook(control: Path, item: str, event: dict | None = None, native: list[str] 
     Any call that wrote naming the control folder is noted first (`note_touch`). A
     `remote` item running the native sim directly gets the farm reminder once (`farm_note`)."""
     note_touch(control, item, event or {})
+    try:
+        from . import launched
+        launched.note(control, item, event or {})
+    except Exception as exc:            # never at a message's cost
+        print(f"conductor hook: {exc!r}", file=sys.stderr)
     if subagent_call(event or {}):
         return None
     remind = farm_note(control, item, event or {}, native, flags) if native else None
@@ -640,7 +649,7 @@ def main(argv: list[str] | None = None) -> int:
     h.add_argument("--item", required=True)
     h.add_argument("--native", action="append", default=[])
     h.add_argument("--native-flag", action="append", default=[])
-    for kind in ("subagent", "compact", "stop"):
+    for kind in ("subagent", "substart", "compact", "stop"):
         sa = sub.add_parser(kind)
         sa.add_argument("--control", required=True)
         sa.add_argument("--item", required=True)
@@ -674,6 +683,9 @@ def main(argv: list[str] | None = None) -> int:
                                   (g[2], g[3]) if len(args.grace) >= 4 else None)
         elif args.cmd == "subagent":
             out = note_subagent(Path(args.control), args.item, event)
+        elif args.cmd == "substart":
+            from . import launched
+            out = launched.note_start(Path(args.control), args.item, event)
         else:
             out = hook(Path(args.control), args.item, event, args.native, args.native_flag)
     except Exception as exc:            # a hook never breaks the executor's tool call

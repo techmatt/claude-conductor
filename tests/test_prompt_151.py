@@ -74,7 +74,7 @@ def test_wait_for_ends_only_on_the_subagent_it_names(env):
     for t in timers:
         t.join()
     assert text.startswith("Subagent a7f3c2e9b1 (Explore) finished after ")
-    assert "subagent a7f3c2 has not finished" in text
+    assert "has not finished" not in text       # 226: no "so far" of the agent that just did
 
 
 def test_agent_names_match_by_id_prefix_or_any():
