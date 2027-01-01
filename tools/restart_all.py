@@ -15,7 +15,8 @@ restarted by then restarts on its own once safe; `--force` stops and starts it n
 and stops the tools. Then the app is stopped and started detached with the folders it was
 launched with (it reopens its remembered projects too; output in `.conductor/app.out.log`
 of the first). Only the app's own processes are killed, never a session console it
-opened. No app running: it starts one on the newest control folder.
+opened. No app running: it starts one on the newest control folder. Exits 1 if a daemon
+still waits, or exited and no new one came up within `START_GRACE`.
 """
 
 from __future__ import annotations
@@ -34,6 +35,7 @@ from conductor.events import EventLog
 ROOT = Path(__file__).resolve().parent.parent
 STOP_WAIT = 90
 RESTART_WAIT = 600          # for every daemon's safe point
+START_GRACE = 60            # the old daemon gone, for the new one to write its daemon.json
 SHOW_EVERY = 30             # seconds between lines naming what a daemon waits on
 BY = "restart_all"
 
@@ -92,7 +94,8 @@ def check(live: list[Path], running_apps: list[psutil.Process]) -> int:
 
 
 def restart_daemons(live: list[Path], wait: float = RESTART_WAIT) -> list[Path]:
-    """`restart: daemon` to each, then wait for each new pid. Returns the ones not restarted."""
+    """`restart: daemon` to each, then wait for each new pid. Returns the ones not restarted,
+    still waiting or gone with no new one up."""
     pending: dict[Path, tuple[int, int]] = {}       # control -> (old pid, last event id before the signal)
     for control in live:
         cfg = config.load(control)
@@ -100,16 +103,23 @@ def restart_daemons(live: list[Path], wait: float = RESTART_WAIT) -> list[Path]:
         pending[control] = (state.daemon_info(cfg).pid, log.max_id())
         log.close()
         actions.write_signal(control, "restart: daemon", by=BY)
+    gone: dict[Path, float] = {}        # control -> when its old daemon was first seen gone
+    down: list[Path] = []
     end, shown = time.time() + wait, time.time()
-    while pending and time.time() < end:
+    while pending and (time.time() < end or gone):
         for control, (old, since) in list(pending.items()):
             new = state.daemon_info(config.load(control))
             if new.alive and new.pid != old:
                 print(f"{control.name}: daemon {old} restarted, {new.pid} now ({_adopted(control, since)})")
                 del pending[control]
+                gone.pop(control, None)
             elif not procs.alive(old, None) and not new.alive:
-                print(f"{control.name}: daemon {old} exited and no new one is up: see .conductor/daemon.out.log")
-                del pending[control]
+                # The new daemon registers only once the old one has exited: a gap is normal.
+                if time.time() - gone.setdefault(control, time.time()) >= START_GRACE:
+                    print(f"{control.name}: daemon {old} exited and no new one is up after {START_GRACE}s: "
+                          f"see .conductor/daemon.out.log")
+                    down.append(control)
+                    del pending[control], gone[control]
         if pending and time.time() - shown >= SHOW_EVERY:
             shown = time.time()
             for control, (old, since) in pending.items():
@@ -118,7 +128,7 @@ def restart_daemons(live: list[Path], wait: float = RESTART_WAIT) -> list[Path]:
     for control, (old, since) in pending.items():
         print(f"{control.name}: daemon {old} not restarted after {wait:.0f}s ({_waits_on(control, since)}); it "
               f"restarts on its own once safe. `--force` stops and starts it now")
-    return list(pending)
+    return down + list(pending)
 
 
 def _events(control: Path, since: int, kind: str):
@@ -140,7 +150,8 @@ def _waits_on(control: Path, since: int) -> str:
     return notes[-1] if notes else "no blocker named yet"
 
 
-def force_daemon(control: Path) -> None:
+def force_daemon(control: Path) -> bool:
+    """Stop and start it now. False: no new daemon came up."""
     cfg = config.load(control)
     d = state.daemon_info(cfg)
     actions.stop_daemon(control)
@@ -155,6 +166,7 @@ def force_daemon(control: Path) -> None:
         time.sleep(1)
     print(f"{control.name}: daemon {d.pid} stopped, " + (f"{new.pid} started" if new.alive else
           f"no new daemon after {STOP_WAIT}s: see .conductor/daemon.out.log"))
+    return new.alive
 
 
 def restart_app(running_apps: list[psutil.Process], fallback: Path) -> None:
@@ -189,9 +201,7 @@ def main(argv: list[str]) -> int:
     if "--check" in argv:
         return check(live, running_apps)
     if "--force" in argv:
-        for control in live:
-            force_daemon(control)
-        late = []
+        late = [control for control in live if not force_daemon(control)]
     else:
         late = restart_daemons(live)
     restart_app(running_apps, all_controls[-1])

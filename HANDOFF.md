@@ -42,7 +42,7 @@ Live, by area (the doc named holds the detail):
 - **Executor discipline** (61–148): each executor rule's origin and home in `docs/hooks.md`; the preambles' structure in `docs/preambles.md` (123: a fix-loop cap, a diff review before a full item's report). Also: `append_only` union merges, `out/keep/`, `write_roots`, `MAX_AGENTS` (`ultracode.md`).
 - **API outages** (111; `docs/api-retry.md`): an API failure waits, clock paused, resuming after 2 / 10 / 30 min, then red; `retry: <item>` resumes a kept red item; an API-only red queues no retro.
 - **Machine restarts** (105; `docs/restart.md`): a pending update restart warns; a cut run resumes its session once, else red; `external_data: true` items commit per step.
-- **Around it**: `conductor init` (91, 117); `rename-repo` (57); self-restart and "restart all" (68, 71; `docs/restart.md`); auto-push (`docs/push.md`); `open:` / `notify:` (`docs/open.md`); project tools (64, 67); port blocks (119; `control-folder.md`); the app, its Repos tab and live status (77–127) (`docs/app.md`, `app-panels.md`).
+- **Around it**: `conductor init` (91, 117); `rename-repo` (57); self-restart and "restart all" (68, 71; waits 60 s for a new daemon, exit 1 if none, Jan 1; `docs/restart.md`); auto-push (`docs/push.md`); `open:` / `notify:` (`docs/open.md`); project tools (64, 67); port blocks (119; `control-folder.md`); the app, its Repos tab and live status (77–127) (`docs/app.md`, `app-panels.md`).
 - **Remote workers** (87, opt-in; `docs/remote-workers.md`): `[remote]` starts a LAN broker; a farming item's `farm-seeds` shards a seeded job over browser tabs (wasm), a local worker and the main box behind fingerprint gates (89), merged byte-identical. Live on aicomplete (88). The rest: `remote-*.md`, `farm-seeds.md` (114–134).
 
 - **Split state, hunts on yield** (137): `state.md` is the wavefront; `habits.md` and `paged.md` are control files (the digest reads `habits.md`, else the old section); standing rulings live in each repo's `docs/rulings.md`, named in the preamble and diff review when present. Bug hunts default to recent changes and end at the first thin round, full ones at two in a row (207; `templates.md`).
@@ -142,7 +142,7 @@ Chores:
 Shipped and not yet seen live, older ones: `docs/unseen-live.md`. Also:
 
 - **105**: a cut run's resume, the update-restart warning, `external_data`'s red line.
-- **149**: the app's daemon restart is sandbox-proven (toast 12 s after a kill); autostart off till Matt turns it on. `stats`' corrections: 177 TODO 7.
+- **149**: the app's daemon restart is sandbox-proven (toast 12 s after a kill); autostart is on (it brought the app and daemons back after the Jan 1 Windows restart). `stats`' corrections: 177 TODO 7.
 - TO VERIFY (11-19): habits.md pruned against `docs/tuning-items.md` (fractals s7: nine reports, 0 bridge writes).
 - **MCP step 2 of 3** (11-19): sessions MCP-first, bridge writes noted. Step 3 (bridge → emergency doc; daemon flags writes without `via: mcp`) once `stats` shows 5 sessions running, 2 projects, `bridge` 0, no lost write. Later: a Fable preamble trim trial, `friction: none` reports.
 - **137**: fractals is split (19.6 KB, still over 15); wordwarriors, workbench, helium next (15 KB stays: Matt, Dec 18). Does a diff review cite `docs/rulings.md`; do hunts ending at the first thin round (207) miss real bugs?

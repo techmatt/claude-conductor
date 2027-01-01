@@ -111,6 +111,31 @@ def test_the_tool_reports_a_daemon_still_waiting(monkeypatch, tmp_path, capsys):
     assert "not restarted after 0s (no blocker named yet)" in out and "`--force`" in out
 
 
+def handover(monkeypatch, tool, infos):
+    """The old daemon (10) has exited; `infos` is what daemon.json says at each look."""
+    seq = iter(infos)
+    monkeypatch.setattr(tool.state, "daemon_info", lambda c: next(seq, infos[-1]))
+    monkeypatch.setattr(tool.procs, "alive", lambda pid, ct: False)
+
+
+def test_the_tool_waits_out_the_gap_between_the_old_daemon_and_the_new(monkeypatch, tmp_path, capsys):
+    tool, _ = tool_with(monkeypatch, tmp_path, [10])
+    none = SimpleNamespace(pid=None, alive=False)
+    handover(monkeypatch, tool, [SimpleNamespace(pid=10, alive=True), none, none, SimpleNamespace(pid=11, alive=True)])
+    assert tool.restart_daemons([tmp_path]) == []
+    out = capsys.readouterr().out
+    assert "daemon 10 restarted, 11 now" in out and "no new one" not in out
+
+
+def test_the_tool_reports_a_daemon_that_never_came_back(monkeypatch, tmp_path, capsys):
+    tool, _ = tool_with(monkeypatch, tmp_path, [10])
+    monkeypatch.setattr(tool, "START_GRACE", 0)
+    handover(monkeypatch, tool, [SimpleNamespace(pid=10, alive=True), SimpleNamespace(pid=None, alive=False)])
+    assert tool.restart_daemons([tmp_path]) == [tmp_path]
+    out = capsys.readouterr().out
+    assert "exited and no new one is up" in out and "not restarted after" not in out
+
+
 def test_the_tool_restarts_the_app_either_way_and_force_stops_and_starts(monkeypatch, tmp_path):
     tool, done = restart_tool(), []
     monkeypatch.setattr(tool, "controls", lambda: [tmp_path])
@@ -118,8 +143,10 @@ def test_the_tool_restarts_the_app_either_way_and_force_stops_and_starts(monkeyp
     monkeypatch.setattr(tool.config, "load", lambda c: c)
     monkeypatch.setattr(tool.state, "daemon_info", lambda c: SimpleNamespace(alive=True))
     monkeypatch.setattr(tool, "restart_daemons", lambda live: (done.append("asked"), live)[1])
-    monkeypatch.setattr(tool, "force_daemon", lambda c: done.append("forced"))
+    monkeypatch.setattr(tool, "force_daemon", lambda c: done.append("forced") or True)
     monkeypatch.setattr(tool, "restart_app", lambda apps, fallback: done.append("app"))
     assert tool.main([]) == 1 and done == ["asked", "app"]           # one daemon still waiting
     done.clear()
     assert tool.main(["--force"]) == 0 and done == ["forced", "app"]
+    monkeypatch.setattr(tool, "force_daemon", lambda c: False)
+    assert tool.main(["--force"]) == 1                               # stopped, and no new one came up

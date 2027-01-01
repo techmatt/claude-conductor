@@ -92,7 +92,9 @@ it offscreen, refusing while the sandbox's own daemon runs.
 `uv run python tools/restart_all.py [--check | --force]` is "restart all" (`CLAUDE.md`; the
 app's button runs it too, `app.md`) for every live daemon of the `*-control` folders beside
 this repo, and the app; how, `restart.md`, *Asked restarts*. It prints every 30s what a
-daemon still waits on and exits 1 if one still waits after 10 minutes (`RESTART_WAIT`).
+daemon still waits on and exits 1 if one still waits after 10 minutes (`RESTART_WAIT`), or
+exited and no new one was up within 60s (`START_GRACE`; the new daemon registers only after
+the old one exits, so a short gap is normal).
 `--force` stops and starts each daemon detached (`procs.spawn_daemon`) instead; `--check`
 lists what runs now and exits 0. No app running: it starts one on the newest control folder.
 
