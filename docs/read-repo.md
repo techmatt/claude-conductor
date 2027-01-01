@@ -66,6 +66,27 @@ named above the rows with the keys they do have; a line that is no JSON object k
 writes it: `"kind":"retirement"` does not find `"kind": "retirement"`. Why: about 20 calls, half of
 them refused, to follow a few events through a 1 MB log in helium-hustle session 67.
 
+**`where`: JSON lines by their fields** (`planner_search.conditions`), with or without `match` (with both, both
+must hold). Conditions joined by commas, all of which must hold, on the same dotted paths as `fields`:
+
+- `field=value`: equal. A number equals the same number however written (`run=4` is not 10 or 40); text is exact,
+  case included; `true`, `false`, and `null` as JSON writes them.
+- `field=low..high`: a number in the range, both ends included; `860..` and `..5150` leave one end open.
+- A value holding a comma or `..` goes in double quotes (`name="a, b"`); a quoted value is text, never a range.
+
+A line that lacks the field, or is no JSON object, doesn't pass. When nothing passes, the answer says how many lines
+each condition left, in order: `kind=snapshot leaves 1513, then run=9 leaves none`, with the keys there when no line has the field.
+
+**`spread=true`: rows over the whole file.** When more lines are found than one part shows (40, or fewer if they
+are long), it shows as many as fit, evenly spaced by position among the lines found, the first and last always
+included, and says so: `515 of 2034 lines … (40 shown, evenly spread, about 1 in 13.2, the first and last included)`.
+Without it the first 40 show. Both options work with `section="search"` on a `[data]` file only. A run from first day to last:
+
+    read(what="data", name="playlogs/newest", section="search", where="kind=snapshot, run=4", spread=true,
+         fields="day, boredom, ranks.humanist, buildings.meditation_garden")
+
+Why: "why did this run last 14 years?" took helium-hustle session 74 about two dozen reads of one log.
+
 ## From the end
 
 `part=-1` is the last part of any read that comes in parts, `-2` the one before it

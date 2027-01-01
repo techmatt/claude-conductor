@@ -204,7 +204,7 @@ def _folder(path: Path, ref: str, section: str, part: int, again: str, match: st
 
 
 def data_read(cfg: config_mod.Config, name: str, section: str, part: int, again: str, fields: str = "",
-              records: str = "", match: str = "") -> tuple[str, bool]:
+              records: str = "", match: str = "", where: str = "", spread: bool = False) -> tuple[str, bool]:
     """A file the project declares under `[data]` (conductor.toml: name = a file or folder outside
     git, a Drive folder's `progress.json`, say), read only, by `<name>` or `<name>/<path>`; a folder
     lists its newest names (`_folder`), and `<folder>/newest` is its last changed file, named in
@@ -248,7 +248,7 @@ def data_read(cfg: config_mod.Config, name: str, section: str, part: int, again:
     if match and fields.strip() and not search and not label.lower().endswith(".json"):
         got, err = "`match` with `fields` reads a `.json` file's records", True
     else:
-        got, err = disk_file(path, label, section, part, again, fields, records, match)
+        got, err = disk_file(path, label, section, part, again, fields, records, match, where=where, spread=spread)
     if err and match and not search and not records.strip() and not disk_file(path, label, "search", 0, "", match=match)[1]:
         got += ("\n\nEvery line holding it: `section=\"search\"` with this `match`"
                 " (JSON lines: `fields=\"a, b.c\"` for just those keys).")

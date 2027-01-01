@@ -1,15 +1,17 @@
 """`read` `repo`'s search (docs/read-repo.md, *Search*): every line of a repo's tracked text
 files under a folder (or one file) holding a phrase, as `path:line: text`, so the planner
 finds where a rule lives in one call and then reads the paragraph it wants. `line_search` is
-`data`'s: the lines of one file, JSON lines by chosen `fields`."""
+`data`'s: the lines of one file, JSON lines by chosen `fields`, picked by `where`."""
 
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 from . import globs
-from .planner_json import _cell, _has
+from .planner_json import _cell, _dig, _has
+from .planner_paging import CAP
 
 HITS = 40                   # lines a search shows; past it, the count and the files
 LINE_CHARS = 160            # a long line is cut around its hit
@@ -36,40 +38,137 @@ def _record(line: str) -> dict | None:
     return rec if isinstance(rec, dict) else None
 
 
-def line_search(text: str, label: str, match: str, fields: str = "") -> tuple[str, bool]:
+WHERE_FORM = '`where` is `field=value` or `field=low..high` (numbers, either end may be left out), joined by commas: ' \
+             '`where="kind=snapshot, run=4, day=860..5150"`; a value holding a comma or `..` goes in double quotes'
+NUMBER = re.compile(r"[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?")
+
+
+def _number(s: str) -> int | float | None:
+    """The number a condition writes, None for any other text. A whole one stays exact."""
+    if not NUMBER.fullmatch(s):
+        return None
+    return int(s) if s.lstrip("+-").isdigit() else float(s)
+
+
+def conditions(where: str) -> list[tuple[str, str, object]] | str:
+    """`where` as (the condition as written, its field, its test of a value), or why it isn't one."""
+    out = []
+    for cond in (c.strip() for c in re.findall(r'(?:"[^"]*"|[^,"]|")+', where)):
+        if not cond:
+            continue
+        field, eq, value = (x.strip() for x in cond.partition("="))
+        if not eq or not value or not re.fullmatch(r'[^<>!="]*[^<>!="\s]', field):
+            return f"{cond!r} is no condition: {WHERE_FORM}"
+        quoted = len(value) > 1 and value[0] == value[-1] == '"'
+        if quoted:
+            value = value[1:-1]
+        if ".." in value and not quoted:
+            ends = [x.strip() for x in value.split("..", 1)]
+            low, high = (_number(x) for x in ends)
+            if not any(ends) or any(x and n is None for x, n in zip(ends, (low, high))):
+                return f"{cond!r} is no range of numbers: {WHERE_FORM}"
+            if low is not None and high is not None and low > high:
+                return f"{cond!r} is an empty range: the low end goes first"
+            out.append((cond, field, lambda v, low=low, high=high: type(v) in (int, float)
+                        and (low is None or v >= low) and (high is None or v <= high)))
+        else:
+            number = None if quoted else _number(value)
+            out.append((cond, field, lambda v, value=value, number=number: number is not None and type(v) in (int, float)
+                        and v == number or (v if isinstance(v, str) else json.dumps(v, ensure_ascii=False)) == value))
+    return out
+
+
+def _nothing(label: str, count: int, recs: list[dict], tests: list, match: str) -> str:
+    """Why no line passed: how many are left after each condition in turn, to the one that leaves none."""
+    left, steps = recs, []
+    for cond, field, test in tests:
+        has = [rec for rec in left if _has(rec, field)]
+        kept = [rec for rec in has if test(_dig(rec, field))]
+        steps.append(f"{cond} leaves {len(kept) or 'none'}")
+        if not kept:
+            if not has:
+                there = sorted({k for rec in left for k in rec})
+                steps[-1] += f" (no line {'left ' if len(steps) > 1 else ''}has {field}; their keys: {', '.join(there)})"
+            break
+        left = kept
+    else:
+        steps.append(f"none of those holds {match!r}")
+    return f"no line of {label} passes `where` ({count} searched, {len(recs)} JSON objects): " + ", then ".join(steps)
+
+
+def _spaced(rows: list, k: int) -> list:
+    """`k` of `rows` (2 or more) evenly over them all, the first and the last included."""
+    return [rows[round(i * (len(rows) - 1) / (k - 1))] for i in range(k)]
+
+
+def line_search(text: str, label: str, match: str, fields: str = "", where: str = "",
+                spread: bool = False) -> tuple[str, bool]:
     """Every line of `text` holding `match`, case and spacing free, by number, a long one cut around
     it. `fields`: of a JSON line only those keys (dotted for nested), a row a line, blank where it
-    lacks one; a line that is no JSON object keeps its text."""
+    lacks one; a line that is no JSON object keeps its text. `where` (`conditions`): only JSON lines
+    passing every one, `match` then optional. `spread`: when more lines match than one part shows, as many
+    as fit, evenly over all of them, instead of the first `HITS`."""
     want = " ".join(match.split()).lower()
-    if not want:
-        return "a search needs `match`: the phrase to find", True
+    tests = conditions(where)
+    if isinstance(tests, str):
+        return tests, True
+    if not want and not tests:
+        return "a search needs `match`: the phrase to find (or, for JSON lines, `where`)", True
     lines = text.split("\n")            # not splitlines: a JSON string may hold U+2028
-    hits = []
+    hits, objs = [], []
     for n, line in enumerate(lines, 1):
+        if tests:
+            if (rec := _record(line)) is None:
+                continue
+            objs.append(rec)
+            if not all(_has(rec, f) and test(_dig(rec, f)) for _, f, test in tests):
+                continue
         flat = " ".join(line.split())
         if (at := flat.lower().find(want)) >= 0:
             hits.append((n, line, _trim(flat, at, len(want), DATA_CHARS)))
     count = len(lines) - (not lines[-1])
+    if tests and not objs:
+        return f"no line of {label} is a JSON object ({count} searched): `where` reads JSON lines; search by `match`", True
     if not hits:
-        return f"no line of {label} holds {match!r} ({count} searched)", True
-    head = [f"{len(hits)} of {count} lines in {label} hold {match!r}"
-            + (f" (the first {HITS} shown: lengthen `match`)" if len(hits) > HITS else "") + ":"]
-    if not (keys := [f.strip() for f in fields.split(",") if f.strip()]):
-        return "\n".join(head + [f"{n}: {shown}" for n, _, shown in hits[:HITS]]), False
-    recs = [(n, _record(line), shown) for n, line, shown in hits]
-    objects = [rec for _, rec, _ in recs if rec is not None]
-    if not objects:
-        return (f"{head[0][:-1]}, none a JSON object: `fields` reads JSON lines (one object a line); "
-                "search without it"), True
-    if missing := [k for k in keys if not any(_has(rec, k) for rec in objects)]:
-        there = sorted({k for rec in objects for k in rec})
-        head.append(f"no line found has {', '.join(missing)}; their keys: {', '.join(there)}")
-    head.append(" | ".join(["line", *keys]))
-    for n, rec, shown in recs[:HITS]:
-        cells = [_trim(" ".join(_cell(rec, k).split()), 0, 0, DATA_CHARS) if _has(rec, k) else "" for k in keys
-                 ] if rec is not None else [shown]
-        head.append(" | ".join([str(n), *cells]).rstrip())
-    return "\n".join(head), False
+        return (_nothing(label, count, objs, tests, match) if tests else
+                f"no line of {label} holds {match!r} ({count} searched)"), True
+    said = " and ".join([f"pass {', '.join(c for c, _, _ in tests)}"] * bool(tests) + [f"hold {match!r}"] * bool(want))
+    lead, head = f"{len(hits)} of {count} lines in {label} {said}", []
+    keys = [f.strip() for f in fields.split(",") if f.strip()]
+    if keys:
+        hits = [(n, _record(line), shown) for n, line, shown in hits]
+        objects = [rec for _, rec, _ in hits if rec is not None]
+        if not objects:
+            return (f"{lead}, none a JSON object: `fields` reads JSON lines (one object a line); "
+                    "search without it"), True
+        if missing := [k for k in keys if not any(_has(rec, k) for rec in objects)]:
+            there = sorted({k for rec in objects for k in rec})
+            head.append(f"no line found has {', '.join(missing)}; their keys: {', '.join(there)}")
+        head.append(" | ".join(["line", *keys]))
+    if not spread:
+        narrow = "narrow `where`" if tests else "lengthen `match`"
+        note = (f" (the first {HITS} shown: {narrow}, or `spread=true` for rows evenly over all {len(hits)})"
+                if len(hits) > HITS else "")
+        return "\n".join([f"{lead}{note}:", *head, *(_row(hit, keys) for hit in hits[:HITS])]), False
+    k = min(HITS, len(hits))
+    while True:
+        rows = hits if k == len(hits) else _spaced(hits, k)
+        note = (f" ({k} shown, evenly spread, about 1 in {(len(hits) - 1) / (k - 1):.3g}, the first and last included)"
+                if k < len(hits) else "")
+        got = "\n".join([f"{lead}{note}:", *head, *(_row(hit, keys) for hit in rows)])
+        if k <= 2 or len(got.encode("utf-8")) <= CAP:
+            return got, False
+        k -= 1
+
+
+def _row(hit: tuple, keys: list[str]) -> str:
+    """A found line as text, or with `keys` (its second part then the line's object) as their cells."""
+    n, rec, shown = hit
+    if not keys:
+        return f"{n}: {shown}"
+    cells = [_trim(" ".join(_cell(rec, k).split()), 0, 0, DATA_CHARS) if _has(rec, k) else "" for k in keys
+             ] if rec is not None else [shown]
+    return " | ".join([str(n), *cells]).rstrip()
 
 
 def search(root: Path, label: str, files: list[str], match: str,

@@ -451,11 +451,12 @@ def _with_cost(cfg: config_mod.Config, path: Path, text: str) -> str:
 
 
 def read(cfg: config_mod.Config | None, what: str, name: str = "", section: str = "", part: int = 0,
-         weeks: int | None = None, fields: str = "", records: str = "", match: str = "") -> tuple[str, bool]:
+         weeks: int | None = None, fields: str = "", records: str = "", match: str = "",
+         where: str = "", spread: bool = False) -> tuple[str, bool]:
     """(text, is_error) for `read`; `part` 0: none asked, so a long page gives its outline. A part past the last (or, negative, before the
     first) is one line with the count, also for an answer that never pages (a report's brief, a folder's names)."""
     try:
-        text, err = _read(cfg, what, name, section, part, weeks, fields, records, match)
+        text, err = _read(cfg, what, name, section, part, weeks, fields, records, match, where.strip(), spread)
         if part > 1 and not err and not re.search(rf"^\[part {part} of \d+; ", text, re.M):
             raise PastEnd(part, 1)
         if part < -1 and not err and not re.search(r"^\[part \d+ of \d+[;,] ", text, re.M):
@@ -466,15 +467,18 @@ def read(cfg: config_mod.Config | None, what: str, name: str = "", section: str 
 
 
 def _read(cfg: config_mod.Config | None, what: str, name: str, section: str, part: int,
-          weeks: int | None, fields: str, records: str, match: str) -> tuple[str, bool]:
+          weeks: int | None, fields: str, records: str, match: str, where: str, spread: bool) -> tuple[str, bool]:
     """`read`, bar a part past the end. `cfg` is None only for conductor's own files. `match`:
     the one top-level bullet holding that phrase, within `section` if one is named."""
     what = (what or "").strip().lower()
     again = f'read(what="{what}"' + (f', name="{name}"' if name else "") + (
         f', section="{section}"' if section else "") + (f', fields="{fields}"' if fields else "") + (
-        f', records="{records}"' if records else "") + (f', match="{match.strip()}"' if match.strip() else "")
+        f', records="{records}"' if records else "") + (f', match="{match.strip()}"' if match.strip() else "") + (
+        f', where="{where}"' if where else "") + (", spread=true" if spread else "")
     again = again.replace("{", "{{").replace("}", "}}") + ", part={part})"      # a JSON phrase holds braces
     match = match.strip()
+    if (where or spread) and (what != "data" or section.strip().lower() != "search"):
+        return "`where` and `spread` pick JSON lines of a [data] file: what=\"data\" with section=\"search\"", True
     json_repo = what in ("repo", "data") and name.strip().lower().endswith(".json")
     if match and (what in ("stats", "picks", "ledger", "progress") or (what == "receipt" and not name.strip())
                   or (fields.strip() and not json_repo and what != "data")):      # `data_read` has its own
@@ -545,7 +549,7 @@ def _read(cfg: config_mod.Config | None, what: str, name: str, section: str, par
         return repo_file(cfg, name, section, part, again, fields, records, match)
     if what == "data":                      # planner_items: `[data]` files outside git, read only
         from . import planner_items
-        return planner_items.data_read(cfg, name, section, part, again, fields, records, match)
+        return planner_items.data_read(cfg, name, section, part, again, fields, records, match, where, spread)
     if what in ("progress", "item", "file"):       # planner_items
         from . import planner_items
         if what == "progress":
@@ -749,10 +753,10 @@ def _bare(text: str, section: str, part: int, match: str) -> bool:
 
 
 def disk_file(path: Path, label: str, section: str, part: int, again: str, fields: str = "", records: str = "",
-              match: str = "", outlined: bool = False) -> tuple[str, bool]:
+              match: str = "", outlined: bool = False, where: str = "", spread: bool = False) -> tuple[str, bool]:
     """A text file read as `repo` reads one: JSON by `fields`, `match` or `records`, else `doc_read`;
     `outlined`: a bare read of a long one gives its outline; `section` `search` (`data`; `repo` has
-    its own): its lines holding `match`."""
+    its own): its lines holding `match`, passing `where`."""
     try:
         data = path.read_bytes()
     except OSError as exc:
@@ -765,7 +769,7 @@ def disk_file(path: Path, label: str, section: str, part: int, again: str, field
         return f"{label} is not UTF-8 text", True
     if section.strip().lower() == "search":
         from .planner_search import line_search
-        got, err = line_search(text, label, match, fields)
+        got, err = line_search(text, label, match, fields, where, spread)
         return (got, True) if err else (paged(got, part, again), False)
     if match and label.lower().endswith(".json"):
         got, err = json_match(text, label, match, fields, records)

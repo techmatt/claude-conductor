@@ -4,6 +4,13 @@ What a prompt shipped and tests cover, but no real project has shown working yet
 `HANDOFF.md` *Open*, which holds the newest ones and the work to do; a line goes once its case is
 seen live (or found broken: then it is an *Open* line).
 
+- **217**, unseen live: a planner processing long reports from `review: all` with no second read.
+- **215**, unseen live: the sweep taking week-old transcripts (~6.8 GB on its first run), an **ask X** after it. helium-hustle's `worktree_skip` is its planner's to send (215's report has the request).
+- **216**, unseen live: a *Farming alone* toast on a real farm; **examine** answered in one turn. helium-hustle's `search_skip` is its planner's to send (216's report).
+- **218**, unseen live: the hourly sweep taking helium-hustle's old `release` output (2.1 GB, due Dec 30 from ~11am); a hung wait ended by the message alone; an executor using `design: true` for any safe default (each one is a toast and a line for the planner: watch the count); a farmed item's retro with `remote: true`.
+- **213**, unseen live: a planner going from an outline to one `match`; a review whose decisions are only counted. helium 511: say "farm fresh seeds only after the diff review" in *Measurement* too (missed inside the diff-review paragraph; ~8 min).
+- **193**, unseen live: a superseded chat telling Matt and stopping on its refusal (not retrying, not self-granting `exception:`); claude.ai sending the required `session` on every write.
+- **198**, unseen live: a planner finding a rule with one `section="search"` read instead of guessed `match` reads (helium s46's cost). Image folder prompt, asking for the control folder itself: tried in s47, grants returned; Matt to say if a prompt still shows.
 - **221**, unseen live: a planner following an event through a play log in one search.
 - **220**, unseen live: helium-hustle's next paired `--at` reads saying `native_build skipped` from each side's second farm on.
 - **202**, unseen live: a planner processing reports by `review: next` alone; a new repo's first item with `config:`; answering design questions on its own take.

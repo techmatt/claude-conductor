@@ -101,7 +101,9 @@ TOOLS = [
         "prompt, amendments, staging questions) | file (name = a tracked control file) | data (name = a [data] name, "
         "or <name>/<path>: the project's declared files outside git; none lists them; a folder: its 10 newest names and the total, the rest by `part` or `match`; "
         "<folder>/newest: its last changed file; section=\"search\" with `match`: "
-        "every line of the file holding it, numbered (40 shown), and of JSON lines just `fields` = \"a, b.c\", a row a line) | state | paged | habits | inbox (brief: "
+        "every line of the file holding it, numbered (40 shown), and of JSON lines just `fields` = \"a, b.c\", a row a line; "
+        "`where` = \"kind=snapshot, run=4, day=860..5150\" (equal, or a number range; all must hold) picks JSON lines, with or without `match`; "
+        "spread=true: when more match than fit, rows evenly over all, first and last included) | state | paged | habits | inbox (brief: "
         "questions, reds, warnings, unreviewed reports; section=\"all\" for the whole) | review | "
         "session | remote-diag (control files; `section` = a ## heading) | report (name = NNN or repo/NNN_name: "
         "header and section list first, then `section`, or \"all\") | audit | question (id) | picks (picker name: a "
@@ -120,8 +122,8 @@ TOOLS = [
      "inputSchema": {"type": "object", "properties": {
          "project": P, "what": {"type": "string"}, "name": {"type": "string"},
          "section": {"type": "string"}, "part": {"type": "integer"}, "weeks": {"type": "integer"},
-         "fields": {"type": "string"}, "records": {"type": "string"}, "match": {"type": "string"}},
-        "required": ["what"]}},
+         "fields": {"type": "string"}, "records": {"type": "string"}, "match": {"type": "string"},
+         "where": {"type": "string"}, "spread": {"type": "boolean"}}, "required": ["what"]}},
     {"name": "queue_item", "description": (
         "Write a queue item (or, `held`, a proposed one). `name`: a slug (numbered next) or NNN_slug (an existing "
         "one is rewritten). `meta`: front-matter beyond repo (template, max_hours, alongside, images: picture "
@@ -458,7 +460,7 @@ class PlannerServer:
             cfg = None if what in rd.CONDUCTOR_KINDS else self.project(a, live=False)
             text, err = rd.read(cfg, what, a.get("name") or "", a.get("section") or "", int(a.get("part") or 0),
                                 int(a["weeks"]) if a.get("weeks") else None, a.get("fields") or "",
-                                a.get("records") or "", a.get("match") or "")
+                                a.get("records") or "", a.get("match") or "", a.get("where") or "", bool(a.get("spread")))
             if err:
                 raise Refused(text)
             return text
