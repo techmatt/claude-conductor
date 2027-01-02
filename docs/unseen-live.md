@@ -40,3 +40,7 @@ seen live (or found broken: then it is an *Open* line).
 - **135**: unseen live: does a `--resume` with `--model` keep the stage's cache; do Fable items obey preamble and hooks?
 - **111**: unseen live: a `--resume` after a 403 carrying on mid-step, its cost. **110**: kept reads' 3 items / 2 GB right?
 - **109's `warnings:`**: unseen live. aicomplete's design checker (205) is the first user: its `CLAUDE.md` *Warning checks* or `warning_checks` is its planner's to add; do executors run the checks and copy the parts verbatim?
+- **225**, unseen live: a planner answering "what happened over this run" with one `where` and `spread` read.
+- **224**, unseen live: a planner processing a report `review: next` gave whole (to 6 KB) without reading it again; helium-hustle re-read 616 and 617, whole already.
+- **223**, unseen live: a planner reading `playlogs/newest` with `part=-1`.
+- **222**, unseen live: a planner reading an item's staging questions on a receipt's `open staging questions:` line.

@@ -44,7 +44,7 @@ import time
 from fnmatch import fnmatchcase
 from pathlib import Path
 
-from .util import clock, parse_stamp, stamp, write_text
+from .util import clock, parse_stamp, read_text, stamp, write_text
 
 HOOK_TIMEOUT_SECONDS = 15
 # The `outline:` signal's message: a tell of fixed text, so its reply is the outline.
@@ -526,10 +526,15 @@ def hook(control: Path, item: str, event: dict | None = None, native: list[str] 
         return None
     remind = farm_note(control, item, event or {}, native, flags) if native else None
     revisit = revisit_note(control, item, event or {})
+    try:
+        owed = parts_note(control, item, event or {})
+    except Exception as exc:            # never at a message's cost
+        print(f"conductor hook: {exc!r}", file=sys.stderr)
+        owed = None
     messages = take(control, item, "hook")
-    if not messages and not remind and not revisit:
+    if not messages and not remind and not revisit and not owed:
         return None
-    text = "\n\n".join(t for t in (remind, revisit, context_text(messages) if messages else "") if t)
+    text = "\n\n".join(t for t in (remind, revisit, owed, context_text(messages) if messages else "") if t)
     return json.dumps({"hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": text}})
 
 
@@ -544,17 +549,51 @@ def revisit_file(control: Path, item: str) -> Path:
     return Path(control) / ".conductor" / "touch" / f"{_key(item)}.revisit"
 
 
-def revisit_note(control: Path, item: str, event: dict) -> str | None:
-    """The lead's first Write or Edit of its report with over `REVISIT_SECONDS` left, while a
-    design question it asked holds a taken default: one nudge to revisit what the default
-    deferred, rather than finish with time unused. Not for a default that overrides the prompt."""
+def _own_report(control: Path, item: str, event: dict) -> dict | None:
+    """`item`'s run record when this call is a Write or Edit of its report, else None."""
     ti = event.get("tool_input")
     if event.get("tool_name") not in ("Write", "Edit", "MultiEdit") or not isinstance(ti, dict):
         return None
     rec = run_record(control, item)
-    if not rec or not rec.get("report") or not rec.get("deadline") or not isinstance(ti.get("file_path"), str):
+    if not rec or not rec.get("report") or not isinstance(ti.get("file_path"), str):
         return None
-    if _norm(str(Path(ti["file_path"]).resolve())) != _norm(str(Path(rec["report"]).resolve())):
+    same = _norm(str(Path(ti["file_path"]).resolve())) == _norm(str(Path(rec["report"]).resolve()))
+    return rec if same else None
+
+
+def parts_note(control: Path, item: str, event: dict) -> str | None:
+    """The lead's Write or Edit of its report that leaves a prompt part or a delivered
+    amendment without a status line: which ones (`parts.note`), again only when the list
+    changes. Told here, so it isn't left for the planner at review."""
+    rec = _own_report(control, item, event)
+    if not rec or rec.get("template"):
+        return None
+    from . import items, parts, report_header
+    report = Path(rec["report"])
+    md = Path(control) / "running" / rec["repo"] / f"{rec['name']}.md"
+    if not report.is_file() or not md.is_file():
+        return None
+    amends = []
+    for p in mail_dir(control, item).glob("*.delivered.json"):
+        msg = json.loads(p.read_text(encoding="utf-8"))
+        if is_amend(msg):
+            amends.append(msg["id"])
+    light = report_header.numbers_only(report_header.read_header(report)[0])
+    said = parts.note("" if light else items.parse(md, rec["repo"]).body, read_text(report), sorted(amends))
+    marker = revisit_file(control, item).with_suffix(".parts")
+    if not said or (marker.is_file() and marker.read_text(encoding="utf-8") == said):
+        return None
+    marker.parent.mkdir(parents=True, exist_ok=True)
+    write_text(marker, said)
+    return said
+
+
+def revisit_note(control: Path, item: str, event: dict) -> str | None:
+    """The lead's first Write or Edit of its report with over `REVISIT_SECONDS` left, while a
+    design question it asked holds a taken default: one nudge to revisit what the default
+    deferred, rather than finish with time unused. Not for a default that overrides the prompt."""
+    rec = _own_report(control, item, event)
+    if not rec or not rec.get("deadline"):
         return None
     marker = revisit_file(control, item)
     if marker.exists():

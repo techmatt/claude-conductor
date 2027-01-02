@@ -15,7 +15,8 @@ def test_amendment_headings_and_hash_forms_count():
                    "### Amendment #14704 — tiles\n\nDone: both views.\n", "## A14704: Tiles — not done, out of scope\n"):
         aid = 14863 if "14863" in report else 14704
         assert parts.amend_accounted(report, aid), report
-    assert not parts.amend_accounted("## A14704 (tiles)\n\nWe looked at it.\n", 14704)
+    assert parts.amend_accounted("## A14704 (tiles)\n\nWe looked at it.\n", 14704)     # since 227: no status needed
+    assert not parts.amend_accounted("We looked at A14704.\n", 14704)
     assert not parts.amend_accounted("A147040: done\n", 14704)
     # Numbered parts by heading, too; a longer number never stands for a shorter one.
     report = "## 1. Blocks (the view): done\n## Part 2 — tiles\nPartly: one view left.\n"

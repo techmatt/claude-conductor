@@ -64,12 +64,13 @@ Accepted gaps nobody plans to fix unless they bite live in `docs/known-limits.md
 
 Chores:
 
+- **227**, unseen live: an executor told at its report write which parts or amendments lack a status line, and fixing them.
+- helium-hustle 660 (retro of 658), preamble *Diff review*: it says "before the report", so 658 ran it after e2e and the sim snapshot, and its fix cost another full test run and e2e (~7 min) and left the snapshot on older code. Say "before the last full tests, e2e, and any read, on a commit".
+- helium-hustle 660 (retro of 658), preamble *Short calls*: add "while a farm or a long job runs, start the diff review or a check that needs no build"; 658 waited 10 min on a snapshot with nothing else running.
+- helium-hustle 660 (retro of 658), planner's prompts: an outcome table for a new command or program line needs a row for a repeated line (`Nx`) and one for several processors, and a command is never called "by hand" (~12 min lost). Taken into helium-hustle's habits; nothing for conductor unless another project has program lines.
 - **226**, unseen live: an executor's `wait_for` returning on `The job writing this log ended`, `had already finished` or `nothing is known to be writing it`.
-- **225**, unseen live: a planner answering "what happened over this run" with one `where` and `spread` read.
 - helium-hustle 622 (retro of 619): the preamble's farm paragraph names `target/farm/hh-sim.exe` "in `.`", but that file isn't in the item's worktree; say it is the farm's own build and a local run needs the repo's build. Cost one failed start.
 - helium-hustle 622: the git-in-control-folder hook refuses calls that only read there while git runs in the worktree (`git status` in the worktree plus listing a report; `git grep` in the worktree plus reading the run log); it could test where git runs. A turn each time.
-- **224**, unseen live: a planner processing a report `review: next` gave whole (to 6 KB) without reading it again; helium-hustle re-read 616 and 617, whole already.
-- **223**, unseen live: a planner reading `playlogs/newest` with `part=-1`.
 - Matt, Dec 30: always use the Oxford comma, across all his projects. Executors see it only if the preamble (or each repo's CLAUDE.md) says so; helium-hustle's text rules get it by a parked edit.
 - helium-hustle 611 (retro of 602): when an item takes a goal or tool away from a stretch of play, planner.md's prompt guidance could ask what the player sees there instead; for 602 it would have saved an amendment to 609.
 - helium-hustle 611: the preamble could say that a part with a named surface left undone reads `partly`, even when the report explains it; 602's `done` hid one.
@@ -77,7 +78,6 @@ Chores:
 - helium-hustle 611: warn at finish when `friction:` has no minutes or `slow:` names a step under 15 minutes; 602's lines had both faults.
 - helium-hustle 611: "Size the plan to use it" in the staging prompt invites an outline stretched to the cap (602 said 8:00pm, finished 6:03pm); ask for the expected time, the cap a limit only.
 - helium-hustle 618 (general cleanup): with no `remote: true`, `farm-seeds` is a stub, so its paired read ran natively (~34 min, plus ~20 min of friction). On a `[remote]` project the vocab's **general cleanup R** row could set `remote: true`.
-- **222**, unseen live: a planner reading an item's staging questions on a receipt's `open staging questions:` line.
 - helium-hustle 588 (retro of 561), staging template: for a new rule, program line or verb, have the staging plan fill in a table with one row per outcome (did all, did some, nothing to do, short, locked) and what the player sees for each, and ask about every empty cell. Would have saved 561 a question and about 15 minutes of rework; the prompt side is now a helium-hustle planner habit.
 - helium-hustle 588 (retro of 561), commit names in reports: 561's report names four branch commits, but its branch landed squashed, so none is on main. Have conductor add the landed commit to the report's header.
 - helium-hustle 588 (retro of 561), fast answers to design questions: a planner's answer to a `design: true` question was reversed by Matt about three minutes later, after it was built. Let such an answer be marked provisional, so the executor waits before building a non-default part. Small saving in 561, where the answer was also the default.

@@ -42,5 +42,6 @@ and not enforced.
 | Readonly items commit nothing | hook; the readonly line |
 | A `remote` item farms seeded runs, not the native sim directly | the message hook: one reminder, never a denial (a native run is the fallback; `remote-workers.md`); it names `farm-seeds --at <commit>` for an older revision |
 | Revisit a taken design default with time left | the message hook: one nudge at the first report write with over an hour left (`questions.md`, *Revisit*) |
+| A status line for each prompt part and amendment | the message hook, at a report write that lacks one (`reports.md`, *Parts*) |
 
 The preamble half of the ledger (rules left as text, and those dropped): `preamble-rules.md`.

@@ -34,7 +34,7 @@ waits_for: other-project/repo/045_x   # a held item only: announced as ready to 
 Prompt body.
 ```
 
-A body's top-level numbered parts (`1.`, `2.` at column 0) are each owed a line in the report,
+A body's numbered parts (its numbered headings, `## 1.`; with none, `1.`, `2.` at column 0) are each owed a line in the report,
 done / partly / not done with why, as is each amendment; one missing is a `parts:` warning
 (`reports.md`, *Parts*).
 

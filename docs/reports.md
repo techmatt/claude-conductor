@@ -108,17 +108,17 @@ an amendment still does. A `partial` or `red` gets no such pass.
 
 ## Parts
 
-A report accounts for every top-level numbered part of its prompt and every amendment: one line each, `<n>: done | partly | not done — <why>`,
-`A<id>: …` for an amendment (`Part 2:`, `**2.**`, `amendment #<id>:`, a table row read too;
-`A#<id>:`, a title in brackets before the colon, `A14863 (Blocks display): done`, and
-a heading naming it with a status word on it or opening the next line).
-Both preambles ask for it. At the finish conductor reads the item's body (`parts.prompt_parts`:
-lines `1.` / `2)` at column 0, outside code fences, two or more from 1; a list under a *Done when*
-heading or label is bars, not parts, unless it is the only one; template items are
-skipped) and the item's `amended` events, and adds a `parts:` part to the finish's `warnings`
-for each one the report has no such line for (`parts.missing`): "parts: report has no line for
-prompt part 2 (one each: done / partly / not done + why)". It shows under *Warnings* in the inbox,
-its brief form and the digests like any kind (`warnings.md`); it never changes the status.
+A report accounts for every numbered part of its prompt and every amendment, one line each: `<n>: done | partly | not done — <why>`,
+`A<id>: …` for an amendment. Both preambles ask for it. Read too: `Part 2:`, `amendment #<id>`, `A#<id>`, a title in
+brackets before the colon, and a heading naming it. A line that starts with the id answers it whatever follows
+(`A7: built as asked`); only a plain `2.` item or a table cell needs the status word, as any list has those. The executor is told of
+each one with no status line as it writes the report (`talk.parts_note`, again only when the list changes).
+
+The parts (`parts.prompt_parts`) are the body's numbered headings, `## 1.` or `## Part 1:`, and no list under them; with none,
+its lines `1.` / `2)` at column 0. Code fences don't count, there must be two or more from 1, and a list under *Done when* is
+bars unless it is the only one. At the finish each part or `amended` event with no line (`parts.missing`; template items
+skipped) adds to `warnings`: "parts: report has no line for prompt part 2 (one each: done / partly / not done + why)".
+It shows like any kind (`warnings.md`) and never changes the status.
 
 ## For the planner
 
